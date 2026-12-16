@@ -20,7 +20,7 @@ Design **three distinct candidates per family**. The user picks one elite and on
 
 ## Optional study: compare treatments of one encounter
 
-1. Pick a small encounter. Read the ability names and effects in `web/src/content.ts`. Give each enemy a verb, a distinct outline and a place for the eye to land. Show what the creature is capable of while keeping its next action hidden.
+1. Pick a small encounter. Read the ability names and effects in the [roster](EnemyRoster.md#abilities) or `web/src/enemies.ts`. Give each enemy a verb, a distinct outline and a place for the eye to land. Show what the creature is capable of while keeping its next action hidden.
 2. Write three pitches per role. For **archetype**, name a familiar creature and give it one unsettling habit. For **anatomy**, ask which part of the body could make the sound or movement. For **place**, choose a local craft or custom and give the same material a different job on each body. Try a bowl as a jaw, a mask and a vessel.
 3. Read each party across. Break up repeated hoods, hunched backs, faces at the same height and identical accents. Read each role down. Hold its focal hue and function steady while changing the idea. These are exploratory comparisons, with one draw per pitch.
 4. In [Opalescent on Flow](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1), use Image, **4:3 landscape** like the hero studies, [the latest Nano Banana](ArtStylePromptGuide.md#generation-model-and-limits), 1k, Medium, x1. Check the crop each session because scenery uses widescreen. Leave ingredients empty even for variants. Submit one prompt per figure.

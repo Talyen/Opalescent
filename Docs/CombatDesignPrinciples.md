@@ -12,7 +12,9 @@ Uncertainty is part of combat. Players can learn enemy habits, read ability desc
 
 ## 1a. Enemy habits
 
-Each enemy has one habit that asks something different of the party. Give single-target habits one home below the portrait in Profile, such as `Hunts the hero with the least Health`
+Each enemy has one targeting habit for its single-target abilities (`targeting` in `web/src/enemies.ts`). **Guarded** enemies strike the Bodyguard 55% of the time and otherwise a random hero. **Weakest** enemies hunt the hero with the least Health. **Frayed** enemies hunt the hero with the least Sanity who still has some and is not Afflicted, or a random hero if none remain. Give the two hunting habits one home below the portrait in Profile, such as `Hunts the hero with the least Health`. Guarded enemies show no habit line. The [roster](EnemyRoster.md#abilities) lists each enemy's habit.
+
+These enemies also ask for a specific answer:
 
 | Enemy | Habit | Answer |
 | --- | --- | --- |
@@ -39,22 +41,30 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 The three regular battles draw from pools of five, three and four [enemy packs](EnemyRoster.md). Each fields one elite and two copies of a minion. Pack selection has its own seeded stream. The Weeping Seraph fights alongside one Ember Bearer.
 
-The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torch once. The eight relics last the run, and each changes a decision rather than a number on a card:
+The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torch once. The eight relics last the run, and each changes a decision rather than a number on a card. The Effect column is the in-game text from `rewards.ts`:
 
 | Relic | Effect | What it asks of the party |
 | --- | --- | --- |
-| Whetstone | Basics deal 1 more damage. | Lean on Basics while Skills cool. |
-| Bulwark Charm | Battle Start: Every hero gains 2 Block. | Spend the first round on damage. |
-| Ember Phial | On Kill: Gain 1 Torch. | Finish one enemy before spreading damage. |
-| Mourning Veil | On Kill: Every hero restores 1 Sanity. | Kill to steady nerves instead of waiting for the Brazier. |
-| Thornwreath | Battle Start: Every hero gains 2 Thorns. | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
-| Bloodletter's Hook | Physical damage has a 20% chance to Bleed. | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
-| Saint's Knucklebone | Revive the first hero to fall each battle with 1 Health. | One risky turn per battle is covered. "Revived" rises over the hero. |
-| Long Wick | Torch dims every other round. | Longer fights cost less light. The flame's tooltip says so. |
+| Whetstone | Basics deal 1 more damage | Lean on Basics while Skills cool. |
+| Bulwark Charm | Battle Start: Every hero gains 2 Block | Spend the first round on damage. |
+| Ember Phial | On Kill: Gain 1 Torch | Finish one enemy before spreading damage. |
+| Mourning Veil | On Kill: Every hero restores 1 Sanity | Kill to steady nerves instead of waiting for the Brazier. |
+| Thornwreath | Battle Start: Every hero gains 2 Thorns | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
+| Bloodletter's Hook | Physical damage can cause Bleed (20%) | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
+| Saint's Knucklebone | Each battle, revive the first fallen hero at 1 Health | One risky turn per battle is covered. "Revived" rises over the hero. |
+| Long Wick | Torch dims every other round | Longer fights cost less light. The flame's tooltip says so. |
 
 Relic text is short. A trigger opens the line, followed by a colon: `On Kill:` or `Battle Start:`. `formatLines` sets the trigger in pale gold. Effects that always apply need no trigger. Every living hero is implied, so write "Every hero", not "Every living hero".
 
 A kill relic also answers in the preview: a lethal blow shows the Sanity it restores on the heroes' bars before the cast.
+
+The Shrine offers three choices, defined in `chooseShrine` in `engine.ts` and worded in `ui/screens/event.ts`:
+
+| Offering | Effect | Action |
+| --- | --- | --- |
+| Kindle the Brazier | Gain 4 Torch. Living heroes restore 3 Sanity and 3 Health. Afflicted heroes who reach 5 Sanity recover. | Kindle |
+| Share Rations | Every hero restores 40% Health. Fallen heroes revive at 45% Health with at least 4 Sanity and no Affliction. | Rest, or Revive when a hero has fallen |
+| Shatter the Reliquary | Take the Crown of Gilded Thorns: every hero gains 1 Forge at each battle start and Ultimates start 1 turn closer to ready. Living heroes lose 2 Sanity, down to 1. | Shatter |
 
 ### Pick 3
 
