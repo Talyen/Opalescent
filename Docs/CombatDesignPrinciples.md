@@ -39,6 +39,8 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 ## 1c. The run
 
+**This is the prototype's placeholder run.** The intended structure is a three-act descent with recruits, curios and roster progression, described in the [core loop](CoreLoop.md). Keep this section accurate to the code until the prototype follows that guide.
+
 The three regular battles draw from pools of five, three and four [enemy packs](EnemyRoster.md). Each fields one elite and two copies of a minion. Pack selection has its own seeded stream. The Weeping Seraph fights alongside one Ember Bearer.
 
 The run follows one fixed path of seven stops (`RUN_PATH` in `engine.ts`): a battle, spoils, a battle, the Shrine, a battle, spoils and the boss. Health, Sanity and Torch carry from stop to stop. Spoils offer three of the eleven rewards in `rewards.ts`, never a relic already held. Three restore Health, Sanity or Torch once. The eight relics last the run, and each changes a decision rather than a number on a card. The Effect column is the in-game text from `rewards.ts`:

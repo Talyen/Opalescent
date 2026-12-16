@@ -30,7 +30,7 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 
 Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy and event choices identical. Report win rates and round counts for the first battle and boss. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic` and `--choice brazier|rations|reliquary` for the Shrine. Omit the choice to compare all three. At spoils the scripted player takes the first offer in `REWARD_PRIORITY` in `sim.ts`.
 
-Aim for a run that can be lost: the greedy policy should win roughly half the time or a little more with its best Shrine choice, and the Basic-only policy rarely.
+These targets cover the prototype's placeholder run and will change with the [core loop](CoreLoop.md). Aim for a run that can be lost: the greedy policy should win roughly half the time or a little more with its best Shrine choice, and the Basic-only policy rarely.
 
 ## Screens and presentation
 
