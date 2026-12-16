@@ -60,7 +60,6 @@ SPRITE_KEYS = [key for key in SOURCE_MAP if key.startswith(("hero_", "enemy_"))]
 
 OPAQUE_KEYS = [
     *BATTLE_BACKGROUNDS,
-    "bg_nave_stage",
     "bg_shrine",
     "ult_duelist",
     "ult_crimson",
