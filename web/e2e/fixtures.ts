@@ -36,7 +36,8 @@ export async function open(page: Page, query = '') {
   await page.goto(`./${query}`);
   await page.waitForFunction((fromTitle) => {
     const e = window.__OPALESCENT_ENGINE__;
-    return e && (fromTitle ? e.screen === 'title' : e.screen === 'shrine' || e.screen === 'reward' || e.isPlayerTurn);
+    const pick = ['leader', 'recruit', 'route', 'reward', 'curio', 'event', 'camp'];
+    return e && (fromTitle ? e.screen === 'title' : pick.includes(e.screen) || e.isPlayerTurn);
   }, !query);
 }
 
@@ -56,7 +57,7 @@ export const state = (page: Page) =>
     const e = window.__OPALESCENT_ENGINE__;
     return {
       screen: e.screen,
-      node: e.currentNodeIndex,
+      stop: e.stopNumber,
       round: e.roundNumber,
       active: e.activeUnitId,
       busy: e.isBusy,

@@ -1,5 +1,5 @@
 import { sound } from './audio';
-import { emptyStatus, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { emptyStatus, type HeroId, makeActBoss, makeEncounter, makeHero, ROSTER } from './content';
 import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS, rewardById } from './rewards';
 import {
@@ -17,13 +17,16 @@ import type {
   DotStatus,
   FloatingTextSpec,
   PhaseBannerEvent,
-  Relic,
+  Curio,
   ResolveEvent,
   RewardId,
   RunStop,
   RunStats,
   SanityTier,
   EffectTarget,
+  EncounterId,
+  EventId,
+  StopKind,
   TargetPreview,
   UltimateBannerEvent,
   VFXStyle
@@ -47,15 +50,20 @@ export const TORCH_FAILING = 4;
 export const TORCH_GUTTERING = 5;
 /** Block each hero carries into the boss. */
 const BOSS_OPENING_BLOCK = 2;
-/** Health the Shrine's brazier restores to every living hero, alongside Torch and Sanity. */
+/** Health a Camp's brazier restores to every living hero, alongside Torch and Sanity. */
 const BRAZIER_HEAL = 3;
 
 export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
 /** Torch after taking an offer: Lamp Oil and the Brazier restore light. */
 export const lightAfterOffer = (light: number, offer: Offering) =>
-  offer === 'oil' || offer === 'brazier' ? restoredLight(light) : light;
+  offer === 'oil' || offer === 'brazier' || offer === 'reach' ? restoredLight(light) : light;
 
-export type Offering = RewardId | 'brazier' | 'rations' | 'reliquary';
+/** Choices at a Camp. Retreat ends the run. */
+export type CampChoice = 'brazier' | 'rations' | 'retreat';
+/** Choices at an event. Every event can be left alone. */
+export type EventChoice = 'shatter' | 'reach' | 'leave';
+/** Anything a Pick 3 screen can offer. */
+export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind;
 
 export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (h.currentHP <= 0) {
@@ -64,8 +72,25 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
   // Down to 1, but never up: an Afflicted hero already at 0 stays there.
-  if (offer === 'reliquary') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
+  if (offer === 'shatter') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
+}
+
+/** The Whetstone: a hero's Basic deals 1 more damage, and says so. */
+function sharpen(h: Combatant) {
+  const basic = h.abilities.find((a) => a.kind === 'basic');
+  const dmg = basic?.effects.find((e) => e.type === 'damage');
+  if (!basic || !dmg || dmg.type !== 'damage') return;
+  dmg.amount += 1;
+  basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
+}
+
+/** Health the Drowned Lantern costs the hero with the most Health, down to 1. */
+export const LANTERN_COST = 3;
+
+/** The living hero with the most Health pays for the lantern. The first in the party wins a tie. */
+export function lanternBearer(heroes: Combatant[]): Combatant | undefined {
+  return heroes.filter((h) => h.currentHP > 0).reduce<Combatant | undefined>((a, b) => (!a || b.currentHP > a.currentHP ? b : a), undefined);
 }
 
 /** Shared by the party strip and the actual recovery, including revivals. */
@@ -90,18 +115,33 @@ const BOSS_PHASE_ARMOR = 3;
 /** Chance an enemy uses a ready Skill instead of its Basic. */
 const ENEMY_SKILL_CHANCE = 0.7;
 
-/** The run, in order: battles, spoils, the Shrine and the boss. Stops are numbered from 1. */
-export const RUN_PATH: readonly RunStop[] = [
-  { kind: 'battle', encounter: 'vigil' },
-  { kind: 'reward' },
-  { kind: 'battle', encounter: 'hunt' },
-  { kind: 'shrine' },
-  { kind: 'battle', encounter: 'procession' },
-  { kind: 'reward' },
-  { kind: 'boss' }
+/** Each act draws its packs from one pool and offers this many forks before its boss. */
+export interface ActPlan {
+  pool: EncounterId;
+  forks: number;
+}
+
+export const ACTS: readonly ActPlan[] = [
+  { pool: 'vigil', forks: 3 },
+  { pool: 'hunt', forks: 4 },
+  { pool: 'procession', forks: 4 }
 ];
-export const SHRINE_NODE = RUN_PATH.findIndex((s) => s.kind === 'shrine') + 1;
-export const BOSS_NODE = RUN_PATH.length;
+export const FINAL_ACT = ACTS.length;
+
+/** Stops in an act, in map order: the opening skirmish, its forks, the boss and the Camp that follows it. */
+export function actStopCount(act: number): number {
+  return (act === 1 ? 1 : 0) + ACTS[act - 1].forks + 1 + (act < FINAL_ACT ? 1 : 0);
+}
+
+/** Stop kinds a fork can offer, with their draw weights. */
+export type RouteKind = 'battle' | 'elite' | 'event' | 'camp';
+const ROUTE_WEIGHTS: Readonly<Record<RouteKind, number>> = { battle: 3, elite: 1.5, event: 2, camp: 1 };
+/** Forks offer this many roads. */
+const ROUTE_CHOICES = 2;
+/** Torch spent walking to each stop after a fork, and to the act boss. */
+export const TRAVEL_TORCH = 1;
+/** Events in the order the stream draws them. */
+const EVENTS: readonly EventId[] = ['reliquary', 'lantern'];
 
 const DOT_ORDER: readonly DotStatus[] = ['burn', 'poison', 'bleed'];
 const isDot = (t: DamageType): t is DotStatus => t === 'bleed' || t === 'burn' || t === 'poison';
@@ -186,16 +226,27 @@ export function hpCostOf(hero: Combatant, amount: number): number {
 
 export class CombatEngine {
   screen: AppScreen = 'title';
-  currentNodeIndex = 1;
+  /** The act the party is in, from 1. */
+  act = 1;
+  /** Stops reached this run, in order. The last is the current stop. */
+  path: RunStop[] = [];
+  /** Forks taken in the current act. */
+  forksTaken = 0;
   torchlight = TORCH_START;
+  /** The offer taken on the current Pick 3 screen, once the choice is made. */
   takenOffer: Offering | null = null;
-  shrineChoiceMade = false;
-  shrineResultText: string | null = null;
-  /** Relics held this run, in the order they were claimed. */
-  relics: Relic[] = [];
-  /** The three spoils on offer at a reward stop. */
+  /** The heading that replaces a Pick 3 screen's title once its choice is made. */
+  choiceResult: string | null = null;
+  /** Curios held this run, in the order they were claimed. */
+  curios: Curio[] = [];
+  /** Spoils or curios on offer after a battle. */
   rewardOffers: RewardId[] = [];
-  rewardResultText: string | null = null;
+  /** Heroes offered as leader or recruit. */
+  heroOffers: HeroId[] = [];
+  /** Roads offered at a fork. */
+  routeOffers: RouteKind[] = [];
+  /** The event at the current event stop. */
+  eventId: EventId = 'reliquary';
   /** Saint's Knucklebone: whether it has spared a hero this battle. */
   private knuckleboneSpent = false;
 
@@ -255,13 +306,23 @@ export class CombatEngine {
     return gen === this.runGeneration;
   }
 
-  hasRelic(id: string): boolean {
-    return this.relics.some((r) => r.id === id);
+  hasCurio(id: string): boolean {
+    return this.curios.some((r) => r.id === id);
   }
 
-  /** The stop the run is on. */
+  /** The stop the run is on. Before the leader's first fight, the skirmish ahead. */
   get currentStop(): RunStop {
-    return RUN_PATH[this.currentNodeIndex - 1];
+    return this.path[this.path.length - 1] ?? { kind: 'skirmish', act: 1 };
+  }
+
+  /** Stops reached this run, counted from 1. */
+  get stopNumber(): number {
+    return this.path.length;
+  }
+
+  /** Stops passed in the current act, including the current one. */
+  get actStopsReached(): number {
+    return this.path.filter((stop) => stop.act === this.act).length;
   }
 
   get allUnits(): Combatant[] {
@@ -419,10 +480,10 @@ export class CombatEngine {
   }
 
   private resetBattleCooldowns() {
-    const crown = this.hasRelic('crown_gilded_thorns');
-    const relicReduction = crown ? 1 : 0;
-    const openingBlock = this.hasRelic('bulwark_charm') ? BULWARK_BLOCK : 0;
-    const openingThorns = this.hasRelic('thornwreath') ? THORNWREATH_THORNS : 0;
+    const crown = this.hasCurio('crown_gilded_thorns');
+    const curioReduction = crown ? 1 : 0;
+    const openingBlock = this.hasCurio('bulwark_charm') ? BULWARK_BLOCK : 0;
+    const openingThorns = this.hasCurio('thornwreath') ? THORNWREATH_THORNS : 0;
     this.knuckleboneSpent = false;
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
@@ -433,24 +494,67 @@ export class CombatEngine {
       h.shield = h.currentHP > 0 ? openingBlock : 0;
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
-      // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with relic)
-      h.ultimateCooldown = Math.max(1, initCd - relicReduction);
+      // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with curio)
+      h.ultimateCooldown = Math.max(1, initCd - curioReduction);
     }
   }
 
+  /** Begins a run at the choice of a leader. */
   startNewRun() {
+    this.resetRun();
+    this.heroOffers = [...ROSTER];
+    this.screen = 'leader';
+    this.emit();
+  }
+
+  /**
+   * Debug and test entry: the full prototype party at a stop of the given act, skipping the leader and recruits.
+   * `spoils` and `route` open those screens as if the party had just won a battle.
+   */
+  startWithParty(kind: StopKind | 'spoils' | 'curio' | 'route' = 'battle', act = 1, prepare?: (heroes: Combatant[]) => void) {
+    this.resetRun();
+    // The three heroes keep their prototype places: Duelist left, Crimson front, Bodyguard right.
+    this.heroes = ROSTER.map((id, i) => makeHero(id, i));
+    prepare?.(this.heroes);
+    this.act = act;
+    this.jumpTo(kind);
+  }
+
+  /**
+   * Debug and test entry: moves the current party, curios and light to a stop of the current act.
+   * `spoils`, `curio` and `route` open those screens as if the party had just won a battle.
+   */
+  jumpTo(kind: StopKind | 'spoils' | 'curio' | 'route') {
+    this.forksTaken = kind === 'boss' ? ACTS[this.act - 1].forks : Math.min(this.forksTaken, ACTS[this.act - 1].forks - 1);
+    if (kind === 'spoils' || kind === 'curio') {
+      this.path.push({ kind: 'battle', act: this.act });
+      this.showReward(kind === 'curio' ? 'curio' : 'reward');
+    } else if (kind === 'route') {
+      this.path.push({ kind: 'battle', act: this.act });
+      this.showRoute();
+    } else {
+      this.enterStop(kind);
+    }
+  }
+
+  private resetRun() {
     this.runGeneration += 1;
-    this.heroes = makeStartingParty();
+    this.heroes = [];
+    this.enemies = [];
+    this.act = 1;
+    this.path = [];
+    this.forksTaken = 0;
     this.torchlight = TORCH_START;
-    this.relics = [];
+    this.curios = [];
     this.takenOffer = null;
-    this.shrineChoiceMade = false;
-    this.shrineResultText = null;
+    this.choiceResult = null;
     this.rewardOffers = [];
-    this.rewardResultText = null;
+    this.heroOffers = [];
+    this.routeOffers = [];
+    this.activeUnitId = null;
     this.latestAnimationEvent = null;
     this.stats = {
-      // startNode counts each battle's first round.
+      // Each battle counts its first round.
       totalRounds: 0,
       battlesWon: 0,
       totalDamageDealt: 0,
@@ -458,7 +562,6 @@ export class CombatEngine {
       virtues: 0,
       afflictions: 0
     };
-    this.startNode(1);
   }
 
   /** Leaves the run for the title. Cancels any turn still resolving, so it cannot move the run on. */
@@ -476,9 +579,9 @@ export class CombatEngine {
     this.emit();
   }
 
-  startNode(node: number) {
+  /** Clears the last screen's choice and any battle presentation before the next screen. */
+  private clearScreen() {
     this.runGeneration += 1;
-    this.currentNodeIndex = node;
     this.activeUltimateBanner = null;
     this.activeResolveEvent = null;
     this.activePhaseBanner = null;
@@ -486,41 +589,177 @@ export class CombatEngine {
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
     this.isBusy = false;
+    this.activeUnitId = null;
+    this.takenOffer = null;
+    this.choiceResult = null;
+  }
 
-    const stop = this.currentStop;
-    if (stop.kind === 'battle' || stop.kind === 'boss') {
-      this.enemies = (stop.kind === 'boss' ? makeBossEncounter() : makeEncounter(stop.encounter, this.packRng())).slice(0, MAX_ENEMIES);
-      this.roundNumber = 1;
-      this.stats.totalRounds += 1;
-      this.resetBattleCooldowns();
-      if (stop.kind === 'boss') {
-        for (const h of this.heroes) {
-          if (h.currentHP > 0) h.shield = Math.max(h.shield, BOSS_OPENING_BLOCK);
-        }
+  /** Arrives at a stop of the current act. */
+  private enterStop(kind: StopKind) {
+    this.clearScreen();
+    this.path.push({ kind, act: this.act });
+    if (kind === 'event') {
+      this.eventId = this.drawEvent();
+      this.screen = 'event';
+      this.emit();
+      return;
+    }
+    if (kind === 'camp') {
+      this.screen = 'camp';
+      this.emit();
+      return;
+    }
+    const pool = ACTS[this.act - 1].pool;
+    const enemies =
+      kind === 'boss' ? makeActBoss(this.act, this.heroes.length)
+      : makeEncounter(pool, this.packRng(), kind === 'elite', this.heroes.length);
+    this.enemies = enemies.slice(0, MAX_ENEMIES);
+    this.roundNumber = 1;
+    this.stats.totalRounds += 1;
+    this.resetBattleCooldowns();
+    if (kind === 'boss') {
+      for (const h of this.heroes) {
+        if (h.currentHP > 0) h.shield = Math.max(h.shield, BOSS_OPENING_BLOCK);
       }
-      this.screen = 'battle';
-      this.rebuildTurnQueue();
-      void this.advanceToNextTurn(this.runGeneration);
-    } else if (stop.kind === 'shrine') {
-      this.activeUnitId = null;
-      this.takenOffer = null;
-      this.shrineChoiceMade = false;
-      this.shrineResultText = null;
-      this.screen = 'shrine';
-      this.emit();
+    }
+    this.screen = 'battle';
+    this.rebuildTurnQueue();
+    void this.advanceToNextTurn(this.runGeneration);
+  }
+
+  /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
+  private afterBattle() {
+    const kind = this.currentStop.kind;
+    if (kind === 'boss') {
+      if (this.act === FINAL_ACT) {
+        this.screen = 'victory';
+        this.emit();
+        return;
+      }
+      // The act boss falls and the way ahead is lit again.
+      this.torchlight = Math.max(this.torchlight, TORCH_START);
+    }
+    if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) this.showRecruit();
+    else if (kind === 'elite' || kind === 'boss') this.showReward('curio');
+    else this.showReward('reward');
+  }
+
+  /** Moves on from a resolved stop: to the Camp after an act boss, the next fork, or the act boss. */
+  private proceed() {
+    const stop = this.currentStop;
+    if (stop.kind === 'boss') {
+      this.enterStop('camp');
+      return;
+    }
+    if (stop.kind === 'camp' && this.path[this.path.length - 2]?.kind === 'boss') {
+      this.act += 1;
+      this.forksTaken = 0;
+    }
+    if (this.forksTaken < ACTS[this.act - 1].forks) {
+      this.showRoute();
     } else {
-      this.activeUnitId = null;
-      this.rewardOffers = this.drawRewardOffers();
-      this.takenOffer = null;
-      this.rewardResultText = null;
-      this.screen = 'reward';
-      this.emit();
+      this.torchlight = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
+      this.enterStop('boss');
     }
   }
 
-  /** Three spoils, never a relic already held. Uses the combat stream so seeds replay. */
-  private drawRewardOffers(): RewardId[] {
-    const pool = REWARDS.filter((r) => !r.relic || !this.hasRelic(r.relic.id)).map((r) => r.id);
+  // ---------- Leader and recruits ----------
+
+  private showRecruit() {
+    const pool = ROSTER.filter((id) => !this.heroes.some((h) => h.id === id));
+    const offers: HeroId[] = [];
+    while (offers.length < 3 && pool.length > 0) {
+      offers.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
+    }
+    if (offers.length === 0) {
+      this.proceed();
+      return;
+    }
+    this.clearScreen();
+    // Keep the original order so the cards do not shuffle between visits.
+    this.heroOffers = ROSTER.filter((id) => offers.includes(id));
+    this.screen = 'recruit';
+    this.emit();
+  }
+
+  /** The leader stands at the front, the first recruit on the left flank and the second on the right. */
+  chooseHero(id: HeroId) {
+    if ((this.screen !== 'leader' && this.screen !== 'recruit') || this.choiceResult !== null) return;
+    if (!this.heroOffers.includes(id) || this.heroes.some((h) => h.id === id)) return;
+    const slots = [1, 0, 2];
+    const hero = makeHero(id, slots[this.heroes.length]);
+    // A recruit joins with the party's Whetstone already on their Basic.
+    if (this.hasCurio('whetstone')) sharpen(hero);
+    this.heroes = [...this.heroes, hero].sort((a, b) => a.slotIndex - b.slotIndex);
+    this.takenOffer = id;
+    this.choiceResult = this.screen === 'leader' ? `${hero.name} Leads` : `${hero.name} Joins`;
+    this.emit();
+  }
+
+  continueFromHero() {
+    if ((this.screen !== 'leader' && this.screen !== 'recruit') || this.choiceResult === null) return;
+    if (this.screen === 'leader') this.enterStop('skirmish');
+    else this.proceed();
+  }
+
+  // ---------- Forks ----------
+
+  private showRoute() {
+    this.clearScreen();
+    this.routeOffers = this.drawRoute();
+    this.screen = 'route';
+    this.emit();
+  }
+
+  /** Two different roads, weighted toward battles. One Camp an act at most. */
+  private drawRoute(): RouteKind[] {
+    const campTaken = this.path.some((stop) => stop.act === this.act && stop.kind === 'camp');
+    const pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => k !== 'camp' || !campTaken);
+    const picks: RouteKind[] = [];
+    while (picks.length < ROUTE_CHOICES && pool.length > 0) {
+      const total = pool.reduce((sum, k) => sum + ROUTE_WEIGHTS[k], 0);
+      const roll = this.packRng() * total;
+      let reach = 0;
+      let index = pool.length - 1;
+      for (let i = 0; i < pool.length; i++) {
+        reach += ROUTE_WEIGHTS[pool[i]];
+        if (roll < reach) {
+          index = i;
+          break;
+        }
+      }
+      picks.push(pool.splice(index, 1)[0]);
+    }
+    // Fixed order keeps each road in the same place on every fork.
+    return (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => picks.includes(k));
+  }
+
+  /** Walking a road costs light. The stop it leads to begins at once. */
+  chooseRoute(kind: RouteKind) {
+    if (this.screen !== 'route' || !this.routeOffers.includes(kind)) return;
+    this.forksTaken += 1;
+    this.torchlight = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
+    this.enterStop(kind);
+  }
+
+  // ---------- Spoils and curios ----------
+
+  private showReward(screen: 'reward' | 'curio') {
+    const offers = this.drawRewardOffers(screen === 'curio');
+    if (offers.length === 0) {
+      this.proceed();
+      return;
+    }
+    this.clearScreen();
+    this.rewardOffers = offers;
+    this.screen = screen;
+    this.emit();
+  }
+
+  /** Spoils restore the party. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
+  private drawRewardOffers(curios: boolean): RewardId[] {
+    const pool = REWARDS.filter((r) => (curios ? !!r.curio && !this.hasCurio(r.curio.id) : !r.curio)).map((r) => r.id);
+    if (!curios) return pool;
     const picks: RewardId[] = [];
     while (picks.length < 3 && pool.length > 0) {
       picks.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
@@ -529,19 +768,13 @@ export class CombatEngine {
   }
 
   chooseReward(id: RewardId) {
-    if (this.screen !== 'reward' || this.rewardResultText !== null || !this.rewardOffers.includes(id)) return;
+    if ((this.screen !== 'reward' && this.screen !== 'curio') || this.choiceResult !== null || !this.rewardOffers.includes(id)) return;
     this.takenOffer = id;
     const def = rewardById(id);
     const living = this.heroes.filter((h) => h.currentHP > 0);
     switch (id) {
       case 'whetstone':
-        for (const h of this.heroes) {
-          const basic = h.abilities.find((a) => a.kind === 'basic');
-          const dmg = basic?.effects.find((e) => e.type === 'damage');
-          if (!basic || !dmg || dmg.type !== 'damage') continue;
-          dmg.amount += 1;
-          basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
-        }
+        for (const h of this.heroes) sharpen(h);
         break;
       case 'salts':
         for (const h of living) {
@@ -564,19 +797,63 @@ export class CombatEngine {
       default:
         break;
     }
-    if (def.relic) this.relics.push(def.relic);
-    this.rewardResultText = def.relic ? `${def.title} is yours for the rest of the run.` : `${def.title} taken.`;
+    if (def.curio) this.curios.push(def.curio);
+    this.choiceResult = def.curio ? def.title : 'Spoils Taken';
     this.emit();
   }
 
+  /** Leaves spoils or curios behind, or moves on once one is taken. */
   continueFromReward() {
-    if (this.screen !== 'reward') return;
-    this.startNode(this.currentNodeIndex + 1);
+    if (this.screen !== 'reward' && this.screen !== 'curio') return;
+    this.proceed();
   }
 
-  chooseShrine(choice: 'brazier' | 'rations' | 'reliquary') {
-    if (this.screen !== 'shrine' || this.shrineChoiceMade) return;
+  // ---------- Events ----------
+
+  /** The Reliquary is skipped once its Crown is held. */
+  private drawEvent(): EventId {
+    const pool = EVENTS.filter((id) => id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns'));
+    return pool[Math.floor(this.packRng() * pool.length)];
+  }
+
+  chooseEvent(choice: EventChoice) {
+    if (this.screen !== 'event' || this.choiceResult !== null) return;
+    if (choice === 'shatter' && this.eventId !== 'reliquary') return;
+    if (choice === 'reach' && this.eventId !== 'lantern') return;
     this.takenOffer = choice;
+    if (choice === 'shatter') {
+      for (const h of this.heroes) {
+        if (h.currentHP > 0) h.sanity = sanityAfterOffer(h, choice);
+      }
+      this.curios.push({ id: 'crown_gilded_thorns', name: 'Crown of Gilded Thorns', description: CROWN_DESCRIPTION });
+      this.choiceResult = 'Crown of Gilded Thorns';
+    } else if (choice === 'reach') {
+      const bearer = lanternBearer(this.heroes);
+      if (bearer) bearer.currentHP = Math.max(1, bearer.currentHP - LANTERN_COST);
+      this.torchlight = restoredLight(this.torchlight);
+      this.choiceResult = 'Lantern Recovered';
+    } else {
+      this.choiceResult = 'Passed By';
+    }
+    this.emit();
+  }
+
+  continueFromEvent() {
+    if (this.screen !== 'event' || this.choiceResult === null) return;
+    this.proceed();
+  }
+
+  // ---------- Camp ----------
+
+  chooseCamp(choice: CampChoice) {
+    if (this.screen !== 'camp' || this.choiceResult !== null) return;
+    this.takenOffer = choice;
+    if (choice === 'retreat') {
+      this.clearScreen();
+      this.screen = 'retreat';
+      this.emit();
+      return;
+    }
     if (choice === 'brazier') {
       this.torchlight = restoredLight(this.torchlight);
       for (const h of this.heroes) {
@@ -586,9 +863,8 @@ export class CombatEngine {
           if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
         }
       }
-      this.shrineResultText = 'Brazier Kindled';
-      this.shrineChoiceMade = true;
-    } else if (choice === 'rations') {
+      this.choiceResult = 'Brazier Kindled';
+    } else {
       let revived = false;
       for (const h of this.heroes) {
         if (h.currentHP <= 0) {
@@ -598,30 +874,14 @@ export class CombatEngine {
         }
         h.currentHP = healthAfterOffer(h, choice);
       }
-      this.shrineResultText = revived
-        ? 'Fallen Heroes Revived'
-        : 'Rations Shared';
-      this.shrineChoiceMade = true;
-    } else if (choice === 'reliquary') {
-      for (const h of this.heroes) {
-        if (h.currentHP > 0) {
-          h.sanity = sanityAfterOffer(h, choice);
-        }
-      }
-      this.relics.push({
-        id: 'crown_gilded_thorns',
-        name: 'Crown of Gilded Thorns',
-        description: CROWN_DESCRIPTION
-      });
-      this.shrineResultText = 'Crown of Gilded Thorns';
-      this.shrineChoiceMade = true;
+      this.choiceResult = revived ? 'Fallen Heroes Revived' : 'Rations Shared';
     }
     this.emit();
   }
 
-  continueFromShrine() {
-    if (this.screen !== 'shrine') return;
-    this.startNode(this.currentNodeIndex + 1);
+  continueFromCamp() {
+    if (this.screen !== 'camp') return;
+    this.proceed();
   }
 
   selectAbility(kind: AbilityKind, confirmIfAlreadySelected = true) {
@@ -785,12 +1045,7 @@ export class CombatEngine {
       if (!(await this.wait(1000, gen))) return;
       this.isBusy = false;
       this.stats.battlesWon += 1;
-      if (this.currentNodeIndex < BOSS_NODE) {
-        this.startNode(this.currentNodeIndex + 1);
-      } else {
-        this.screen = 'victory';
-        this.emit();
-      }
+      this.afterBattle();
       return;
     }
 
@@ -811,7 +1066,7 @@ export class CombatEngine {
       this.roundNumber += 1;
       this.stats.totalRounds += 1;
       // The Long Wick only burns down on even rounds.
-      if (!this.hasRelic('long_wick') || this.roundNumber % 2 === 0) this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
+      if (!this.hasCurio('long_wick') || this.roundNumber % 2 === 0) this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
       this.rebuildTurnQueue();
     }
 
@@ -1044,7 +1299,7 @@ export class CombatEngine {
     let dealt = Math.min(target.currentHP, Math.max(0, amount));
     if (dealt <= 0) return 0;
     // Saint's Knucklebone revives the first hero to fall each battle with 1 Health. Never in a preview.
-    const spared = target.isHero && dealt === target.currentHP && ctx.heroes === this.heroes && this.hasRelic('saints_knucklebone') && !this.knuckleboneSpent;
+    const spared = target.isHero && dealt === target.currentHP && ctx.heroes === this.heroes && this.hasCurio('saints_knucklebone') && !this.knuckleboneSpent;
     if (spared) {
       this.knuckleboneSpent = true;
       dealt -= 1;
@@ -1081,14 +1336,14 @@ export class CombatEngine {
    */
   private rollHookBleed(ctx: Resolution, target: Combatant, dealt: number, type: DamageType) {
     if (type !== 'physical' || dealt <= 0 || target.currentHP <= 0 || ctx.enemies !== this.enemies) return;
-    if (!this.hasRelic('bloodletters_hook') || this.rng() >= HOOK_BLEED_CHANCE) return;
+    if (!this.hasCurio('bloodletters_hook') || this.rng() >= HOOK_BLEED_CHANCE) return;
     target.status.bleed += dealt;
   }
 
-  /** Relics that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
+  /** Curios that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
   private onEnemyFalls(ctx: Resolution) {
-    if (this.hasRelic('ember_phial')) ctx.torchlight = clamp(ctx.torchlight + 1, TORCH_MIN, TORCH_MAX);
-    if (this.hasRelic('mourning_veil')) {
+    if (this.hasCurio('ember_phial')) ctx.torchlight = clamp(ctx.torchlight + 1, TORCH_MIN, TORCH_MAX);
+    if (this.hasCurio('mourning_veil')) {
       for (const h of ctx.heroes) if (h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
     }
   }

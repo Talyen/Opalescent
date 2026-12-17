@@ -933,7 +933,7 @@ button:focus-visible {
   color: var(--text);
 }
 
-/* A relic's trigger, such as On Kill: */
+/* A curio's trigger, such as On Kill: */
 .tip-line .trigger {
   color: var(--gold-pale);
   font-weight: 600;
@@ -1437,24 +1437,24 @@ button:focus-visible {
   animation: modal-in .2s var(--ease) both;
 }
 
-.menu-modal .menu-relic {
+.menu-modal .menu-curio {
   display: flex;
   gap: 12px;
   align-items: flex-start;
 }
 
-.menu-modal .menu-relic svg {
+.menu-modal .menu-curio svg {
   flex: none;
   margin-top: 2px;
 }
 
-.menu-modal .menu-relic b {
+.menu-modal .menu-curio b {
   display: block;
   font-size: var(--fs-md);
   color: var(--gold-bright);
 }
 
-.menu-modal .relic-copy {
+.menu-modal .curio-copy {
   margin: 2px 0 0;
   font-style: italic;
   font-size: var(--fs-sm);
@@ -1462,7 +1462,7 @@ button:focus-visible {
   color: var(--text-2);
 }
 
-.menu-modal .menu-relic + .menu-actions {
+.menu-modal .menu-curio + .menu-actions {
   margin-top: 4px;
 }
 
@@ -2046,6 +2046,17 @@ button:focus-visible {
 }
 
 .path-marks i.fell { color: var(--foe-bright); }
+.path-marks i.left { color: var(--gold-light); }
+/* Roads not yet chosen stay quiet until the party walks them. */
+.path-marks i.unknown:not(.done, .here, .fell, .left) { opacity: .55; }
+.path-marks .act-numeral {
+  margin-right: 2px;
+  font-family: var(--serif);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--gold-base);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .9);
+}
 .path-marks i.fell > svg, .path-marks i.fell::after {
   filter: drop-shadow(0 0 6px var(--foe-mid));
 }
@@ -2142,6 +2153,23 @@ button:focus-visible {
   object-fit: cover;
 }
 
+/* A hero's full figure stands in the card, feet near the lower edge, on the seal's ground. */
+.offer-figure {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, var(--bronze-hover), var(--ink-well) 84%);
+  box-shadow: inset 0 0 0 5px var(--ink-well), inset 0 0 0 6px var(--gold-mid);
+  border-radius: inherit;
+}
+.offer-face .offer-figure img {
+  position: absolute;
+  inset: 8% 6% 4%;
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
 .offer.sel .offer-face, .offer-result .offer-face {
   transform: translateY(-12px);
   box-shadow: 0 0 0 2px var(--flame-pale), 0 0 26px color-mix(in srgb, var(--flame) 54%, transparent), 0 12px 24px rgba(0, 0, 0, .8);
@@ -2183,7 +2211,7 @@ button:focus-visible {
 [data-id="oil"] .offer-seal { --tone: var(--torch-steady-lo); color: var(--torch-steady-hi); }
 [data-id="brazier"] .offer-seal { --tone: var(--torch-low-lo); color: var(--torch-low-hi); }
 [data-id="rations"] .offer-seal { --tone: var(--gold-deep); }
-[data-id="reliquary"] .offer-seal { --tone: color-mix(in srgb, var(--boss) 36%, var(--ink)); }
+[data-id="shatter"] .offer-seal { --tone: color-mix(in srgb, var(--boss) 36%, var(--ink)); }
 [data-id="ember"] .offer-seal { --tone: var(--torch-low-lo); color: var(--torch-low-hi); }
 [data-id="wick"] .offer-seal { --tone: color-mix(in srgb, var(--torch-steady-lo) 60%, var(--ink)); color: var(--torch-steady-hi); }
 [data-id="veil"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
@@ -2673,3 +2701,10 @@ button:focus-visible {
     transition-delay: 0s !important;
   }
 }
+
+[data-id="retreat"] .offer-seal { --tone: color-mix(in srgb, var(--gold-deep) 60%, var(--ink)); }
+[data-id="leave"] .offer-seal { --tone: var(--ink-well); color: var(--gold-mid); }
+[data-id="reach"] .offer-seal { --tone: var(--torch-steady-lo); color: var(--torch-steady-hi); }
+[data-id="elite"] .offer-seal { --tone: color-mix(in srgb, var(--foe-lo) 70%, var(--ink)); color: var(--foe-soft); }
+[data-id="camp"] .offer-seal { --tone: var(--torch-low-lo); color: var(--torch-low-hi); }
+[data-id="event"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 30%, var(--ink)); color: var(--kw-sanity); }

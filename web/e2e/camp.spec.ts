@@ -1,60 +1,72 @@
-import { expect, open, state, test, waitForPlayerTurn } from './fixtures';
+import { expect, open, state, test } from './fixtures';
 
-test('choosing an offering at the Shrine and ascending starts the next battle', async ({ page }) => {
-  await open(page, '?shrine=1');
+test('choosing an offering at a Camp and pressing on reaches the next fork', async ({ page }) => {
+  await open(page, '?camp=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
   await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Gain 4 Torch', 'Living heroes restore 3 Sanity and 3 Health']);
 
-  const reliquary = page.locator('.shrine .offer[data-id="reliquary"]');
-  await reliquary.click();
-  await expect(reliquary).toHaveClass(/\bsel\b/);
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.shrineChoiceMade)).toBe(false);
+  const rations = page.locator('.shrine .offer[data-id="rations"]');
+  await rations.click();
+  await expect(rations).toHaveClass(/\bsel\b/);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.choiceResult)).toBeNull();
 
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Crown of Gilded Thorns');
-  await expect(page.locator('.shrine-cap p, .shrine-cap .detail')).toHaveCount(0);
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.relics.map((r) => r.id))).toEqual(['crown_gilded_thorns']);
-
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Rations Shared');
   await page.locator('#s-go').click();
-  await waitForPlayerTurn(page);
-  const s = await state(page);
-  expect(s.node).toBe(5);
-  expect(s.enemies).toHaveLength(3);
-  expect(s.enemies[2]).toBe(`${s.enemies[0]}_b`);
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+  await expect(page.locator('.shrine .offer')).toHaveCount(2);
 });
 
-test('taking spoils keeps a relic and presses on to the next battle', async ({ page }) => {
-  await open(page, '?spoils=1&seed=4');
+test('a fork costs light and leads straight into its stop', async ({ page }) => {
+  await open(page, '?route=1');
+  await expect(page.locator('.shrine .offer')).toHaveCount(2);
+  await expect(page.locator('.path-marks i')).toHaveCount(6);
+  await expect(page.locator('.path-marks i.unknown')).toHaveCount(3);
+  await expect(page.getByRole('tooltip')).toContainText('Dim 1 Torch on the way');
+  await page.locator('#s-confirm').click();
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen !== 'route');
+  const s = await state(page);
+  expect(s.torchlight).toBe(7);
+  expect(s.stop).toBe(2);
+});
+
+test('an event offers its risk beside leaving it be', async ({ page }) => {
+  await open(page, '?event=1');
+  await expect(page.locator('.shrine .offer')).toHaveCount(2);
+  await page.locator('.offer[data-id="leave"]').click();
+  await page.locator('#s-confirm').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Passed By');
+  await page.locator('#s-go').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+});
+
+test('claiming a curio keeps it for the run', async ({ page }) => {
+  await open(page, '?battle=1');
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('curio'));
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Curio');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
-  await expect(page.locator('.path-marks i')).toHaveCount(7);
   await expect(page.locator('.path-marks i.here')).toHaveCount(1);
-
-  await page.getByRole('button', { name: 'Bulwark Charm', exact: true }).click();
-  await page.getByRole('button', { name: 'Loot', exact: true }).click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Spoils Taken');
+  await expect(page.locator('#s-confirm')).toHaveText('Claim');
+  await page.locator('#s-confirm').click();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.curios.length)).toBe(1);
   await page.locator('#s-go').click();
-  await waitForPlayerTurn(page);
-  const s = await state(page);
-  expect(s.node).toBe(3);
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.shield))).toEqual([1, 2, 2]);
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
 });
 
-test('arrows move between offerings, and Enter takes one and presses on without casting', async ({ page }) => {
-  await open(page, '?shrine=1');
+test('arrows move between offerings, and Enter retreats and descends again without casting', async ({ page }) => {
+  await open(page, '?camp=1');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'rations');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'reliquary');
+  await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'retreat');
 
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Crown of Gilded Thorns');
+  await expect(page.locator('.result-center > b')).toHaveText('Retreat');
   await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page);
-  const s = await state(page);
-  expect(s.node).toBe(5);
-  expect(s.busy).toBe(false);
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  expect((await state(page)).busy).toBe(false);
 });
 
 test('Rations preview matches revival and the chosen card persists', async ({ page }) => {
@@ -62,7 +74,7 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[1].currentHP = 0;
-    engine.startNode(4);
+    engine.jumpTo('camp');
   });
   await page.keyboard.press('ArrowRight');
   const fallen = page.locator('.shrine-hero').nth(1);
@@ -75,8 +87,7 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
 });
 
 test('hover selects one card and moves its tooltip without committing', async ({ page }) => {
-  // Seed 4 offers Lamp Oil.
-  await open(page, '?spoils=1&seed=4');
+  await open(page, '?spoils=1');
   const scene = page.locator('.shrine .key');
   const initial = await scene.getAttribute('style');
   const oil = page.locator('.offer[data-id="oil"]');
@@ -98,8 +109,8 @@ test.describe('touch choices', () => {
   test.use({ hasTouch: true });
 
   test('taps inspect and only the action commits, even after resizing', async ({ page }) => {
-    await open(page, '?shrine=1');
-    const crown = page.locator('.offer[data-id="reliquary"]');
+    await open(page, '?camp=1');
+    const crown = page.locator('.offer[data-id="retreat"]');
     for (const [width, height] of [[844, 390], [568, 320], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await crown.tap();
@@ -124,8 +135,9 @@ test.describe('touch choices', () => {
     await page.keyboard.press('Enter');
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(crown).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.offer[data-id="brazier"]').tap();
     await page.locator('#s-confirm').tap();
-    await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'reliquary');
+    await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'brazier');
     await expect.poll(() => page.locator('.shrine-cap').evaluate(cap => {
       const top = cap.querySelector('h2')!.getBoundingClientRect().top;
       const bottom = cap.querySelector('#s-go')!.getBoundingClientRect().bottom;
@@ -136,8 +148,8 @@ test.describe('touch choices', () => {
 });
 
 test('party inspection shows only current values and preserves the selection', async ({ page }) => {
-  await open(page, '?shrine=1');
-  await page.keyboard.press('ArrowLeft');
+  await open(page, '?camp=1');
+  await page.keyboard.press('ArrowRight');
   const crimson = page.locator('.shrine-hero').nth(1);
   await crimson.hover();
   await expect(crimson.locator('.condition')).toContainText('Sanity 4/10');
@@ -146,11 +158,12 @@ test('party inspection shows only current values and preserves the selection', a
   await page.mouse.move(10, 10);
   await expect(page.locator('.shrine-cap h2')).toBeVisible();
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[1].sanity)).toBe(2);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.choiceResult)).toBe('Rations Shared');
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[1].sanity)).toBe(4);
 });
 
 test('Field Dressing discloses a full party and reports only actual gains', async ({ page }) => {
-  await open(page, '?spoils=1&seed=9');
+  await open(page, '?spoils=1');
   await page.locator('[data-id="dressing"]').hover();
   await expect(page.locator('.detail .offer-name')).toHaveText('Field Dressing');
   await expect(page.locator('.offer .offer-name')).toHaveCount(0);
@@ -164,7 +177,7 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
     const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].currentHP = 0;
     engine.heroes[1].currentHP = 9;
-    engine.startNode(2);
+    engine.jumpTo('spoils');
   });
   await page.locator('[data-id="dressing"]').click();
   await page.locator('#s-confirm').click();
@@ -174,18 +187,18 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
 });
 
 test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
-  // Seed 73 offers Smelling Salts, Lamp Oil and Field Dressing, none of which can help a full party.
-  await open(page, '?battle=1&seed=73');
+  // Smelling Salts, Field Dressing and Lamp Oil cannot help a full party in full light.
+  await open(page, '?battle=1');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
     e.torchlight = 10;
     for (const h of e.heroes) h.sanity = 10;
-    e.startNode(2);
+    e.jumpTo('spoils');
   });
   await expect(page.locator('.offer[data-unavailable="true"]')).toHaveCount(3);
   await expect(page.locator('#s-confirm')).toHaveText('Press On');
   await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page);
-  expect((await state(page)).node).toBe(3);
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+  expect((await state(page)).screen).toBe('route');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBeNull();
 });

@@ -1,7 +1,7 @@
 import { REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOSS_NODE, CombatEngine, getEffectiveSanityTier, outgoingDamage, RUN_PATH, SHRINE_NODE, TORCH_MAX } from './engine';
-import type { AbilityKind, Combatant, EnemyTargeting } from './types';
+import { ACTS, actStopCount, CombatEngine, FINAL_ACT, getEffectiveSanityTier, outgoingDamage, TORCH_MAX, TORCH_START } from './engine';
+import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 
 // Math.random is pinned to 0.5: the Bodyguard draws "strike" aggro, Resolve checks fail, and
 // random single targets land on the middle living hero. Hero damage has no variance.
@@ -16,12 +16,24 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(node?: number): CombatEngine {
+/** The full party in a regular first-act battle, or at the final boss. */
+function setup(stop?: 'boss'): CombatEngine {
   const engine = new CombatEngine();
-  engine.startNewRun();
-  if (node) engine.startNode(node);
+  if (stop === 'boss') engine.startWithParty('boss', FINAL_ACT);
+  else engine.startWithParty('battle');
   return engine;
 }
+
+type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void };
+const internals = (engine: CombatEngine) => engine as unknown as Internals;
+/** Arrives at a stop of the given act, keeping the party, curios and light. */
+function goTo(engine: CombatEngine, kind: StopKind, act = engine.act) {
+  engine.act = act;
+  internals(engine).enterStop(kind);
+}
+const openReward = (engine: CombatEngine, screen: 'reward' | 'curio' = 'reward') => internals(engine).showReward(screen);
+/** Takes the first road at a fork. */
+const takeRoad = (engine: CombatEngine) => engine.chooseRoute(engine.routeOffers[0]);
 
 const unit = (engine: CombatEngine, id: string): Combatant => engine.unitById(id)!;
 
@@ -214,23 +226,23 @@ describe('run flow', () => {
     await castAndFinish(engine);
 
     expect(engine.screen).toBe('reward');
-    expect(engine.currentNodeIndex).toBe(2);
+    expect(engine.stopNumber).toBe(1);
     expect(engine.stats.battlesWon).toBe(1);
-    expect(engine.rewardOffers).toHaveLength(3);
-    expect(new Set(engine.rewardOffers).size).toBe(3);
+    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'oil']);
     engine.continueFromReward();
+    expect(engine.screen).toBe('route');
+    takeRoad(engine);
     expect(engine.screen).toBe('battle');
-    expect(engine.enemies.map((e) => e.id)).toEqual(['enemy_reach', 'enemy_witness', 'enemy_reach_b']);
+    expect(engine.stopNumber).toBe(2);
   });
 
-  it('walks a seven-stop path: three battles, two spoils, the Shrine and the boss', () => {
-    expect(RUN_PATH.map((s) => s.kind)).toEqual(['battle', 'reward', 'battle', 'shrine', 'battle', 'reward', 'boss']);
-    expect(SHRINE_NODE).toBe(4);
-    expect(BOSS_NODE).toBe(7);
+  it('lays out three acts: an opening skirmish, forks, a boss and a Camp between acts', () => {
+    expect(ACTS.map((a) => a.pool)).toEqual(['vigil', 'hunt', 'procession']);
+    expect([1, 2, 3].map(actStopCount)).toEqual([6, 6, 5]);
   });
 
   it('declares Victory when the boss encounter is cleared', async () => {
-    const engine = setup(BOSS_NODE);
+    const engine = setup('boss');
     for (const e of engine.enemies) e.currentHP = 0;
     engine.enemies[0].currentHP = 1;
     engine.selectedTargetId = engine.enemies[0].id;
@@ -269,7 +281,7 @@ describe('run flow', () => {
     await vi.advanceTimersByTimeAsync(800);
     expect(engine.activeActionActorId).toBe(wolf.id);
 
-    engine.startNewRun();
+    engine.startWithParty();
     await vi.runAllTimersAsync();
     await p;
 
@@ -300,7 +312,7 @@ describe('run flow', () => {
 
     expect(engine.screen).toBe('title');
     expect(engine.isPlayerTurn).toBe(false);
-    expect(engine.currentNodeIndex).toBe(1);
+    expect(engine.stopNumber).toBe(1);
     for (const h of engine.heroes) expect(h.currentHP).toBe(h.maxHP);
   });
 
@@ -311,6 +323,7 @@ describe('run flow', () => {
     engine.enemies[0].currentHP = 1;
     await castAndFinish(engine);
     engine.continueFromReward();
+    takeRoad(engine);
     expect(engine.stats.totalRounds).toBe(2);
   });
 
@@ -324,7 +337,7 @@ describe('run flow', () => {
 
     await castAndFinish(engine);
     expect(engine.screen).toBe('reward');
-    expect(engine.currentNodeIndex).toBe(2);
+    expect(engine.stopNumber).toBe(1);
   });
 
   it('cancels a pending Resolve banner when the run restarts', async () => {
@@ -339,7 +352,7 @@ describe('run flow', () => {
     await vi.advanceTimersByTimeAsync(1900);
     expect(engine.activeResolveEvent).not.toBeNull();
 
-    engine.startNewRun();
+    engine.startWithParty();
     await vi.runAllTimersAsync();
     await p;
 
@@ -449,14 +462,14 @@ describe('targeting', () => {
 
 describe('hero abilities', () => {
   it('matches Lunge preview and result, and adds the Crown\'s Forge to both', async () => {
-    for (const relic of [false, true]) {
+    for (const curio of [false, true]) {
       const engine = setup();
-      if (relic) {
-        engine.relics = [{ id: 'crown_gilded_thorns', name: 'Crown', description: '' }];
-        engine.startNode(1);
+      if (curio) {
+        engine.curios = [{ id: 'crown_gilded_thorns', name: 'Crown', description: '' }];
+        goTo(engine, 'battle');
       }
       const wolf = engine.enemies[0];
-      const expected = relic ? 3 : 2;
+      const expected = curio ? 3 : 2;
       expect(engine.targetPreviews.get(wolf.id)?.predictedDamage).toBe(expected);
 
       await castThen(engine, 'hero_crimson');
@@ -684,7 +697,7 @@ describe('enemy turns', () => {
     // A roll of 0.5 readies the Hart's Rime; 0.95 keeps it on Gore.
     for (const roll of [0.5, 0.95]) {
       const engine = new CombatEngine({ packRng: () => 0.5, rng: () => roll });
-      engine.startNewRun();
+      engine.startWithParty();
       const hart = unit(engine, 'enemy_hart');
       const atStart = published(engine);
       engine.turnQueue = [hart.id];
@@ -792,7 +805,7 @@ describe('enemy turns', () => {
   });
 
   it('triggers Boss Phase 2 at <= 52% Health, dims the lantern 2, hardens and readies Judgment', async () => {
-    const engine = setup(BOSS_NODE);
+    const engine = setup('boss');
     const boss = engine.enemies.find((e) => e.isBoss)!;
     boss.currentHP = Math.floor(boss.maxHP * 0.53);
     // Heroes enter the boss encounter with 2 Block, which halves as each hero's turn begins.
@@ -869,15 +882,15 @@ describe('resolve', () => {
   });
 });
 
-describe('shrine', () => {
-  function atShrine() {
+describe('camp', () => {
+  function atCamp() {
     const engine = setup();
-    engine.startNode(SHRINE_NODE);
+    goTo(engine, 'camp');
     return engine;
   }
 
   it('restores Torch, Sanity and 3 Health at the brazier, calming the afflicted', () => {
-    const engine = atShrine();
+    const engine = atCamp();
     engine.torchlight = 4;
     engine.heroes[0].sanity = 2;
     engine.heroes[0].currentHP = 4;
@@ -885,65 +898,187 @@ describe('shrine', () => {
     engine.heroes[0].affliction = 'terrified';
     engine.heroes[1].sanity = 9;
 
-    engine.chooseShrine('brazier');
+    engine.chooseCamp('brazier');
     expect(engine.torchlight).toBe(8);
     expect(engine.heroes[0]).toMatchObject({ sanity: 5, currentHP: 7, resolveState: 'none', affliction: undefined });
     expect(engine.heroes[1].sanity).toBe(10);
   });
 
   it('revives the fallen and heals the living with rations', () => {
-    const engine = atShrine();
+    const engine = atCamp();
     const [fallen, hurt, full] = engine.heroes;
     fallen.currentHP = 0;
     fallen.sanity = 1;
     hurt.currentHP = 5;
 
-    engine.chooseShrine('rations');
+    engine.chooseCamp('rations');
     expect(fallen.currentHP).toBe(5);
     expect(fallen.sanity).toBe(4);
     expect(hurt.currentHP).toBe(9);
     expect(full.currentHP).toBe(full.maxHP);
-    expect(engine.shrineResultText).toBe('Fallen Heroes Revived');
+    expect(engine.choiceResult).toBe('Fallen Heroes Revived');
   });
 
-  it('grants the Crown at the reliquary: 1 Forge and sooner boss ultimates, but never below 1', () => {
-    const engine = atShrine();
+  it('ends the run on retreat', () => {
+    const engine = atCamp();
+    engine.chooseCamp('retreat');
+    expect(engine.screen).toBe('retreat');
+    expect(engine.isPlayerTurn).toBe(false);
+  });
+
+  it('takes an offering only at a Camp', () => {
+    const engine = setup();
+    engine.chooseCamp('brazier');
+    expect(engine.choiceResult).toBeNull();
+    expect(engine.takenOffer).toBeNull();
+  });
+
+  it('accepts only one offering per visit', () => {
+    const engine = atCamp();
+    engine.torchlight = 4;
+    engine.chooseCamp('brazier');
+    engine.chooseCamp('rations');
+    engine.chooseCamp('retreat');
+    expect(engine.screen).toBe('camp');
+    expect(engine.torchlight).toBe(8);
+  });
+});
+
+describe('events', () => {
+  function atEvent(id: 'reliquary' | 'lantern') {
+    const engine = setup();
+    goTo(engine, 'event');
+    engine.eventId = id;
+    return engine;
+  }
+
+  it('grants the Crown at the reliquary: 1 Forge and sooner ultimates, but never below 1', () => {
+    const engine = atEvent('reliquary');
     engine.heroes[2].sanity = 2;
-    engine.chooseShrine('reliquary');
-    expect(engine.relics.map((r) => r.id)).toEqual(['crown_gilded_thorns']);
+    engine.chooseEvent('shatter');
+    expect(engine.curios.map((r) => r.id)).toEqual(['crown_gilded_thorns']);
     expect(engine.heroes[2].sanity).toBe(1);
 
-    engine.continueFromShrine();
-    expect(engine.currentNodeIndex).toBe(SHRINE_NODE + 1);
+    engine.continueFromEvent();
+    expect(engine.screen).toBe('route');
+    takeRoad(engine);
     expect(engine.screen).toBe('battle');
     expect(engine.heroes.map((h) => h.ultimateCooldown)).toEqual([1, 2, 2]);
     for (const h of engine.heroes) expect(h.status.forge).toBe(1);
   });
 
   it('never raises a hero\'s Sanity at the reliquary', () => {
-    const engine = atShrine();
+    const engine = atEvent('reliquary');
     const [duelist] = engine.heroes;
     duelist.sanity = 0;
     duelist.resolveState = 'afflicted';
     duelist.affliction = 'wrathful';
-    engine.chooseShrine('reliquary');
+    engine.chooseEvent('shatter');
     expect(duelist.sanity).toBe(0);
   });
 
-  it('takes an offering only at the Shrine', () => {
-    const engine = setup();
-    engine.chooseShrine('brazier');
-    expect(engine.shrineChoiceMade).toBe(false);
-    expect(engine.takenOffer).toBeNull();
+  it('trades the healthiest hero\'s Health for light at the lantern', () => {
+    const engine = atEvent('lantern');
+    engine.torchlight = 3;
+    engine.chooseEvent('reach');
+    expect(engine.torchlight).toBe(7);
+    // The Bodyguard has the most Health.
+    expect(engine.heroes.map((h) => h.maxHP - h.currentHP)).toEqual([0, 0, 3]);
   });
 
-  it('accepts only one offering per visit', () => {
-    const engine = atShrine();
-    engine.torchlight = 4;
-    engine.chooseShrine('brazier');
-    engine.chooseShrine('reliquary');
-    expect(engine.relics).toEqual([]);
-    expect(engine.torchlight).toBe(8);
+  it('offers only its own choice, and leaving changes nothing', () => {
+    const engine = atEvent('lantern');
+    engine.chooseEvent('shatter');
+    expect(engine.choiceResult).toBeNull();
+    engine.chooseEvent('leave');
+    expect(engine.choiceResult).toBe('Passed By');
+    expect(engine.curios).toEqual([]);
+  });
+});
+
+describe('the run', () => {
+  it('opens on the choice of a leader, who fights the skirmish alone against one minion', () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    expect(engine.screen).toBe('leader');
+    expect(engine.heroOffers).toEqual(['hero_duelist', 'hero_crimson', 'hero_bodyguard']);
+    engine.chooseHero('hero_crimson');
+    expect(engine.choiceResult).toBe('Crimson Leads');
+    engine.continueFromHero();
+    expect(engine.screen).toBe('battle');
+    expect(engine.currentStop).toEqual({ kind: 'skirmish', act: 1 });
+    expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([['hero_crimson', 1]]);
+    expect(engine.enemies).toHaveLength(1);
+    expect(engine.enemies[0].slotIndex).toBe(1);
+  });
+
+  it('recruits after the skirmish and meets a pack the size of the party', async () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    engine.chooseHero('hero_duelist');
+    engine.continueFromHero();
+    engine.enemies[0].currentHP = 1;
+    await castAndFinish(engine);
+    expect(engine.screen).toBe('recruit');
+    expect(engine.heroOffers).toEqual(['hero_crimson', 'hero_bodyguard']);
+    engine.chooseHero('hero_bodyguard');
+    engine.continueFromHero();
+    expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([['hero_bodyguard', 0], ['hero_duelist', 1]]);
+    expect(engine.screen).toBe('route');
+    engine.chooseRoute('elite');
+    expect(engine.enemies).toHaveLength(2);
+    expect(engine.torchlight).toBe(TORCH_START - 1);
+  });
+
+  it('walks each act\'s forks to its boss, then rests at a Camp before the next act', async () => {
+    const engine = setup();
+    engine.forksTaken = ACTS[0].forks;
+    for (const e of engine.enemies) e.currentHP = 0;
+    engine.enemies[0].currentHP = 1;
+    await castAndFinish(engine);
+    engine.chooseReward('salts');
+    engine.continueFromReward();
+    expect(engine.screen).toBe('battle');
+    expect(engine.currentStop.kind).toBe('boss');
+
+    engine.torchlight = 2;
+    for (const e of engine.enemies) e.currentHP = 0;
+    engine.enemies[0].currentHP = 1;
+    engine.selectedTargetId = engine.enemies[0].id;
+    await castAndFinish(engine);
+    // The first act boss lights the way again and leaves no recruit for a full party.
+    expect(engine.torchlight).toBe(TORCH_START);
+    expect(engine.screen).toBe('camp');
+    engine.chooseCamp('brazier');
+    engine.continueFromCamp();
+    expect(engine.act).toBe(2);
+    expect(engine.forksTaken).toBe(0);
+    expect(engine.screen).toBe('route');
+  });
+
+  it('offers a curio after an elite, never one already held', async () => {
+    const engine = setup();
+    goTo(engine, 'elite');
+    expect(engine.enemies[1].maxHP).toBeGreaterThan(engine.enemies[0].maxHP - 10);
+    engine.curios.push(REWARDS.find((r) => r.id === 'whetstone')!.curio!);
+    for (const e of engine.enemies) e.currentHP = 0;
+    engine.enemies[0].currentHP = 1;
+    await castAndFinish(engine);
+    expect(engine.screen).toBe('curio');
+    expect(engine.rewardOffers).toHaveLength(3);
+    expect(engine.rewardOffers.every((id) => REWARDS.find((r) => r.id === id)?.curio)).toBe(true);
+    expect(engine.rewardOffers).not.toContain('whetstone');
+  });
+
+  it('sharpens a recruit\'s Basic when the party holds the Whetstone', () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    engine.chooseHero('hero_duelist');
+    engine.curios.push(REWARDS.find((r) => r.id === 'whetstone')!.curio!);
+    internals(engine).showReward('reward');
+    (engine as unknown as { showRecruit(): void }).showRecruit();
+    engine.chooseHero('hero_crimson');
+    expect(engine.heroes.find((h) => h.id === 'hero_crimson')!.abilities[0].description).toBe('Deal 4 Physical damage\nLeech');
   });
 });
 
@@ -983,7 +1118,7 @@ describe('Riposte', () => {
   });
 
   it('parries a whole area attack once, including a boss phase transition', async () => {
-    const e = setup(BOSS_NODE);
+    const e = setup('boss');
     const boss = e.enemies.find(u => u.isBoss)!;
     boss.currentHP = Math.ceil(boss.maxHP * 0.52) + 1;
     forceBasic(boss, 3, { drain: 2, area: true });
@@ -1013,7 +1148,7 @@ describe('Riposte', () => {
     const cast = e.confirmSelectedAbility();
     await vi.advanceTimersByTimeAsync(740 + 320 + 800);
     expect(e.latestAnimationEvent?.vfx).toBe('rapierLunge');
-    e.startNewRun();
+    e.startWithParty();
     await vi.runAllTimersAsync();
     await cast;
     expect(e.activeUnitId).toBe(e.heroes[0].id);
@@ -1024,7 +1159,7 @@ describe('Riposte', () => {
 
 it('keeps the foreground locked through custom action and counter recovery', async () => {
   const e = new CombatEngine({ actionMs: { riposte: 880, rapierLunge: 1414 } });
-  e.startNewRun();
+  e.startWithParty();
   e.turnQueue = [e.enemies[0].id, e.heroes[1].id];
   e.selectAbility('skill', false);
   const cast = e.confirmSelectedAbility();
@@ -1103,25 +1238,25 @@ describe('afflictions', () => {
   });
 });
 
-describe('spoils and relics', () => {
+describe('spoils and curios', () => {
   function atReward() {
     const engine = setup();
-    engine.startNode(2);
+    openReward(engine);
     return engine;
   }
 
-  it('applies each spoil once and offers no relic already held', () => {
+  it('applies each spoil once and offers no curio already held', () => {
     const engine = atReward();
     engine.rewardOffers = ['whetstone', 'oil', 'dressing'];
     engine.torchlight = 3;
     engine.chooseReward('whetstone');
     engine.chooseReward('oil');
     expect(engine.torchlight).toBe(3);
-    expect(engine.relics.map((r) => r.id)).toEqual(['whetstone']);
+    expect(engine.curios.map((r) => r.id)).toEqual(['whetstone']);
     const lunge = engine.heroes[0].abilities[0];
     expect(lunge.description).toBe('Deal 3 Physical damage');
 
-    engine.startNode(6);
+    openReward(engine, 'curio');
     expect(engine.rewardOffers).not.toContain('whetstone');
   });
 
@@ -1134,6 +1269,7 @@ describe('spoils and relics', () => {
     engine.rewardOffers = ['bulwark', 'oil', 'salts'];
     engine.chooseReward('bulwark');
     engine.continueFromReward();
+    takeRoad(engine);
     // The fastest hero's Block has already halved at their turn start.
     expect(engine.heroes.map((h) => h.shield)).toEqual([1, 2, 2]);
   });
@@ -1158,9 +1294,9 @@ describe('spoils and relics', () => {
   });
 });
 
-describe('relics from spoils', () => {
+describe('curios from spoils', () => {
   const grant = (engine: CombatEngine, ...ids: string[]) => {
-    for (const id of ids) engine.relics.push(REWARDS.find((r) => r.id === id)!.relic!);
+    for (const id of ids) engine.curios.push(REWARDS.find((r) => r.id === id)!.curio!);
   };
 
   it('lights the lantern and steadies the party when an enemy falls, and previews it', async () => {
@@ -1181,11 +1317,12 @@ describe('relics from spoils', () => {
 
   it('opens each battle with 2 Thorns from the Thornwreath', () => {
     const engine = setup();
-    engine.startNode(2);
+    openReward(engine);
     engine.heroes[2].currentHP = 0;
     engine.rewardOffers = ['thornwreath', 'oil', 'salts'];
     engine.chooseReward('thornwreath');
     engine.continueFromReward();
+    takeRoad(engine);
     expect(engine.heroes.map((h) => h.status.thorns)).toEqual([2, 2, 0]);
   });
 
@@ -1252,7 +1389,7 @@ describe('enemy habits', () => {
   it('dims the lantern when Hollow Moon uses Wane', async () => {
     const engine = setup();
     vi.mocked(Math.random).mockReturnValue(0.3);
-    engine.startNode(5);
+    goTo(engine, 'battle', 3);
     const moon = unit(engine, 'enemy_hollow_moon');
     await castThen(engine, moon.id, 'hero_crimson');
     expect(engine.torchlight).toBe(7);
@@ -1260,7 +1397,7 @@ describe('enemy habits', () => {
   });
 
   it('burns every hero with Scatter', async () => {
-    const engine = setup(BOSS_NODE);
+    const engine = setup('boss');
     const bearer = unit(engine, 'enemy_bearer');
     for (const hero of engine.heroes) hero.shield = 0;
     forceKind(bearer, 'skill');

@@ -2,7 +2,7 @@
 
 **Opalescent is a free-to-play hero collector built around roguelite runs. Between runs the player collects, levels and equips heroes. Each run is a 30 to 45 minute descent in three acts, with a party assembled along the way and curios that last until the run ends.**
 
-This guide owns the shape of the game outside a single battle. The playable prototype still uses a placeholder path of seven stops, described in [the run](CombatDesignPrinciples.md#1c-the-run). Treat that path, its Shrine and its balance targets as scaffolding until the prototype follows this guide. Every number here is a starting target for playtests.
+This guide owns the shape of the game outside a single battle. The playable prototype runs the three-act descent described here; see [Prototype](#prototype). Every number here is a starting target for playtests.
 
 ## Two loops
 
@@ -12,7 +12,7 @@ This guide owns the shape of the game outside a single battle. The playable prot
 | **Rules** | Kit unlocks at level milestones | Curios that change how the run plays |
 | **Resources** | XP, equipment, upgrade materials, Opals | Torch, Health, Sanity |
 
-Permanent progression makes a hero stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the existing [relic rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
+Permanent progression makes a hero stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
 
 ## The run
 
@@ -28,7 +28,7 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | 2 | Three heroes | About 12 to 15 minutes | The second act boss |
 | 3 | Three heroes | About 12 to 15 minutes | The final boss |
 
-- **Act 1 opens with a short fight for the leader alone.** Field a smaller pack, such as one elite or two minions.
+- **Act 1 opens with a short fight for the leader alone.** Packs match the party: one enemy per hero until the party is complete.
 - **Recruit twice.** The first recruit follows the opening fight. The second comes with the first act boss's reward. Each offers three random heroes from the player's roster, excluding the party. Acts 2 and 3 always field the full party of three that combat is built for.
 - **Each act is a short branching map** of about four to six stops before its boss. The player sees stop types ahead but not the enemies inside them.
 
@@ -40,9 +40,8 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | Elite | A harder fight with a guaranteed curio |
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
-| Merchant | Optional. Trade gold found during the run for curios or recovery |
 
-Camp replaces the prototype's Shrine. A Camp sits between acts and occasionally on a route. Rest, prayer and other recovery are ways to spend or regain light along the route rather than a separate feature.
+The Camp replaced the early prototype's Shrine. A Camp sits between acts and occasionally on a route. Rest, prayer and other recovery are ways to spend or regain light along the route rather than a separate feature.
 
 ### Torch
 
@@ -122,12 +121,18 @@ Every hero can be earned without paying.
 
 The hub combines menus with illustrated scenes and backgrounds. It is not a world to walk around. It holds the roster, equipment, banners and a descent screen where the player chooses a leader. Keep the [interface principles](InterfaceDesign.md) here too. The roster and gear screens answer the questions behind choosing a leader and preparing for a descent.
 
-## Open questions
+## Settled details
 
-- Hero rarity tiers, and the rates and soft pity behind the 50-pull guarantee
-- Whether past limited heroes join the standard banner, and when
-- The leader trait, and whether every hero has one
-- How many curios a run offers, and whether some are tied to a hero
-- The Merchant, and gold found during a run
-- Retreat between acts only, or also from a Camp along a route
-- Battle pass seasons, rewards and whether they include heroes
+These answer the first round of open questions. Revisit them in playtests.
+
+- **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. Pulls that miss a hero give upgrade materials. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
+- **Past limited heroes join the standard banner** about six months after their own banner ends.
+- **Every hero has a leader trait,** shown when choosing a leader. It shapes the run without adding power, such as tilting recruit offers or the curios on offer.
+- **A run offers four to six curios.** Each elite guarantees one, the second act boss offers one and some events trade for one. Curios are not tied to heroes at first.
+- **No Merchant and no gold during a run** at launch. Recovery comes from spoils and Camps.
+- **Retreat from any Camp,** whether it falls between acts or along a route.
+- **Battle pass seasons last six weeks** to match limited banners. They give Opals, materials and cosmetics, never a hero.
+
+## Prototype
+
+The prototype plays the run without the roster around it. Three heroes stand in for the roster, so a recruit offers whoever is not yet in the party. Act bosses for the first two acts are strengthened packs until they get their own designs. There are two events and no leader traits yet. XP, equipment, materials, Opals and chests are not built, so retreat ends the run with nothing banked. The run is not balanced. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

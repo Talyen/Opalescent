@@ -1,6 +1,22 @@
 import type { DamageType, KeywordStacks } from './keywordRules';
 
-export type AppScreen = 'title' | 'battle' | 'shrine' | 'reward' | 'victory' | 'defeat';
+/**
+ * Where the run is. Leader, recruit, route, reward, curio, event and camp share the Pick 3 screen.
+ * Victory, defeat and retreat end the run.
+ */
+export type AppScreen =
+  | 'title'
+  | 'leader'
+  | 'battle'
+  | 'recruit'
+  | 'route'
+  | 'reward'
+  | 'curio'
+  | 'event'
+  | 'camp'
+  | 'victory'
+  | 'defeat'
+  | 'retreat';
 
 export type SanityTier = 'lucid' | 'frayed' | 'afflicted' | 'virtuous';
 
@@ -117,7 +133,7 @@ export interface Combatant {
 /** Keyword stacks a combatant carries. Block lives on `shield`. */
 export type CombatantStatus = Omit<KeywordStacks, 'block'>;
 
-export interface Relic {
+export interface Curio {
   id: string;
   name: string;
   description: string;
@@ -176,17 +192,26 @@ export interface PhaseBannerEvent {
   subtitle: string;
 }
 
-/** One stop on the run's path. */
-export type RunStop =
-  | { kind: 'battle'; encounter: EncounterId }
-  | { kind: 'reward' }
-  | { kind: 'shrine' }
-  | { kind: 'boss' };
+/**
+ * A kind of stop on an act's map. The skirmish opens the run with the leader alone.
+ * A Camp between acts always follows the act boss.
+ */
+export type StopKind = 'skirmish' | 'battle' | 'elite' | 'event' | 'camp' | 'boss';
+
+/** One stop the run has reached, in the act it belongs to. */
+export interface RunStop {
+  kind: StopKind;
+  act: number;
+}
+
+/** Short choices with risk, drawn at an event stop. */
+export type EventId = 'reliquary' | 'lantern';
 
 export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 
 export type EncounterId = 'vigil' | 'hunt' | 'procession';
 
+/** Spoils after a battle restore the party. Curios come from elites and the second act boss. */
 export type RewardId =
   | 'whetstone'
   | 'bulwark'

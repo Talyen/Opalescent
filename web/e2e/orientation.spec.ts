@@ -20,7 +20,7 @@ test('portrait blocks play, then Begin works if fullscreen is denied', async ({ 
   expect((await state(page)).screen).toBe('title');
   await page.setViewportSize(landscape);
   await page.locator('#t-go').tap();
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await expect(page.locator('html')).toHaveAttribute('data-requested', 'true');
 });
 

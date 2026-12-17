@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROSTER } from './content';
 import { seededRng, seedFromQuery } from './rng';
 import { simulateRun } from './sim';
 
@@ -22,27 +23,29 @@ describe('seeded RNG', () => {
 
 describe('balance sim', () => {
   it('replays a run exactly from its seed', async () => {
-    const first = await simulateRun(7, { eventChoice: 'reliquary' });
-    const again = await simulateRun(7, { eventChoice: 'reliquary' });
+    const first = await simulateRun(7, { campChoice: 'brazier' });
+    const again = await simulateRun(7, { campChoice: 'brazier' });
     expect(again).toEqual(first);
   });
 
-  it('reports the first battle\'s rounds however far the run goes', async () => {
-    // The Shrine comes after the second battle, so every choice fights an identical first battle.
-    for (let seed = 1; seed <= 30; seed++) {
+  it('reports the skirmish\'s rounds however far the run goes', async () => {
+    // The first Camp comes after the skirmish, so every choice fights an identical opening.
+    for (let seed = 1; seed <= 20; seed++) {
       const rounds = new Set<number>();
-      for (const eventChoice of ['brazier', 'rations', 'reliquary'] as const) {
-        rounds.add((await simulateRun(seed, { eventChoice })).firstBattleRounds);
+      for (const campChoice of ['brazier', 'rations'] as const) {
+        rounds.add((await simulateRun(seed, { campChoice })).firstBattleRounds);
       }
       expect(rounds.size, `seed ${seed}`).toBe(1);
     }
   });
 
-  it('finishes every seeded run for each event choice without stalling', async () => {
-    for (const eventChoice of ['brazier', 'rations', 'reliquary'] as const) {
-      for (let seed = 1; seed <= 15; seed++) {
-        const r = await simulateRun(seed, { eventChoice });
-        expect(r.outcome, `${eventChoice} seed ${seed}`).not.toBe('stalled');
+  it('finishes every seeded run for each camp choice and leader without stalling', async () => {
+    for (const campChoice of ['brazier', 'rations'] as const) {
+      for (const leader of ROSTER) {
+        for (let seed = 1; seed <= 6; seed++) {
+          const r = await simulateRun(seed, { campChoice, leader });
+          expect(r.outcome, `${campChoice} ${leader} seed ${seed}`).not.toBe('stalled');
+        }
       }
     }
   });

@@ -1,6 +1,6 @@
 import { expect, open, test, waitForPlayerTurn } from './fixtures';
 
-test('scenery stays fixed through a turn and resize, then rolls again on restart and after spoils', async ({ page }) => {
+test('scenery stays fixed through a turn and resize, then rolls again on a new run and after a fork', async ({ page }) => {
   const backdrop = () => page.evaluate(() => window.__OPALESCENT_STAGE__.currentBackdrop);
   await open(page, '?battle=1&seed=4');
   expect(await backdrop()).toBe('assets/bg/bg_ash_toll.webp');
@@ -12,11 +12,18 @@ test('scenery stays fixed through a turn and resize, then rolls again on restart
   await page.keyboard.press('Escape');
   await page.locator('#m-restart').click();
   await page.locator('#m-restart').click();
+  // A new run leads with the Duelist into a fresh battlefield.
+  await page.locator('#s-confirm').click();
+  await page.locator('#s-go').click();
   await expect.poll(backdrop).toBe('assets/bg/bg_last_orchard.webp');
-  await page.evaluate(() => window.__OPALESCENT_ENGINE__.startNode(2));
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('spoils'));
   await page.locator('.offer[data-unavailable="false"]').first().click();
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();
+  // The fork keeps the battlefield; the next battle rolls a new one.
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen === 'route');
+  await expect(page.locator('.screen.shrine .key')).toHaveAttribute('style', /bg_last_orchard/);
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('battle'));
   await waitForPlayerTurn(page);
   await expect.poll(backdrop).toBe('assets/bg/bg_glass_kilns.webp');
 });

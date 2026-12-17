@@ -28,9 +28,9 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 
 ### Balance changes
 
-Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy and event choices identical. Report win rates and round counts for the first battle and boss. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic` and `--choice brazier|rations|reliquary` for the Shrine. Omit the choice to compare all three. At spoils the scripted player takes the first offer in `REWARD_PRIORITY` in `sim.ts`.
+Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy, leader and Camp choices identical. Report the share of runs that clear each act, win rates and round counts for the skirmish and final boss. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic`, `--leader hero_duelist|hero_crimson|hero_bodyguard` and `--choice brazier|rations` for Camps. Omit the choice to compare both. The scripted player takes the first recruit offered, prefers roads in `ROUTE_PRIORITY`, takes each event's offer when it can, never retreats and takes the first spoil or curio in `REWARD_PRIORITY`.
 
-These targets cover the prototype's placeholder run and will change with the [core loop](CoreLoop.md). Aim for a run that can be lost: the greedy policy should win roughly half the time or a little more with its best Shrine choice, and the Basic-only policy rarely.
+**The three-act run is not balanced yet.** Most simulated runs fall in the first two acts. Settle the [core loop](CoreLoop.md) before tuning toward a target.
 
 ## Screens and presentation
 
@@ -45,14 +45,14 @@ These targets cover the prototype's placeholder run and will change with the [co
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
 | Shared UI context built once in `main.ts` | `ui/context.ts` |
-| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The engine calls the Shrine screen `shrine` and the spoils screen `reward`; both share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. Set `EventOffer.art` to a portrait illustration path when available. |
+| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Set `EventOffer.art` to a portrait illustration path when available. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |
 
 ## Browser checks
 
-Play the affected interaction and check the console and asset requests. Use `/` for the title, `/?battle=1` for the first encounter, `/?spoils=1` for the first spoils, `/?shrine=1` for an injured party or `/?boss=1` for the boss. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.
+Play the affected interaction and check the console and asset requests. Use `/` for the title and the choice of a leader. With the full party, use `/?battle=1` for a first-act battle, `/?spoils=1` for spoils, `/?route=1` for a fork, `/?event=1` for an event, `/?camp=1` for a Camp with an injured party (`/?shrine=1` still works) or `/?boss=1` for the final boss. In the console, `__OPALESCENT_ENGINE__.jumpTo(kind)` moves the current party to any stop, spoils, curio or fork. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.
 
 For input or staging changes, repeat at 1280×720 and a resized viewport.
 

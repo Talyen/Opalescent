@@ -8,7 +8,7 @@ Show what matters for the current decision. Prefer cues in the world, reveal pre
 
 ## Combat rule
 
-Never reveal enemy intent. Do not show or hint at a chosen move, target or incoming damage before the enemy acts, including through relics, abilities, statuses, tooltips or Profile. Keep enemy decisions private to the engine. See [combat design](Docs/CombatDesignPrinciples.md#1-never-reveal-enemy-intent).
+Never reveal enemy intent. Do not show or hint at a chosen move, target or incoming damage before the enemy acts, including through curios, abilities, statuses, tooltips or Profile. Keep enemy decisions private to the engine. See [combat design](Docs/CombatDesignPrinciples.md#1-never-reveal-enemy-intent).
 
 ## Before editing
 

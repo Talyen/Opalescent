@@ -1,6 +1,6 @@
 import { expect, open, state, test, waitForPlayerTurn } from './fixtures';
 
-test('title screen begins a run in the first encounter', async ({ page }) => {
+test('title screen begins a run with a leader alone in the skirmish', async ({ page }) => {
   await open(page);
   expect((await state(page)).screen).toBe('title');
   await expect(page).toHaveTitle('Opalescent');
@@ -8,18 +8,30 @@ test('title screen begins a run in the first encounter', async ({ page }) => {
   await expect(page.locator('#t-go')).toBeVisible();
 
   await page.locator('#t-go').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_duelist');
+  await expect(page.locator('#s-confirm')).toHaveText('Lead');
+  await page.locator('#s-confirm').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Duelist Leads');
+  await page.locator('#s-go').click();
   await waitForPlayerTurn(page, 'hero_duelist');
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_duelist']);
+  expect((await state(page)).enemies).toHaveLength(1);
 
-  // Persistent HUD: turn rail (acting unit + next five), three medallions and the menu.
-  await expect(page.locator('.rail .coin')).toHaveCount(6);
+  // Persistent HUD: turn rail, three medallions and the menu.
   await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Duelist');
   await expect(page.locator('.card-row .card')).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Battle Menu' })).toBeVisible();
   await expect(page.locator('#stage-host canvas')).toBeVisible();
 });
 
-test('Enter begins from the title without casting in the first battle', async ({ page }) => {
+test('Enter begins, leads and descends from the title without casting in the first battle', async ({ page }) => {
   await open(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Duelist Leads');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_duelist');
   const s = await state(page);

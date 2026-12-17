@@ -35,6 +35,11 @@ import leafSvg from '@phosphor-icons/core/assets/fill/leaf-fill.svg?raw';
 import knifeSvg from '@phosphor-icons/core/assets/fill/knife-fill.svg?raw';
 import boneSvg from '@phosphor-icons/core/assets/fill/bone-fill.svg?raw';
 import sunHorizonSvg from '@phosphor-icons/core/assets/fill/sun-horizon-fill.svg?raw';
+import flagBannerSvg from '@phosphor-icons/core/assets/fill/flag-banner-fill.svg?raw';
+import eyeSvg from '@phosphor-icons/core/assets/fill/eye-fill.svg?raw';
+import footprintsSvg from '@phosphor-icons/core/assets/fill/footprints-fill.svg?raw';
+import handGrabbingSvg from '@phosphor-icons/core/assets/fill/hand-grabbing-fill.svg?raw';
+import dotSvg from '@phosphor-icons/core/assets/fill/dot-fill.svg?raw';
 
 const RAW_ICONS = {
   axe, handHeart, wine,
@@ -71,7 +76,12 @@ const RAW_ICONS = {
   bone: boneSvg,
   sunHorizon: sunHorizonSvg,
   snowflake: snowflakeSvg,
-  spiral: spiralSvg
+  spiral: spiralSvg,
+  flagBanner: flagBannerSvg,
+  eye: eyeSvg,
+  footprints: footprintsSvg,
+  handGrabbing: handGrabbingSvg,
+  dot: dotSvg
 } as const;
 
 export type IconName = keyof typeof RAW_ICONS;

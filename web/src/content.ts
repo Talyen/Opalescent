@@ -231,6 +231,20 @@ export function makeStartingParty(): Combatant[] {
   return [duelist, crimson, bodyguard];
 }
 
+/** Heroes the player owns. The prototype's three stand in for a roster. Keep the order stable for seeded replays. */
+export const ROSTER = ['hero_duelist', 'hero_crimson', 'hero_bodyguard'] as const;
+export type HeroId = (typeof ROSTER)[number];
+
+/** Party places: the leader takes the front, the first recruit the left flank and the second the right. */
+export const PARTY_SLOTS = [1, 0, 2] as const;
+
+/** A fresh copy of one hero, standing in the given formation slot. */
+export function makeHero(id: HeroId, slotIndex: number): Combatant {
+  const hero = makeStartingParty().find((h) => h.id === id)!;
+  hero.slotIndex = slotIndex;
+  return hero;
+}
+
 export const HABIT: Record<EnemyTargeting, string> = {
   guarded: '',
   weakest: 'Hunts the hero with the least Health',
@@ -281,10 +295,47 @@ export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
   };
 }
 
-export function makeEncounter(id: EncounterId, roll: number): Combatant[] {
+const strengthen = (enemies: Combatant[], bonus: number) => {
+  for (const e of enemies) {
+    e.maxHP += bonus;
+    e.currentHP = e.maxHP;
+  }
+  return enemies;
+};
+
+/** Extra Health on every enemy in an elite fight. */
+export const ELITE_HEALTH = 3;
+
+/**
+ * One elite flanked by two copies of its minion. A smaller party meets a smaller pack: two heroes
+ * face the elite and one minion, and a leader alone faces a single minion. Elite fights strengthen every enemy.
+ */
+export function makeEncounter(id: EncounterId, roll: number, elite = false, partySize = 3): Combatant[] {
   const pool = PACKS[id];
-  const [elite, minion] = pool[Math.floor(roll * pool.length)];
-  return [makeEnemy(minion, 0), makeEnemy(elite, 1), makeEnemy(minion, 2)];
+  const [lead, minion] = pool[Math.floor(roll * pool.length)];
+  const pack =
+    partySize <= 1 ? [makeEnemy(minion, 1)]
+    : partySize === 2 ? [makeEnemy(minion, 0), makeEnemy(lead, 1)]
+    : [makeEnemy(minion, 0), makeEnemy(lead, 1), makeEnemy(minion, 2)];
+  return strengthen(pack, elite ? ELITE_HEALTH : 0);
+}
+
+/**
+ * Placeholder act bosses: a strengthened pack stands in until the first two acts get their own designs.
+ * The third act ends with the Weeping Seraph.
+ */
+const ACT_BOSS_PACKS = [['champion', 'duelist'], ['witness', 'reach']] as const;
+/** Extra Health on each enemy of a placeholder act boss. */
+export const ACT_BOSS_HEALTH = 2;
+
+export function makeActBoss(act: number, partySize = 3): Combatant[] {
+  const pack = ACT_BOSS_PACKS[act - 1];
+  if (!pack) return makeBossEncounter();
+  const [lead, minion] = pack;
+  const enemies = partySize <= 2
+    ? [makeEnemy(minion, 0), makeEnemy(lead, 1)]
+    : [makeEnemy(minion, 0), makeEnemy(lead, 1), makeEnemy(minion, 2)];
+  return strengthen(enemies, ACT_BOSS_HEALTH);
 }
 
 export function makeBossEncounter(): Combatant[] {

@@ -1,12 +1,17 @@
-// Pick 3: the same card row and centered outcome for every three-way event.
+// Pick 3: the same card row and centered outcome for every choice between battles.
 import { sound } from '../../audio';
-import { type CombatEngine, getEffectiveSanityTier, healthAfterOffer, lightAfterOffer, type Offering, restoredLight, RUN_PATH, sanityAfterOffer, SANITY_MAX, TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX } from '../../engine';
+import {
+  ACTS, actStopCount, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT, getEffectiveSanityTier, healthAfterOffer,
+  LANTERN_COST, lanternBearer, lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
+  TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX, TRAVEL_TORCH
+} from '../../engine';
+import { makeHero, type HeroId } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { CROWN_DESCRIPTION, rewardById } from '../../rewards';
 import { torchCopy } from '../combatantInfo';
-import type { RewardId } from '../../types';
+import type { AppScreen, RewardId, StopKind } from '../../types';
 
 interface EventOffer {
   id: Offering;
@@ -23,28 +28,78 @@ interface EventOffer {
 interface EventDefinition {
   /** Backdrop art; null keeps the landscape of the battle just won. */
   backdrop: string | null;
-  heading: string;
+  heading: (engine: CombatEngine) => string;
   continueLabel: string;
   offers: (engine: CombatEngine) => EventOffer[];
   choose: (engine: CombatEngine, id: string) => void;
-  resultText: (engine: CombatEngine) => string | null;
   finish: (engine: CombatEngine) => void;
+  /** Keep the offer's effect beneath the chosen card on the outcome screen. */
+  summarize?: boolean;
 }
 
 function lightChange(t: number) {
   return t === TORCH_MAX ? 'Torch is full' : `Torch ${t} → ${restoredLight(t)}`;
 }
 
-const SHRINE: EventDefinition = {
+/** A hero offered as leader or recruit: their full figure, title and kit at a glance. */
+function heroOffer(id: HeroId, cta: string): EventOffer {
+  const hero = makeHero(id, 1);
+  const [basic, skill, ult] = hero.abilities;
+  return {
+    id, icon: 'swords', title: hero.name, cta, art: hero.spritePath,
+    detail: `${hero.title}\nHealth ${hero.maxHP}\n${basic.name}, ${skill.name} and ${ult.name}`
+  };
+}
+
+const LEADER: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
-  heading: 'The Shrine',
-  continueLabel: 'Ascend',
+  heading: () => 'Choose a Leader',
+  continueLabel: 'Descend',
+  offers: (engine) => engine.heroOffers.map((id) => heroOffer(id, 'Lead')),
+  choose: (engine, id) => engine.chooseHero(id as HeroId),
+  finish: (engine) => engine.continueFromHero()
+};
+
+const RECRUIT: EventDefinition = {
+  backdrop: null,
+  heading: () => 'Recruit',
+  continueLabel: 'Press On',
+  offers: (engine) => engine.heroOffers.map((id) => heroOffer(id, 'Recruit')),
+  choose: (engine, id) => engine.chooseHero(id as HeroId),
+  finish: (engine) => engine.continueFromHero()
+};
+
+const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
+  battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act\'s enemies\nSpoils restore the party' },
+  elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio' },
+  event: { icon: 'eye', title: 'Event', detail: 'A choice with a cost' },
+  camp: { icon: 'campfire', title: 'Camp', detail: 'Rest, or retreat from the run' }
+};
+
+const ROUTE: EventDefinition = {
+  backdrop: null,
+  heading: (engine) => `Act ${engine.act}`,
+  continueLabel: 'Go',
+  offers: (engine) => engine.routeOffers.map((kind) => ({
+    id: kind, cta: 'Go', ...ROADS[kind],
+    detail: `${ROADS[kind].detail}\nDim ${TRAVEL_TORCH} Torch on the way`
+  })),
+  choose: (engine, id) => engine.chooseRoute(id as RouteKind),
+  finish: () => undefined
+};
+
+const CAMP: EventDefinition = {
+  backdrop: 'assets/bg/bg_shrine.webp',
+  heading: () => 'Camp',
+  continueLabel: 'Press On',
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
     const brazierFull = engine.torchlight === TORCH_MAX && engine.heroes.every((h) =>
       h.currentHP <= 0 || (h.currentHP === h.maxHP && h.sanity === SANITY_MAX && h.resolveState !== 'afflicted')
     );
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
+    const ahead = engine.currentStop.act === engine.act && engine.path[engine.path.length - 2]?.kind === 'boss'
+      ? `Act ${engine.act + 1} lies ahead` : `Act ${engine.act} continues`;
     return [
       {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
@@ -64,14 +119,48 @@ const SHRINE: EventDefinition = {
           : 'Every hero restores 40% Health'
       },
       {
-        id: 'reliquary', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
-        detail: `${CROWN_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
+        id: 'retreat', icon: 'door', title: 'Retreat', cta: 'Retreat',
+        detail: `End the run here\n${ahead}`
       }
     ];
   },
-  choose: (engine, id) => engine.chooseShrine(id as 'brazier' | 'rations' | 'reliquary'),
-  resultText: (engine) => engine.shrineResultText,
-  finish: (engine) => engine.continueFromShrine()
+  choose: (engine, id) => engine.chooseCamp(id as CampChoice),
+  finish: (engine) => engine.continueFromCamp()
+};
+
+const EVENTS: Record<'reliquary' | 'lantern', { heading: string; offer: (engine: CombatEngine) => EventOffer }> = {
+  reliquary: {
+    heading: 'The Reliquary',
+    offer: () => ({
+      id: 'shatter', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
+      detail: `${CROWN_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
+    })
+  },
+  lantern: {
+    heading: 'The Drowned Lantern',
+    offer: (engine) => {
+      const bearer = lanternBearer(engine.heroes);
+      return {
+        id: 'reach', icon: 'handGrabbing', title: 'Reach for the Lantern', cta: 'Reach',
+        unavailable: engine.torchlight === TORCH_MAX,
+        detail: engine.torchlight === TORCH_MAX
+          ? 'Torch is full'
+          : `${lightChange(engine.torchlight)}\n${bearer?.name ?? 'A hero'} loses ${LANTERN_COST} Health, down to 1`
+      };
+    }
+  }
+};
+
+const EVENT: EventDefinition = {
+  backdrop: 'assets/bg/bg_shrine.webp',
+  heading: (engine) => EVENTS[engine.eventId].heading,
+  continueLabel: 'Press On',
+  offers: (engine) => [
+    EVENTS[engine.eventId].offer(engine),
+    { id: 'leave', icon: 'footprints', title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
+  ],
+  choose: (engine, id) => engine.chooseEvent(id as EventChoice),
+  finish: (engine) => engine.continueFromEvent()
 };
 
 const REWARD_ICONS: Record<RewardId, IconName> = {
@@ -88,61 +177,92 @@ const REWARD_ICONS: Record<RewardId, IconName> = {
   oil: 'flame'
 };
 
+function rewardOffers(engine: CombatEngine): EventOffer[] {
+  return engine.rewardOffers.map((id) => {
+    const r = rewardById(id);
+    let detail = r.detail;
+    let outcome: string | undefined;
+    let unavailable = id === 'oil' && engine.torchlight === TORCH_MAX;
+    if (id === 'oil') detail = lightChange(engine.torchlight);
+    if (id === 'dressing' || id === 'salts') {
+      const healing = id === 'dressing';
+      const gains = engine.heroes.flatMap((h) => {
+        const amount = healing ? healthAfterOffer(h, id) - h.currentHP : sanityAfterOffer(h, id) - h.sanity;
+        if (healing && h.currentHP <= 0) return [`${h.name} revived with ${amount} Health`];
+        const recovered = !healing && h.currentHP > 0 && h.resolveState === 'afflicted';
+        if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}`];
+        return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}`] : [];
+      });
+      unavailable = !gains.length;
+      if (unavailable) detail = healing ? 'All heroes have full Health' : 'Living heroes have full Sanity';
+      else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health';
+      else if (!healing) {
+        detail = 'Living heroes restore up to 4 Sanity';
+        if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover';
+      }
+      outcome = gains.join('\n') || detail;
+    }
+    return { id, icon: REWARD_ICONS[id], title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
+  });
+}
+
 const SPOILS: EventDefinition = {
   backdrop: null,
-  heading: 'Spoils',
+  heading: () => 'Spoils',
   continueLabel: 'Press On',
-  offers: (engine) =>
-    engine.rewardOffers.map((id) => {
-      const r = rewardById(id);
-      let detail = r.detail;
-      let outcome: string | undefined;
-      let unavailable = id === 'oil' && engine.torchlight === TORCH_MAX;
-      if (id === 'oil') detail = lightChange(engine.torchlight);
-      if (id === 'dressing' || id === 'salts') {
-        const healing = id === 'dressing';
-        const gains = engine.heroes.flatMap((h) => {
-          const amount = healing ? healthAfterOffer(h, id) - h.currentHP : sanityAfterOffer(h, id) - h.sanity;
-          if (healing && h.currentHP <= 0) return [`${h.name} revived with ${amount} Health`];
-          const recovered = !healing && h.currentHP > 0 && h.resolveState === 'afflicted';
-          if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}`];
-          return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}`] : [];
-        });
-        unavailable = !gains.length;
-        if (unavailable) detail = healing ? 'All heroes have full Health' : 'Living heroes have full Sanity';
-        else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health';
-        else if (!healing) {
-          detail = 'Living heroes restore up to 4 Sanity';
-          if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover';
-        }
-        outcome = gains.join('\n') || detail;
-      }
-      return { id, icon: REWARD_ICONS[id], title: r.title, cta: 'Loot', detail, outcome, unavailable };
-    }),
-  choose: (engine, id) => engine.chooseReward(id as Parameters<CombatEngine['chooseReward']>[0]),
-  resultText: (engine) => engine.rewardResultText ? 'Spoils Taken' : null,
+  summarize: true,
+  offers: rewardOffers,
+  choose: (engine, id) => engine.chooseReward(id as RewardId),
   finish: (engine) => engine.continueFromReward()
 };
 
-const definitionFor = (engine: CombatEngine) => (engine.screen === 'reward' ? SPOILS : SHRINE);
+const CURIO: EventDefinition = { ...SPOILS, heading: () => 'Curio' };
+
+const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
+  leader: LEADER, recruit: RECRUIT, route: ROUTE, reward: SPOILS, curio: CURIO, event: EVENT, camp: CAMP
+};
+
+/** Screens that use the Pick 3 row. */
+export const isPickScreen = (screen: AppScreen) => screen in DEFINITIONS;
+
+const definitionFor = (engine: CombatEngine) => DEFINITIONS[engine.screen] ?? CAMP;
+
+/** A card's place in the row, centered on the middle whatever the number of cards. */
+const slotOf = (index: number, count: number) => index - (count - 1) / 2;
+
+const STOP_MARKS: Record<StopKind, { icon: IconName; name: string }> = {
+  skirmish: { icon: 'swords', name: 'Skirmish' },
+  battle: { icon: 'swords', name: 'Battle' },
+  elite: { icon: 'flagBanner', name: 'Elite' },
+  event: { icon: 'eye', name: 'Event' },
+  camp: { icon: 'campfire', name: 'Camp' },
+  boss: { icon: 'skull', name: 'Boss' }
+};
+const ROMAN = ['I', 'II', 'III', 'IV'];
 
 /**
- * One mark per stop: passed stops gold, the current one lit, the boss larger.
- * At the end of a run the current stop is where the party fell, or every stop is passed.
+ * The current act's map: stops passed are gold, the current one lit, and roads not yet chosen
+ * are quiet dots. The act boss and the Camp after it are always known.
+ * At the end of a run the current stop is where the party fell or turned back, or every stop is passed.
  */
-export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won'): string {
-  const at = end === 'won' ? RUN_PATH.length + 1 : engine.currentNodeIndex;
-  const icons = { battle: 'swords', shrine: 'campfire', reward: 'sparkles', boss: 'skull' } as const;
-  const names = { battle: 'Battle', shrine: 'Shrine', reward: 'Spoils', boss: 'Boss' } as const;
-  const label = end === 'won' ? `All ${RUN_PATH.length} stops` : `Stop ${engine.currentNodeIndex} of ${RUN_PATH.length}`;
-  return `<div class="path-marks" role="img" aria-label="${label}. ${RUN_PATH.map((stop) => stop.kind).join(', ')}">${RUN_PATH.map(
-    (stop, i) => {
-      const n = i + 1;
-      const state = n < at ? 'done' : n === at ? (end === 'fell' ? 'fell' : 'here') : '';
-      // Each mark names its stop on hover, in the game's own tooltip rather than the browser's.
-      return `<i class="${state} ${stop.kind}" style="--i:${i}">${iconSvg(icons[stop.kind], { size: stop.kind === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${names[stop.kind]}</b></i>`;
-    }
-  ).join('')}</div>`;
+export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): string {
+  const act = Math.min(engine.act, FINAL_ACT);
+  const reached = engine.path.filter((stop) => stop.act === act);
+  const total = actStopCount(act);
+  const opening = act === 1 ? 1 : 0;
+  const bossAt = opening + ACTS[act - 1].forks;
+  const at = end === 'won' ? total + 1 : reached.length;
+  const marks: string[] = [];
+  for (let i = 0; i < total; i++) {
+    const known: StopKind | null = reached[i]?.kind ?? (i === 0 && opening ? 'skirmish' : i === bossAt ? 'boss' : i === bossAt + 1 ? 'camp' : null);
+    const n = i + 1;
+    const state = n < at ? 'done' : n === at ? (end === 'fell' ? 'fell' : end === 'left' ? 'left' : 'here') : '';
+    const mark = known ? STOP_MARKS[known] : { icon: 'dot' as IconName, name: 'Unknown' };
+    // Each mark names its stop on hover, in the game's own tooltip rather than the browser's.
+    marks.push(`<i class="${state} ${known ?? 'unknown'}" style="--i:${i}">${iconSvg(mark.icon, { size: known === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b></i>`);
+  }
+  const label = end === 'won' ? `Act ${act}, every stop passed` : `Act ${act}, stop ${Math.max(1, reached.length)} of ${total}`;
+  return `<div class="path-marks" role="img" aria-label="${label}"><span class="act-numeral" aria-hidden="true">${ROMAN[act - 1]}</span>${marks.join('')}</div>`;
 }
 
 function partyStrip(engine: CombatEngine): string {
@@ -172,7 +292,7 @@ function partyStrip(engine: CombatEngine): string {
 
 function cardFace(offer: EventOffer) {
   const face = offer.art
-    ? `<img src="${offer.art}" alt=""/>`
+    ? `<span class="offer-figure"><img src="${offer.art}" alt=""/></span>`
     : `<span class="offer-seal"><span class="finials"></span>${iconSvg(offer.icon, { size: 84 })}</span>`;
   return `<span class="offer-face" aria-hidden="true">${face}</span>`;
 }
@@ -219,7 +339,7 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
 }
 
 export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
-  let event = SHRINE;
+  let event = CAMP;
   let offers: EventOffer[] = [];
   let selected = 0;
   let skip = false;
@@ -235,7 +355,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       else card.removeAttribute('aria-describedby');
     });
     const detail = host.querySelector<HTMLElement>('#offer-detail')!;
-    detail.style.setProperty('--slot', String(index - 1));
+    detail.style.setProperty('--slot', String(slotOf(index, offers.length)));
     detail.innerHTML = offerDetail(offer);
     if (animateDetail) {
       const inner = detail.firstElementChild;
@@ -259,9 +379,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   }
 
   function render() {
-    const result = event.resultText(engine);
+    const result = engine.choiceResult;
     const chosen = offers.find((o) => o.id === engine.takenOffer);
-    const summary = result && event === SPOILS && chosen
+    const summary = result && event.summarize && chosen
       ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
       : '';
     const existingCap = result ? host.querySelector<HTMLElement>('.screen.shrine .shrine-cap') : null;
@@ -275,11 +395,11 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
             .map((o, i) =>
               o.id === chosen.id
                 ? ''
-                : `<div class="offer-out" style="--slot:${i - 1}" data-id="${o.id}" aria-hidden="true">${cardFace(o).replace('offer-face', 'offer-face-out')}</div>`
+                : `<div class="offer-out" style="--slot:${slotOf(i, offers.length)}" data-id="${o.id}" aria-hidden="true">${cardFace(o).replace('offer-face', 'offer-face-out')}</div>`
             )
             .join('');
       const chosenCard = chosen
-        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
+        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen)}</div>`
         : '';
       existingCap.innerHTML = `
         <h2 class="heading-swap">${result}</h2>
@@ -299,14 +419,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     }
 
     const cards = chosen
-      ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${offers.indexOf(chosen) - 1}">${cardFace(chosen)}</div>`
+      ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen)}</div>`
       : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
       ${partyStrip(engine)}
       <div class="shrine-cap obj z">
-        <h2>${result ?? event.heading}</h2>
+        <h2>${result ?? event.heading(engine)}</h2>
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}
@@ -366,7 +486,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   }
 
   window.addEventListener('keydown', (e) => {
-    if (engine.screen !== 'shrine' && engine.screen !== 'reward') return;
+    if (!isPickScreen(engine.screen)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.toLowerCase() === 't') {
       const flame = host.querySelector<HTMLButtonElement>('.shrine-flame')!;
@@ -385,7 +505,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       host.querySelector<HTMLButtonElement>('.shrine-cap .btn')?.click();
       return;
     }
-    if (event.resultText(engine)) return;
+    if (engine.choiceResult) return;
     const key = e.key.toLowerCase();
     const step = key === 'arrowright' || key === 'd' ? 1 : key === 'arrowleft' || key === 'a' ? -1 : 0;
     if (step) {
@@ -398,10 +518,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   });
 
   return {
-    signature: () => `event:${engine.screen}:${engine.currentNodeIndex}:${definitionFor(engine).resultText(engine) ?? ''}`,
+    signature: () => `event:${engine.screen}:${engine.stopNumber}:${engine.choiceResult ?? ''}`,
     enter() {
       event = definitionFor(engine);
-      if (!event.resultText(engine)) {
+      if (!engine.choiceResult) {
         // Preserve the won battlefield and the original offers as the next battle loads.
         scene = event.backdrop ?? battleBackdrop();
         offers = event.offers(engine);

@@ -1,18 +1,20 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic] [--choice brazier|rations|reliquary]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic] [--choice brazier|rations] [--leader hero_duelist]
 import { parseArgs } from 'node:util';
-import { type EventChoice, type PolicyName, simulateRun, summarize } from '../src/sim';
+import { type HeroId, ROSTER } from '../src/content';
+import { type CampChoice, type PolicyName, simulateRun, summarize } from '../src/sim';
 
 const { values } = parseArgs({
   options: {
     runs: { type: 'string', default: '500' },
     seed: { type: 'string', default: '1' },
     policy: { type: 'string', default: 'greedy' },
-    choice: { type: 'string' }
+    choice: { type: 'string' },
+    leader: { type: 'string', default: ROSTER[0] }
   }
 });
 
 const POLICIES: readonly PolicyName[] = ['greedy', 'basic'];
-const CHOICES: readonly EventChoice[] = ['brazier', 'rations', 'reliquary'];
+const CHOICES: readonly CampChoice[] = ['brazier', 'rations'];
 
 function fail(message: string): never {
   console.error(message);
@@ -24,27 +26,31 @@ const firstSeed = Number(values.seed);
 if (!Number.isInteger(runs) || runs < 1) fail(`--runs must be a whole number of at least 1, not "${values.runs}".`);
 if (!Number.isInteger(firstSeed) || firstSeed < 0) fail(`--seed must be a whole number, not "${values.seed}".`);
 if (!POLICIES.includes(values.policy as PolicyName)) fail(`--policy must be ${POLICIES.join(' or ')}, not "${values.policy}".`);
-if (values.choice !== undefined && !CHOICES.includes(values.choice as EventChoice)) {
-  fail(`--choice must be ${CHOICES.join(', ')}, not "${values.choice}".`);
+if (values.choice !== undefined && !CHOICES.includes(values.choice as CampChoice)) {
+  fail(`--choice must be ${CHOICES.join(' or ')}, not "${values.choice}".`);
 }
+if (!ROSTER.includes(values.leader as HeroId)) fail(`--leader must be ${ROSTER.join(', ')}, not "${values.leader}".`);
 const policy = values.policy as PolicyName;
-const choices: EventChoice[] = values.choice ? [values.choice as EventChoice] : [...CHOICES];
+const leader = values.leader as HeroId;
+const choices: CampChoice[] = values.choice ? [values.choice as CampChoice] : [...CHOICES];
 
 const rows = [];
-for (const eventChoice of choices) {
+for (const campChoice of choices) {
   const results = [];
-  for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { eventChoice, policy }));
-  const s = summarize(eventChoice, results);
+  for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader }));
+  const s = summarize(campChoice, results);
   rows.push({
-    event: s.eventChoice,
+    camp: s.campChoice,
     runs: s.runs,
+    'act I %': (s.actsCleared[0] * 100).toFixed(1),
+    'act II %': (s.actsCleared[1] * 100).toFixed(1),
     'win %': (s.winRate * 100).toFixed(1),
     stalled: s.stalled,
-    'battle 1 rounds': s.avgFirstBattleRounds.toFixed(1),
+    'skirmish rounds': s.avgFirstBattleRounds.toFixed(1),
     'boss rounds': s.avgBossRounds.toFixed(1),
     'heroes alive (wins)': s.avgHeroesAlive.toFixed(2),
     'party HP (wins)': `${(s.avgPartyHp * 100).toFixed(0)}%`
   });
 }
-console.log(`policy=${policy} seeds ${firstSeed}..${firstSeed + runs - 1}`);
+console.log(`policy=${policy} leader=${leader} seeds ${firstSeed}..${firstSeed + runs - 1}`);
 console.table(rows);

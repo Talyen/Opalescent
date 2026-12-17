@@ -11,8 +11,8 @@ import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 
-/** Each relic carries the glyph of the offering it came from. */
-const RELIC_ICONS: Record<string, IconName> = {
+/** Each curio carries the glyph of the offering it came from. */
+const CURIO_ICONS: Record<string, IconName> = {
   whetstone: 'hammer',
   bulwark_charm: 'shieldChevron',
   ember_phial: 'fire',
@@ -178,7 +178,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       return;
     }
     closeProfile();
-    const relics = engine.relics;
+    const curios = engine.curios;
     menuWrap = el('div', 'backdrop');
     menuWrap.setAttribute('role', 'dialog');
     menuWrap.setAttribute('aria-modal', 'true');
@@ -187,7 +187,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     // Like a sheet: tapping outside, Esc or the gear closes it, so it needs no title, Resume or ×.
     menuWrap.innerHTML = `<section class="menu-modal panel z">
       ${pathMarks(engine)}
-      ${relics.map((r) => `<div class="menu-relic">${iconSvg(RELIC_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="relic-copy">${formatLines(r.description)}</div></div></div>`).join('')}
+      ${curios.map((r) => `<div class="menu-curio">${iconSvg(CURIO_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="curio-copy">${formatLines(r.description)}</div></div></div>`).join('')}
       <div class="menu-actions">
         <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
         <button type="button" class="btn" id="m-restart">Restart Run</button>

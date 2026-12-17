@@ -1,11 +1,16 @@
 // Headless run simulator for balance checks. Drives the real CombatEngine with a seeded
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
-import { BOSS_NODE, CombatEngine } from './engine';
+import { type HeroId, ROSTER } from './content';
+import { CombatEngine, FINAL_ACT, type RouteKind } from './engine';
 import { runRng } from './rng';
 import type { AbilityKind, RewardId } from './types';
 
-export type EventChoice = 'brazier' | 'rations' | 'reliquary';
+/** What the scripted player does at a Camp. It never retreats. */
+export type CampChoice = 'brazier' | 'rations';
 export type PolicyName = 'greedy' | 'basic';
+
+/** Roads the scripted player prefers, best first. */
+const ROUTE_PRIORITY: RouteKind[] = ['battle', 'elite', 'camp', 'event'];
 
 /** Spoils the scripted player prefers, best first. */
 const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'wick', 'ember', 'veil', 'salts', 'oil'];
@@ -13,8 +18,12 @@ const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'dressing', 'knuckl
 export interface RunResult {
   seed: number;
   outcome: 'victory' | 'defeat' | 'stalled';
-  /** Stop reached when the run ended: 1 is the first battle, BOSS_NODE the boss. */
-  node: number;
+  /** Stops reached when the run ended, counted from the opening skirmish. */
+  stops: number;
+  /** The act the run ended in. */
+  act: number;
+  /** Whether the run ended at the final boss, won or lost. */
+  atFinalBoss: boolean;
   firstBattleRounds: number;
   bossRounds: number;
   heroesAlive: number;
@@ -23,7 +32,9 @@ export interface RunResult {
 }
 
 export interface SimOptions {
-  eventChoice: EventChoice;
+  campChoice: CampChoice;
+  /** The hero who leads the run. Defaults to the first in the roster. */
+  leader?: HeroId;
   policy?: PolicyName;
   /** Safety cap on player decisions before a run counts as stalled. */
   maxDecisions?: number;
@@ -58,6 +69,8 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
   const maxDecisions = options.maxDecisions ?? 2000;
   const engine = new CombatEngine({ ...runRng(seed), delay: instant });
   engine.startNewRun();
+  engine.chooseHero(options.leader ?? ROSTER[0]);
+  engine.continueFromHero();
 
   let firstBattleRounds = 0;
   let decisions = 0;
@@ -69,13 +82,31 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       outcome = engine.screen;
       break;
     }
-    if (engine.screen === 'shrine') {
-      engine.chooseShrine(options.eventChoice);
-      engine.continueFromShrine();
+    if (engine.screen === 'recruit') {
+      if (firstBattleRounds === 0) firstBattleRounds = engine.roundNumber;
+      engine.chooseHero(engine.heroOffers[0]);
+      engine.continueFromHero();
       continue;
     }
-    if (engine.screen === 'reward') {
-      if (firstBattleRounds === 0) firstBattleRounds = engine.roundNumber;
+    if (engine.screen === 'route') {
+      engine.chooseRoute(ROUTE_PRIORITY.find((k) => engine.routeOffers.includes(k)) ?? engine.routeOffers[0]);
+      continue;
+    }
+    if (engine.screen === 'camp') {
+      const other: CampChoice = options.campChoice === 'brazier' ? 'rations' : 'brazier';
+      engine.chooseCamp(options.campChoice);
+      // Rations do nothing for a party at full Health: kindle instead.
+      if (engine.choiceResult === null) engine.chooseCamp(other);
+      engine.continueFromCamp();
+      continue;
+    }
+    if (engine.screen === 'event') {
+      engine.chooseEvent(engine.eventId === 'reliquary' ? 'shatter' : 'reach');
+      if (engine.choiceResult === null) engine.chooseEvent('leave');
+      engine.continueFromEvent();
+      continue;
+    }
+    if (engine.screen === 'reward' || engine.screen === 'curio') {
       const pick = REWARD_PRIORITY.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
       engine.chooseReward(pick);
       engine.continueFromReward();
@@ -89,14 +120,16 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
   }
 
   const heroes = engine.heroes;
-  const onBoss = engine.currentNodeIndex === BOSS_NODE;
+  const atFinalBoss = engine.act === FINAL_ACT && engine.currentStop.kind === 'boss';
   return {
     seed,
     outcome,
-    node: engine.currentNodeIndex,
-    // Recorded at the first spoils; a run that fell in the first battle is still on it.
+    stops: engine.stopNumber,
+    act: engine.act,
+    atFinalBoss,
+    // Recorded at the first recruit; a run that fell in the skirmish is still on it.
     firstBattleRounds: firstBattleRounds || engine.roundNumber,
-    bossRounds: onBoss ? engine.roundNumber : 0,
+    bossRounds: atFinalBoss ? engine.roundNumber : 0,
     heroesAlive: heroes.filter((h) => h.currentHP > 0).length,
     partyHpRatio: heroes.reduce((s, h) => s + h.currentHP, 0) / heroes.reduce((s, h) => s + h.maxHP, 0),
     torchlight: engine.torchlight
@@ -104,22 +137,26 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
 }
 
 export interface SimSummary {
-  eventChoice: EventChoice;
+  campChoice: CampChoice;
   runs: number;
   winRate: number;
   stalled: number;
   avgFirstBattleRounds: number;
+  /** Share of runs that cleared each act's boss. */
+  actsCleared: number[];
   avgBossRounds: number;
   avgHeroesAlive: number;
   avgPartyHp: number;
 }
 
-export function summarize(eventChoice: EventChoice, results: RunResult[]): SimSummary {
+export function summarize(campChoice: CampChoice, results: RunResult[]): SimSummary {
   const avg = (f: (r: RunResult) => number, rs = results) => (rs.length ? rs.reduce((s, r) => s + f(r), 0) / rs.length : 0);
   const wins = results.filter((r) => r.outcome === 'victory');
-  const reachedBoss = results.filter((r) => r.node === BOSS_NODE);
+  const reachedBoss = results.filter((r) => r.atFinalBoss);
+  const cleared = (act: number) => results.filter((r) => r.act > act || r.outcome === 'victory').length / Math.max(1, results.length);
   return {
-    eventChoice,
+    campChoice,
+    actsCleared: Array.from({ length: FINAL_ACT }, (_, i) => cleared(i + 1)),
     runs: results.length,
     winRate: results.length ? wins.length / results.length : 0,
     stalled: results.filter((r) => r.outcome === 'stalled').length,

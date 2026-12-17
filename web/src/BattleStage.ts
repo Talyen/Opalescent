@@ -316,8 +316,8 @@ export class BattleStage {
     const isBattle = this.engine.screen === 'battle';
     this.app.stage.visible = isBattle;
 
-    // Load behind the Shrine or result screen. A menu restart skips those
-    // screens but startNode still replaces the enemy roster.
+    // Load behind the Pick 3 or result screen. A menu restart skips those
+    // screens, but a new battle still replaces the enemy roster.
     const roster = isBattle ? this.engine.enemies : null;
     if (this.backdropEnemies && this.backdropEnemies !== roster) {
       if (!isBattle) this.clearTransientEffects();

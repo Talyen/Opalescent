@@ -4,7 +4,7 @@ import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 import { sound } from './audio';
 import { BattleStage } from './BattleStage';
-import { BOSS_NODE, CombatEngine, SHRINE_NODE } from './engine';
+import { CombatEngine, FINAL_ACT } from './engine';
 import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
 import { runRng, seededRng, seedFromQuery } from './rng';
@@ -15,7 +15,7 @@ import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
-import { createEventScreen } from './ui/screens/event';
+import { createEventScreen, isPickScreen } from './ui/screens/event';
 import { renderResult } from './ui/screens/result';
 import { createTitleScreen } from './ui/screens/title';
 
@@ -100,13 +100,15 @@ async function bootstrap() {
   });
   const renderOverlays = createOverlays(engine, stage, overlay);
   const titleScreen = createTitleScreen(engine, screens);
-  const eventScreen = createEventScreen(engine, screens, () => stage.currentBackdrop);
+  // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
+  let wonBackdrop = stage.currentBackdrop;
+  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop);
 
   // Enter or Space presses the one button on the title and result screens. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (engine.screen !== 'title' && engine.screen !== 'victory' && engine.screen !== 'defeat') return;
+    if (engine.screen !== 'title' && engine.screen !== 'victory' && engine.screen !== 'defeat' && engine.screen !== 'retreat') return;
     const go = screens.querySelector<HTMLButtonElement>('#t-go, #r-go');
     if (!go) return;
     e.preventDefault();
@@ -127,6 +129,7 @@ async function bootstrap() {
     if (lastScreen !== null && lastScreen !== engine.screen) flashVeil();
     lastScreen = engine.screen;
     if (battle) {
+      wonBackdrop = stage.currentBackdrop;
       if (current !== 'battle') {
         titleScreen.stop();
         screens.innerHTML = '';
@@ -138,12 +141,12 @@ async function bootstrap() {
     }
     battleHud.clear();
     modals!.closeAll();
-    const atEvent = engine.screen === 'shrine' || engine.screen === 'reward';
+    const atEvent = isPickScreen(engine.screen);
     const sig = atEvent ? eventScreen.signature() : engine.screen;
     if (sig !== current) {
       if (engine.screen === 'title') titleScreen.render();
       else if (atEvent) eventScreen.enter();
-      else renderResult(engine, screens, stage.currentBackdrop);
+      else renderResult(engine, screens, wonBackdrop);
     }
     current = sig;
   }
@@ -151,20 +154,23 @@ async function bootstrap() {
   bindKeyboard(engine, battleHud, modals);
   engine.subscribe(renderUI);
 
-  // Debug entry points: /?battle=1, /?spoils=1, /?shrine=1 (injured party), /?boss=1.
+  // Debug entry points with the full party: /?battle=1, /?spoils=1, /?route=1, /?event=1,
+  // /?camp=1 (injured party; /?shrine=1 still works) and /?boss=1 for the final boss.
   if (params.get('battle') === '1') {
-    engine.startNewRun();
+    engine.startWithParty('battle');
   } else if (params.get('boss') === '1') {
-    engine.startNewRun();
-    engine.startNode(BOSS_NODE);
+    engine.startWithParty('boss', FINAL_ACT);
   } else if (params.get('spoils') === '1') {
-    engine.startNewRun();
-    engine.startNode(2);
-  } else if (params.get('shrine') === '1') {
-    engine.startNewRun();
-    engine.heroes[0].currentHP = 8;
-    engine.heroes[1].sanity = 4;
-    engine.startNode(SHRINE_NODE);
+    engine.startWithParty('spoils');
+  } else if (params.get('route') === '1') {
+    engine.startWithParty('route');
+  } else if (params.get('event') === '1') {
+    engine.startWithParty('event');
+  } else if (params.get('camp') === '1' || params.get('shrine') === '1') {
+    engine.startWithParty('camp', 1, (heroes) => {
+      heroes[0].currentHP = 8;
+      heroes[1].sanity = 4;
+    });
   } else {
     renderUI();
   }

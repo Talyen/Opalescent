@@ -126,7 +126,7 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   expect((await state(page)).player).toBe(true);
 });
 
-test('Escape opens the Battle Menu, and Restart Run asks once, then starts over', async ({ page }) => {
+test('Escape opens the Battle Menu, and Restart Run asks once, then starts over at the leader', async ({ page }) => {
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
 
@@ -142,10 +142,11 @@ test('Escape opens the Battle Menu, and Restart Run asks once, then starts over'
   await expect(page.locator('#m-restart')).toHaveText('Abandon this run?');
   expect((await state(page)).round).toBeGreaterThan(0);
   await page.locator('#m-restart').click();
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   const s = await state(page);
-  expect(s.round).toBe(1);
-  expect(Object.values(s.hp).every((hp) => hp > 0)).toBe(true);
+  expect(s.screen).toBe('leader');
+  expect(s.busy).toBe(false);
+  expect(s.enemies).toEqual([]);
   await expect(page.locator('#m-restart')).toBeHidden();
 });
 
