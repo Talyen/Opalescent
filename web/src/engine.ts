@@ -93,8 +93,13 @@ export function lanternBearer(heroes: Combatant[]): Combatant | undefined {
   return heroes.filter((h) => h.currentHP > 0).reduce<Combatant | undefined>((a, b) => (!a || b.currentHP > a.currentHP ? b : a), undefined);
 }
 
+/** Health a recruit's arrival restores to every living hero already in the party. */
+export const RECRUIT_HEAL = 4;
+const isHeroOffer = (offer: Offering) => (ROSTER as readonly string[]).includes(offer);
+
 /** Shared by the party strip and the actual recovery, including revivals. */
 export function healthAfterOffer(h: Combatant, offer: Offering) {
+  if (isHeroOffer(offer)) return h.currentHP > 0 ? Math.min(h.maxHP, h.currentHP + RECRUIT_HEAL) : h.currentHP;
   if (offer === 'dressing') return Math.min(h.maxHP, Math.max(0, h.currentHP) + 5);
   if (offer === 'rations') {
     if (h.currentHP <= 0) return Math.round(h.maxHP * 0.45);
@@ -110,21 +115,20 @@ const BULWARK_BLOCK = 2;
 const THORNWREATH_THORNS = 2;
 /** Chance the Bloodletter's Hook adds Bleed to a hero's Physical hit. */
 const HOOK_BLEED_CHANCE = 0.2;
-/** Armor the Seraph gains when the Choir is unbound. */
-const BOSS_PHASE_ARMOR = 3;
 /** Chance an enemy uses a ready Skill instead of its Basic. */
 const ENEMY_SKILL_CHANCE = 0.7;
 
-/** Each act draws its packs from one pool and offers this many forks before its boss. */
+/** Each act draws its packs from one pool, adds Health to every enemy and offers this many forks before its boss. */
 export interface ActPlan {
   pool: EncounterId;
   forks: number;
+  health: number;
 }
 
 export const ACTS: readonly ActPlan[] = [
-  { pool: 'vigil', forks: 3 },
-  { pool: 'hunt', forks: 4 },
-  { pool: 'procession', forks: 4 }
+  { pool: 'vigil', forks: 4, health: 0 },
+  { pool: 'hunt', forks: 5, health: -2 },
+  { pool: 'procession', forks: 6, health: 4 }
 ];
 export const FINAL_ACT = ACTS.length;
 
@@ -611,8 +615,8 @@ export class CombatEngine {
     }
     const pool = ACTS[this.act - 1].pool;
     const enemies =
-      kind === 'boss' ? makeActBoss(this.act, this.heroes.length)
-      : makeEncounter(pool, this.packRng(), kind === 'elite', this.heroes.length);
+      kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng())
+      : makeEncounter(pool, this.packRng(), kind === 'elite', this.heroes.length, ACTS[this.act - 1].health);
     this.enemies = enemies.slice(0, MAX_ENEMIES);
     this.roundNumber = 1;
     this.stats.totalRounds += 1;
@@ -637,7 +641,7 @@ export class CombatEngine {
         return;
       }
       // The act boss falls and the way ahead is lit again.
-      this.torchlight = Math.max(this.torchlight, TORCH_START);
+      this.torchlight = Math.max(this.torchlight, TORCH_MAX);
     }
     if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) this.showRecruit();
     else if (kind === 'elite' || kind === 'boss') this.showReward('curio');
@@ -687,6 +691,8 @@ export class CombatEngine {
     if ((this.screen !== 'leader' && this.screen !== 'recruit') || this.choiceResult !== null) return;
     if (!this.heroOffers.includes(id) || this.heroes.some((h) => h.id === id)) return;
     const slots = [1, 0, 2];
+    // The recruit brings supplies: the party already here restores some Health.
+    if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
     const hero = makeHero(id, slots[this.heroes.length]);
     // A recruit joins with the party's Whetstone already on their Basic.
     if (this.hasCurio('whetstone')) sharpen(hero);
@@ -1253,12 +1259,13 @@ export class CombatEngine {
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
 
-    if (event.bossPhaseShift) {
+    const boss = event.bossPhaseShift ? this.enemies.find((e) => e.isBoss && e.bossPhaseTwo && e.bossPhase) : undefined;
+    if (boss?.bossPhase) {
       sound.playResolveBell(false);
       this.activePhaseBanner = {
-        bossName: 'THE WEEPING SERAPH',
-        title: 'CHOIR UNBOUND',
-        subtitle: 'The lantern falters as judgment gathers.'
+        bossName: boss.name.toUpperCase(),
+        title: boss.bossPhase.title.toUpperCase(),
+        subtitle: boss.bossPhase.subtitle
       };
       this.emit();
       if (!(await this.wait(1550, gen))) return false;
@@ -1321,9 +1328,9 @@ export class CombatEngine {
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
         target.bossPhaseTwo = true;
         target.skillCooldown = 0;
-        // Unbound: the Seraph hardens and passes Judgment more often (see executeEnemyTurn).
-        target.status.armor += BOSS_PHASE_ARMOR;
-        ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - 2);
+        // The boss hardens, dims the lantern and uses its Skill more often (see executeEnemyTurn).
+        target.status.armor += target.bossPhase?.armor ?? 0;
+        ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - (target.bossPhase?.dim ?? 0));
         ctx.bossPhaseShift = true;
       }
     }

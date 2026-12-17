@@ -28,9 +28,9 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 
 ### Balance changes
 
-Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy, leader and Camp choices identical. Report the share of runs that clear each act, win rates and round counts for the skirmish and final boss. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic`, `--leader hero_duelist|hero_crimson|hero_bodyguard` and `--choice brazier|rations` for Camps. Omit the choice to compare both. The scripted player takes the first recruit offered, prefers roads in `ROUTE_PRIORITY`, takes each event's offer when it can, never retreats and takes the first spoil or curio in `REWARD_PRIORITY`.
+Run `npm run sim -- --runs 500` **before and after** changing balance. Keep the seed, policy, leader and Camp choices identical. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic`, `--leader hero_duelist|hero_crimson|hero_bodyguard` and `--choice brazier|rations` for Camps. Omit the choice to compare both. The scripted player takes the first recruit offered and never retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It takes the Drowned Lantern's light only while healthy, the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
 
-**The three-act run is not balanced yet.** Most simulated runs fall in the first two acts. Settle the [core loop](CoreLoop.md) before tuning toward a target.
+**Working targets for the scripted player:** about 90% clear Act I, 55% Act II and 40% win, with winning runs taking 30 to 40 minutes. Each act should lose a similar share of the runs that reach it. These are calibration points until people play the run, not balance goals.
 
 ## Screens and presentation
 

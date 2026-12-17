@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeBossEncounter, makeEnemy, makeEncounter, makeStartingParty } from './content';
+import { makeActBoss, makeBossEncounter, makeEnemy, makeEncounter, makeStartingParty } from './content';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { AFFLICTIONS } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
@@ -24,7 +24,8 @@ const roster: Combatant[] = [...heroes, ...enemies];
 
 describe('roster content', () => {
   it('fields every enemy with independent copies of the same minion around each elite', () => {
-    const seen = new Set(makeBossEncounter().map(e => e.spritePath));
+    // Act bosses bring each of their attendants in turn.
+    const seen = new Set([1, 2, 3].flatMap((act) => [0, 0.99].flatMap((roll) => makeActBoss(act, 3, roll).map(e => e.spritePath))));
     for (const stop of Object.keys(PACKS) as (keyof typeof PACKS)[]) {
       PACKS[stop].forEach(([leader, follower], i) => {
         const pack = makeEncounter(stop, (i + 0.5) / PACKS[stop].length);
@@ -42,6 +43,17 @@ describe('roster content', () => {
     }
     expect(seen).toEqual(new Set(enemies.map(e => e.spritePath)));
     expect(new Set(enemies.flatMap(e => e.abilities.map(a => a.name))).size).toBe(2 * enemies.length);
+  });
+
+  it('gives each act a boss that stands at the front and changes at half Health', () => {
+    for (const act of [1, 2, 3]) {
+      const bosses = makeActBoss(act).filter((e) => e.isBoss);
+      expect(bosses, `act ${act}`).toHaveLength(1);
+      expect(bosses[0].slotIndex).toBe(1);
+      expect(bosses[0].bossPhase?.status).toBeTruthy();
+    }
+    expect(makeActBoss(1, 2).map((e) => e.slotIndex)).toEqual([0, 1]);
+    expect(makeActBoss(3)).toEqual(makeBossEncounter());
   });
 
   it('gives only heroes an Ultimate and keeps combatant IDs unique', () => {

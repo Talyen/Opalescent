@@ -125,9 +125,25 @@ export interface Combatant {
   /** Enemies only: how single-target abilities choose a hero. Defaults to guarded. */
   targeting?: EnemyTargeting;
   isBoss: boolean;
+  /** Bosses only: what changes when the boss falls to half Health. */
+  bossPhase?: BossPhase;
   bossPhaseTwo: boolean;
 
   abilities: Ability[];
+}
+
+/**
+ * A boss's second phase. At 52% Health it gains Armor, dims Torch, readies its Skill and
+ * recharges it 1 turn sooner. The banner announces the change as it happens.
+ */
+export interface BossPhase {
+  /** Banner heading, such as Choir Unbound. */
+  title: string;
+  subtitle: string;
+  /** The status the boss carries afterwards, such as Unbound. */
+  status: string;
+  armor: number;
+  dim: number;
 }
 
 /** Keyword stacks a combatant carries. Block lives on `shield`. */

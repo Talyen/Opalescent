@@ -21,7 +21,11 @@ These enemies also ask for a specific answer:
 | Rime Wolf | Hunts the hero with the least Health. Snap builds Freeze and Frostbite inflicts Bleed. | Keep Health even or kill it first. |
 | White Hart | Hunts the hero with the least Sanity. Rime grants every enemy 2 Block and deals Freeze damage to every hero. | Focus it before Rime stacks Block. |
 | Ember Bearer | Scatter deals Burn damage to every hero. | Defeat the attendant early to limit party damage. |
-| Weeping Seraph | At 52% Health it gains 3 Armor, dims Torch by 2, readies Judgment and reduces its cooldown to 2 turns. | Save Bleed and Stun for phase two. |
+| Last Champion | The first act boss. At 52% Health it swears its Last Oath: it gains 2 Armor, dims Torch by 1, readies Sentence and reduces its cooldown to 2 turns. | Break its Armor with Bleed and Burn, which ignore it. |
+| Hollow Witness | The second act boss. At 52% Health All Eyes Open: it dims Torch by 2, readies Inquest and reduces its cooldown to 2 turns. | Keep Sanity high before the second phase. |
+| Weeping Seraph | The final boss. At 52% Health it gains 3 Armor, dims Torch by 2, readies Judgment and reduces its cooldown to 2 turns. | Save Bleed and Stun for phase two. |
+
+Each boss stands at the front, larger than an elite, and names its second phase on the phase banner and in its statuses (`bossPhase` in `web/src/enemies.ts`).
 
 ## 1b. Resolve and Afflictions
 
@@ -42,10 +46,10 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 **The prototype plays the run from the [core loop](CoreLoop.md)** with the three heroes standing in for a roster. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
 
 1. **Leader.** All three heroes are offered. The leader stands at the front of the formation and fights the opening skirmish alone.
-2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health with the party's Whetstone already applied.
-3. **Acts.** Act I draws from the vigil pool and offers three forks. Acts II and III draw from the hunt and procession pools and offer four forks each. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
-4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles, with at most one Camp an act. Every road and the walk to the boss cost 1 Torch. An act boss's fall restores Torch to its starting 8 if it is lower.
-5. **Enemies.** A pack fields one enemy per hero: one minion for the leader alone, an elite and one minion for two heroes, and the elite flanked by two minions for three. Elites add 3 Health to every enemy. The first two act bosses are placeholder packs with 2 more Health on each enemy, the Last Champion with Red Duelists and the Hollow Witness with Long Reaches. The Weeping Seraph ends the third act alongside one Ember Bearer. Pack and road draws share their own seeded stream.
+2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health with the party's Whetstone already applied, and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
+3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 2 less Health on every enemy. Act III draws from the procession pool and offers six, with 4 more Health on every enemy. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
+4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles, with at most one Camp an act. Every road and the walk to the boss cost 1 Torch. An act boss's fall restores Torch to its full 10.
+5. **Enemies.** A pack fields one enemy per hero: one minion for the leader alone, two minions for two heroes, and the elite flanked by two minions for three. An Elite road brings the pack's elite even before the party is complete, and adds 3 Health to every enemy. The Last Champion ends Act I with Red Duelists or Veiled Bowmen, the Hollow Witness ends Act II with Long Reaches and the Weeping Seraph ends the run with one Ember Bearer. Act bosses bring one attendant for two heroes and two for three. Pack and road draws share their own seeded stream.
 6. **After a battle.** A regular battle offers the three recovery spoils. An Elite and the second act boss offer three curios the party does not hold. The final boss ends the run in Victory.
 
 Health, Sanity and Torch carry from stop to stop. The three spoils restore Sanity, Health or Torch once. The eight curios last the run, and each changes a decision rather than a number on a card. The Effect column is the in-game text from `rewards.ts`:
@@ -129,7 +133,7 @@ Display the hero’s current damage before defenses in Profile and ability toolt
 
 ### Small numbers
 
-Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, and the boss 40. Sanity and Torch run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. A curio may roll a stated chance, such as 20%, only for something the preview does not promise, like an added status. The damage the preview shows never depends on a roll. Rations Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
+Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, act bosses 22 and 30, and the final boss 40. Sanity and Torch run from 0 or 1 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. A curio may roll a stated chance, such as 20%, only for something the preview does not promise, like an added status. The damage the preview shows never depends on a roll. Rations Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
 
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:

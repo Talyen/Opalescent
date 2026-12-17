@@ -1,7 +1,9 @@
 import { REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTS, actStopCount, CombatEngine, FINAL_ACT, getEffectiveSanityTier, outgoingDamage, TORCH_MAX, TORCH_START } from './engine';
+import { ACTS, actStopCount, CombatEngine, FINAL_ACT, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, TORCH_MAX, TORCH_START } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
+import { makeEncounter } from './content';
+import { statuses } from './ui/combatantInfo';
 
 // Math.random is pinned to 0.5: the Bodyguard draws "strike" aggro, Resolve checks fail, and
 // random single targets land on the middle living hero. Hero damage has no variance.
@@ -238,7 +240,7 @@ describe('run flow', () => {
 
   it('lays out three acts: an opening skirmish, forks, a boss and a Camp between acts', () => {
     expect(ACTS.map((a) => a.pool)).toEqual(['vigil', 'hunt', 'procession']);
-    expect([1, 2, 3].map(actStopCount)).toEqual([6, 6, 5]);
+    expect([1, 2, 3].map(actStopCount)).toEqual([7, 7, 7]);
   });
 
   it('declares Victory when the boss encounter is cleared', async () => {
@@ -1021,13 +1023,49 @@ describe('the run', () => {
     await castAndFinish(engine);
     expect(engine.screen).toBe('recruit');
     expect(engine.heroOffers).toEqual(['hero_crimson', 'hero_bodyguard']);
+    const leader = engine.heroes[0];
+    leader.currentHP = 2;
     engine.chooseHero('hero_bodyguard');
+    // The recruit's supplies restore the leader's Health.
+    expect(leader.currentHP).toBe(2 + RECRUIT_HEAL);
     engine.continueFromHero();
     expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([['hero_bodyguard', 0], ['hero_duelist', 1]]);
     expect(engine.screen).toBe('route');
     engine.chooseRoute('elite');
     expect(engine.enemies).toHaveLength(2);
     expect(engine.torchlight).toBe(TORCH_START - 1);
+  });
+
+  it('keeps the pack\'s elite for Elite roads until the party is whole', () => {
+    const minions = (elite: boolean) => new Set(makeEncounter('vigil', 0.5, elite, 2).map((e) => e.name)).size;
+    expect(minions(false)).toBe(1);
+    expect(minions(true)).toBe(2);
+    expect(makeEncounter('vigil', 0.5, false, 3, 2).map((e) => e.maxHP)).toEqual(makeEncounter('vigil', 0.5).map((e) => e.maxHP + 2));
+  });
+
+  it('gives each act boss its own second phase, named on its banner and in its statuses', async () => {
+    const engine = new CombatEngine();
+    engine.startWithParty('boss', 1);
+    const boss = engine.enemies.find((e) => e.isBoss)!;
+    expect(boss.name).toBe('The Last Champion');
+    const armor = boss.status.armor;
+    boss.currentHP = Math.floor(boss.maxHP / 2) + 1;
+    boss.shield = 0;
+    boss.status.armor = 0;
+    engine.selectedTargetId = boss.id;
+    const shown = new Promise<string | undefined>((resolve) => {
+      const stop = engine.subscribe(() => {
+        if (engine.activePhaseBanner) {
+          stop();
+          resolve(engine.activePhaseBanner.title);
+        }
+      });
+    });
+    await castAndFinish(engine);
+    expect(await shown).toBe('LAST OATH');
+    expect(boss.bossPhaseTwo).toBe(true);
+    expect(boss.status.armor).toBeGreaterThanOrEqual(armor);
+    expect(statuses(boss).map((s) => s.name)).toContain('Oathbound');
   });
 
   it('walks each act\'s forks to its boss, then rests at a Camp before the next act', async () => {
@@ -1047,7 +1085,7 @@ describe('the run', () => {
     engine.selectedTargetId = engine.enemies[0].id;
     await castAndFinish(engine);
     // The first act boss lights the way again and leaves no recruit for a full party.
-    expect(engine.torchlight).toBe(TORCH_START);
+    expect(engine.torchlight).toBe(TORCH_MAX);
     expect(engine.screen).toBe('camp');
     engine.chooseCamp('brazier');
     engine.continueFromCamp();

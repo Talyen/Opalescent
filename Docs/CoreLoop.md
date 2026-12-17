@@ -135,4 +135,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The prototype plays the run without the roster around it. Three heroes stand in for the roster, so a recruit offers whoever is not yet in the party. Act bosses for the first two acts are strengthened packs until they get their own designs. There are two events and no leader traits yet. XP, equipment, materials, Opals and chests are not built, so retreat ends the run with nothing banked. The run is not balanced. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The prototype plays the run without the roster around it. Three heroes stand in for the roster, so a recruit offers whoever is not yet in the party.  There are two events and no leader traits yet. XP, equipment, materials, Opals and chests are not built, so retreat ends the run with nothing banked. The Last Champion and the Hollow Witness reuse their elite art as act bosses. The run has a first difficulty curve but is not balanced for real players. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

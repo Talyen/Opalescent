@@ -9,10 +9,29 @@ import type { AbilityKind, RewardId } from './types';
 export type CampChoice = 'brazier' | 'rations';
 export type PolicyName = 'greedy' | 'basic';
 
-/** Roads the scripted player prefers, best first. */
-const ROUTE_PRIORITY: RouteKind[] = ['battle', 'elite', 'camp', 'event'];
+/** Roads the scripted player prefers, best first: pushing on while healthy, resting when hurt. */
+const ROUTE_PRIORITY: Record<'strong' | 'healthy' | 'hurt', RouteKind[]> = {
+  strong: ['elite', 'battle', 'event', 'camp'],
+  healthy: ['battle', 'event', 'elite', 'camp'],
+  hurt: ['camp', 'event', 'battle', 'elite']
+};
+/** Below this share of the party's Health the scripted player looks for rest. */
+const HURT = 0.55;
+/** A full party above this share of its Health seeks out elites. */
+const STRONG = 0.75;
 
-/** Spoils the scripted player prefers, best first. */
+const partyHealth = (engine: CombatEngine) =>
+  engine.heroes.reduce((s, h) => s + Math.max(0, h.currentHP), 0) / engine.heroes.reduce((s, h) => s + h.maxHP, 0);
+
+/** Spoils by need: Health first, then Sanity, then light. */
+function neededSpoil(engine: CombatEngine): RewardId {
+  const hurt = engine.heroes.some((h) => h.currentHP < h.maxHP * 0.7);
+  const shaken = engine.heroes.some((h) => h.currentHP > 0 && (h.sanity <= 5 || h.resolveState === 'afflicted'));
+  const need: RewardId[] = hurt ? ['dressing', 'salts', 'oil'] : shaken ? ['salts', 'dressing', 'oil'] : engine.torchlight < 7 ? ['oil', 'dressing', 'salts'] : ['dressing', 'salts', 'oil'];
+  return need.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
+}
+
+/** Curios the scripted player prefers, best first. */
 const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'wick', 'ember', 'veil', 'salts', 'oil'];
 
 export interface RunResult {
@@ -29,7 +48,18 @@ export interface RunResult {
   heroesAlive: number;
   partyHpRatio: number;
   torchlight: number;
+  /** Battles fought and rounds played over the whole run, for pacing. */
+  battles: number;
+  rounds: number;
+  /** The kind of stop the run ended on. */
+  lastKind: string;
+  /** Estimated minutes at the table: animation the engine waits for, plus thinking time per decision and screen. */
+  minutes: number;
 }
+
+/** Seconds a player spends on each hero's action and on each screen between battles. */
+const THINK_SECONDS = 8;
+const SCREEN_SECONDS = 15;
 
 export interface SimOptions {
   campChoice: CampChoice;
@@ -67,7 +97,15 @@ function chooseTarget(engine: CombatEngine) {
 export async function simulateRun(seed: number, options: SimOptions): Promise<RunResult> {
   const policy = options.policy ?? 'greedy';
   const maxDecisions = options.maxDecisions ?? 2000;
-  const engine = new CombatEngine({ ...runRng(seed), delay: instant });
+  let waitedMs = 0;
+  let screens = 0;
+  const engine = new CombatEngine({
+    ...runRng(seed),
+    delay: (ms) => {
+      waitedMs += ms;
+      return instant();
+    }
+  });
   engine.startNewRun();
   engine.chooseHero(options.leader ?? ROSTER[0]);
   engine.continueFromHero();
@@ -83,17 +121,24 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       break;
     }
     if (engine.screen === 'recruit') {
+      screens += 1;
       if (firstBattleRounds === 0) firstBattleRounds = engine.roundNumber;
       engine.chooseHero(engine.heroOffers[0]);
       engine.continueFromHero();
       continue;
     }
     if (engine.screen === 'route') {
-      engine.chooseRoute(ROUTE_PRIORITY.find((k) => engine.routeOffers.includes(k)) ?? engine.routeOffers[0]);
+      screens += 1;
+      const health = partyHealth(engine);
+      const order = ROUTE_PRIORITY[health < HURT ? 'hurt' : health > STRONG && engine.heroes.length === 3 ? 'strong' : 'healthy'];
+      engine.chooseRoute(order.find((k) => engine.routeOffers.includes(k)) ?? engine.routeOffers[0]);
       continue;
     }
     if (engine.screen === 'camp') {
+      screens += 1;
       const other: CampChoice = options.campChoice === 'brazier' ? 'rations' : 'brazier';
+      // Anyone fallen needs Rations whatever the plan.
+      if (engine.heroes.some((h) => h.currentHP <= 0)) engine.chooseCamp('rations');
       engine.chooseCamp(options.campChoice);
       // Rations do nothing for a party at full Health: kindle instead.
       if (engine.choiceResult === null) engine.chooseCamp(other);
@@ -101,13 +146,16 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       continue;
     }
     if (engine.screen === 'event') {
-      engine.chooseEvent(engine.eventId === 'reliquary' ? 'shatter' : 'reach');
+      screens += 1;
+      // Light is only worth Health while the party is healthy.
+      if (engine.eventId === 'reliquary' || partyHealth(engine) >= HURT) engine.chooseEvent(engine.eventId === 'reliquary' ? 'shatter' : 'reach');
       if (engine.choiceResult === null) engine.chooseEvent('leave');
       engine.continueFromEvent();
       continue;
     }
     if (engine.screen === 'reward' || engine.screen === 'curio') {
-      const pick = REWARD_PRIORITY.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
+      screens += 1;
+      const pick = engine.screen === 'reward' ? neededSpoil(engine) : REWARD_PRIORITY.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
       engine.chooseReward(pick);
       engine.continueFromReward();
       continue;
@@ -132,7 +180,11 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     bossRounds: atFinalBoss ? engine.roundNumber : 0,
     heroesAlive: heroes.filter((h) => h.currentHP > 0).length,
     partyHpRatio: heroes.reduce((s, h) => s + h.currentHP, 0) / heroes.reduce((s, h) => s + h.maxHP, 0),
-    torchlight: engine.torchlight
+    torchlight: engine.torchlight,
+    battles: engine.path.filter((stop) => !['event', 'camp'].includes(stop.kind)).length,
+    rounds: engine.stats.totalRounds,
+    lastKind: engine.currentStop.kind,
+    minutes: (waitedMs / 1000 + decisions * THINK_SECONDS + (screens + 1) * SCREEN_SECONDS) / 60
   };
 }
 
@@ -147,6 +199,7 @@ export interface SimSummary {
   avgBossRounds: number;
   avgHeroesAlive: number;
   avgPartyHp: number;
+  avgMinutes: number;
 }
 
 export function summarize(campChoice: CampChoice, results: RunResult[]): SimSummary {
@@ -163,6 +216,7 @@ export function summarize(campChoice: CampChoice, results: RunResult[]): SimSumm
     avgFirstBattleRounds: avg((r) => r.firstBattleRounds),
     avgBossRounds: avg((r) => r.bossRounds, reachedBoss),
     avgHeroesAlive: avg((r) => r.heroesAlive, wins),
-    avgPartyHp: avg((r) => r.partyHpRatio, wins)
+    avgPartyHp: avg((r) => r.partyHpRatio, wins),
+    avgMinutes: avg((r) => r.minutes, wins)
   };
 }

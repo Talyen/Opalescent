@@ -2,7 +2,7 @@
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT, getEffectiveSanityTier, healthAfterOffer,
-  LANTERN_COST, lanternBearer, lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
+  LANTERN_COST, lanternBearer, RECRUIT_HEAL, lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
   TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX, TRAVEL_TORCH
 } from '../../engine';
 import { makeHero, type HeroId } from '../../content';
@@ -64,7 +64,10 @@ const RECRUIT: EventDefinition = {
   backdrop: null,
   heading: () => 'Recruit',
   continueLabel: 'Press On',
-  offers: (engine) => engine.heroOffers.map((id) => heroOffer(id, 'Recruit')),
+  offers: (engine) => engine.heroOffers.map((id) => {
+    const offer = heroOffer(id, 'Recruit');
+    return { ...offer, detail: `${offer.detail}\nThe party restores ${RECRUIT_HEAL} Health` };
+  }),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };

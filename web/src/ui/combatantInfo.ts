@@ -42,7 +42,9 @@ export function statuses(u: Combatant): Status[] {
     else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Deals 1 more damage' });
     else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left\nTest Resolve at 0` });
   }
-  if (u.isBoss && u.bossPhaseTwo) out.push({ icon: 'zap', color: PALETTE.boss, name: 'Unbound', desc: 'Judgment recharges 1 turn sooner' });
+  if (u.isBoss && u.bossPhaseTwo && u.bossPhase) {
+    out.push({ icon: 'zap', color: PALETTE.boss, name: u.bossPhase.status, desc: `${u.abilities[1].name} recharges 1 turn sooner` });
+  }
   return out;
 }
 

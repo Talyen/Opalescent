@@ -1,5 +1,5 @@
 import type { DamageType } from './keywordRules';
-import type { EncounterId, EnemyTargeting, VFXStyle } from './types';
+import type { BossPhase, EncounterId, EnemyTargeting, VFXStyle } from './types';
 
 interface Move {
   name: string;
@@ -24,6 +24,8 @@ interface Enemy {
   accent: number;
   basic: Move;
   skill: Move & { cooldown: number; opening?: number };
+  /** Bosses only. A boss stands larger and changes at half Health. */
+  phase?: BossPhase;
 }
 
 export const ENEMIES: Record<EnemyKey, Enemy> = {
@@ -53,9 +55,10 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     skill: { name: 'Quake', damage: 2, type: 'stun', area: true, armor: 1, cooldown: 3 }
   },
   champion: {
-    name: 'Last Champion', title: 'Silent Court', height: 306, hp: 16, speed: 99, targeting: 'guarded', accent: 0xc04449,
+    name: 'The Last Champion', title: 'Silent Court', height: 306, hp: 22, speed: 99, targeting: 'guarded', accent: 0xc04449,
     basic: { name: 'Cleave', damage: 2, type: 'physical', armor: 1 },
-    skill: { name: 'Sentence', damage: 4, type: 'stun', drain: 2, cooldown: 3 }
+    skill: { name: 'Sentence', damage: 3, type: 'stun', drain: 2, cooldown: 3, opening: 1 },
+    phase: { title: 'Last Oath', subtitle: 'He plants his blade and will not yield.', status: 'Oathbound', armor: 2, dim: 1 }
   },
   bowman: {
     name: 'Veiled Bowman', title: 'Silent Court', height: 264, hp: 10, speed: 110, targeting: 'weakest', accent: 0xdf8f74,
@@ -78,9 +81,10 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     skill: { name: 'Venom', damage: 1, type: 'poison', block: 2, cooldown: 2, opening: 1 }
   },
   witness: {
-    name: 'Hollow Witness', title: 'Gallows Wood', height: 264, hp: 17, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
+    name: 'The Hollow Witness', title: 'Gallows Wood', height: 264, hp: 30, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
     basic: { name: 'Stare', damage: 2, type: 'holy', drain: 2 },
-    skill: { name: 'Inquest', damage: 1, type: 'stun', area: true, drain: 2, cooldown: 3 }
+    skill: { name: 'Inquest', damage: 1, type: 'stun', area: true, drain: 2, cooldown: 3, opening: 1 },
+    phase: { title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0, dim: 2 }
   },
   reach: {
     name: 'Long Reach', title: 'Gallows Wood', height: 168, hp: 10, speed: 111, targeting: 'weakest', accent: 0xdc9247,
@@ -135,15 +139,26 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   seraph: {
     name: 'The Weeping Seraph', title: 'Fallen Gilded Choir', height: 365, hp: 40, speed: 110, targeting: 'guarded', accent: 0xffd166,
     basic: { name: 'Smite', damage: 3, type: 'physical', drain: 1, vfx: 'dreadMist' },
-    skill: { name: 'Judgment', damage: 1, type: 'physical', drain: 2, area: true, opening: 1, cooldown: 3, vfx: 'seraphJudgement' }
+    skill: { name: 'Judgment', damage: 1, type: 'physical', drain: 2, area: true, opening: 1, cooldown: 3, vfx: 'seraphJudgement' },
+    phase: { title: 'Choir Unbound', subtitle: 'The lantern falters as judgment gathers.', status: 'Unbound', armor: 3, dim: 2 }
   }
 };
 
 // Ordered for seeded replays. Each pair is [elite, repeated minion].
 export const PACKS = {
-  vigil: [['boar', 'coalhorn'], ['aurochs', 'coalhorn'], ['hart', 'wolf'], ['champion', 'bowman'], ['champion', 'duelist']],
-  hunt: [['witch', 'adder'], ['witness', 'reach'], ['weaver', 'palace_moth']],
+  vigil: [['boar', 'coalhorn'], ['hart', 'wolf'], ['aurochs', 'coalhorn']],
+  hunt: [['witch', 'adder'], ['weaver', 'palace_moth']],
   procession: [['revenant', 'veil_moth'], ['hollow_moon', 'veil_moth'], ['fallen', 'shade'], ['fallen', 'scarab']]
 } as const satisfies Record<EncounterId, readonly (readonly [string, string])[]>;
 
-export type EnemyKey = (typeof PACKS)[EncounterId][number][number] | 'seraph' | 'bearer';
+/** Each act's boss and the attendants it may bring, ordered for seeded replays. */
+export const ACT_BOSSES = [
+  { boss: 'champion', attendants: ['duelist', 'bowman'] },
+  { boss: 'witness', attendants: ['reach'] },
+  { boss: 'seraph', attendants: ['bearer'] }
+] as const;
+
+export type EnemyKey =
+  | (typeof PACKS)[EncounterId][number][number]
+  | (typeof ACT_BOSSES)[number]['boss']
+  | (typeof ACT_BOSSES)[number]['attendants'][number];

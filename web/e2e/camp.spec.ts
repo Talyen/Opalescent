@@ -21,8 +21,9 @@ test('choosing an offering at a Camp and pressing on reaches the next fork', asy
 test('a fork costs light and leads straight into its stop', async ({ page }) => {
   await open(page, '?route=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(2);
-  await expect(page.locator('.path-marks i')).toHaveCount(6);
-  await expect(page.locator('.path-marks i.unknown')).toHaveCount(3);
+  // Act I: the skirmish, four forks not yet chosen, the boss and its Camp.
+  await expect(page.locator('.path-marks i')).toHaveCount(7);
+  await expect(page.locator('.path-marks i.unknown')).toHaveCount(4);
   await expect(page.getByRole('tooltip')).toContainText('Dim 1 Torch on the way');
   await page.locator('#s-confirm').click();
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen !== 'route');

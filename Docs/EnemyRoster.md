@@ -7,17 +7,22 @@ Each regular encounter draws one row from its pool. The elite holds the middle a
 | vigil | Cinder Boar | Coalhorn |
 | vigil | Rune Aurochs | Coalhorn |
 | vigil | White Hart | Rime Wolf |
-| vigil | Last Champion | Veiled Bowman |
-| vigil | Last Champion | Red Duelist |
 | hunt | Blackthorn Witch | Forked Adder |
-| hunt | Hollow Witness | Long Reach |
 | hunt | Veil Weaver | Palace Moth |
 | procession | Moon Revenant | Veil Moth |
 | procession | Hollow Moon | Veil Moth |
 | procession | Fallen Seraph | Funeral Shade |
 | procession | Fallen Seraph | Eclipse Scarab |
 
-The Weeping Seraph retains the boss slot with one Ember Bearer. The Fallen Seraph is a separate elite.
+Each act ends with its own boss, at the front between its attendants:
+
+| Act | Boss | Attendants |
+| --- | --- | --- |
+| I | The Last Champion | Red Duelist or Veiled Bowman |
+| II | The Hollow Witness | Long Reach |
+| III | The Weeping Seraph | One Ember Bearer |
+
+The Fallen Seraph is a separate elite.
 
 ## Abilities
 
@@ -30,12 +35,12 @@ Basics have no cooldown. The table shows the normal Skill cooldown in turns and 
 | Cinder Boar | **Tusk**<br>Deal 2 Physical damage. Gain 1 Block. | **Stampede**<br>Deal 1 Burn damage to every hero. Gain 1 Armor. | 3 | Guarded |
 | Coalhorn | **Headbutt**<br>Deal 2 Stun damage. | **Brand**<br>Deal 2 Burn damage. | 3 | Guarded |
 | Rune Aurochs | **Trample**<br>Deal 3 Physical damage. | **Quake**<br>Deal 2 Stun damage to every hero. Gain 1 Armor. | 3 | Guarded |
-| Last Champion | **Cleave**<br>Deal 2 Physical damage. Gain 1 Armor. | **Sentence**<br>Deal 4 Stun damage. Drain 2 Sanity. | 3 | Guarded |
+| The Last Champion | **Cleave**<br>Deal 2 Physical damage. Gain 1 Armor. | **Sentence**<br>Deal 3 Stun damage. Drain 2 Sanity. | 3 | Guarded |
 | Veiled Bowman | **Loose**<br>Deal 2 Physical damage. | **Volley**<br>Deal 1 Physical damage to every hero. Drain 1 Sanity from every hero. | 3 | Weakest |
 | Red Duelist | **Feint**<br>Deal 1 Physical damage. Drain 2 Sanity. | **Flèche**<br>Deal 2 Bleed damage. Gain 2 Block. | 3 | Frayed |
 | Blackthorn Witch | **Hex**<br>Deal 2 Nature damage. Drain 2 Sanity. | **Briars**<br>Deal 1 Bleed damage to every hero. | 3 | Frayed |
 | Forked Adder | **Fang**<br>Deal 1 Nature damage. | **Venom**<br>Deal 1 Poison damage. Gain 2 Block. | 2 | Weakest |
-| Hollow Witness | **Stare**<br>Deal 2 Holy damage. Drain 2 Sanity. | **Inquest**<br>Deal 1 Stun damage to every hero. Drain 2 Sanity from every hero. | 3 | Frayed |
+| The Hollow Witness | **Stare**<br>Deal 2 Holy damage. Drain 2 Sanity. | **Inquest**<br>Deal 1 Stun damage to every hero. Drain 2 Sanity from every hero. | 3 | Frayed |
 | Long Reach | **Rake**<br>Deal 1 Bleed damage. | **Drag**<br>Deal 2 Physical damage. Drain 2 Sanity. Dim 1 Torch. | 3 | Weakest |
 | Veil Weaver | **Pierce**<br>Deal 1 Poison damage. | **Cocoon**<br>Deal 2 Stun damage. Every enemy gains 1 Block. | 3 | Weakest |
 | Palace Moth | **Flutter**<br>Deal 1 Nature damage. Drain 1 Sanity. | **Eyespot**<br>Deal 1 Nature damage to every hero. Drain 1 Sanity from every hero. | 3 | Frayed |

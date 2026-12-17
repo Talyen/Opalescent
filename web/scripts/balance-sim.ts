@@ -49,7 +49,8 @@ for (const campChoice of choices) {
     'skirmish rounds': s.avgFirstBattleRounds.toFixed(1),
     'boss rounds': s.avgBossRounds.toFixed(1),
     'heroes alive (wins)': s.avgHeroesAlive.toFixed(2),
-    'party HP (wins)': `${(s.avgPartyHp * 100).toFixed(0)}%`
+    'party HP (wins)': `${(s.avgPartyHp * 100).toFixed(0)}%`,
+    'minutes (wins)': s.avgMinutes.toFixed(0)
   });
 }
 console.log(`policy=${policy} leader=${leader} seeds ${firstSeed}..${firstSeed + runs - 1}`);

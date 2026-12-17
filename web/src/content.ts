@@ -1,5 +1,5 @@
 import type { LandscapeLight } from './grounding';
-import { ENEMIES, PACKS, type EnemyKey } from './enemies';
+import { ACT_BOSSES, ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { KEYWORDS } from './keywords';
 import type { Ability, AbilityEffect, Combatant, CombatantStatus, EncounterId, EnemyTargeting } from './types';
 
@@ -287,7 +287,7 @@ export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
     name: def.name, title: def.title, slotIndex, baseHeight: def.height,
     spritePath: `assets/sprites/enemy_${key}.webp`,
     portraitPath: `assets/sprites/portrait_enemy_${key}.webp`,
-    isHero: false, isBoss: key === 'seraph', bossPhaseTwo: false,
+    isHero: false, isBoss: !!def.phase, bossPhaseTwo: false, ...(def.phase ? { bossPhase: { ...def.phase } } : {}),
     maxHP: def.hp, currentHP: def.hp, speed: def.speed, targeting: def.targeting,
     status: emptyStatus(), shield: 0, sanity: 10, resolveState: 'none',
     skillCooldown: def.skill.opening ?? 0, ultimateCooldown: 0,
@@ -308,34 +308,31 @@ export const ELITE_HEALTH = 3;
 
 /**
  * One elite flanked by two copies of its minion. A smaller party meets a smaller pack: two heroes
- * face the elite and one minion, and a leader alone faces a single minion. Elite fights strengthen every enemy.
+ * meet two minions, or a minion and the elite on an Elite road, and a leader alone meets a single minion.
+ * `health` is the act's extra Health on every enemy; elite fights add more.
  */
-export function makeEncounter(id: EncounterId, roll: number, elite = false, partySize = 3): Combatant[] {
+export function makeEncounter(id: EncounterId, roll: number, elite = false, partySize = 3, health = 0): Combatant[] {
   const pool = PACKS[id];
   const [lead, minion] = pool[Math.floor(roll * pool.length)];
+  // Until the party is whole, only an elite fight brings the pack's elite.
   const pack =
     partySize <= 1 ? [makeEnemy(minion, 1)]
-    : partySize === 2 ? [makeEnemy(minion, 0), makeEnemy(lead, 1)]
+    : partySize === 2 ? [makeEnemy(minion, 0), elite ? makeEnemy(lead, 1) : makeEnemy(minion, 2)]
     : [makeEnemy(minion, 0), makeEnemy(lead, 1), makeEnemy(minion, 2)];
-  return strengthen(pack, elite ? ELITE_HEALTH : 0);
+  return strengthen(pack, health + (elite ? ELITE_HEALTH : 0));
 }
 
 /**
- * Placeholder act bosses: a strengthened pack stands in until the first two acts get their own designs.
- * The third act ends with the Weeping Seraph.
+ * An act boss at the front with its attendants. Two heroes meet one attendant and a full party two.
+ * The Weeping Seraph, who ends the run, always brings one Ember Bearer.
  */
-const ACT_BOSS_PACKS = [['champion', 'duelist'], ['witness', 'reach']] as const;
-/** Extra Health on each enemy of a placeholder act boss. */
-export const ACT_BOSS_HEALTH = 2;
-
-export function makeActBoss(act: number, partySize = 3): Combatant[] {
-  const pack = ACT_BOSS_PACKS[act - 1];
-  if (!pack) return makeBossEncounter();
-  const [lead, minion] = pack;
-  const enemies = partySize <= 2
-    ? [makeEnemy(minion, 0), makeEnemy(lead, 1)]
-    : [makeEnemy(minion, 0), makeEnemy(lead, 1), makeEnemy(minion, 2)];
-  return strengthen(enemies, ACT_BOSS_HEALTH);
+export function makeActBoss(act: number, partySize = 3, roll = 0): Combatant[] {
+  const { boss, attendants } = ACT_BOSSES[Math.min(act, ACT_BOSSES.length) - 1];
+  if (boss === 'seraph') return makeBossEncounter();
+  const attendant = attendants[Math.floor(roll * attendants.length)];
+  return partySize <= 2
+    ? [makeEnemy(attendant, 0), makeEnemy(boss, 1)]
+    : [makeEnemy(attendant, 0), makeEnemy(boss, 1), makeEnemy(attendant, 2)];
 }
 
 export function makeBossEncounter(): Combatant[] {
