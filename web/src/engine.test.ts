@@ -1,6 +1,6 @@
 import { REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTS, actStopCount, CombatEngine, FINAL_ACT, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, TORCH_MAX, TORCH_START } from './engine';
+import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_DIM, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH, TORCH_MAX, TORCH_START } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 import { makeEncounter } from './content';
 import { statuses } from './ui/combatantInfo';
@@ -19,14 +19,21 @@ afterEach(() => {
 });
 
 /** The full party in a regular first-act battle, or at the final boss. */
-function setup(stop?: 'boss'): CombatEngine {
+function setup(): CombatEngine {
   const engine = new CombatEngine();
-  if (stop === 'boss') engine.startWithParty('boss', FINAL_ACT);
-  else engine.startWithParty('battle');
+  engine.startWithParty('battle');
   return engine;
 }
 
-type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void };
+/** The final boss battle, once its arrival banner has passed. */
+async function setupBoss(act = FINAL_ACT): Promise<CombatEngine> {
+  const engine = new CombatEngine();
+  engine.startWithParty('boss', act);
+  await vi.advanceTimersByTimeAsync(BOSS_ARRIVAL_MS);
+  return engine;
+}
+
+type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoute(): string[] };
 const internals = (engine: CombatEngine) => engine as unknown as Internals;
 /** Arrives at a stop of the given act, keeping the party, curios and light. */
 function goTo(engine: CombatEngine, kind: StopKind, act = engine.act) {
@@ -244,7 +251,7 @@ describe('run flow', () => {
   });
 
   it('declares Victory when the boss encounter is cleared', async () => {
-    const engine = setup('boss');
+    const engine = await setupBoss();
     for (const e of engine.enemies) e.currentHP = 0;
     engine.enemies[0].currentHP = 1;
     engine.selectedTargetId = engine.enemies[0].id;
@@ -807,7 +814,7 @@ describe('enemy turns', () => {
   });
 
   it('triggers Boss Phase 2 at <= 52% Health, dims the lantern 2, hardens and readies Judgment', async () => {
-    const engine = setup('boss');
+    const engine = await setupBoss();
     const boss = engine.enemies.find((e) => e.isBoss)!;
     boss.currentHP = Math.floor(boss.maxHP * 0.53);
     // Heroes enter the boss encounter with 2 Block, which halves as each hero's turn begins.
@@ -1036,6 +1043,70 @@ describe('the run', () => {
     expect(engine.torchlight).toBe(TORCH_START - 1);
   });
 
+  it('never outnumbers the party: at most one enemy per living hero, and never more than three', () => {
+    for (const act of [1, 2, 3]) {
+      for (const kind of ['battle', 'elite', 'boss'] as const) {
+        for (const size of [1, 2, 3]) {
+          for (let seed = 0; seed < 6; seed++) {
+            const engine = new CombatEngine();
+            engine.startWithParty('battle');
+            engine.heroes = engine.heroes.slice(0, size);
+            vi.mocked(Math.random).mockReturnValue(seed / 6);
+            goTo(engine, kind, act);
+            const label = `act ${act} ${kind} with ${size}`;
+            expect(engine.enemies.length, label).toBeLessThanOrEqual(Math.min(size, 3));
+            expect(engine.enemies.length, label).toBeGreaterThan(0);
+            if (kind === 'boss') expect(engine.enemies.some((e) => e.isBoss), label).toBe(true);
+          }
+        }
+      }
+    }
+    // A fallen hero counts too: two living heroes meet two enemies.
+    const engine = setup();
+    engine.heroes[2].currentHP = 0;
+    goTo(engine, 'battle', 2);
+    expect(engine.enemies).toHaveLength(2);
+  });
+
+  it('offers each act a limited number of Elite roads and never the same pack twice running', () => {
+    const engine = setup();
+    engine.act = 1;
+    engine.path.push({ kind: 'elite', act: 1 });
+    for (let i = 0; i < 30; i++) expect(internals(engine).drawRoute()).not.toContain('elite');
+    engine.act = 2;
+    expect(ELITES_PER_ACT).toEqual([1, 2, 2]);
+    const leads: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      goTo(engine, 'battle', 2);
+      leads.push(engine.enemies.map((e) => e.name).join());
+    }
+    for (let i = 1; i < leads.length; i++) expect(leads[i]).not.toBe(leads[i - 1]);
+  });
+
+  it('offers only events worth meeting, and the Still Font trades light for Sanity', () => {
+    const engine = setup();
+    engine.curios.push({ id: 'crown_gilded_thorns', name: 'Crown', description: '' });
+    engine.torchlight = TORCH_MAX;
+    for (const h of engine.heroes) h.sanity = 10;
+    // Full light, steady heroes and the Crown already taken: no event is worth the road.
+    for (let i = 0; i < 20; i++) expect(internals(engine).drawRoute()).not.toContain('event');
+    engine.heroes[0].sanity = 3;
+    goTo(engine, 'event');
+    expect(engine.eventId).toBe('font');
+    engine.chooseEvent('drink');
+    expect(engine.heroes[0].sanity).toBe(3 + FONT_SANITY);
+    expect(engine.torchlight).toBe(TORCH_MAX - FONT_DIM);
+  });
+
+  it('softens the opening skirmish\'s lone minion', () => {
+    const engine = new CombatEngine();
+    engine.startNewRun();
+    engine.chooseHero('hero_duelist');
+    engine.continueFromHero();
+    const [minion] = engine.enemies;
+    expect(minion.maxHP).toBe(makeEncounter('vigil', 0.5, false, 1)[0].maxHP + SKIRMISH_HEALTH);
+  });
+
   it('keeps the pack\'s elite for Elite roads until the party is whole', () => {
     const minions = (elite: boolean) => new Set(makeEncounter('vigil', 0.5, elite, 2).map((e) => e.name)).size;
     expect(minions(false)).toBe(1);
@@ -1044,8 +1115,7 @@ describe('the run', () => {
   });
 
   it('gives each act boss its own second phase, named on its banner and in its statuses', async () => {
-    const engine = new CombatEngine();
-    engine.startWithParty('boss', 1);
+    const engine = await setupBoss(1);
     const boss = engine.enemies.find((e) => e.isBoss)!;
     expect(boss.name).toBe('The Last Champion');
     const armor = boss.status.armor;
@@ -1078,6 +1148,10 @@ describe('the run', () => {
     engine.continueFromReward();
     expect(engine.screen).toBe('battle');
     expect(engine.currentStop.kind).toBe('boss');
+    // The boss names itself before the first turn.
+    expect(engine.activePhaseBanner?.title).toBe('THE LAST CHAMPION');
+    expect(engine.isPlayerTurn).toBe(false);
+    await vi.advanceTimersByTimeAsync(BOSS_ARRIVAL_MS);
 
     engine.torchlight = 2;
     for (const e of engine.enemies) e.currentHP = 0;
@@ -1085,7 +1159,7 @@ describe('the run', () => {
     engine.selectedTargetId = engine.enemies[0].id;
     await castAndFinish(engine);
     // The first act boss lights the way again and leaves no recruit for a full party.
-    expect(engine.torchlight).toBe(TORCH_MAX);
+    expect(engine.torchlight).toBe(TORCH_START);
     expect(engine.screen).toBe('camp');
     engine.chooseCamp('brazier');
     engine.continueFromCamp();
@@ -1156,7 +1230,7 @@ describe('Riposte', () => {
   });
 
   it('parries a whole area attack once, including a boss phase transition', async () => {
-    const e = setup('boss');
+    const e = await setupBoss();
     const boss = e.enemies.find(u => u.isBoss)!;
     boss.currentHP = Math.ceil(boss.maxHP * 0.52) + 1;
     forceBasic(boss, 3, { drain: 2, area: true });
@@ -1302,14 +1376,18 @@ describe('spoils and curios', () => {
     expect(REWARDS.map((r) => r.detail).join(' ')).not.toMatch(/intent|next (move|action)/i);
   });
 
-  it('opens each battle with 2 Block from the Bulwark Charm', () => {
-    const engine = atReward();
-    engine.rewardOffers = ['bulwark', 'oil', 'salts'];
-    engine.chooseReward('bulwark');
-    engine.continueFromReward();
-    takeRoad(engine);
-    // The fastest hero's Block has already halved at their turn start.
-    expect(engine.heroes.map((h) => h.shield)).toEqual([1, 2, 2]);
+  it('keeps hero Block from halving with the Bulwark Charm, but not enemy Block', async () => {
+    const engine = setup();
+    freezeEnemies(engine);
+    const [hero] = engine.heroes;
+    const enemy = engine.enemies[0];
+    engine.curios.push(REWARDS.find((r) => r.id === 'bulwark')!.curio!);
+    hero.shield = 4;
+    enemy.shield = 4;
+    const upkeep = (u: Combatant) => (engine as unknown as { turnStartUpkeep(u: Combatant): unknown }).turnStartUpkeep(u);
+    upkeep(hero);
+    upkeep(enemy);
+    expect([hero.shield, enemy.shield]).toEqual([4, 2]);
   });
 
   it('raises the fallen and calms the afflicted', () => {
@@ -1353,15 +1431,23 @@ describe('curios from spoils', () => {
     expect(engine.heroes.map((h) => h.sanity)).toEqual([6, 6, 6]);
   });
 
-  it('opens each battle with 2 Thorns from the Thornwreath', () => {
-    const engine = setup();
-    openReward(engine);
-    engine.heroes[2].currentHP = 0;
-    engine.rewardOffers = ['thornwreath', 'oil', 'salts'];
-    engine.chooseReward('thornwreath');
-    engine.continueFromReward();
-    takeRoad(engine);
-    expect(engine.heroes.map((h) => h.status.thorns)).toEqual([2, 2, 0]);
+  it('lets Thorns strike in full but lose only 1 stack with the Thornwreath', async () => {
+    for (const [wreath, left] of [[false, 0], [true, 2]] as const) {
+      const engine = setup();
+      if (wreath) grant(engine, 'thornwreath');
+      const enemy = engine.enemies.find((e) => e.currentHP > 0)!;
+      forceKind(enemy, 'basic');
+      for (const h of engine.heroes) {
+        h.status.thorns = 3;
+        h.shield = 0;
+      }
+      const before = enemy.currentHP;
+      enemy.shield = 0;
+      await castThen(engine, enemy.id, 'hero_crimson');
+      const struck = engine.heroes.find((h) => h.status.thorns !== 3)!;
+      expect(struck.status.thorns, `wreath ${wreath}`).toBe(left);
+      expect(enemy.currentHP).toBeLessThanOrEqual(before - 3);
+    }
   });
 
   it('gives Physical hits a 1 in 5 chance to Bleed with the Bloodletter’s Hook, without changing the hit', async () => {
@@ -1435,7 +1521,7 @@ describe('enemy habits', () => {
   });
 
   it('burns every hero with Scatter', async () => {
-    const engine = setup('boss');
+    const engine = await setupBoss();
     const bearer = unit(engine, 'enemy_bearer');
     for (const hero of engine.heroes) hero.shield = 0;
     forceKind(bearer, 'skill');

@@ -3,6 +3,11 @@ import type { BattleStage } from '../BattleStage';
 import type { CombatEngine } from '../engine';
 import { cap, el } from './dom';
 
+const MINOR_WORDS = new Set(['of', 'the', 'a', 'an', 'and', 'in']);
+/** Banner titles are names, such as The Last Champion or Choir Unbound: capitalize each word but the minor ones. */
+const titleCase = (text: string) =>
+  text.toLowerCase().split(' ').map((w, i) => (i > 0 && MINOR_WORDS.has(w) ? w : cap(w))).join(' ');
+
 export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: HTMLElement) {
   let ultShown = false;
   let slipFor: unknown = null;
@@ -81,7 +86,7 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
         for (const n of layer.querySelectorAll('.phase-veil')) n.remove();
         // The world darkens around the words, so they read on any part of the scene.
         layer.appendChild(
-          el('div', 'phase-veil', `<div class="phase z"><div class="k">${ph.bossName}</div><h2>${cap(ph.title.toLowerCase())}</h2><p>${ph.subtitle}</p></div>`)
+          el('div', 'phase-veil', `<div class="phase z"><div class="k">${ph.bossName}</div><h2>${titleCase(ph.title)}</h2><p>${ph.subtitle}</p></div>`)
         );
       }
     }

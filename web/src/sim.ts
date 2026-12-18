@@ -147,8 +147,10 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     }
     if (engine.screen === 'event') {
       screens += 1;
-      // Light is only worth Health while the party is healthy.
-      if (engine.eventId === 'reliquary' || partyHealth(engine) >= HURT) engine.chooseEvent(engine.eventId === 'reliquary' ? 'shatter' : 'reach');
+      // Light is only worth Health while the party is healthy, and Sanity only worth light while it is bright.
+      if (engine.eventId === 'reliquary') engine.chooseEvent('shatter');
+      else if (engine.eventId === 'lantern' && partyHealth(engine) >= HURT) engine.chooseEvent('reach');
+      else if (engine.eventId === 'font' && engine.torchlight >= 6) engine.chooseEvent('drink');
       if (engine.choiceResult === null) engine.chooseEvent('leave');
       engine.continueFromEvent();
       continue;

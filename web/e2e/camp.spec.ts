@@ -14,7 +14,7 @@ test('choosing an offering at a Camp and pressing on reaches the next fork', asy
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Rations Shared');
   await page.locator('#s-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
   await expect(page.locator('.shrine .offer')).toHaveCount(2);
 });
 
@@ -39,7 +39,7 @@ test('an event offers its risk beside leaving it be', async ({ page }) => {
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Passed By');
   await page.locator('#s-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
 });
 
 test('claiming a curio keeps it for the run', async ({ page }) => {
@@ -52,7 +52,7 @@ test('claiming a curio keeps it for the run', async ({ page }) => {
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.curios.length)).toBe(1);
   await page.locator('#s-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
 });
 
 test('arrows move between offerings, and Enter retreats and descends again without casting', async ({ page }) => {
@@ -199,7 +199,7 @@ test('a fully recovered party can pass an entirely ineffective offer', async ({ 
   await expect(page.locator('.offer[data-unavailable="true"]')).toHaveCount(3);
   await expect(page.locator('#s-confirm')).toHaveText('Press On');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Act 1');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
   expect((await state(page)).screen).toBe('route');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBeNull();
 });

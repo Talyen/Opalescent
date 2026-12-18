@@ -58,7 +58,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     name: 'The Last Champion', title: 'Silent Court', height: 306, hp: 22, speed: 99, targeting: 'guarded', accent: 0xc04449,
     basic: { name: 'Cleave', damage: 2, type: 'physical', armor: 1 },
     skill: { name: 'Sentence', damage: 3, type: 'stun', drain: 2, cooldown: 3, opening: 1 },
-    phase: { title: 'Last Oath', subtitle: 'He plants his blade and will not yield.', status: 'Oathbound', armor: 2, dim: 1 }
+    phase: { arrival: 'The last knight of the Silent Court bars the road.', title: 'Last Oath', subtitle: 'He plants his blade and will not yield.', status: 'Oathbound', armor: 2, dim: 1 }
   },
   bowman: {
     name: 'Veiled Bowman', title: 'Silent Court', height: 264, hp: 10, speed: 110, targeting: 'weakest', accent: 0xdf8f74,
@@ -84,7 +84,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     name: 'The Hollow Witness', title: 'Gallows Wood', height: 264, hp: 30, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
     basic: { name: 'Stare', damage: 2, type: 'holy', drain: 2 },
     skill: { name: 'Inquest', damage: 1, type: 'stun', area: true, drain: 2, cooldown: 3, opening: 1 },
-    phase: { title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0, dim: 2 }
+    phase: { arrival: 'Something in the Gallows Wood has been watching.', title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0, dim: 2 }
   },
   reach: {
     name: 'Long Reach', title: 'Gallows Wood', height: 168, hp: 10, speed: 111, targeting: 'weakest', accent: 0xdc9247,
@@ -140,7 +140,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     name: 'The Weeping Seraph', title: 'Fallen Gilded Choir', height: 365, hp: 40, speed: 110, targeting: 'guarded', accent: 0xffd166,
     basic: { name: 'Smite', damage: 3, type: 'physical', drain: 1, vfx: 'dreadMist' },
     skill: { name: 'Judgment', damage: 1, type: 'physical', drain: 2, area: true, opening: 1, cooldown: 3, vfx: 'seraphJudgement' },
-    phase: { title: 'Choir Unbound', subtitle: 'The lantern falters as judgment gathers.', status: 'Unbound', armor: 3, dim: 2 }
+    phase: { arrival: 'The Gilded Choir weeps above the procession.', title: 'Choir Unbound', subtitle: 'The lantern falters as judgment gathers.', status: 'Unbound', armor: 3, dim: 2 }
   }
 };
 

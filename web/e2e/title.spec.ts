@@ -39,7 +39,9 @@ test('Enter begins, leads and descends from the title without casting in the fir
   expect(s.busy).toBe(false);
 });
 
-test('the boss shortcut loads the Seraph', async ({ page }) => {
+test('the boss shortcut loads the Seraph, who names itself before the first turn', async ({ page }) => {
+  await page.goto('./?boss=1');
+  await expect(page.locator('.phase-veil')).toContainText('The Weeping Seraph', { ignoreCase: true });
   await open(page, '?boss=1');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.enemies.some(e => e.isBoss))).toBe(true);
   await expect(page.locator('#stage-host canvas')).toBeVisible();

@@ -16,7 +16,7 @@ The structure follows Alchemy's: one named gold family with fixed jobs, and cont
 | Ally / Foe | `allyHi` … `allyLo`, `allySoft`; `foeHi` … `foeLo`, `foeSoft`, `foeBright` | Health bars and side markers. Ramps run hi → mid → lo for bar gradients. |
 | Block | `blockHi`, `block`, `blockLo` | The shield above the Health bar uses the Block keyword’s sky blue. |
 | Torch | `torchSteady*`, `torchLow*`, `torchFail*` | Torch at 5+, 4 and below 4. The battle flame burns in the Torch keyword color while steady, then `torchLowHi` and `torchFailHi`; the event screens' flame uses the same three. |
-| Boss | `boss`, `bossPale` | The Unbound status and the boss phase banner. |
+| Boss | `boss`, `bossPale` | Each boss's second-phase status and the boss banner. |
 | Floating text | `floatDamage`, `floatHeal`, `floatHurt` | Pixi damage and healing numbers. |
 
 Translucent variants are written as `color-mix(in srgb, var(--token) N%, transparent)`. Black drop shadows (`rgba(0, 0, 0, …)`) aren't palette colors and stay inline.

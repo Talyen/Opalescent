@@ -17,12 +17,12 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity** and **To
 | Holy | `#fde68a` | Holy damage type. | Live in enemy kits only, such as Scourge and Moonfall. |
 | Nature | `#059669` | Nature damage type. | Live: Thorns deal Nature damage, as do enemy attacks such as Hex and Flutter. |
 | Health | `#f87171` | Health keeps you alive. | Live: `currentHP` and `maxHP`. Tithe pays Health. |
-| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it, as do several enemy abilities; the White Hart's Rime and the Veil Weaver's Cocoon shield every enemy. Heroes enter the boss with 2, and the Bulwark Charm gives 2 at every battle start. |
+| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it, as do several enemy abilities; the White Hart's Rime and the Veil Weaver's Cocoon shield every enemy. Heroes enter the boss with 2. With the Bulwark Charm, hero Block no longer halves. |
 | Leech | `#d1888e` | Restores half the damage dealt as Health. | Live: half the Health damage dealt, rounded. Siphon heals Crimson; Communion heals every living hero from all of its damage. |
 | Dodge | `#bef264` | 5% base chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage can't be Dodged. Stunned or Frozen targets can't Dodge. | Stub: `dodgeChance`. No base Dodge is rolled yet. |
 | Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Live: `status.armor` through `resolveHit`. Rebuke and Aegis grant it, as do several enemy abilities; the Seraph gains 3 when unbound. |
 | Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Live: `status.forge`. The Crown of Gilded Thorns grants every hero 1 at the start of each battle. |
-| Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it, and the Thornwreath gives every hero 2 at every battle start. |
+| Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it. With the Thornwreath, Thorns strike in full but lose only 1 stack. |
 | Burn | `#fb923c` | Deals damage, then halves. | Live in enemy kits only, such as the Ember Bearer's Scatter. |
 | Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Live in enemy kits only: Pierce and Venom. |
 | Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it, and enemy attacks such as Frostbite Bleed heroes. Sever detonates it. The Bloodletter's Hook gives a hero's Physical hit a 20% chance to Bleed. |

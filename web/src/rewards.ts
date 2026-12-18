@@ -24,10 +24,10 @@ export const CROWN_DESCRIPTION = 'Battle Start: Every hero gains 1 Forge\nUltima
 // Keep the order stable for seeded replays.
 export const REWARDS: readonly RewardDef[] = [
   curioReward('whetstone', 'Whetstone', 'whetstone', 'Basics deal 1 more damage'),
-  curioReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Battle Start: Every hero gains 2 Block'),
+  curioReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Hero Block no longer halves'),
   curioReward('ember', 'Ember Phial', 'ember_phial', 'On Kill: Gain 1 Torch'),
   curioReward('veil', 'Mourning Veil', 'mourning_veil', 'On Kill: Every hero restores 1 Sanity'),
-  curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Battle Start: Every hero gains 2 Thorns'),
+  curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns strike in full but lose only 1 stack'),
   curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical damage can cause Bleed (20%)'),
   curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'Each battle, revive the first fallen hero at 1 Health'),
   curioReward('wick', 'Long Wick', 'long_wick', 'Torch dims every other round'),

@@ -2705,6 +2705,7 @@ button:focus-visible {
 [data-id="retreat"] .offer-seal { --tone: color-mix(in srgb, var(--gold-deep) 60%, var(--ink)); }
 [data-id="leave"] .offer-seal { --tone: var(--ink-well); color: var(--gold-mid); }
 [data-id="reach"] .offer-seal { --tone: var(--torch-steady-lo); color: var(--torch-steady-hi); }
+[data-id="drink"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
 [data-id="elite"] .offer-seal { --tone: color-mix(in srgb, var(--foe-lo) 70%, var(--ink)); color: var(--foe-soft); }
 [data-id="camp"] .offer-seal { --tone: var(--torch-low-lo); color: var(--torch-low-hi); }
 [data-id="event"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 30%, var(--ink)); color: var(--kw-sanity); }

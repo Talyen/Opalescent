@@ -1,5 +1,6 @@
 import { sound } from './audio';
-import { emptyStatus, type HeroId, makeActBoss, makeEncounter, makeHero, ROSTER } from './content';
+import { emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, ROSTER } from './content';
+import { PACKS } from './enemies';
 import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS, rewardById } from './rewards';
 import {
@@ -56,12 +57,19 @@ const BRAZIER_HEAL = 3;
 export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
 /** Torch after taking an offer: Lamp Oil and the Brazier restore light. */
 export const lightAfterOffer = (light: number, offer: Offering) =>
-  offer === 'oil' || offer === 'brazier' || offer === 'reach' ? restoredLight(light) : light;
+  offer === 'oil' || offer === 'brazier' || offer === 'reach' ? restoredLight(light)
+  : offer === 'drink' ? Math.max(TORCH_MIN, light - FONT_DIM) : light;
+
+/** The Still Font: Sanity each living hero restores, and the light it costs. */
+export const FONT_SANITY = 4;
+export const FONT_DIM = 3;
+/** The fewest Torch the Drowned Lantern must restore to be worth offering. */
+const LANTERN_WORTH = 3;
 
 /** Choices at a Camp. Retreat ends the run. */
 export type CampChoice = 'brazier' | 'rations' | 'retreat';
 /** Choices at an event. Every event can be left alone. */
-export type EventChoice = 'shatter' | 'reach' | 'leave';
+export type EventChoice = 'shatter' | 'reach' | 'drink' | 'leave';
 /** Anything a Pick 3 screen can offer. */
 export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind;
 
@@ -71,6 +79,7 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   }
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
+  if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY);
   // Down to 1, but never up: an Afflicted hero already at 0 stays there.
   if (offer === 'shatter') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
@@ -109,10 +118,6 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
   return h.currentHP;
 }
 
-/** Block the Bulwark Charm grants every hero at the start of each battle. */
-const BULWARK_BLOCK = 2;
-/** Thorns the Thornwreath grants every hero at the start of each battle. */
-const THORNWREATH_THORNS = 2;
 /** Chance the Bloodletter's Hook adds Bleed to a hero's Physical hit. */
 const HOOK_BLEED_CHANCE = 0.2;
 /** Chance an enemy uses a ready Skill instead of its Basic. */
@@ -127,8 +132,8 @@ export interface ActPlan {
 
 export const ACTS: readonly ActPlan[] = [
   { pool: 'vigil', forks: 4, health: 0 },
-  { pool: 'hunt', forks: 5, health: -2 },
-  { pool: 'procession', forks: 6, health: 4 }
+  { pool: 'hunt', forks: 5, health: 0 },
+  { pool: 'procession', forks: 6, health: 5 }
 ];
 export const FINAL_ACT = ACTS.length;
 
@@ -145,7 +150,14 @@ const ROUTE_CHOICES = 2;
 /** Torch spent walking to each stop after a fork, and to the act boss. */
 export const TRAVEL_TORCH = 1;
 /** Events in the order the stream draws them. */
-const EVENTS: readonly EventId[] = ['reliquary', 'lantern'];
+const EVENTS: readonly EventId[] = ['reliquary', 'lantern', 'font'];
+/** Elite roads an act may offer, so curios stay at about four to six a run. */
+export const ELITES_PER_ACT = [1, 2, 2];
+const ROMAN_ACTS = ['I', 'II', 'III'];
+/** How long an act boss's arrival banner holds before the first turn. */
+export const BOSS_ARRIVAL_MS = 1550;
+/** Health taken from the opening skirmish's lone minion, so the leader is not mauled before the first recruit. */
+export const SKIRMISH_HEALTH = -3;
 
 const DOT_ORDER: readonly DotStatus[] = ['burn', 'poison', 'bleed'];
 const isDot = (t: DamageType): t is DotStatus => t === 'bleed' || t === 'burn' || t === 'poison';
@@ -236,6 +248,8 @@ export class CombatEngine {
   path: RunStop[] = [];
   /** Forks taken in the current act. */
   forksTaken = 0;
+  /** The act's previous pack, so the next battle draws another. */
+  private lastPack = '';
   torchlight = TORCH_START;
   /** The offer taken on the current Pick 3 screen, once the choice is made. */
   takenOffer: Offering | null = null;
@@ -486,16 +500,14 @@ export class CombatEngine {
   private resetBattleCooldowns() {
     const crown = this.hasCurio('crown_gilded_thorns');
     const curioReduction = crown ? 1 : 0;
-    const openingBlock = this.hasCurio('bulwark_charm') ? BULWARK_BLOCK : 0;
-    const openingThorns = this.hasCurio('thornwreath') ? THORNWREATH_THORNS : 0;
     this.knuckleboneSpent = false;
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
       h.riposte = false;
       // Statuses never carry between battles. The Crown of Gilded Thorns grants 1 Forge.
-      h.status = { ...emptyStatus(), forge: crown ? 1 : 0, thorns: h.currentHP > 0 ? openingThorns : 0 };
-      h.shield = h.currentHP > 0 ? openingBlock : 0;
+      h.status = { ...emptyStatus(), forge: crown ? 1 : 0 };
+      h.shield = 0;
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with curio)
@@ -548,6 +560,7 @@ export class CombatEngine {
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
+    this.lastPack = '';
     this.torchlight = TORCH_START;
     this.curios = [];
     this.takenOffer = null;
@@ -614,10 +627,12 @@ export class CombatEngine {
       return;
     }
     const pool = ACTS[this.act - 1].pool;
+    const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health;
     const enemies =
       kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng())
-      : makeEncounter(pool, this.packRng(), kind === 'elite', this.heroes.length, ACTS[this.act - 1].health);
-    this.enemies = enemies.slice(0, MAX_ENEMIES);
+      : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
+    // Never outnumbered: no more enemies than living heroes, and never more than three.
+    this.enemies = fieldEnemies(enemies, this.heroes.filter((h) => h.currentHP > 0).length, MAX_ENEMIES);
     this.roundNumber = 1;
     this.stats.totalRounds += 1;
     this.resetBattleCooldowns();
@@ -628,7 +643,30 @@ export class CombatEngine {
     }
     this.screen = 'battle';
     this.rebuildTurnQueue();
-    void this.advanceToNextTurn(this.runGeneration);
+    if (kind === 'boss') void this.announceBoss(this.runGeneration);
+    else void this.advanceToNextTurn(this.runGeneration);
+  }
+
+  /** An act boss names itself before the first turn, on the same banner as its second phase. */
+  private async announceBoss(gen: number) {
+    const boss = this.enemies.find((e) => e.isBoss);
+    if (boss?.bossPhase) {
+      this.activePhaseBanner = { bossName: `ACT ${ROMAN_ACTS[this.act - 1]}`, title: boss.name.toUpperCase(), subtitle: boss.bossPhase.arrival };
+      this.emit();
+      if (!(await this.wait(BOSS_ARRIVAL_MS, gen))) return;
+      this.activePhaseBanner = null;
+      this.emit();
+    }
+    await this.advanceToNextTurn(gen);
+  }
+
+  /** A pack roll that never repeats the act's previous pack, when the pool has another. */
+  private nextPackRoll(pool: EncounterId): number {
+    const count = PACKS[pool].length;
+    let index = Math.floor(this.packRng() * count);
+    if (count > 1 && `${pool}:${index}` === this.lastPack) index = (index + 1) % count;
+    this.lastPack = `${pool}:${index}`;
+    return (index + 0.5) / count;
   }
 
   /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
@@ -641,7 +679,7 @@ export class CombatEngine {
         return;
       }
       // The act boss falls and the way ahead is lit again.
-      this.torchlight = Math.max(this.torchlight, TORCH_MAX);
+      this.torchlight = Math.max(this.torchlight, TORCH_START);
     }
     if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) this.showRecruit();
     else if (kind === 'elite' || kind === 'boss') this.showReward('curio');
@@ -658,6 +696,7 @@ export class CombatEngine {
     if (stop.kind === 'camp' && this.path[this.path.length - 2]?.kind === 'boss') {
       this.act += 1;
       this.forksTaken = 0;
+    this.lastPack = '';
     }
     if (this.forksTaken < ACTS[this.act - 1].forks) {
       this.showRoute();
@@ -719,8 +758,14 @@ export class CombatEngine {
 
   /** Two different roads, weighted toward battles. One Camp an act at most. */
   private drawRoute(): RouteKind[] {
-    const campTaken = this.path.some((stop) => stop.act === this.act && stop.kind === 'camp');
-    const pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => k !== 'camp' || !campTaken);
+    const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length;
+    const open: Record<RouteKind, boolean> = {
+      battle: true,
+      elite: inAct('elite') < ELITES_PER_ACT[this.act - 1],
+      event: this.eventsWorthTaking().length > 0,
+      camp: inAct('camp') === 0
+    };
+    const pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => open[k]);
     const picks: RouteKind[] = [];
     while (picks.length < ROUTE_CHOICES && pool.length > 0) {
       const total = pool.reduce((sum, k) => sum + ROUTE_WEIGHTS[k], 0);
@@ -817,15 +862,30 @@ export class CombatEngine {
   // ---------- Events ----------
 
   /** The Reliquary is skipped once its Crown is held. */
+  /**
+   * Events worth meeting on the road ahead, which is 1 Torch darker. The Reliquary comes once, the Lantern
+   * only when it would restore real light and the Font only when someone needs Sanity.
+   */
+  private eventsWorthTaking(): EventId[] {
+    const light = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
+    return EVENTS.filter((id) => {
+      if (id === 'reliquary') return !this.hasCurio('crown_gilded_thorns');
+      if (id === 'lantern') return restoredLight(light) - light >= LANTERN_WORTH;
+      return this.heroes.some((h) => h.currentHP > 0 && sanityAfterOffer(h, 'drink') - h.sanity >= 3);
+    });
+  }
+
   private drawEvent(): EventId {
-    const pool = EVENTS.filter((id) => id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns'));
-    return pool[Math.floor(this.packRng() * pool.length)];
+    const pool = this.eventsWorthTaking();
+    const offered = pool.length ? pool : EVENTS.filter((id) => id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns'));
+    return offered[Math.floor(this.packRng() * offered.length)];
   }
 
   chooseEvent(choice: EventChoice) {
     if (this.screen !== 'event' || this.choiceResult !== null) return;
     if (choice === 'shatter' && this.eventId !== 'reliquary') return;
     if (choice === 'reach' && this.eventId !== 'lantern') return;
+    if (choice === 'drink' && this.eventId !== 'font') return;
     this.takenOffer = choice;
     if (choice === 'shatter') {
       for (const h of this.heroes) {
@@ -838,6 +898,12 @@ export class CombatEngine {
       if (bearer) bearer.currentHP = Math.max(1, bearer.currentHP - LANTERN_COST);
       this.torchlight = restoredLight(this.torchlight);
       this.choiceResult = 'Lantern Recovered';
+    } else if (choice === 'drink') {
+      for (const h of this.heroes) {
+        if (h.currentHP > 0) h.sanity = sanityAfterOffer(h, choice);
+      }
+      this.torchlight = lightAfterOffer(this.torchlight, choice);
+      this.choiceResult = 'The Font Drunk';
     } else {
       this.choiceResult = 'Passed By';
     }
@@ -1140,7 +1206,8 @@ export class CombatEngine {
    * the caller shows any ticks before the unit acts.
    */
   private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean } {
-    unit.shield = decayBlock(unit.shield);
+    // The Bulwark Charm: hero Block holds instead of halving.
+    if (!(unit.isHero && this.hasCurio('bulwark_charm'))) unit.shield = decayBlock(unit.shield);
     const ctx = this.liveResolution();
     for (const dot of DOT_ORDER) {
       const stacks = unit.status[dot];
@@ -1535,7 +1602,8 @@ export class CombatEngine {
       const reaction = this.liveResolution();
       for (const h of thorns) {
         const spent = h.status.thorns;
-        h.status.thorns = 0;
+        // The Thornwreath: Thorns strike in full but lose only 1 stack.
+        h.status.thorns = this.hasCurio('thornwreath') ? spent - 1 : 0;
         this.hit(reaction, enemy, spent, 'nature');
       }
       this.activeActionTargetIds = [enemy.id];

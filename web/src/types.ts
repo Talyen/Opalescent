@@ -140,6 +140,8 @@ export interface BossPhase {
   /** Banner heading, such as Choir Unbound. */
   title: string;
   subtitle: string;
+  /** Banner line as the boss battle begins. */
+  arrival: string;
   /** The status the boss carries afterwards, such as Unbound. */
   status: string;
   armor: number;
@@ -221,7 +223,7 @@ export interface RunStop {
 }
 
 /** Short choices with risk, drawn at an event stop. */
-export type EventId = 'reliquary' | 'lantern';
+export type EventId = 'reliquary' | 'lantern' | 'font';
 
 export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 

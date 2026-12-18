@@ -28,7 +28,7 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | 2 | Three heroes | About 12 to 15 minutes | The second act boss |
 | 3 | Three heroes | About 12 to 15 minutes | The final boss |
 
-- **Act 1 opens with a short fight for the leader alone.** Packs match the party: one enemy per hero until the party is complete.
+- **Act 1 opens with a short fight for the leader alone.** Packs match the party: one enemy per hero until the party is complete, and a battle never fields more enemies than living heroes.
 - **Recruit twice.** The first recruit follows the opening fight. The second comes with the first act boss's reward. Each offers three random heroes from the player's roster, excluding the party. Acts 2 and 3 always field the full party of three that combat is built for.
 - **Each act is a short branching map** of about four to six stops before its boss. The player sees stop types ahead but not the enemies inside them.
 
@@ -135,4 +135,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The prototype plays the run without the roster around it. Three heroes stand in for the roster, so a recruit offers whoever is not yet in the party.  There are two events and no leader traits yet. XP, equipment, materials, Opals and chests are not built, so retreat ends the run with nothing banked. The Last Champion and the Hollow Witness reuse their elite art as act bosses. The run has a first difficulty curve but is not balanced for real players. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The prototype plays the run without the roster around it. Three heroes stand in for the roster, so a recruit offers whoever is not yet in the party. There are three events and no leader traits yet. XP, equipment, materials, Opals and chests are not built, so retreat ends the run with nothing banked. The Last Champion and the Hollow Witness reuse their elite art as act bosses. The run has a first difficulty curve but is not balanced for real players. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

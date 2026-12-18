@@ -25,7 +25,7 @@ These enemies also ask for a specific answer:
 | Hollow Witness | The second act boss. At 52% Health All Eyes Open: it dims Torch by 2, readies Inquest and reduces its cooldown to 2 turns. | Keep Sanity high before the second phase. |
 | Weeping Seraph | The final boss. At 52% Health it gains 3 Armor, dims Torch by 2, readies Judgment and reduces its cooldown to 2 turns. | Save Bleed and Stun for phase two. |
 
-Each boss stands at the front, larger than an elite, and names its second phase on the phase banner and in its statuses (`bossPhase` in `web/src/enemies.ts`).
+Each boss stands at the front, larger than an elite. The phase banner names it as its battle begins, before the first turn, and names its second phase when it comes. The second phase also shows in its statuses (`bossPhase` in `web/src/enemies.ts`).
 
 ## 1b. Resolve and Afflictions
 
@@ -47,9 +47,9 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 1. **Leader.** All three heroes are offered. The leader stands at the front of the formation and fights the opening skirmish alone.
 2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health with the party's Whetstone already applied, and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
-3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 2 less Health on every enemy. Act III draws from the procession pool and offers six, with 4 more Health on every enemy. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
-4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles, with at most one Camp an act. Every road and the walk to the boss cost 1 Torch. An act boss's fall restores Torch to its full 10.
-5. **Enemies.** A pack fields one enemy per hero: one minion for the leader alone, two minions for two heroes, and the elite flanked by two minions for three. An Elite road brings the pack's elite even before the party is complete, and adds 3 Health to every enemy. The Last Champion ends Act I with Red Duelists or Veiled Bowmen, the Hollow Witness ends Act II with Long Reaches and the Weeping Seraph ends the run with one Ember Bearer. Act bosses bring one attendant for two heroes and two for three. Pack and road draws share their own seeded stream.
+3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five. Act III draws from the procession pool and offers six, with 5 more Health on every enemy. No act draws the same pack twice in a row. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
+4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles. An act offers at most one Camp and at most one Elite road in Act I and two in Acts II and III, which keeps a run to about four to six curios. An Event road appears only when an event is worth meeting. Every road and the walk to the boss cost 1 Torch. An act boss's fall restores Torch to its starting 8 if it is lower, which leaves the Camp's Brazier room to matter.
+5. **Enemies.** The party is never outnumbered: a battle fields at most one enemy per living hero and never more than three, keeping a boss first, then the middle of the line. A pack fields one enemy per hero: one minion, with 3 less Health, for the leader alone, two minions for two heroes, and the elite flanked by two minions for three. An Elite road brings the pack's elite even before the party is complete, and adds 3 Health to every enemy. The Last Champion ends Act I with Red Duelists or Veiled Bowmen, the Hollow Witness ends Act II with Long Reaches and the Weeping Seraph ends the run with one Ember Bearer. Act bosses bring one attendant for two heroes and two for three. Pack and road draws share their own seeded stream.
 6. **After a battle.** A regular battle offers the three recovery spoils. An Elite and the second act boss offer three curios the party does not hold. The final boss ends the run in Victory.
 
 Health, Sanity and Torch carry from stop to stop. The three spoils restore Sanity, Health or Torch once. The eight curios last the run, and each changes a decision rather than a number on a card. The Effect column is the in-game text from `rewards.ts`:
@@ -57,10 +57,10 @@ Health, Sanity and Torch carry from stop to stop. The three spoils restore Sanit
 | Curio | Effect | What it asks of the party |
 | --- | --- | --- |
 | Whetstone | Basics deal 1 more damage | Lean on Basics while Skills cool. |
-| Bulwark Charm | Battle Start: Every hero gains 2 Block | Spend the first round on damage. |
+| Bulwark Charm | Hero Block no longer halves | Stack Block from Riposte and Interpose across rounds. |
 | Ember Phial | On Kill: Gain 1 Torch | Finish one enemy before spreading damage. |
 | Mourning Veil | On Kill: Every hero restores 1 Sanity | Kill to steady nerves instead of waiting for the Brazier. |
-| Thornwreath | Battle Start: Every hero gains 2 Thorns | The first hit on each hero is answered; the Bodyguard's Interpose stacks on it. |
+| Thornwreath | Thorns strike in full but lose only 1 stack | Build Thorns with Interpose, then let them answer hit after hit. |
 | Bloodletter's Hook | Physical damage can cause Bleed (20%) | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
 | Saint's Knucklebone | Each battle, revive the first fallen hero at 1 Health | One risky turn per battle is covered. "Revived" rises over the hero. |
 | Long Wick | Torch dims every other round | Longer fights cost less light. The flame's tooltip says so. |
@@ -77,12 +77,13 @@ A Camp offers three choices, defined in `chooseCamp` in `engine.ts` and worded i
 | Share Rations | Every hero restores 40% Health. Fallen heroes revive at 45% Health with at least 4 Sanity and no Affliction. | Rest, or Revive when a hero has fallen |
 | Retreat | End the run. Nothing is banked until roster progression exists. | Retreat |
 
-An event offers one choice with a cost beside **Leave It Be**, which changes nothing. `chooseEvent` resolves both events:
+An event offers one choice with a cost beside **Leave It Be**, which changes nothing. A fork offers an Event road only when an event would be worth it on arrival, 1 Torch darker. `chooseEvent` resolves every event:
 
 | Event | Choice | Effect | Action |
 | --- | --- | --- | --- |
 | The Reliquary | Shatter the Reliquary | Take the Crown of Gilded Thorns: every hero gains 1 Forge at each battle start and Ultimates start 1 turn closer to ready. Living heroes lose 2 Sanity, down to 1. No longer drawn once the Crown is held. | Shatter |
-| The Drowned Lantern | Reach for the Lantern | Gain 4 Torch. The living hero with the most Health loses 3, down to 1. Unavailable in full light. | Reach |
+| The Drowned Lantern | Reach for the Lantern | Gain 4 Torch. The living hero with the most Health loses 3, down to 1. Drawn only when it would restore at least 3. | Reach |
+| The Still Font | Drink from the Font | Living heroes restore up to 4 Sanity. Dim 3 Torch. Drawn only when a living hero would restore at least 3. | Drink |
 
 ### Pick 3
 
@@ -157,7 +158,7 @@ Cinematic bars enter when an enemy begins acting, and the Torch flame and Battle
 
 Damage numbers rise from just over the struck unit's head, clear of the hit effect on its body, hold for a beat and stack when several land at once. The Torch flame flinches when light is lost and flares when it returns, then settles at its new size. An ability tooltip shows its cooldown as a bare hourglass and count, as the Profile does.
 
-The boss phase banner darkens the scene around its words for as long as it shows, so it reads on any part of the landscape.
+The boss banner, at a boss's arrival and its second phase, darkens the scene around its words for as long as it shows, so it reads on any part of the landscape.
 
 Riposte targets the Duelist. It grants 2 Block and arms a parry until her next turn. The next enemy attack on any hero is drawn to her and deals no damage and no Sanity drain; an area attack is parried whole. She answers with a Lunge carrying the damage one hero would have taken from that attack, dealt as Bleed, so it applies Bleed stacks. The answer spends no turn and uses no Forge or Resolve bonus. Thorns don't fire on a parried attack. The two-turn cooldown applies to the stance. Describe the Block gain in the ability tooltip. Show the sword status while armed.
 

@@ -2,7 +2,7 @@
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT, getEffectiveSanityTier, healthAfterOffer,
-  LANTERN_COST, lanternBearer, RECRUIT_HEAL, lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
+  FONT_SANITY, LANTERN_COST, lanternBearer, RECRUIT_HEAL, lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
   TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX, TRAVEL_TORCH
 } from '../../engine';
 import { makeHero, type HeroId } from '../../content';
@@ -11,7 +11,7 @@ import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { CROWN_DESCRIPTION, rewardById } from '../../rewards';
 import { torchCopy } from '../combatantInfo';
-import type { AppScreen, RewardId, StopKind } from '../../types';
+import type { AppScreen, EventId, RewardId, StopKind } from '../../types';
 
 interface EventOffer {
   id: Offering;
@@ -81,7 +81,7 @@ const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }
 
 const ROUTE: EventDefinition = {
   backdrop: null,
-  heading: (engine) => `Act ${engine.act}`,
+  heading: (engine) => `Act ${ROMAN[engine.act - 1]}`,
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, cta: 'Go', ...ROADS[kind],
@@ -91,10 +91,29 @@ const ROUTE: EventDefinition = {
   finish: () => undefined
 };
 
+/** What an offer restores, hero by hero, for the outcome card. */
+function recoveryLines(engine: CombatEngine, id: Offering): string[] {
+  return engine.heroes.flatMap((h) => {
+    const health = healthAfterOffer(h, id) - Math.max(0, h.currentHP);
+    const sanity = sanityAfterOffer(h, id) - h.sanity;
+    if (h.currentHP <= 0) return health > 0 ? [`${h.name} revived with ${health} Health`] : [];
+    const parts = [health > 0 ? `${health} Health` : '', sanity > 0 ? `${sanity} Sanity` : ''].filter(Boolean);
+    return parts.length ? [`${h.name} regained ${parts.join(' and ')}`] : [];
+  });
+}
+
+/** The outcome card for an offer that may also change the light. */
+function recoveryOutcome(engine: CombatEngine, id: Offering) {
+  const light = lightAfterOffer(engine.torchlight, id);
+  const lines = light !== engine.torchlight ? [`Torch ${engine.torchlight} → ${light}`] : [];
+  return [...lines, ...recoveryLines(engine, id)].join('\n') || undefined;
+}
+
 const CAMP: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: () => 'Camp',
   continueLabel: 'Press On',
+  summarize: true,
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
     const brazierFull = engine.torchlight === TORCH_MAX && engine.heroes.every((h) =>
@@ -102,14 +121,15 @@ const CAMP: EventDefinition = {
     );
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     const ahead = engine.currentStop.act === engine.act && engine.path[engine.path.length - 2]?.kind === 'boss'
-      ? `Act ${engine.act + 1} lies ahead` : `Act ${engine.act} continues`;
+      ? `Act ${ROMAN[engine.act]} lies ahead` : `Act ${ROMAN[engine.act - 1]} continues`;
     return [
       {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
         unavailable: brazierFull,
         detail: brazierFull
           ? 'Torch, Health and Sanity are full'
-          : 'Gain 4 Torch\nLiving heroes restore 3 Sanity and 3 Health'
+          : 'Gain 4 Torch\nLiving heroes restore 3 Sanity and 3 Health',
+        outcome: recoveryOutcome(engine, 'brazier')
       },
       {
         id: 'rations',
@@ -119,7 +139,8 @@ const CAMP: EventDefinition = {
         unavailable: fullHealth,
         detail: fullHealth ? 'All heroes have full Health' : fallenHero
           ? 'Revive fallen heroes at 45% Health\nOther heroes restore 40% Health'
-          : 'Every hero restores 40% Health'
+          : 'Every hero restores 40% Health',
+        outcome: recoveryOutcome(engine, 'rations')
       },
       {
         id: 'retreat', icon: 'door', title: 'Retreat', cta: 'Retreat',
@@ -131,7 +152,7 @@ const CAMP: EventDefinition = {
   finish: (engine) => engine.continueFromCamp()
 };
 
-const EVENTS: Record<'reliquary' | 'lantern', { heading: string; offer: (engine: CombatEngine) => EventOffer }> = {
+const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) => EventOffer }> = {
   reliquary: {
     heading: 'The Reliquary',
     offer: () => ({
@@ -151,6 +172,17 @@ const EVENTS: Record<'reliquary' | 'lantern', { heading: string; offer: (engine:
           : `${lightChange(engine.torchlight)}\n${bearer?.name ?? 'A hero'} loses ${LANTERN_COST} Health, down to 1`
       };
     }
+  },
+  font: {
+    heading: 'The Still Font',
+    offer: (engine) => {
+      const after = lightAfterOffer(engine.torchlight, 'drink');
+      return {
+        id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
+        detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nTorch ${engine.torchlight} → ${after}`,
+        outcome: recoveryOutcome(engine, 'drink') ?? 'Nothing changes'
+      };
+    }
   }
 };
 
@@ -158,6 +190,7 @@ const EVENT: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: (engine) => EVENTS[engine.eventId].heading,
   continueLabel: 'Press On',
+  summarize: true,
   offers: (engine) => [
     EVENTS[engine.eventId].offer(engine),
     { id: 'leave', icon: 'footprints', title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
@@ -268,6 +301,12 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): 
   return `<div class="path-marks" role="img" aria-label="${label}"><span class="act-numeral" aria-hidden="true">${ROMAN[act - 1]}</span>${marks.join('')}</div>`;
 }
 
+function htmlToElement(html: string): Element {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild!;
+}
+
 function partyStrip(engine: CombatEngine): string {
   const t = engine.torchlight;
   const light = t < TORCH_FAILING ? 'fail' : t < TORCH_GUTTERING ? 'low' : '';
@@ -307,6 +346,11 @@ function offerDetail(offer: EventOffer, outcome = false) {
 
 function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
   const heroes = host.querySelectorAll<HTMLElement>('.shrine-hero');
+  // A recruit joined: draw the strip again rather than animate a hero who was not there.
+  if (heroes.length !== engine.heroes.length) {
+    host.querySelector('.shrine-party')?.replaceWith(htmlToElement(partyStrip(engine)));
+    return;
+  }
   engine.heroes.forEach((h, i) => {
     const el = heroes[i];
     if (!el) return;

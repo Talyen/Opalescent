@@ -303,6 +303,17 @@ const strengthen = (enemies: Combatant[], bonus: number) => {
   return enemies;
 };
 
+/**
+ * Never outnumber the party: keep at most one enemy per living hero, and never more than `max`.
+ * A boss stays first, then the middle of the line, then the flanks. A lone enemy holds the middle.
+ */
+export function fieldEnemies(enemies: Combatant[], heroes: number, max = 3): Combatant[] {
+  const rank = (e: Combatant) => (e.isBoss ? 0 : e.slotIndex === 1 ? 1 : 2 + e.slotIndex);
+  const kept = [...enemies].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(1, Math.min(heroes, max)));
+  if (kept.length === 1) kept[0].slotIndex = 1;
+  return enemies.filter((e) => kept.includes(e));
+}
+
 /** Extra Health on every enemy in an elite fight. */
 export const ELITE_HEALTH = 3;
 
