@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeActBoss, makeAllHeroes, makeBossEncounter, makeEnemy, makeEncounter } from './content';
+import enemyIdles from './enemyMotion.json';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
@@ -174,6 +175,20 @@ describe('assets', () => {
     const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:animations|bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
     expect(referenced.length).toBeGreaterThan(0);
     for (const p of new Set(referenced)) expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
+  });
+
+  it('ships a complete, bounded idle for every non-boss enemy', () => {
+    const expected = enemies.filter(e => !e.isBoss).map(e => e.id);
+    expect(new Set(Object.keys(enemyIdles).map(key => `enemy_${key}`))).toEqual(new Set(expected));
+    for (const [key, clip] of Object.entries(enemyIdles)) {
+      expect(clip.paths.length * clip.cells, key).toBe(184);
+      expect((clip.width + 2 * clip.pad) * (clip.height + 2 * clip.pad) * clip.cells * 8, key)
+        .toBeLessThan(3.1 * 1024 ** 2);
+      for (const [i, path] of clip.paths.entries()) {
+        expect(path).toBe(`assets/animations/enemy_${key}_idle_${String(i).padStart(2, '0')}.webp`);
+        expect(shippedAssets.has(path), path).toBe(true);
+      }
+    }
   });
 
   it('ships runtime art as WebP only', () => {

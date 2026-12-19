@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all three act bosses have idles. The Duelist also has Lunge and Riposte. A load or decode failure leaves the affected actor on static art.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all 22 enemies have idles. The Duelist also has Lunge and Riposte. A load or decode failure leaves the affected actor on static art.
 
 ## 1. Make a key frame
 
@@ -62,6 +62,12 @@ Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives 
 Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed camera and green background. Center the Champion at 872 pixels wide on a 1280 × 720 landscape plate to fit the extended blade. The Witness and Seraph use 720 × 1280 portrait plates at widths of 640 and 594 pixels. The Champion nods as his cape stirs. Both hands keep the sword in a low guard above the ground. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
 
 Use frames 2–185 for the Champion and 1–184 for the Witness and Seraph, inclusive and zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 2.69, 2.42 and 3.03 MiB respectively.
+
+### Regular enemies and boss attendants
+
+Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and `web/src/enemyMotion.json`. Each `RawAssets/animations/enemy_<key>_idle.mp4` uses the matching `enemy_<key>_key.png` at both ends in Veo 3.1 Lite. Center the shipped sprite on a green (`#15df54`) 1280 × 720 or 720 × 1280 plate at the width in the script. Leave room around the whole gesture, especially the wingtips and antennae on both moths.
+
+The bake takes 184 frames at 24 fps from each eight-second source. It uses one fixed crop per take, with extra room distributed evenly around the still so the feet and shadows stay aligned. Keep the Aurochs’s green rune when removing spill. Check the return to the opening frame and toggle Still in Collections. Two decoded strips cost 1.05–2.87 MiB per actor. Matching flanks share the compressed strips and play independently, with the right flank starting 2.75 seconds into the loop.
 
 ## 4. Lunge and Riposte
 

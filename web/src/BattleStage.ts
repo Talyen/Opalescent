@@ -164,6 +164,11 @@ export class BattleStage {
       const pending = this.motionLoads.get(spritePath);
       if (pending) return pending;
       const load = loadMotion(clips).then(set => {
+        // A quick departure can leave a clip finishing after its pack has gone.
+        if (this.motionLoads.get(spritePath) !== load) {
+          set.opening?.destroy();
+          return;
+        }
         this.motions.set(spritePath, set);
         // Recruits can already be on stage when the compressed strips arrive.
         for (const unit of this.engine.allUnits) {
@@ -218,7 +223,7 @@ export class BattleStage {
     host.appendChild(canvas);
 
     // Scope startup preparation to the active participants (or starter heroes on Title/Hub)
-    // instead of preloading all 21 enemies upfront.
+    // instead of preloading every enemy upfront.
     const initialUnits = this.engine.allUnits.length > 0 ? this.engine.allUnits : makeStartingParty();
     const assetPaths = [this.backdropPath, ...new Set(initialUnits.map((unit) => unit.spritePath))];
     await Promise.all([
@@ -357,6 +362,17 @@ export class BattleStage {
     // screens, but a new battle still replaces the enemy roster.
     const roster = isBattle ? this.engine.enemies : null;
     if (this.backdropEnemies && this.backdropEnemies !== roster) {
+      // Release each departing pack's decoders and shared compressed strips.
+      for (const { id, spritePath } of this.backdropEnemies) {
+        if (!roster?.some(unit => unit.id === id)) {
+          this.actors.get(id)?.destroy();
+          this.actors.delete(id);
+        }
+        if (roster?.some(unit => unit.spritePath === spritePath)) continue;
+        this.motionLoads.delete(spritePath);
+        this.motions.get(spritePath)?.opening?.destroy();
+        this.motions.delete(spritePath);
+      }
       if (!isBattle) this.clearTransientEffects();
       void this.changeBackdrop();
     }

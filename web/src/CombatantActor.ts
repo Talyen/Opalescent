@@ -46,7 +46,8 @@ export class CombatantActor {
   private pose?: Pose;
   private playback?: MotionWindow;
   private motion: Motion = 'idle';
-  private motionTime = 0;
+  private motionTime: number;
+  private readonly idleOffset: number;
   private counter = false;
   private motionFrame = -1;
   private waitingFrame: number | null = null;
@@ -115,6 +116,10 @@ export class CombatantActor {
     this.id = unit.id;
     this.isHero = unit.isHero;
     this.isBoss = unit.isBoss;
+    // Opposite flanks can be copies of the same creature. Keep their
+    // gestures out of step without consuming the simulation's random stream.
+    this.idleOffset = !unit.isHero && unit.slotIndex === 2 ? 2.75 : 0;
+    this.motionTime = this.idleOffset;
     this.baseHeight = unit.baseHeight;
     this.baseSpriteScale = unit.baseHeight / (heroMeasurements.get(unit.spritePath)?.body ?? Math.max(1, tex.height));
 
@@ -257,7 +262,7 @@ export class CombatantActor {
   private startMotion(name: Motion) {
     this.counter = false;
     this.motion = name;
-    this.motionTime = 0;
+    this.motionTime = name === 'idle' ? this.idleOffset : 0;
     this.motionFrame = -1;
     this.waitingFrame = null;
   }

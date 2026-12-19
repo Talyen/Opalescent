@@ -40,6 +40,9 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
 
 test('discoveries persist through reload, with scrollable artwork on short screens', async ({ page }) => {
   await open(page, '?battle=1&seed=42');
+  // Let this encounter finish loading its idles before navigating away.
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.allUnits.every(unit =>
+    (window.__OPALESCENT_STAGE__.actor(unit.id)?.inspectMotion().frame ?? -1) >= 0));
   const foe = await page.evaluate(() => window.__OPALESCENT_ENGINE__.enemies[0].name);
   await page.setViewportSize({ width: 812, height: 375 });
   await open(page);

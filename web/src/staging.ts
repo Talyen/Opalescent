@@ -34,9 +34,15 @@ export function slotX(unit: Pick<StageUnit, 'isHero' | 'slotIndex'>, viewportWid
   return MIDLINE + sideCenter + flankOffset;
 }
 
+// Leave the Ultimate medallion clear of low blades and extended forelegs.
+const frontFootlines: Record<string, number> = {
+  'assets/sprites/enemy_champion.webp': 612,
+  'assets/sprites/enemy_aurochs.webp': 600,
+  'assets/sprites/enemy_weaver.webp': 600
+};
+
 export function stageSlot(unit: StageUnit, aspect: number, { rearY }: ReturnType<typeof formationFor>, viewportWidth = 2 * MIDLINE) {
   const front = unit.slotIndex === 1;
-  // Keep the Champion's forward blade above the Ultimate medallion.
-  const frontY = unit.spritePath === 'assets/sprites/enemy_champion.webp' ? 612 : 664;
+  const frontY = frontFootlines[unit.spritePath] ?? 664;
   return { x: slotX(unit, viewportWidth), y: front ? frontY : rearY, scale: stageScale(unit, aspect), front };
 }

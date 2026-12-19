@@ -1,4 +1,5 @@
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
+import enemyIdles from './enemyMotion.json';
 import champion from './championMotion.json';
 import witness from './witnessMotion.json';
 import seraph from './seraphMotion.json';
@@ -55,6 +56,10 @@ export const motionClips = new Map<string, MotionSet['clips']>([
   ['assets/sprites/hero_sevra.webp', sevra],
   ['assets/sprites/hero_ondine.webp', ondine]
 ]);
+
+for (const [key, idle] of Object.entries(enemyIdles)) {
+  motionClips.set(`assets/sprites/enemy_${key}.webp`, { idle });
+}
 
 // Keep compressed WebPs shared across instances. Pixi Assets would retain
 // every decoded image, even after the last frame left the stage.

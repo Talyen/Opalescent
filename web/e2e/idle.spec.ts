@@ -187,3 +187,35 @@ test('each act boss animates with the same mask, shadow and strip budget as the 
     });
   }
 });
+
+test('matching enemies share a clip but idle out of step on a full battlefield', async ({ page }) => {
+  await open(page, '?battle=1&seed=7');
+  await page.waitForFunction(() => {
+    const stage = window.__OPALESCENT_STAGE__;
+    return window.__OPALESCENT_ENGINE__.allUnits.every(unit => (stage.actor(unit.id)?.inspectMotion().frame ?? -1) >= 0);
+  });
+  const result = await page.evaluate(async () => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    const stage = window.__OPALESCENT_STAGE__;
+    const actors = engine.allUnits.map(unit => stage.actor(unit.id)!);
+    const frames = actors.map(() => new Set<number>());
+    const anchors = actors.map(actor => actor.inspectMotion().contacts.join());
+    const [left, , right] = engine.enemies;
+    let independent = false;
+    while (frames.some(seen => seen.size < 8)) {
+      await new Promise(requestAnimationFrame);
+      actors.forEach((actor, i) => {
+        const info = actor.inspectMotion();
+        if (info.contacts.join() !== anchors[i] || info.decodedStrips > 2 || info.frame < 0 ||
+          actor.sprite.texture !== info.castTexture || actor.mask !== actor.sprite.hitArea) {
+          throw new Error('A full battlefield lost idle alignment or exceeded its strip budget');
+        }
+        frames[i].add(info.frame);
+      });
+      const delta = stage.actor(left.id)!.inspectMotion().frame - stage.actor(right.id)!.inspectMotion().frame;
+      if (Math.abs(delta) > 12) independent = true;
+    }
+    return { count: actors.length, same: left.spritePath === right.spritePath, independent };
+  });
+  expect(result).toEqual({ count: 6, same: true, independent: true });
+});

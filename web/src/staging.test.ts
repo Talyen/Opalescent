@@ -37,6 +37,14 @@ describe('fixed battle formation', () => {
     expect(slot.x).toBe(960);
   });
 
+  it('keeps extended forelegs above the Ultimate control and ahead of the rear row', () => {
+    for (const key of ['aurochs', 'weaver'] as const) {
+      const slot = stageSlot(makeEnemy(key, 1), 1.2, { rearY: 560 });
+      expect(slot.y).toBeGreaterThan(560);
+      expect(slot.y).toBeLessThanOrEqual(600);
+    }
+  });
+
   for (const flankAspect of [0.59, 1.38, 1.92]) {
     it(`mirrors both rows and keeps flanks inside their half at aspect ${flankAspect}`, () => {
       const heroes = makeStartingParty();
