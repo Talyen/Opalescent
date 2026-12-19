@@ -3,15 +3,17 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 
 import cv2
+import numpy as np
 from PIL import Image
 
+from blackthorn import PLATES, matte
 from stage_duelist_motion import ROOT, OUT, bake
 from stage_starter_idles import extract
 
 # Centered key width, fixed crop width (including moving extremities),
 # runtime width, first source frame of the 184-frame loop.
 ENEMIES = {
-    'adder': (820, 900, 352, 0),
+    'adder': (611, 728, 320, 0),
     'aurochs': (710, 982, 464, 1),
     'bearer': (598, 670, 244, 0),
     'boar': (762, 828, 416, 1),
@@ -28,7 +30,7 @@ ENEMIES = {
     'shade': (598, 608, 296, 0),
     'veil_moth': (480, 648, 356, 1),
     'weaver': (798, 798, 412, 2),
-    'witch': (598, 598, 352, 0),
+    'witch': (546, 584, 352, 0),
     'wolf': (1062, 1100, 352, 0),
 }
 
@@ -47,6 +49,12 @@ def stage(name):
     # Pad symmetrically to keep still and motion in the same coordinate space.
     height = round(crop * h / w)
     x, y = (pw - crop) // 2, (ph - height) // 2
+    mask = None
+    if key in PLATES:
+        # The clean trim moves the sprite center on its original Veo plate.
+        cx, cy = (386, 607) if name == 'witch' else (739, 349)
+        x, y = cx - crop // 2, cy - height // 2
+        mask = np.asarray(matte(key, (pw, ph)))
     size = (width, round(width * h / w))
     scale = crop / placed
     bounds = None if crop == placed else dict(
@@ -59,6 +67,18 @@ def stage(name):
             raise ValueError(f'Invalid frame {key} {i}')
         if i < first:
             continue
+        if mask is not None:
+            frame[mask == 0] = (84, 223, 21)
+            if name == 'adder':
+                # The tail travels across the solid black patch under the coil.
+                # Follow its scales and preserve two pixels of ink around them.
+                tail = frame[565:650, 600:890]
+                scales = cv2.inRange(tail, (16, 0, 11), (255, 62, 255))
+                solid = cv2.morphologyEx(scales, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+                ink = cv2.dilate(solid, np.ones((5, 5), np.uint8))
+                # Keep a margin around the mask to sample uninterrupted scales.
+                patch = tail[20:65, 15:-15]
+                patch[ink[20:65, 15:-15] == 0] = (84, 223, 21)
         area = frame[max(y, 0):y + height, x:x + crop]
         if y < 0:
             area = cv2.copyMakeBorder(area, -y, y + height - ph, 0, 0, cv2.BORDER_CONSTANT, value=(84, 223, 21))

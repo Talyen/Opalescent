@@ -14,6 +14,8 @@ For sprites, `find_raw` prefers a PNG over a same-key JPEG. `make_cutout` preser
 
 The 21 [enemy favorites](EnemyRoster.md) use original 2304 × 1728 PNGs from Flow’s upscaled 2K download. Each has a trimmed WebP sprite and a 256 × 256 portrait. Apply its focal crop to the trimmed sprite.
 
+The Blackthorn Witch and Forked Adder have painted shadows in the archived illustrations. Keep their portrait crops in the original coordinates. For battle and Collections, `battle_figure` applies the [Blackthorn masks](../Scripts/blackthorn.py) before the final trim. Pin contact shadows to the boots and coils. If the source changes, review the masks, [footing](../web/src/grounding.ts) and [idle crops](BattleIdleAnimation.md#regular-enemies-and-boss-attendants) together.
+
 ## Preview without changing tracked art
 
 Run from the repository root with Python 3 and Pillow. The staging script rewrites `cards_sheet.jpg` in the raw directory even when you override the output directory. Preview with a copy of the sources and a separate output directory.

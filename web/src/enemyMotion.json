@@ -1,8 +1,8 @@
 {
   "adder": {
     "fps": 24,
-    "width": 352,
-    "height": 257,
+    "width": 320,
+    "height": 302,
     "pad": 4,
     "cells": 2,
     "paths": [
@@ -100,10 +100,10 @@
       "assets/animations/enemy_adder_idle_91.webp"
     ],
     "bounds": {
-      "left": -38.732,
-      "bottom": 28.244,
-      "width": 871.463,
-      "height": 635.488
+      "left": -56.681,
+      "bottom": 53.521,
+      "width": 705.362,
+      "height": 666.043
     },
     "poses": []
   },
@@ -1920,7 +1920,12 @@
       "assets/animations/enemy_witch_idle_90.webp",
       "assets/animations/enemy_witch_idle_91.webp"
     ],
-    "bounds": null,
+    "bounds": {
+      "left": -19.487,
+      "bottom": 24.603,
+      "width": 598.974,
+      "height": 756.205
+    },
     "poses": []
   },
   "wolf": {

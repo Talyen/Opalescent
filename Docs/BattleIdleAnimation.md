@@ -67,6 +67,8 @@ Use frames 2–185 for the Champion and 1–184 for the Witness and Seraph, incl
 
 Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and `web/src/enemyMotion.json`. Each `RawAssets/animations/enemy_<key>_idle.mp4` uses the matching `enemy_<key>_key.png` at both ends in Veo 3.1 Lite. Center the shipped sprite on a green (`#15df54`) 1280 × 720 or 720 × 1280 plate at the width in the script. Leave room around the whole gesture, especially the wingtips and antennae on both moths.
 
+The archived Witch and Adder keys include the original illustrated shadows. For these two takes the width in the script describes the cleaned figure. Rebuild the stills first. Apply the same masks to the video and recenter the crop on the cleaned figure. The Adder’s tail sweeps over the painted shadow, so isolate its moving outline by scale color along the underside of the coil. Check the entire sweep on a light background. For new takes use clean keys and remove the old plate adjustments.
+
 The bake takes 184 frames at 24 fps from each eight-second source. It uses one fixed crop per take, with extra room distributed evenly around the still so the feet and shadows stay aligned. Keep the Aurochs’s green rune when removing spill. Check the return to the opening frame and toggle Still in Collections. Two decoded strips cost 1.05–2.87 MiB per actor. Matching flanks share the compressed strips and play independently, with the right flank starting 2.75 seconds into the loop.
 
 ## 4. Lunge and Riposte

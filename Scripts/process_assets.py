@@ -11,6 +11,8 @@ from collections import deque
 from pathlib import Path
 from PIL import Image, ImageFilter
 
+from blackthorn import PLATES, clean_sprite
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW_DIR = PROJECT_ROOT / "RawAssets"
 DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
@@ -252,6 +254,13 @@ PORTRAIT_FOCUS = {
 }
 
 
+def battle_figure(key: str, trimmed: Image.Image) -> Image.Image:
+    # Keep portraits in the original illustration coordinates.
+    if key in PLATES:
+        return trim_sprite_exact_footline(clean_sprite(key, trimmed))
+    return trimmed
+
+
 def make_portrait_crop(sprite_rgba: Image.Image, focus: tuple[float, float, float] | None = None) -> Image.Image:
     """Create a tight upper-body square portrait for HUD medallions & folio sheets."""
     w, h = sprite_rgba.size
@@ -320,11 +329,12 @@ def main():
             continue
         cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
-        save_webp(trimmed, out_dir / "sprites" / f"{key}.webp")
+        figure = battle_figure(key, trimmed)
+        save_webp(figure, out_dir / "sprites" / f"{key}.webp")
         focus = PORTRAIT_FOCUS.get(key)
         portrait = make_portrait_crop(trimmed if focus else cutout, focus)
         save_webp(portrait, out_dir / "sprites" / f"portrait_{key}.webp")
-        print(f"Processed sprite + portrait: {key} {trimmed.size}")
+        print(f"Processed sprite + portrait: {key} {figure.size}")
 
 
 if __name__ == "__main__":

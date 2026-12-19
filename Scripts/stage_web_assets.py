@@ -10,6 +10,7 @@ from PIL import Image
 from process_assets import (
     OPAQUE_KEYS,
     SPRITE_KEYS,
+    battle_figure,
     find_raw,
     load_backdrop,
     make_cutout,
@@ -161,11 +162,12 @@ def main():
             continue
         cutout = make_cutout(src)
         trimmed = trim_sprite_exact_footline(cutout)
-        save_webp(trimmed, web_assets / "sprites" / f"{key}.webp")
+        figure = battle_figure(key, trimmed)
+        save_webp(figure, web_assets / "sprites" / f"{key}.webp")
         focus = PORTRAIT_FOCUS.get(key)
         portrait = make_portrait_crop(trimmed if focus else cutout, focus)
         save_webp(portrait, web_assets / "sprites" / f"portrait_{key}.webp")
-        print(f"Staged 0px-footline sprite: {key} {trimmed.size}")
+        print(f"Staged 0px-footline sprite: {key} {figure.size}")
 
     # 3. Stage backdrops & ultimates
     for key in OPAQUE_KEYS:
