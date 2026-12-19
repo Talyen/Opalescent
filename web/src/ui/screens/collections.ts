@@ -1,0 +1,329 @@
+import { sound } from '../../audio';
+import type { HeroId } from '../../content';
+import type { CombatEngine } from '../../engine';
+import { iconSvg } from '../../icons';
+import { motionClips } from '../../motion';
+import { persistSave, type SaveState } from '../../progression';
+import { bindViewer, playIdle } from '../artwork';
+import { type Art, catalog, categories, type Category, type Entry } from '../catalog';
+import { el, formatLines } from '../dom';
+import { ultimateBanner } from '../overlays';
+
+const gallery = 'All Artwork';
+type Tab = Category | typeof gallery;
+const button = (action: string, label: string, extra = '') =>
+  `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
+const select = (label: string, value: string, choices: string[]) =>
+  `<select aria-label="${label}">${choices.map(c => `<option ${c === value ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
+const arrows = (index: number, count: number) => count <= 1 ? '' :
+  `${button('prev', '‹', 'aria-label="Previous"')}<span>${index + 1} / ${count}</span>${button('next', '›', 'aria-label="Next"')}`;
+
+export function createCollections(engine: CombatEngine, host: HTMLElement, save: SaveState, showHero: (id: HeroId) => void) {
+  const root = el('section', 'screen collections');
+  let entries: Map<string, Entry>;
+  const { journal } = save;
+  let tab: Tab = 'Heroes';
+  let filter = 'All';
+  let sort = 'Default order';
+  let override = '';
+  let dev = false;
+  let metadata = false;
+  let missing = false;
+  let replay = false;
+  let animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let scroll = 0;
+  let focus = '';
+  let history: { entry: Entry; scroll: number }[] = [];
+  let viewer: { list: Art[]; index: number } | undefined;
+  let zoom: ReturnType<typeof bindViewer> | undefined;
+  let stopMotion: (() => void) | undefined;
+  const current = () => history.at(-1)?.entry;
+  const unlocked = (entry: Entry) => override ? override === 'all' : journal.found.includes(entry.unlock);
+  const owner = (art: Art) => entries.get(art.owner)!;
+  const illustrated = (entry: Entry) => entry.art.find(a => !a.cutIn);
+  const fresh = (entry: Entry) => unlocked(entry) && (replay || (!override && journal.fresh.includes(entry.unlock)));
+  const seen = (entry: Entry) => {
+    if (override || replay || !fresh(entry)) return;
+    journal.fresh = journal.fresh.filter(id => id !== entry.unlock);
+    persistSave(save);
+  };
+  function rows() {
+    return [...entries.values()].flatMap(entry => {
+      if (tab === gallery) return entry.art.map(art => ({ entry, art, name: art.name }));
+      if (entry.category !== tab || (missing && illustrated(entry))) return [];
+      return [{ entry, name: entry.name, art: illustrated(entry) }];
+    });
+  }
+  function visible() {
+    const list = rows().filter(({ entry }) => filter === 'All' || unlocked(entry) === (filter === 'Unlocked'));
+    if (sort === 'Name') list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === 'Unlocked first') list.sort((a, b) => Number(unlocked(b.entry)) - Number(unlocked(a.entry)));
+    return list;
+  }
+  function artwork(entry: Entry, art?: Art, lazy = false) {
+    const symbol = iconSvg(entry.icon ?? 'book', { size: 80 });
+    return `<span class="piece${unlocked(entry) ? '' : ' grayscale'}">${art
+      ? `<img ${lazy ? 'loading="lazy"' : ''} src="${art.path}" alt="" draggable="false">` : symbol}</span>`;
+  }
+  function label(entry: Entry, name: string) {
+    const lock = unlocked(entry) ? '' : `<span aria-label="Locked">${iconSvg('lock', { size: 18 })}</span>`;
+    return `<span class="piece-name">${name}${lock}${fresh(entry) ? '<i aria-label="New">✦</i>' : ''}</span>`;
+  }
+  function tools() {
+    if (!import.meta.env.DEV) return '';
+    return `${button('dev', override ? `QA — ${override}` : 'QA', `aria-expanded="${dev}"`)}
+      ${dev ? `<aside class="qa panel">
+        ${button('all', 'Unlock All')}${button('none', 'Lock All')}${button('actual', 'Use Actual Progress')}
+        ${button('motion', `Animations — ${animate ? 'On' : 'Off'}`)}
+        ${button('metadata', `Asset Details — ${metadata ? 'On' : 'Off'}`)}
+        ${button('missing', missing ? 'Show All Entries' : 'Missing Artwork')}
+        ${button('replay', 'Replay Unlocks')}
+      </aside>` : ''}`;
+  }
+  function grid() {
+    const list = visible();
+    const all = rows();
+    const tabs = [...categories, gallery].map(t => button(`tab:${t}`, t, `aria-pressed="${t === tab}"`)).join('');
+    const cards = list.map(({ entry, name, art }, i) => {
+      const portrait = tab === 'Heroes' || tab === 'Enemies';
+      const kind = portrait ? 'figure' : tab === 'Locations' ? 'landscape' : tab === gallery ? 'print' : '';
+      const info = tab === 'Abilities' ? `<small>${entry.subtitle}</small>` : '';
+      return button(`tile:${i}`, artwork(entry, art, true) + label(entry, name) + info,
+        `class="tile ${kind} ${fresh(entry) ? 'discovered' : ''}"`);
+    }).join('');
+    return `<header>${button('back', '‹ Menu')}<h1>Collections</h1><div>${tools()}</div></header>
+      <nav>${tabs}</nav>
+      <div class="filters"><strong>${missing ? 'Missing artwork' : tab}</strong>
+        <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length}</span>
+        ${select('Filter', filter, ['All', 'Unlocked', 'Locked'])}
+        ${select('Sort', sort, ['Default order', 'Name', 'Unlocked first'])}</div>
+      <div class="shelves" data-tab="${tab}">${cards || '<p>No matching entries</p>'}</div>`;
+  }
+  function related(entry: Entry) {
+    return entry.links.map(id => {
+      const link = entries.get(id)!;
+      return button(`entry:${id}`, artwork(link, illustrated(link)) + label(link, link.name), 'class="related"');
+    }).join('');
+  }
+  function siblings(entry: Entry) {
+    return history.length === 1 && tab === entry.category ? visible().map(row => row.entry)
+      : [...entries.values()].filter(item => item.category === entry.category);
+  }
+  function motionControl(art: Art | undefined) {
+    if (!art || !unlocked(owner(art))) return '';
+    if (art.cutIn) return button('ultimate', 'Replay');
+    return motionClips.has(art.path) ? button('motion', animate ? 'Still' : 'Animate') : '';
+  }
+  function detail(entry: Entry) {
+    const list = siblings(entry);
+    const art = illustrated(entry);
+    const cut = entry.art.find(a => a.cutIn);
+    const facts = entry.details.map(([heading, text]) => `<h3>${heading}</h3>${formatLines(text)}`).join('');
+    const picture = artwork(entry, art);
+    const parent = history.at(-2)?.entry.name ?? tab;
+    return `<header>${button('back', `‹ ${parent}`)}<div class="pager">${arrows(list.indexOf(entry), list.length)}</div></header>
+      <div class="inspection">
+        <div class="exhibit">${art ? button('view', picture, 'class="enlarge" aria-label="Open artwork"') : picture}
+          <div>${art ? button('view', 'View Artwork') : ''}${motionControl(art)}</div>
+        </div>
+        <article><div class="subtitle">${entry.subtitle}</div><h2>${label(entry, entry.name)}</h2>
+          ${unlocked(entry) ? '' : `<p>${entry.source}</p>`}
+          ${cut ? button('cut', 'View Cut-in') + motionControl(cut) : ''}
+          <div class="links">${related(entry)}</div>${facts}
+          ${unlocked(entry) ? `<h3>Source</h3>${entry.source}` : ''}
+          ${entry.category === 'Heroes' ? `<p>${button('hub', 'View in Hub')}</p>` : ''}
+        </article>
+      </div>`;
+  }
+  function fullScreen(list: Art[], index: number) {
+    const art = list[index];
+    return `<div class="art-view"><div class="art-surface"><div class="art-plane">${artwork(owner(art), art)}</div></div>
+      <header>${button('back', '‹ Back')}<strong>${art.name}</strong>${button(`entry:${art.owner}`, 'Details')}</header>
+      <footer>${button('out', '−', 'aria-label="Zoom out"')}${button('in', '+', 'aria-label="Zoom in"')}
+        ${motionControl(art)}${arrows(index, list.length)}${button('hide', 'Hide controls')}</footer></div>`;
+  }
+  function render(target = '') {
+    stopMotion?.();
+    zoom = undefined;
+    const entry = current();
+    const art = viewer ? viewer.list[viewer.index] : entry && illustrated(entry);
+    root.innerHTML = viewer ? fullScreen(viewer.list, viewer.index) : entry ? detail(entry) : grid();
+    const shelves = root.querySelector('.shelves');
+    if (shelves) {
+      shelves.scrollTop = scroll;
+      root.querySelector('nav [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    const article = root.querySelector('article');
+    if (article) article.scrollTop = history.at(-1)!.scroll;
+    const surface = root.querySelector<HTMLElement>('.art-surface');
+    if (surface) zoom = bindViewer(surface, step);
+    const image = root.querySelector<HTMLImageElement>('.art-plane img, .exhibit img');
+    if (art && image && animate && unlocked(owner(art))) stopMotion = playIdle(image, art.path);
+    if (import.meta.env.DEV && metadata) {
+      for (const img of root.querySelectorAll('img')) {
+        const details = el('code', 'asset-info');
+        img.after(details);
+        const update = () => {
+          details.textContent = `${img.getAttribute('src')} — ${img.naturalWidth}×${img.naturalHeight}`;
+        };
+        img.onload = update;
+        update();
+      }
+      const visibleRows = visible();
+      for (const tile of root.querySelectorAll<HTMLElement>('.tile')) {
+        const index = Number(tile.dataset.action!.split(':')[1]);
+        tile.append(el('code', '', visibleRows[index].entry.id));
+      }
+      if (viewer || entry) root.append(el('code', 'entry-id', art?.owner ?? entry!.id));
+    }
+    const control = root.querySelector<HTMLElement>(target || '[data-action=back]');
+    control?.focus({ preventScroll: true });
+    if (control?.classList.contains('tile')) control.scrollIntoView({ block: 'nearest' });
+  }
+  function step(delta: number) {
+    const entry = current();
+    const wrap = (index: number, length: number) => (index + delta + length) % length;
+    if (viewer) {
+      viewer.index = wrap(viewer.index, viewer.list.length);
+      if (!entry) focus = `[data-action="tile:${viewer.index}"]`;
+      seen(owner(viewer.list[viewer.index]));
+    } else if (entry) {
+      const list = siblings(entry);
+      const next = list[wrap(list.indexOf(entry), list.length)];
+      history[history.length - 1] = { entry: next, scroll: 0 };
+      seen(next);
+      if (history.length === 1) focus = `[data-action="tile:${list.indexOf(next)}"]`;
+    } else return;
+    const bare = root.querySelector('.bare');
+    render(delta > 0 ? '[data-action=next]' : '[data-action=prev]');
+    if (bare) root.querySelector('.art-view')?.classList.add('bare');
+  }
+  function back() {
+    if (dev) dev = false;
+    else if (viewer) viewer = undefined;
+    else if (history.length) history.pop();
+    else {
+      engine.returnToTitle();
+      host.querySelector<HTMLButtonElement>('#t-collections')?.focus();
+      return;
+    }
+    render(current() || viewer ? '' : focus);
+  }
+  function inspect(entry: Entry) {
+    viewer = undefined;
+    if (entry !== current()) history.push({ entry, scroll: 0 });
+    seen(entry);
+    render();
+  }
+  function handle(action: string) {
+    const [key, value] = action.split(':');
+    const entry = current();
+    const article = root.querySelector('article');
+    if (article) history.at(-1)!.scroll = article.scrollTop;
+    const shelves = root.querySelector('.shelves');
+    if (shelves) scroll = shelves.scrollTop;
+    if (key === 'back') return back();
+    if (key === 'next' || key === 'prev') return step(key === 'next' ? 1 : -1);
+    if (key === 'in' || key === 'out') return zoom?.(key === 'in' ? 0.5 : -0.5);
+    if (key === 'hide') return root.querySelector('.art-view')!.classList.add('bare');
+    if (key === 'entry') {
+      const linked = entries.get(value)!;
+      if (viewer && linked === current()) return back();
+      return inspect(linked);
+    }
+    if (key === 'hub') return showHero(entry!.id as HeroId);
+    if (key === 'ultimate') {
+      const cut = viewer ? viewer.list[viewer.index] : entry!.art.find(a => a.cutIn)!;
+      root.querySelector('.ult')?.remove();
+      const banner = ultimateBanner(cut.path, owner(cut).name);
+      root.append(banner);
+      window.setTimeout(() => banner.remove(), 1250);
+      return;
+    }
+    if (key === 'tile') {
+      focus = `[data-action="${action}"]`;
+      const list = visible();
+      if (tab !== gallery) return inspect(list[Number(value)].entry);
+      viewer = { list: list.map(row => row.art!), index: Number(value) };
+      seen(owner(viewer.list[viewer.index]));
+    }
+    if (key === 'view' || key === 'cut') {
+      const list = [...entry!.art];
+      for (const id of entry!.links) {
+        const item = entries.get(id)!;
+        if (item.category === 'Abilities') list.push(...item.art);
+      }
+      viewer = { list, index: key === 'cut' ? list.findIndex(a => a.cutIn) : 0 };
+    }
+    if (key === 'tab') {
+      tab = value as Tab;
+      scroll = 0;
+      focus = '';
+      dev = replay = false;
+      if (tab === gallery) missing = false;
+    }
+    if (key === 'motion') animate = !animate;
+    if (import.meta.env.DEV) {
+      dev = key === 'dev' && !dev;
+      if (['all', 'none', 'actual'].includes(key)) {
+        override = key === 'actual' ? '' : key;
+        replay = false;
+        filter = 'All';
+      }
+      if (key === 'metadata') metadata = !metadata;
+      if (key === 'missing') {
+        missing = !missing;
+        if (tab === gallery) tab = 'Abilities';
+      }
+      if (key === 'replay') {
+        replay = true;
+        if (override === 'none') override = 'all';
+        filter = 'All';
+      }
+    }
+    render(key === 'tab' ? 'nav [aria-pressed=true]' : key === 'motion' ? '[data-action=motion]' : '');
+  }
+  root.onclick = event => {
+    const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (!action) return;
+    sound.playTargetTick();
+    handle(action);
+  };
+  root.onchange = event => {
+    const field = event.target as HTMLSelectElement;
+    if (field.ariaLabel === 'Filter') filter = field.value;
+    else sort = field.value;
+    scroll = 0;
+    render(`select[aria-label="${field.ariaLabel}"]`);
+  };
+  function keys(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
+    if (event.key === 'Escape') back();
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') step(event.key === 'ArrowLeft' ? -1 : 1);
+    else if (viewer && ['+', '=', '-'].includes(event.key)) zoom?.(event.key === '-' ? -0.5 : 0.5);
+    else if (viewer && event.key === ' ') root.querySelector('.art-view')!.classList.toggle('bare');
+    else return;
+    event.preventDefault();
+  }
+  return {
+    open() {
+      entries = catalog(journal);
+      history = [];
+      viewer = undefined;
+      tab = 'Heroes';
+      filter = 'All';
+      sort = 'Default order';
+      override = focus = '';
+      dev = metadata = missing = replay = false;
+      scroll = 0;
+      host.replaceChildren(root);
+      window.addEventListener('keydown', keys);
+      render();
+    },
+    stop() {
+      stopMotion?.();
+      window.removeEventListener('keydown', keys);
+      root.replaceChildren();
+    }
+  };
+}

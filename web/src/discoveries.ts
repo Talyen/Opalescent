@@ -1,0 +1,74 @@
+import type { CombatEngine } from './engine';
+import type { SaveState } from './progression';
+import type { Combatant } from './types';
+
+export interface Journal {
+  found: string[];
+  fresh: string[];
+  encounters: Record<string, number>;
+  defeats: Record<string, number>;
+  sightings: Record<string, string[]>;
+}
+
+export const shrine = 'assets/bg/bg_shrine.webp';
+export const emptyJournal = (): Journal => ({ found: [], fresh: [], encounters: {}, defeats: {}, sightings: {} });
+
+export function readJournal(raw?: Partial<Journal>): Journal {
+  const strings = (a: unknown): string[] => Array.isArray(a) ? a.filter(v => typeof v === 'string') : [];
+  const counts = (map?: Record<string, number>) =>
+    Object.fromEntries(Object.entries(map ?? {}).filter(([, n]) => Number.isSafeInteger(n) && n > 0));
+  return {
+    found: strings(raw?.found), fresh: strings(raw?.fresh),
+    encounters: counts(raw?.encounters), defeats: counts(raw?.defeats),
+    sightings: Object.fromEntries(Object.entries(raw?.sightings ?? {}).map(([id, paths]) => [id, strings(paths)]))
+  };
+}
+
+// Each copy in a pack has its own lifetime. Count it once regardless of render frequency.
+export function trackDiscoveries(save: SaveState, persist: () => void) {
+  const journal = save.journal;
+  const met = new WeakSet<Combatant>();
+  const fallen = new WeakSet<Combatant>();
+  let dirty = false;
+  function discover(id: string, highlight = true) {
+    if (journal.found.includes(id)) return;
+    journal.found.push(id);
+    if (highlight) journal.fresh.push(id);
+    dirty = true;
+  }
+  function ownership(highlight: boolean) {
+    for (const id of [...save.ownedHeroes, ...save.ownedCharms]) discover(id, highlight);
+  }
+  ownership(false);
+  return (engine: CombatEngine, backdrop: string | null, saveChanged = false) => {
+    ownership(true);
+    if (['leader', 'event', 'hub', 'camp'].includes(engine.screen)) discover(shrine);
+    if (engine.screen === 'event') discover(engine.eventId);
+    for (const item of engine.curios) discover(item.id);
+    if (engine.screen === 'battle') {
+      if (backdrop) discover(backdrop);
+      for (const enemy of engine.enemies) {
+        const id = enemy.id.replace(/_b$/, '');
+        discover(id);
+        journal.sightings[id] ??= [];
+        const paths = journal.sightings[id];
+        if (backdrop && !paths.includes(backdrop)) {
+          paths.push(backdrop);
+          dirty = true;
+        }
+        if (!met.has(enemy)) {
+          met.add(enemy);
+          journal.encounters[id] = (journal.encounters[id] ?? 0) + 1;
+          dirty = true;
+        }
+        if (enemy.currentHP <= 0 && !fallen.has(enemy)) {
+          fallen.add(enemy);
+          journal.defeats[id] = (journal.defeats[id] ?? 0) + 1;
+          dirty = true;
+        }
+      }
+    }
+    if (dirty || saveChanged) persist();
+    dirty = false;
+  };
+}

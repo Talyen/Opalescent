@@ -1,6 +1,6 @@
 // Spoils after a won battle and curios after an elite or act boss (the Wish keyword: choose one of three).
 // The engine applies them; the event screen shows them with icons of its own.
-import type { Curio, RewardId } from './types';
+import type { Curio, EventId, RewardId } from './types';
 
 export interface RewardDef {
   id: RewardId;
@@ -42,3 +42,11 @@ export const REWARDS: readonly RewardDef[] = [
 ];
 
 export const rewardById = (id: RewardId) => REWARDS.find((r) => r.id === id)!;
+
+
+// Event grants also appear in Collections. Cinder Lens has two acquisition routes.
+export const EVENT_CURIOS = {
+  reliquary: { id: 'crown_gilded_thorns', name: 'Crown of Gilded Thorns', description: CROWN_DESCRIPTION },
+  bell: { id: 'salt_ward', name: 'Salt Ward', description: SALT_WARD_DESCRIPTION },
+  cairn: rewardById('cinder_lens').curio!
+} satisfies Partial<Record<EventId, Curio>>;

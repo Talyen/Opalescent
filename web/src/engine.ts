@@ -4,7 +4,7 @@ import {
 } from './content';
 import { PACKS } from './enemies';
 import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
-import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, REWARDS, rewardById, SALT_WARD_DESCRIPTION } from './rewards';
+import { EVENT_CURIOS, REWARDS, rewardById } from './rewards';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -524,6 +524,12 @@ export class CombatEngine {
     }
   }
 
+  openCollections() {
+    this.clearScreen();
+    this.screen = 'collections';
+    this.emit();
+  }
+
   /** Opens the Hub between runs for roster, equipment and banners. */
   openHub() {
     this.clearScreen();
@@ -960,7 +966,7 @@ export class CombatEngine {
       for (const h of this.heroes) {
         if (h.currentHP > 0) h.sanity = sanityAfterOffer(h, choice);
       }
-      this.curios.push({ id: 'crown_gilded_thorns', name: 'Crown of Gilded Thorns', description: CROWN_DESCRIPTION });
+      this.curios.push({ ...EVENT_CURIOS.reliquary });
       this.choiceResult = 'Crown of Gilded Thorns';
     } else if (choice === 'drink') {
       for (const h of this.heroes) {
@@ -980,7 +986,7 @@ export class CombatEngine {
       for (const h of this.heroes) {
         if (h.currentHP > 0) h.currentHP = healthAfterOffer(h, choice);
       }
-      this.curios.push({ id: 'salt_ward', name: 'Salt Ward', description: SALT_WARD_DESCRIPTION });
+      this.curios.push({ ...EVENT_CURIOS.bell });
       this.choiceResult = 'Salt Ward';
     } else if (choice === 'gaze') {
       const bearer = healthiestHero(this.heroes);
@@ -994,7 +1000,7 @@ export class CombatEngine {
       this.choiceResult = 'The Glass Cleared';
     } else if (choice === 'vow') {
       for (const h of this.heroes) h.sanity = sanityAfterOffer(h, choice);
-      this.curios.push({ id: 'cinder_lens', name: 'Cinder Lens', description: CINDER_LENS_DESCRIPTION });
+      this.curios.push({ ...EVENT_CURIOS.cairn });
       this.choiceResult = 'Cinder Lens';
     } else {
       this.choiceResult = 'Passed By';

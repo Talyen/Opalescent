@@ -84,6 +84,13 @@ export class BattleStage {
     this.backdropPath = this.pickBackdrop();
   }
 
+  onBackdropReady?: (path: string) => void;
+
+  /** The previous scenery can still be visible while the next fight loads. */
+  get settledBackdrop() {
+    return this.pendingBackdrop ? null : this.backdropPath;
+  }
+
   get currentBackdrop() {
     return this.backdropPath;
   }
@@ -116,9 +123,13 @@ export class BattleStage {
       for (const actor of this.actors.values()) actor.setLandscapeLight(LANDSCAPE_LIGHTS[path]);
       this.pendingBackdrop = null;
       this.layoutViewport();
+      this.onBackdropReady?.(path);
       await Assets.unload(previous);
     } catch (error) {
-      if (this.pendingBackdrop === path) this.pendingBackdrop = null;
+      if (this.pendingBackdrop === path) {
+        this.pendingBackdrop = null;
+        this.onBackdropReady?.(this.backdropPath);
+      }
       console.warn('Could not switch battle background', error);
     }
   }

@@ -16,6 +16,9 @@ test('scenery stays fixed through a turn and resize, then rolls again on a new r
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();
   await expect.poll(backdrop).toBe('assets/bg/bg_last_orchard.webp');
+  const visited = await page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1).journal.found);
+  expect(visited).toContain('assets/bg/bg_last_orchard.webp');
+  expect(visited).not.toContain('assets/bg/bg_glass_kilns.webp');
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].sanity -= 2;

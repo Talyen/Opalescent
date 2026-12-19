@@ -312,5 +312,11 @@ export function createHubScreen(
     });
   }
 
-  return { render };
+  function showHero(id: HeroId) {
+    selectedHero = id;
+    tab = 'roster';
+    engine.openHub();
+  }
+
+  return { render, showHero };
 }

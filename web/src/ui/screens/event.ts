@@ -144,7 +144,7 @@ const CAMP: EventDefinition = {
   finish: (engine) => engine.continueFromCamp()
 };
 
-const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) => EventOffer }> = {
+export const EVENTS: Record<EventId, { heading: string; offer: (engine?: CombatEngine) => EventOffer }> = {
   reliquary: {
     heading: 'The Reliquary',
     offer: () => ({
@@ -157,7 +157,7 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
     offer: (engine) => ({
       id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
       detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nLiving heroes lose ${FONT_COST} Health, down to 1`,
-      outcome: recoveryOutcome(engine, 'drink') ?? 'Nothing changes'
+      outcome: engine ? recoveryOutcome(engine, 'drink') ?? 'Nothing changes' : undefined
     })
   },
   hearth: {
@@ -165,7 +165,7 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
     offer: (engine) => ({
       id: 'warm', icon: 'campfire', title: 'Warm by the Ash', cta: 'Warm',
       detail: `Living heroes restore up to ${HEARTH_HEAL} Health\nLiving heroes lose 2 Sanity, down to 1`,
-      outcome: recoveryOutcome(engine, 'warm') ?? 'Nothing changes'
+      outcome: engine ? recoveryOutcome(engine, 'warm') ?? 'Nothing changes' : undefined
     })
   },
   bell: {
@@ -178,11 +178,11 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
   altar: {
     heading: 'The Mirror Altar',
     offer: (engine) => {
-      const bearer = healthiestHero(engine.heroes);
+      const bearer = engine && healthiestHero(engine.heroes);
       return {
         id: 'gaze', icon: 'eye', title: 'Gaze into Glass', cta: 'Gaze',
-        detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nAfflicted heroes recover\n${bearer?.name ?? 'A hero'} loses ${ALTAR_COST} Health, down to 1`,
-        outcome: recoveryOutcome(engine, 'gaze') ?? 'Nothing changes'
+        detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nAfflicted heroes recover\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health, down to 1`,
+        outcome: engine ? recoveryOutcome(engine, 'gaze') ?? 'Nothing changes' : undefined
       };
     }
   },
@@ -208,7 +208,7 @@ const EVENT: EventDefinition = {
   finish: (engine) => engine.continueFromEvent()
 };
 
-const REWARD_ICONS: Record<RewardId, IconName> = {
+export const REWARD_ICONS: Record<RewardId, IconName> = {
   whetstone: 'hammer',
   bulwark: 'shieldChevron',
   medal: 'medal',

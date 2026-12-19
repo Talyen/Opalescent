@@ -119,6 +119,15 @@ Every hero can be earned without paying.
 
 The hub combines menus with illustrated scenes and backgrounds. It is not a world to walk around. It holds the roster, equipment, banners and a descent screen where the player chooses a leader. Keep the [interface principles](InterfaceDesign.md) here too. The roster and gear screens answer the questions behind choosing a leader and preparing for a descent.
 
+## Collections
+
+Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, events and locations. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Hub opens the selected hero for management.
+
+- Ownership reveals a hero, their abilities and signature weapon together. Shared charms appear in color once owned. Older saves inherit these discoveries.
+- Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because landscapes are drawn independently. Only static kits and general habits appear here.
+- Visit an event or location to reveal it. Acquire a curio to reveal it, including event grants. A run ending or being abandoned never erases a discovery. Historical visits and kills before the journal existed cannot be reconstructed.
+- Locked entries stay inspectable in grayscale with a lock beside the name and a source on the detail page. Opening a new discovery clears its glint across related artwork. Completion counts confer no rewards.
+
 ## Settled details
 
 These answer the first round of open questions. Revisit them in playtests.
@@ -133,4 +142,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act descent alongside a local Hub saved in `localStorage`. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from act boss chests. Every hero carries a leader trait that shapes forks, curios or spoils, plus kit-changing milestones at Level 3, Level 5 and Rank 2 alongside flat signature weapon tiers and shared charms. Runs draw from seven Pick-3 events and eleven rule-changing curios plus the Crown of Gilded Thorns, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to the Hub. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act descent alongside a local Hub saved in `localStorage`. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from act boss chests. Every hero carries a leader trait that shapes forks, curios or spoils, plus kit-changing milestones at Level 3, Level 5 and Rank 2 alongside flat signature weapon tiers and shared charms. Runs draw from six Pick-3 events and thirteen curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to the Hub. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

@@ -30,13 +30,7 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
     if (ult && !ultShown) {
       ultShown = true;
       for (const n of layer.querySelectorAll('.ult')) n.remove();
-      layer.appendChild(
-        el(
-          'div',
-          'ult',
-          `<div class="art" style="background-image:url(${ult.artPath})"></div><div class="bt"></div><div class="bb"></div><div class="nm">${ult.abilityName}</div>`
-        )
-      );
+      layer.appendChild(ultimateBanner(ult.artPath, ult.abilityName));
     } else if (!ult && ultShown) {
       ultShown = false;
       dismissOverlay('.ult');
@@ -91,4 +85,9 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
       }
     }
   };
+}
+
+export function ultimateBanner(path: string, name: string) {
+  return el('div', 'ult',
+    `<div class="art" style="background-image:url(${path})"></div><div class="bt"></div><div class="bb"></div><div class="nm">${name}</div>`);
 }

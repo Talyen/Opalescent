@@ -2,6 +2,9 @@ import '@fontsource-variable/eb-garamond/wght.css';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
 import '@fontsource-variable/inter/wght.css';
 import './styles.css';
+import './collections.css';
+import { trackDiscoveries } from './discoveries';
+import { createCollections } from './ui/screens/collections';
 import { sound } from './audio';
 import { BattleStage } from './BattleStage';
 import { CombatEngine, FINAL_ACT } from './engine';
@@ -43,15 +46,16 @@ async function bootstrap() {
     actionMs: duelistActionMs
   });
   const save = loadSave();
+  const track = trackDiscoveries(save, () => persistSave(save));
   const syncSaveToEngine = () => {
     engine.ownedRoster = [...save.ownedHeroes];
     engine.heroModifier = (hero) => applyHeroProgression(save, hero);
-    persistSave(save);
+    track(engine, stage.settledBackdrop, true);
   };
-  syncSaveToEngine();
   // Independent scenery rolls keep combat replays unchanged.
   const sceneryRng = seed === null ? Math.random : seededRng(seed ^ 0x5343454e);
   const stage = new BattleStage(engine, sceneryRng);
+  syncSaveToEngine();
   const stageHost = document.getElementById('stage-host')!;
   const ui = document.getElementById('ui-layer')!;
   const root = document.documentElement;
@@ -111,18 +115,24 @@ async function bootstrap() {
   const renderOverlays = createOverlays(engine, stage, overlay);
   const titleScreen = createTitleScreen(engine, screens);
   const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine);
+  const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
   let wonBackdrop = stage.currentBackdrop;
+  stage.onBackdropReady = path => {
+    if (engine.screen !== 'battle') return;
+    wonBackdrop = path;
+    track(engine, path);
+  };
   let lastSpoils: RunSpoilsSummary | null = null;
   const eventScreen = createEventScreen(engine, screens, () => wonBackdrop);
 
-  // Enter or Space presses the one button on the title and result screens. Captured first and
+  // Default to Begin or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (engine.screen !== 'title' && engine.screen !== 'victory' && engine.screen !== 'defeat' && engine.screen !== 'retreat') return;
     const go = screens.querySelector<HTMLButtonElement>('#t-go, #r-go');
-    if (!go) return;
+    if (!go || (e.target instanceof HTMLButtonElement && e.target !== go)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!e.repeat) go.click();
@@ -133,6 +143,8 @@ async function bootstrap() {
   let lastScreen: string | null = null;
   function renderUI() {
     stage.sync();
+    track(engine, stage.settledBackdrop);
+    if (lastScreen === 'collections' && engine.screen !== 'collections') collections.stop();
     renderOverlays();
     const battle = engine.screen === 'battle';
     hud.style.display = battle ? '' : 'none';
@@ -159,6 +171,9 @@ async function bootstrap() {
       if (engine.screen === 'title') {
         lastSpoils = null;
         titleScreen.render();
+      } else if (engine.screen === 'collections') {
+        titleScreen.stop();
+        collections.open();
       } else if (engine.screen === 'hub') {
         titleScreen.stop();
         hubScreen.render();

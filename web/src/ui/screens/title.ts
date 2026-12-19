@@ -1,4 +1,4 @@
-// Title screen: pure art + title + Begin.
+// Title screen: rotating illustrations and main menu.
 import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
@@ -25,6 +25,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
         <div class="actions">
           <button type="button" class="btn" id="t-go">Begin</button>
           <button type="button" class="btn btn-quiet" id="t-hub">Hub</button>
+          <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
         </div>
       </div>
     </div>`;
@@ -48,6 +49,12 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       sound.unlock();
       sound.playConfirm();
       engine.startNewRun();
+    });
+    host.querySelector('#t-collections')!.addEventListener('click', () => {
+      enterLandscape();
+      sound.unlock();
+      sound.playConfirm();
+      engine.openCollections();
     });
     host.querySelector('#t-hub')?.addEventListener('click', () => {
       enterLandscape();

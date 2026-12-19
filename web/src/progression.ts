@@ -1,5 +1,6 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
+import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
 import type { CombatEngine } from './engine';
 import type { Rng } from './rng';
@@ -355,6 +356,7 @@ export interface SaveState {
   limitedGuaranteed: boolean;
   clearedActs: number[];
   runsCompleted: number;
+  journal: Journal;
 }
 
 export interface PullResult {
@@ -390,6 +392,7 @@ export function defaultSave(): SaveState {
     limitedPity: 0,
     limitedGuaranteed: false,
     clearedActs: [],
+    journal: emptyJournal(),
     runsCompleted: 0
   };
 }
@@ -407,6 +410,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof local
     return {
       ...base,
       ...parsed,
+      journal: readJournal(parsed.journal),
       ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
       ownedCharms: Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms)] : base.ownedCharms,
       clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)] : []

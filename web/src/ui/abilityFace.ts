@@ -3,7 +3,7 @@ import { PALETTE } from '../palette';
 import type { Ability } from '../types';
 
 // Remove a mapping when its solid placeholder is replaced by illustrated art.
-const placeholders: Record<string, IconName> = {
+export const placeholders: Record<string, IconName> = {
   ysabel_basic: 'flask', ysabel_skill: 'cactus', ysabel_ult: 'leaf',
   sevra_basic: 'swords', sevra_skill: 'flagBanner', sevra_ult: 'hammer',
   ondine_basic: 'moon', ondine_skill: 'firstAid', ondine_ult: 'sunHorizon'

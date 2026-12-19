@@ -1,0 +1,72 @@
+import { expect, open, test } from './fixtures';
+
+test('Collections respects locks, cross-links, animation, replay and gallery navigation', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-collections').focus();
+  await page.keyboard.press('Enter');
+  const tiles = page.locator('.tile');
+  await expect(tiles).toHaveCount(8);
+  await expect(page.locator('.filters')).toContainText('5 / 8');
+  await expect(page.locator('[data-action=dev]')).toHaveCount(0);
+  await page.getByLabel('Filter').selectOption('Locked');
+  await expect(tiles).toHaveCount(3);
+  await page.getByLabel('Sort').selectOption('Name');
+  await tiles.first().click();
+  await expect(page.locator('h2')).toContainText('Ondine');
+  await expect(page.locator('.exhibit .grayscale')).toBeVisible();
+  await page.locator('[data-action="entry:ondine_ult"]').click();
+  await expect(page.locator('[data-action=ultimate]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Filter').selectOption('All');
+  await tiles.filter({ hasText: 'Duelist' }).click();
+  await expect(page.locator('.exhibit canvas')).toBeVisible();
+  await page.locator('[data-action=motion]').click();
+  await expect(page.locator('.exhibit img')).toBeVisible();
+  await page.locator('[data-action="entry:duelist_ult"]').click();
+  await page.getByText('Replay', { exact: true }).click();
+  await expect(page.locator('.ult .nm')).toHaveText('Sever');
+  await page.locator('[data-action=cut]').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.art-view img')).toHaveAttribute('src', /card_duelist_ult/);
+  await page.keyboard.press('=');
+  await expect(page.locator('.art-plane')).toHaveCSS('transform', /matrix\(1.5/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action=hub]').click();
+  await expect(page.locator('.hub-hero.sel')).toContainText('Duelist');
+});
+
+test('discoveries persist through reload, with scrollable artwork on short screens', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  const foe = await page.evaluate(() => window.__OPALESCENT_ENGINE__.enemies[0].name);
+  await page.setViewportSize({ width: 812, height: 375 });
+  await open(page);
+  await page.locator('#t-collections').click();
+  for (const category of ['Equipment', 'Curios', 'Events', 'Abilities', 'Locations', 'Enemies']) {
+    await page.getByRole('button', { name: category, exact: true }).click();
+    const tiles = page.locator('.tile');
+    expect(await tiles.count()).toBeGreaterThan(1);
+    await tiles.last().click();
+    await expect(page.locator('article h2')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tiles.last()).toBeInViewport();
+  }
+  await page.getByLabel('Filter').selectOption('Unlocked');
+  await page.locator('.tile').filter({ hasText: foe }).first().click();
+  await expect(page.locator('article')).toContainText('Encountered');
+  await expect(page.locator('article')).toContainText('Defeated 0');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'All Artwork' }).click();
+  await page.locator('.tile').first().click();
+  await page.locator('.art-surface').click();
+  await expect(page.locator('.art-view footer')).toBeHidden();
+  await page.mouse.move(600, 180);
+  await page.mouse.down();
+  await page.mouse.move(190, 180);
+  await page.mouse.up();
+  await expect(page.locator('.art-view img')).toHaveAttribute('src', /portrait_hero_duelist/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#t-collections')).toBeFocused();
+});

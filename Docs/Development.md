@@ -50,6 +50,14 @@ Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `
 | Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |
 
+## Collections QA
+
+In `npm run dev`, open **Collections → QA**. Unlock All and Lock All override visibility until Use Actual Progress or leaving Collections. They never grant items or rewrite discoveries. Toggle animations, inspect asset IDs, paths and decoded dimensions, filter for missing illustrations, or replay unlocks. Production builds omit the QA menu.
+
+The [catalog](../web/src/ui/catalog.ts) reads game definitions. Add illustrations there for new asset types. Remove placeholder mappings in `ui/abilityFace.ts` as cards get illustrated. [Discovery tracking](../web/src/discoveries.ts) updates the journal in the existing save. Keep QA overrides out of that path.
+
+Select an illustration to enlarge it. Use arrows or swipe to browse, zoom with the controls, wheel or +/- keys, and drag to pan when zoomed. Click the image or press Space to hide controls. Esc goes back one level. Check the gallery at short landscape heights and check that opening locked art never starts an idle or replay.
+
 ## Browser checks
 
 Play the affected interaction and check the console and asset requests. Use `/` for the title and the choice of a leader. With the full party, use `/?battle=1` for a first-act battle, `/?spoils=1` for spoils, `/?route=1` for a fork, `/?event=1` for an event, `/?camp=1` for a Camp with an injured party (`/?shrine=1` still works) or `/?boss=1` for the final boss. In the console, `__OPALESCENT_ENGINE__.jumpTo(kind)` moves the current party to any stop, spoils, curio or fork. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.

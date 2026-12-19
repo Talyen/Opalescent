@@ -7,6 +7,7 @@ import type { DamageType, KeywordStacks } from './keywordRules';
 export type AppScreen =
   | 'title'
   | 'hub'
+  | 'collections'
   | 'leader'
   | 'battle'
   | 'recruit'

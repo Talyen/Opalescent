@@ -1,3 +1,4 @@
+import lock from '@phosphor-icons/core/assets/fill/lock-simple-fill.svg?raw';
 import axe from '@phosphor-icons/core/assets/fill/axe-fill.svg?raw';
 import handHeart from '@phosphor-icons/core/assets/fill/hand-heart-fill.svg?raw';
 import wine from '@phosphor-icons/core/assets/fill/wine-fill.svg?raw';
@@ -43,7 +44,7 @@ import handGrabbingSvg from '@phosphor-icons/core/assets/fill/hand-grabbing-fill
 import dotSvg from '@phosphor-icons/core/assets/fill/dot-fill.svg?raw';
 
 const RAW_ICONS = {
-  axe, handHeart, wine,
+  lock, axe, handHeart, wine,
   arrowUp: arrowUpSvg,
   brain: brainSvg,
   crosshair: crosshairSvg,
