@@ -41,7 +41,6 @@ uniform vec3 uKeyColor;
 uniform vec3 uAmbientColor;
 uniform vec3 uFocusTint;
 uniform float uLightDir;      // +1.0 = light from right, -1.0 = light from left
-uniform float uTorchStrength; // 0.1..1.0
 uniform float uSpotlight;     // 0.0 = neutral, 0.2..0.55 = targeted / hovered warm lighting lift
 
 void main(void) {
@@ -58,12 +57,12 @@ void main(void) {
   float wrapLight = smoothstep(0.05, 0.95, bodyFacing);
 
   vec3 shadowFill = mix(vec3(0.72, 0.77, 0.90), uAmbientColor, 0.55);
-  vec3 litMod = mix(shadowFill, vec3(1.0) + uKeyColor * (0.24 * uTorchStrength), wrapLight * 0.72 + 0.28);
+  vec3 litMod = mix(shadowFill, vec3(1.0) + uKeyColor * 0.20, wrapLight * 0.72 + 0.28);
   col *= litMod;
 
   // 2. Reflected landscape light on boots and hems
   float floorProximity = smoothstep(0.68, 1.0, vLocalUv.y);
-  col += mix(uAmbientColor, uKeyColor, 0.45) * floorProximity * (0.10 * uTorchStrength);
+  col += mix(uAmbientColor, uKeyColor, 0.45) * floorProximity * 0.08;
 
   // 3. Interaction spotlight
   if (uSpotlight > 0.001) {
@@ -138,7 +137,6 @@ export function createCharacterGIFilter(): Filter {
         uAmbientColor: { value: new Float32Array([0.62, 0.68, 0.86]), type: 'vec3<f32>' },
         uFocusTint: { value: new Float32Array([0.96, 0.88, 0.72]), type: 'vec3<f32>' },
         uLightDir: { value: 1, type: 'f32' },
-        uTorchStrength: { value: 0.84, type: 'f32' },
         uSpotlight: { value: 0.0, type: 'f32' }
       }
     }
@@ -148,13 +146,11 @@ export function createCharacterGIFilter(): Filter {
 export function updateCharacterGIFilter(
   filter: Filter,
   opts: {
-    torchStrength: number;
     spotlight: number;
     focusTintHex: number;
   }
 ) {
   const u = filter.resources.giUniforms.uniforms;
-  u.uTorchStrength = opts.torchStrength;
   u.uSpotlight = opts.spotlight;
   setColor(u.uFocusTint, opts.focusTintHex);
 }

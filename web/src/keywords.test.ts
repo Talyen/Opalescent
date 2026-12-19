@@ -6,11 +6,10 @@ import {
 } from './keywordRules';
 
 describe('keyword registry', () => {
-  it('has Alchemy’s keywords except Mana, plus Sanity and Torch', () => {
-    expect(Object.keys(KEYWORDS)).toHaveLength(22);
+  it('has Alchemy’s keywords except Mana, plus Sanity', () => {
+    expect(Object.keys(KEYWORDS)).toHaveLength(21);
     expect(extractKeywordIds('Mana')).toEqual([]);
     expect(KEYWORDS.sanity.label).toBe('Sanity');
-    expect(KEYWORDS.torch.label).toBe('Torch');
   });
 
   it('recognizes every label and inflections, in first-occurrence order, without fragments', () => {

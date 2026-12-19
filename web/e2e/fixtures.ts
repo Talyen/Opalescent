@@ -65,7 +65,7 @@ export const state = (page: Page) =>
       kind: e.selectedAbilityKind,
       target: e.selectedTargetId,
       inspected: e.inspectedUnitId,
-      torchlight: e.torchlight,
+      sanity: e.heroes.map((h) => h.sanity),
       hp: Object.fromEntries(e.allUnits.map((u) => [u.id, u.currentHP])),
       enemies: e.enemies.map((u) => u.id)
     };

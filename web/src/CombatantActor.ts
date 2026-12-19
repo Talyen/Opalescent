@@ -1,7 +1,7 @@
 import { CENTRE_GAP, MIDLINE } from './staging';
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
-import { getEffectiveSanityTier, SANITY_DIRE, SANITY_LUCID, SANITY_MAX, TORCH_MAX } from './engine';
+import { getEffectiveSanityTier, SANITY_DIRE, SANITY_LUCID, SANITY_MAX } from './engine';
 import { castProfile, contactPoints, FOOTING, type Footing, type LandscapeLight, type Pose, projectShadow } from './grounding';
 import {
   applyLandscapeLight,
@@ -75,7 +75,6 @@ export class CombatantActor {
   private currentSpotlight = 0;
   private targetSpotlight = 0;
   private focusTintHex = 0xf4e3b8;
-  private currentTorch = 0.84;
 
   isDead = false;
   isForeground = false;
@@ -359,8 +358,7 @@ export class CombatantActor {
     isPrimaryTarget: boolean,
     isForeground: boolean,
     readyKind: AbilityKind | null,
-    readyAccent: number,
-    torchlight: number
+    readyAccent: number
   ) {
     if (!unit.riposte && this.motion === 'riposte') this.startMotion('idle');
     this.isActive = isActive;
@@ -371,7 +369,6 @@ export class CombatantActor {
     this.readyAccent = readyAccent;
     this.sanityValue = unit.sanity;
     this.sanityTier = getEffectiveSanityTier(unit);
-    this.currentTorch = Math.max(0.1, Math.min(1, torchlight / TORCH_MAX));
 
     if (unit.currentHP <= 0) {
       this.isDead = true;
@@ -426,7 +423,7 @@ export class CombatantActor {
   }
 
   update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
-    const spill = this.isActive && !this.isDead ? 0.28 + 0.26 * this.currentTorch : 0;
+    const spill = this.isActive && !this.isDead ? 0.5 : 0;
     this.turnLight.alpha += (spill - this.turnLight.alpha) * Math.min(1, dt * 9);
     if (this.isDead) {
       if (this.root.alpha <= 0 && this.sprite.texture !== this.staticArt) this.resetMotion();
@@ -470,7 +467,7 @@ export class CombatantActor {
     if (this.playback?.failed && this.sprite.texture !== this.staticArt) this.resetMotion();
     if (this.playback && !this.playback.failed) this.advanceMotion(dt, this.playback);
 
-    setGroundedShadowAlpha(this.shadowFilter, this.castOpacity * (0.68 + 0.32 * this.currentTorch));
+    setGroundedShadowAlpha(this.shadowFilter, this.castOpacity);
 
     this.recoilX *= 0.001 ** dt;
     if (this.hitFlash > 0) {
@@ -484,7 +481,6 @@ export class CombatantActor {
 
     // Pure 2.5D GI Lighting & Hover Spotlight (ZERO glowing outline borders!)
     updateCharacterGIFilter(this.giFilter, {
-      torchStrength: this.currentTorch,
       spotlight: this.currentSpotlight,
       focusTintHex: this.hoverBlend > 0.25 ? 0xf7e8c6 : this.focusTintHex
     });

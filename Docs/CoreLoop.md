@@ -10,7 +10,7 @@ This guide owns the shape of the game outside a single battle. The playable prot
 | --- | --- | --- |
 | **Numbers** | Hero level and equipment | None |
 | **Rules** | Kit unlocks at level milestones | Curios that change how the run plays |
-| **Resources** | XP, equipment, upgrade materials, Opals | Torch, Health, Sanity |
+| **Resources** | XP, equipment, upgrade materials, Opals | Health, Sanity |
 
 Permanent progression makes a hero stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
 
@@ -41,13 +41,11 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
 
-The Camp replaced the early prototype's Shrine. A Camp sits between acts and occasionally on a route. Rest, prayer and other recovery are ways to spend or regain light along the route rather than a separate feature.
+The Camp replaced the early prototype's Shrine. A Camp sits between acts and occasionally on a route.
 
-### Torch
+### Health, Sanity and Afflictions
 
-**Torch is each act's clock.** Every stop costs light, and battles in failing light are harder. The act boss and Camps rekindle it. Route choices weigh the curio behind an elite against the light a safer road preserves.
-
-### Sanity and Afflictions
+Health and Sanity carry between battles. Each living hero loses 1 Sanity at the start of round 4 and every round after that. An Elite road also costs each living hero 1 Sanity, down to 1. Ordinary travel is free. At Camp, choose the Brazier to steady nerves and heal small wounds or Rations to heal deeper wounds and revive fallen heroes.
 
 Sanity and Afflictions carry from stop to stop within a run and **reset when it ends**. Heroes are never lost for good, and stress that followed them between runs would only keep them on the bench.
 

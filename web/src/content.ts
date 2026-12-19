@@ -227,7 +227,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'bodyguard_ult',
         name: 'Aegis',
         kind: 'ultimate',
-        description: 'Every hero gains 2 Armor and 1 Sanity\nGain 2 Torch',
+        description: 'Every hero gains 2 Armor and 1 Sanity',
         cardArt: 'assets/cards/card_bodyguard_ult.webp',
         targetScope: 'allAllies',
         cooldownTurns: 4,
@@ -236,8 +236,7 @@ export function makeAllHeroes(): Combatant[] {
         accentHex: 0xa7e8ff,
         effects: [
           { type: 'armor', amount: 2, target: 'targets' },
-          { type: 'sanity', amount: 1, target: 'targets' },
-          { type: 'torchlight', delta: 2 }
+          { type: 'sanity', amount: 1, target: 'targets' }
         ]
       }
     ]
@@ -285,7 +284,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'flora_skill',
         name: 'Kindle',
         kind: 'skill',
-        description: 'Gain 1 Torch and 2 Block\nEvery hero restores 1 Sanity',
+        description: 'Gain 2 Block\nEvery hero restores 1 Sanity',
         cardArt: 'assets/cards/card_flora_skill.webp',
         targetScope: 'allAllies',
         cooldownTurns: 3,
@@ -293,7 +292,6 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'prismaticMantle',
         accentHex: 0xffc872,
         effects: [
-          { type: 'torchlight', delta: 1 },
           { type: 'shield', amount: 2, target: 'self' },
           { type: 'sanity', amount: 1, target: 'targets' }
         ]
@@ -550,7 +548,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'moonlit_road',
       name: 'Moonlit Road',
-      description: 'Elites offer Torch and Sanity curios more often'
+      description: 'Elites offer Sanity and Resolve curios more often'
     },
     slotIndex: 0,
     baseHeight: 278,
@@ -678,10 +676,6 @@ function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
     if (!amount) continue;
     effects.push({ type: stat === 'block' ? 'shield' : 'armor', amount, target: move.side ? 'side' : 'self' });
     lines.push(`${move.side ? 'Every enemy gains' : 'Gain'} ${amount} ${KEYWORDS[stat].label}`);
-  }
-  if (move.dim) {
-    effects.push({ type: 'torchlight', delta: -move.dim });
-    lines.push(`Dim ${move.dim} Torch`);
   }
   return {
     id: `enemy_${key}_${kind}`, kind, name: move.name, description: lines.join('\n'), effects,

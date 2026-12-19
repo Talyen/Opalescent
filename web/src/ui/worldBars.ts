@@ -219,7 +219,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     if (!ev || ev.id === lastEventId) return;
     lastEventId = ev.id;
     // Only those the action touches: an attacker's untouched bar stays hidden.
-    const struck = [...new Set([...ev.targetIds, ...ev.floatingTexts.map((f) => f.targetId)])];
+    const struck = [...new Set([...ev.targetIds, ...ev.floatingTexts.filter((f) => !f.sanity).map((f) => f.targetId)])];
+    if (!struck.length) return;
     setTimeout(() => {
       if (engine.screen !== 'battle') return;
       const until = performance.now() + 1300;

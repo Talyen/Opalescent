@@ -1,7 +1,7 @@
 /**
  * Combat keywords. The first 20 match Alchemy's keyword set (all but Mana,
  * which conflicts with Opalescent's cooldown-only design): same ids, labels,
- * colors (except Leech) and effects with shorter descriptions for combat. Sanity and Torch are Opalescent's own.
+ * colors (except Leech) and effects with shorter descriptions for combat. Sanity is Opalescent's own.
  *
  * Effects are documented in Docs/Keywords.md. Pure rule stubs live in
  * keywordRules.ts; most are not wired into the engine yet.
@@ -27,8 +27,7 @@ export type KeywordId =
   | 'consume'
   | 'gold'
   | 'thorns'
-  | 'sanity'
-  | 'torch';
+  | 'sanity';
 
 export interface KeywordDefinition {
   id: KeywordId;
@@ -103,11 +102,6 @@ const ROWS: Record<KeywordId, Row> = {
     'Below 6 Sanity, become Frayed\nAt 0, test Resolve for Stalwart or an Affliction',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
-  ),
-  torch: row(
-    'Below 5 Torch, enemies drain 1 more Sanity\nBelow 4, enemy hits also deal 1 more damage',
-    '#ffb464',
-    ['#ffb464', '#c2410c']
   )
 };
 
@@ -139,8 +133,7 @@ const KEYWORD_WORDS: Record<KeywordId, readonly string[]> = {
   nature: ['Nature'],
   archery: ['Archery'],
   thorns: ['Thorns', 'Thorn'],
-  sanity: ['Sanity'],
-  torch: ['Torch']
+  sanity: ['Sanity']
 };
 
 const aliasToId = new Map<string, KeywordId>(

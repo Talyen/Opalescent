@@ -189,10 +189,6 @@ test('sound shortcut keeps the menu and route in sync', async ({ page }) => {
 test('keyboard inspection keeps the action intact and ready abilities omit the hourglass', async ({ page }) => {
   const start = await state(page);
   await page.keyboard.press('t');
-  await expect(page.locator('.torch-tip')).toBeVisible();
-  await expect(page.locator('.torch-tip .tip-line')).toHaveText(['Lose 1 Torch each round', 'Below 5, enemies drain 1 more Sanity']);
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.torch-tip')).toBeHidden();
   await page.keyboard.press('p');
   await expect(page.locator('.rail')).toBeHidden();
   await expect(page.locator('.profile .cd-tag')).toHaveCount(1);

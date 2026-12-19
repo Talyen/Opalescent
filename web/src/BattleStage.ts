@@ -5,8 +5,8 @@ import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
 import { loadMotion, motionClips, type MotionSet } from './motion';
 import type { Rng } from './rng';
-import { type CombatEngine, TORCH_MAX, TORCH_START } from './engine';
-import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
+import type { CombatEngine } from './engine';
+import type { AbilityKind, BattleAnimationEvent, Combatant, FloatingTextSpec, VFXStyle } from './types';
 import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
 import { pixi } from './palette';
 
@@ -46,8 +46,6 @@ export class BattleStage {
   private scheduledBeats: ScheduledBeat[] = [];
 
   private bgSprite: Sprite | null = null;
-  private torchGlow: Sprite | null = null;
-  private darkWash = new Graphics();
   private vignette: Sprite | null = null;
   private phaseFlash = new Graphics();
 
@@ -55,7 +53,6 @@ export class BattleStage {
   private viewH = DESIGN_H;
   private arenaScale = 1;
 
-  private elapsed = 0;
   private ambientTimer = 0;
   private shakeTime = 0;
   private shakeIntensity = 0;
@@ -65,7 +62,6 @@ export class BattleStage {
   private punchZoom = 1;
 
   private lastEventId = -1;
-  private currentTorchlight = TORCH_START;
   private engine: CombatEngine;
   /** HUD hooks: tap, press-and-hold start, hold release, hover, and right-click inspect on a combatant. */
   onTapUnit: ((id: string) => void) | null = null;
@@ -264,19 +260,6 @@ export class BattleStage {
     this.bgSprite.anchor.set(0.5);
     this.bgLayer.addChild(this.bgSprite);
 
-    const glowTex = makeRadialCanvasTexture(512, [
-      [0.0, 'rgba(255, 202, 102, 0.34)'],
-      [0.45, 'rgba(235, 140, 52, 0.14)'],
-      [1.0, 'rgba(235, 140, 52, 0.0)']
-    ]);
-    this.torchGlow = new Sprite(glowTex);
-    this.torchGlow.anchor.set(0.5);
-    this.torchGlow.blendMode = 'add';
-    this.bgLayer.addChild(this.torchGlow);
-
-    this.darkWash.alpha = 0.05;
-    this.atmosphereLayer.addChild(this.darkWash);
-
     const vigTex = makeRadialCanvasTexture(640, [
       [0.5, 'rgba(0, 0, 0, 0.0)'],
       [0.82, 'rgba(6, 4, 12, 0.14)'],
@@ -310,12 +293,6 @@ export class BattleStage {
       this.bgSprite.position.set(this.viewW / 2, this.viewH / 2);
     }
 
-    if (this.torchGlow) {
-      this.torchGlow.position.set(this.viewW * 0.3, this.viewH * 0.68);
-      this.torchGlow.width = Math.max(this.viewW * 0.72, 760);
-      this.torchGlow.height = Math.max(this.viewH * 0.9, 580);
-    }
-
     // 2. Responsive arena framing (never crops outer heroes/enemies, never leaves black bars)
     this.arenaScale = Math.min(this.viewW / DESIGN_W, this.viewH / DESIGN_H);
     this.arenaLayer.scale.set(this.arenaScale);
@@ -336,7 +313,6 @@ export class BattleStage {
     }
 
     // 3. Full-viewport atmospheric overlays
-    this.darkWash.clear().rect(0, 0, this.viewW, this.viewH).fill({ color: 0x05030a, alpha: 1 });
     this.phaseFlash.clear().rect(0, 0, this.viewW, this.viewH).fill({ color: 0x991fd6, alpha: 1 });
     if (this.vignette) {
       this.vignette.width = this.viewW;
@@ -376,7 +352,6 @@ export class BattleStage {
     this.backdropEnemies = roster;
     if (!isBattle) return;
 
-    this.currentTorchlight = this.engine.torchlight;
     const all = this.engine.allUnits;
     const missing = all.some((u) => !Assets.cache.has(u.spritePath));
     void this.prepareHudArt(all);
@@ -448,8 +423,7 @@ export class BattleStage {
         isPrimaryEnemy,
         pos.front,
         readyKind,
-        readyAccent,
-        this.engine.torchlight
+        readyAccent
       );
     }
 
@@ -551,7 +525,7 @@ export class BattleStage {
       }
 
       for (const spec of ev.floatingTexts) {
-        this.spawnFloatingNumber(spec.targetId, spec.text, spec.colorHex, spec.isLarge);
+        this.spawnFloatingNumber(spec);
       }
 
       if (ev.bossPhaseShift) {
@@ -577,7 +551,7 @@ export class BattleStage {
       this.shakeIntensity = ev.screenShake;
       this.shakeTime = 0.16;
       for (const spec of ev.floatingTexts) {
-        this.spawnFloatingNumber(spec.targetId, spec.text, spec.colorHex, spec.isLarge);
+        this.spawnFloatingNumber(spec);
       }
       if (ev.bossPhaseShift) this.phaseFlash.alpha = 0.55;
     });
@@ -698,7 +672,7 @@ export class BattleStage {
     }
   }
 
-  private spawnFloatingNumber(targetId: string, label: string, colorHex: number, isLarge: boolean) {
+  private spawnFloatingNumber({ targetId, text: label, colorHex, isLarge, sanity }: FloatingTextSpec) {
     const actor = this.actors.get(targetId);
     const anchor = this.unitAnchor(targetId, 118);
     if (!actor || !anchor) return;
@@ -718,7 +692,8 @@ export class BattleStage {
     // Numbers rise from just over the struck unit's head, clear of the hit effect on its body,
     // and stack when several land on one unit at once.
     const stacked = this.floatingLabels.filter((f) => f.targetId === targetId && f.life < 0.3).length;
-    const at = this.fxLayer.toLocal({ x: anchor.x, y: Math.max(150, anchor.artTop + 40) });
+    const y = sanity ? Math.max(152 * this.arenaScale, anchor.artTop - 70 * this.arenaScale) : Math.max(150, anchor.artTop + 40);
+    const at = this.fxLayer.toLocal({ x: anchor.x, y });
     txt.position.set(at.x + (stacked % 2 ? 26 : -6), at.y + stacked * 34);
     this.fxLayer.addChild(txt);
     this.floatingLabels.push({ text: txt, targetId, vy: -34, life: 0, maxLife: 1.3 });
@@ -740,24 +715,11 @@ export class BattleStage {
       return;
     }
 
-    this.elapsed += dt;
 
     for (const actor of this.actors.values()) {
       actor.update(dt, this.vfxTextures, this.particles, this.fxLayer);
     }
 
-    const torchRatio = this.currentTorchlight / TORCH_MAX;
-    if (this.torchGlow) {
-      const flicker = 0.94 + Math.sin(this.elapsed * 5.3) * 0.04 + Math.sin(this.elapsed * 11.7) * 0.02;
-      this.torchGlow.alpha = (0.1 + torchRatio * 0.68) * flicker;
-      this.torchGlow.scale.set((0.68 + torchRatio * 0.4) * flicker);
-    }
-    // Strong environmental darkness cue as Torch drops (replaces Torch bar!)
-    this.darkWash.alpha = Math.max(0.02, (1 - torchRatio) ** 1.15 * 0.62);
-    if (this.vignette) {
-      // Keep the frame light; the dark wash carries the low-Torch cue.
-      this.vignette.alpha = 0.5 + (1 - torchRatio) * 0.3;
-    }
     if (this.phaseFlash.alpha > 0) {
       this.phaseFlash.alpha = Math.max(0, this.phaseFlash.alpha - dt * 0.9);
     }
@@ -785,7 +747,7 @@ export class BattleStage {
     this.ambientTimer += dt;
     if (this.ambientTimer > 0.3 && this.ambientMotes.length < 26) {
       this.ambientTimer = 0;
-      const isEmber = Math.random() < torchRatio;
+      const isEmber = Math.random() < 0.8;
       const sp = new Sprite(this.vfxTextures.ember);
       sp.anchor.set(0.5);
       sp.tint = isEmber ? 0xffcb66 : 0x8fa0bf;

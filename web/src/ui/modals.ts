@@ -15,12 +15,12 @@ import { PALETTE } from '../palette';
 const CURIO_ICONS: Record<string, IconName> = {
   whetstone: 'hammer',
   bulwark_charm: 'shieldChevron',
-  ember_phial: 'fire',
+  valor_medal: 'medal',
   mourning_veil: 'moon',
   thornwreath: 'leaf',
   bloodletters_hook: 'knife',
   saints_knucklebone: 'bone',
-  long_wick: 'sunHorizon',
+  still_hourglass: 'hourglass',
   crown_gilded_thorns: 'crown'
 };
 
@@ -137,7 +137,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       section.classList.add(step > 0 ? 'step-next' : 'step-prev');
     }
 
-    if (!u.isHero) bindEnemyKeywords(profileWrap);
+    if (!u.isHero) bindEnemyKeywords(profileWrap, engine.fatigueRound);
     const browseButtons = profileWrap.querySelectorAll<HTMLButtonElement>('.profile-browse button');
     browseButtons.forEach((button, i) => {
       button.addEventListener('click', () => {
@@ -258,7 +258,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
 }
 
 // Anchor outside the scrolling ability column so even the last line has room.
-function bindEnemyKeywords(dialog: HTMLElement) {
+function bindEnemyKeywords(dialog: HTMLElement, fatigueRound: number) {
   const tip = el('div', 'status-tip enemy-keyword-tip z');
   tip.id = 'enemy-keyword-tip';
   tip.setAttribute('role', 'tooltip');
@@ -271,7 +271,9 @@ function bindEnemyKeywords(dialog: HTMLElement) {
     word.tabIndex = 0;
     word.setAttribute('aria-describedby', tip.id);
     const show = () => {
-      tip.textContent = KEYWORDS[id].description;
+      tip.textContent = id === 'sanity'
+        ? `Lose 1 Sanity each round from round ${fatigueRound}\n${KEYWORDS.sanity.description}`
+        : KEYWORDS[id].description;
       const box = word.getBoundingClientRect();
       const { width, height } = tip.getBoundingClientRect();
       const scale = Number(getComputedStyle(dialog).getPropertyValue('--ui')) || 1;

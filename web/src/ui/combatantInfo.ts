@@ -1,6 +1,6 @@
 // What the HUD says about a combatant: active statuses and cooldowns.
 import { afflictionById } from '../afflictions';
-import { getEffectiveSanityTier, hpCostOf, outgoingDamage, TORCH_FAILING, TORCH_GUTTERING } from '../engine';
+import { getEffectiveSanityTier, hpCostOf, outgoingDamage } from '../engine';
 import type { IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
@@ -47,14 +47,6 @@ export function statuses(u: Combatant): Status[] {
   }
   return out;
 }
-
-/** The flame's state and penalties. `longWick`: the Long Wick halves how often it dims. */
-export const torchCopy = (t: number, longWick = false) =>
-  t < TORCH_FAILING
-    ? { name: 'Failing', desc: 'Enemy hits deal 1 more damage\nEnemies drain 1 more Sanity' }
-    : t < TORCH_GUTTERING
-      ? { name: 'Guttering', desc: 'Enemies drain 1 more Sanity\nBelow 4, enemy hits deal 1 more damage' }
-      : { name: 'Steady', desc: `Lose 1 Torch ${longWick ? 'every other' : 'each'} round\nBelow 5, enemies drain 1 more Sanity` };
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>

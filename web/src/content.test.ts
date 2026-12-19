@@ -5,7 +5,7 @@ import { makeActBoss, makeAllHeroes, makeBossEncounter, makeEnemy, makeEncounter
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { AFFLICTIONS } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
-import { abilityText, statuses, torchCopy } from './ui/combatantInfo';
+import { abilityText, statuses } from './ui/combatantInfo';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -120,9 +120,6 @@ describe('roster content', () => {
             case 'sanity':
               check(a, `${eff.amount} Sanity`);
               break;
-            case 'torchlight':
-              check(a, `${Math.abs(eff.delta)} Torch`);
-              break;
             case 'heal':
               check(a, `${eff.amount}`);
               break;
@@ -196,8 +193,6 @@ describe('copy rules', () => {
       ...AFFLICTIONS.map(affliction => affliction.desc),
       ...REWARDS.map(reward => reward.detail),
       CROWN_DESCRIPTION,
-      ...[3, 4, 5].map(light => torchCopy(light).desc),
-      torchCopy(8, true).desc,
       ...statuses({ ...heroes[0], riposte: true, shield: 2, sanity: 3 }).map(status => status.desc)
     ];
     for (const text of descriptions) {

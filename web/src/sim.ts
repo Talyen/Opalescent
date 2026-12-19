@@ -23,16 +23,16 @@ const STRONG = 0.75;
 const partyHealth = (engine: CombatEngine) =>
   engine.heroes.reduce((s, h) => s + Math.max(0, h.currentHP), 0) / engine.heroes.reduce((s, h) => s + h.maxHP, 0);
 
-/** Spoils by need: Health first, then Sanity, then light. */
+/** Spoils by need: Health first, then Sanity, then mixed recovery. */
 function neededSpoil(engine: CombatEngine): RewardId {
   const hurt = engine.heroes.some((h) => h.currentHP < h.maxHP * 0.7);
   const shaken = engine.heroes.some((h) => h.currentHP > 0 && (h.sanity <= 5 || h.resolveState === 'afflicted'));
-  const need: RewardId[] = hurt ? ['dressing', 'salts', 'oil'] : shaken ? ['salts', 'dressing', 'oil'] : engine.torchlight < 7 ? ['oil', 'dressing', 'salts'] : ['dressing', 'salts', 'oil'];
+  const need: RewardId[] = hurt ? ['dressing', 'salts', 'tonic'] : shaken ? ['salts', 'dressing', 'tonic'] : ['tonic', 'dressing', 'salts'];
   return need.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
 }
 
 /** Curios the scripted player prefers, best first. */
-const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'wick', 'ember', 'veil', 'salts', 'oil'];
+const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'hourglass', 'medal', 'veil', 'salts', 'tonic'];
 
 export interface RunResult {
   seed: number;
@@ -47,7 +47,6 @@ export interface RunResult {
   bossRounds: number;
   heroesAlive: number;
   partyHpRatio: number;
-  torchlight: number;
   /** Battles fought and rounds played over the whole run, for pacing. */
   battles: number;
   rounds: number;
@@ -149,14 +148,12 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     if (engine.screen === 'event') {
       screens += 1;
       const health = partyHealth(engine);
-      // Light is only worth Health while the party is healthy, and Sanity only worth light while it is bright.
       if (engine.eventId === 'reliquary') engine.chooseEvent('shatter');
-      else if (engine.eventId === 'lantern' && health >= HURT) engine.chooseEvent('reach');
-      else if (engine.eventId === 'font' && engine.torchlight >= 6) engine.chooseEvent('drink');
+      else if (engine.eventId === 'font' && health >= 0.65) engine.chooseEvent('drink');
       else if (engine.eventId === 'hearth' && health < 0.75) engine.chooseEvent('warm');
       else if (engine.eventId === 'bell' && health >= 0.65) engine.chooseEvent('ring');
       else if (engine.eventId === 'altar' && health >= 0.6) engine.chooseEvent('gaze');
-      else if (engine.eventId === 'cairn' && engine.torchlight >= 6) engine.chooseEvent('vow');
+      else if (engine.eventId === 'cairn') engine.chooseEvent('vow');
       if (engine.choiceResult === null) engine.chooseEvent('leave');
       engine.continueFromEvent();
       continue;
@@ -188,7 +185,6 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     bossRounds: atFinalBoss ? engine.roundNumber : 0,
     heroesAlive: heroes.filter((h) => h.currentHP > 0).length,
     partyHpRatio: heroes.reduce((s, h) => s + h.currentHP, 0) / heroes.reduce((s, h) => s + h.maxHP, 0),
-    torchlight: engine.torchlight,
     battles: engine.path.filter((stop) => !['event', 'camp'].includes(stop.kind)).length,
     rounds: engine.stats.totalRounds,
     lastKind: engine.currentStop.kind,

@@ -11,7 +11,7 @@ for (const viewport of [
     // Include the wide wolf whose resting silhouette already reaches the central gap.
     await open(page, '?battle=1&seed=7');
 
-    for (const sel of ['.rail', '.torch-wrap', '.card-row', '.util']) {
+    for (const sel of ['.rail', '.card-row', '.util']) {
       const b = (await page.locator(sel).boundingBox())!;
       expect(b, sel).not.toBeNull();
       expect(b.x, sel).toBeGreaterThanOrEqual(0);

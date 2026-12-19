@@ -80,8 +80,7 @@ export type AbilityEffect =
   | { type: 'sanity'; amount: number; target: EffectTarget }
   | { type: 'armor'; amount: number; target: EffectTarget }
   | { type: 'forge'; amount: number; target: EffectTarget }
-  | { type: 'thorns'; amount: number; target: EffectTarget }
-  | { type: 'torchlight'; delta: number };
+  | { type: 'thorns'; amount: number; target: EffectTarget };
 
 export interface Ability {
   id: string;
@@ -144,7 +143,7 @@ export interface Combatant {
 }
 
 /**
- * A boss's second phase. At 52% Health it gains Armor, dims Torch, readies its Skill and
+ * A boss's second phase. At 52% Health it gains Armor, readies its Skill and
  * recharges it 1 turn sooner. The banner announces the change as it happens.
  */
 export interface BossPhase {
@@ -156,7 +155,6 @@ export interface BossPhase {
   /** The status the boss carries afterwards, such as Unbound. */
   status: string;
   armor: number;
-  dim: number;
 }
 
 /** Keyword stacks a combatant carries. Block lives on `shield`. */
@@ -176,11 +174,12 @@ export interface TargetPreview {
   predictedHeal: number;
   predictedShield: number;
   restoresSanity: boolean;
-  torchDelta: number;
   selfCost: number;
 }
 
 export interface FloatingTextSpec {
+  /** Mental strain floats above statuses and does not reveal a Health bar. */
+  sanity?: boolean;
   targetId: string;
   text: string;
   colorHex: number;
@@ -234,7 +233,7 @@ export interface RunStop {
 }
 
 /** Short choices with risk, drawn at an event stop. */
-export type EventId = 'reliquary' | 'lantern' | 'font' | 'hearth' | 'bell' | 'altar' | 'cairn';
+export type EventId = 'reliquary' | 'font' | 'hearth' | 'bell' | 'altar' | 'cairn';
 
 export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 
@@ -244,18 +243,18 @@ export type EncounterId = 'vigil' | 'hunt' | 'procession';
 export type RewardId =
   | 'whetstone'
   | 'bulwark'
-  | 'ember'
+  | 'medal'
   | 'veil'
   | 'thornwreath'
   | 'hook'
   | 'knucklebone'
-  | 'wick'
+  | 'hourglass'
   | 'cinder_lens'
   | 'mirror_shard'
   | 'warden_seal'
   | 'salts'
   | 'dressing'
-  | 'oil';
+  | 'tonic';
 
 export interface RunStats {
   totalRounds: number;

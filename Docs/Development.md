@@ -28,7 +28,7 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 
 ### Balance changes
 
-Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `--all` to benchmark every hero in the roster). Keep the seed, policy, leader and Camp choices identical. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic`, `--leader <hero_id>`, `--all` and `--choice brazier|rations` for Camps. Omit the choice to compare both. The scripted player takes the first recruit offered and never retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It takes the Drowned Lantern's light only while healthy and drinks from the Still Font only at 6 Torch or more. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
+Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `--all` to benchmark every hero in the roster). Keep the seed, policy, leader and Camp choices identical. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic`, `--leader <hero_id>`, `--all` and `--choice brazier|rations` for Camps. Omit the choice to compare both. The scripted player takes the first recruit offered and never retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It drinks from the Still Font at 65% party Health or more and takes the Iron Cairn’s vow when offered. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
 
 **Working targets for the scripted player:** about 90% clear Act I, 55% Act II and 40% win, with winning runs taking 30 to 40 minutes. Each act should lose a similar share of the runs that reach it. These are calibration points until people play the run, not balance goals.
 
@@ -38,7 +38,7 @@ Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `
 
 | Area | Files in `web/src/` |
 | --- | --- |
-| Ribbon, Torch flame, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
+| Ribbon, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, placeholder ability glyphs, health bars and statuses | `ui/actionBar.ts`, `ui/abilityFace.ts`, `ui/worldBars.ts` |
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict over its hero and the phase banner | `ui/overlays.ts` |
@@ -58,7 +58,7 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 1. Tap to select and confirm via the raised medallion or current target.
 2. Tap a hero outside ally targeting. Hold or right-click an enemy. Check that each opens Profile and that releasing a hold never casts.
-3. Try keys 1–3, left and right arrows, Enter, Esc, M, P for Profile and T for Torch. Compare with pointer actions.
+3. Try keys 1–3, left and right arrows, Enter, Esc, M and P for Profile. Compare with pointer actions.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).

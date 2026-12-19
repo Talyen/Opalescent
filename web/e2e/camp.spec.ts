@@ -4,7 +4,7 @@ test('choosing an offering at a Camp and pressing on reaches the next fork', asy
   await open(page, '?camp=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Gain 4 Torch', 'Living heroes restore 3 Sanity and 3 Health']);
+  await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Living heroes restore 3 Sanity and 3 Health']);
 
   const rations = page.locator('.shrine .offer[data-id="rations"]');
   await rations.click();
@@ -18,17 +18,18 @@ test('choosing an offering at a Camp and pressing on reaches the next fork', asy
   await expect(page.locator('.shrine .offer')).toHaveCount(2);
 });
 
-test('a fork costs light and leads straight into its stop', async ({ page }) => {
+test('a fork leads straight into its stop', async ({ page }) => {
   await open(page, '?route=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(2);
   // Act I: the skirmish, four forks not yet chosen, the boss and its Camp.
   await expect(page.locator('.path-marks i')).toHaveCount(7);
   await expect(page.locator('.path-marks i.unknown')).toHaveCount(4);
-  await expect(page.getByRole('tooltip')).toContainText('Dim 1 Torch on the way');
+  const elite = await page.locator('.offer.sel').getAttribute('data-id') === 'elite';
+  if (elite) await expect(page.getByRole('tooltip')).toContainText('lose 1 Sanity');
   await page.locator('#s-confirm').click();
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen !== 'route');
   const s = await state(page);
-  expect(s.torchlight).toBe(7);
+  expect(s.sanity).toEqual(elite ? [9, 8, 9] : [10, 9, 10]);
   expect(s.stop).toBe(2);
 });
 
@@ -77,7 +78,7 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
     engine.heroes[1].currentHP = 0;
     engine.jumpTo('camp');
   });
-  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'rations');
   const fallen = page.locator('.shrine-hero').nth(1);
   await fallen.hover();
   await expect(fallen.locator('.condition')).toContainText('Fallen');
@@ -91,19 +92,19 @@ test('hover selects one card and moves its tooltip without committing', async ({
   await open(page, '?spoils=1');
   const scene = page.locator('.shrine .key');
   const initial = await scene.getAttribute('style');
-  const oil = page.locator('.offer[data-id="oil"]');
-  await oil.hover();
-  await expect(oil).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('tooltip')).toContainText('Torch 8 → 10');
+  const tonic = page.locator('.offer[data-id="tonic"]');
+  await tonic.hover();
+  await expect(tonic).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('tooltip')).toContainText('2 Health and 2 Sanity');
   await expect(page.locator('#s-confirm')).toHaveText('Loot');
   await page.mouse.move(5, 5);
-  await expect(oil).toHaveAttribute('aria-pressed', 'true');
+  await expect(tonic).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
   await expect(scene).toHaveAttribute('style', initial!);
-  expect((await state(page)).torchlight).toBe(10);
+  expect((await state(page)).sanity).toEqual([10, 10, 10]);
   await expect(page.locator('.offer-face')).toHaveCount(1);
-  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'oil');
-  await expect(page.locator('.detail')).toContainText('Torch 8 → 10');
+  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'tonic');
+  await expect(page.locator('.detail')).toContainText('regained 1 Sanity');
 });
 
 test.describe('touch choices', () => {
@@ -188,11 +189,10 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
 });
 
 test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
-  // Smelling Salts, Field Dressing and Lamp Oil cannot help a full party in full light.
+  // Smelling Salts, Field Dressing and Restorative Tonic cannot help a full party.
   await open(page, '?battle=1');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
-    e.torchlight = 10;
     for (const h of e.heroes) h.sanity = 10;
     e.jumpTo('spoils');
   });

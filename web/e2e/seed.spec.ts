@@ -16,7 +16,11 @@ test('scenery stays fixed through a turn and resize, then rolls again on a new r
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();
   await expect.poll(backdrop).toBe('assets/bg/bg_last_orchard.webp');
-  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('spoils'));
+  await page.evaluate(() => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    engine.heroes[0].sanity -= 2;
+    engine.jumpTo('spoils');
+  });
   await page.locator('.offer[data-unavailable="false"]').first().click();
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();

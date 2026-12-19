@@ -7,6 +7,7 @@ import crosshairSvg from '@phosphor-icons/core/assets/fill/crosshair-fill.svg?ra
 import crownSvg from '@phosphor-icons/core/assets/fill/crown-fill.svg?raw';
 import firstAid from '@phosphor-icons/core/assets/fill/first-aid-kit-fill.svg?raw';
 import flameSvg from '@phosphor-icons/core/assets/fill/flame-fill.svg?raw';
+import medalSvg from '@phosphor-icons/core/assets/fill/medal-fill.svg?raw';
 import hourglassSvg from '@phosphor-icons/core/assets/fill/hourglass-fill.svg?raw';
 import lightningSvg from '@phosphor-icons/core/assets/fill/lightning-fill.svg?raw';
 import listNumbersSvg from '@phosphor-icons/core/assets/fill/list-numbers-fill.svg?raw';
@@ -49,6 +50,7 @@ const RAW_ICONS = {
   crown: crownSvg,
   firstAid,
   flame: flameSvg,
+  medal: medalSvg,
   hourglass: hourglassSvg,
   listOrdered: listNumbersSvg,
   shield: shieldSvg,

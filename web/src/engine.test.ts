@@ -1,6 +1,6 @@
 import { REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_DIM, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH, TORCH_MAX, TORCH_START } from './engine';
+import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 import { makeEncounter, makeHero } from './content';
 import { statuses } from './ui/combatantInfo';
@@ -35,7 +35,7 @@ async function setupBoss(act = FINAL_ACT): Promise<CombatEngine> {
 
 type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoute(): string[] };
 const internals = (engine: CombatEngine) => engine as unknown as Internals;
-/** Arrives at a stop of the given act, keeping the party, curios and light. */
+/** Arrives at a stop of the given act, keeping the party and curios. */
 function goTo(engine: CombatEngine, kind: StopKind, act = engine.act) {
   engine.act = act;
   internals(engine).enterStop(kind);
@@ -193,19 +193,19 @@ describe('run flow', () => {
     expect(engine.activeHero?.id).toBe('hero_crimson');
   });
 
-  it('ends a round by dimming the lantern 1 Torch (never below 1) and rebuilding the queue', async () => {
+  it('rebuilds the queue and drains Sanity only from round four onward', async () => {
     const engine = setup();
     freezeEnemies(engine);
-    expect(engine.torchlight).toBe(8);
+    const start = engine.heroes.map((h) => h.sanity);
 
     await castThen(engine);
 
     expect(engine.roundNumber).toBe(2);
     expect(engine.stats.totalRounds).toBe(2);
-    expect(engine.torchlight).toBe(7);
-    engine.torchlight = 1;
     await castThen(engine);
-    expect(engine.torchlight).toBe(1);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual(start);
+    await castThen(engine);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual(start.map((n) => n - 1));
     expect(engine.activeHero?.id).toBe('hero_duelist');
     expect(engine.turnQueue.slice(0, 2)).toEqual(['hero_crimson', 'hero_bodyguard']);
     expect(engine.turnQueue).toHaveLength(5);
@@ -237,7 +237,7 @@ describe('run flow', () => {
     expect(engine.screen).toBe('reward');
     expect(engine.stopNumber).toBe(1);
     expect(engine.stats.battlesWon).toBe(1);
-    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'oil']);
+    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'tonic']);
     engine.continueFromReward();
     expect(engine.screen).toBe('route');
     takeRoad(engine);
@@ -591,19 +591,16 @@ describe('hero abilities', () => {
     for (const e of engine.enemies) expect(e.status.bleed).toBe(3);
   });
 
-  it('grants the party Armor and Sanity, and brightens the lantern with Aegis', async () => {
+  it('grants the party Armor and Sanity with Aegis', async () => {
     const engine = setup();
     const bodyguard = unit(engine, 'hero_bodyguard');
     await castThen(engine, bodyguard.id);
 
     bodyguard.ultimateCooldown = 0;
-    engine.torchlight = 9;
     for (const h of engine.heroes) h.sanity = 5;
     engine.selectAbility('ultimate', false);
-    expect(engine.targetPreviews.get(bodyguard.id)?.torchDelta).toBe(2);
 
     await castThen(engine, 'hero_duelist');
-    expect(engine.torchlight).toBe(TORCH_MAX);
     for (const h of engine.heroes) {
       expect(h.status.armor).toBe(2);
       expect(h.sanity).toBe(6);
@@ -769,23 +766,21 @@ describe('enemy turns', () => {
     expect(guard.status.armor).toBe(1);
   });
 
-  it('hits 1 harder below 4 Torch and drains 1 more Sanity below 5', async () => {
+  it('uses the listed damage and Sanity drain for each attack', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
     const hart = unit(engine, 'enemy_hart');
     forceBasic(hart, 1, { drain: 2, targeting: 'frayed' });
 
-    engine.torchlight = 4;
     await castThen(engine, hart.id, 'hero_crimson');
     expect(crimson.maxHP - crimson.currentHP).toBe(1);
-    expect(crimson.sanity).toBe(9 - 3);
+    expect(crimson.sanity).toBe(9 - 2);
 
     const wolf = unit(engine, 'enemy_wolf');
     forceBasic(wolf, 2);
-    engine.torchlight = 3;
     const guard = unit(engine, 'hero_bodyguard');
     await castThen(engine, wolf.id, 'hero_bodyguard');
-    expect(guard.maxHP - guard.currentHP).toBe(3);
+    expect(guard.maxHP - guard.currentHP).toBe(2);
   });
 
   it('gives Interpose Block, Thorns and Sanity; Thorns answer the next hit in full', async () => {
@@ -813,7 +808,7 @@ describe('enemy turns', () => {
     expect(engine.latestAnimationEvent).toMatchObject({ tick: true, targetIds: [wolf.id] });
   });
 
-  it('triggers Boss Phase 2 at <= 52% Health, dims the lantern 2, hardens and readies Judgment', async () => {
+  it('triggers Boss Phase 2 at <= 52% Health, hardens and readies Judgment', async () => {
     const engine = await setupBoss();
     const boss = engine.enemies.find((e) => e.isBoss)!;
     boss.currentHP = Math.floor(boss.maxHP * 0.53);
@@ -834,7 +829,6 @@ describe('enemy turns', () => {
     expect(boss.skillCooldown).toBe(0);
     expect(sawPhaseBanner).toBe(true);
     expect(engine.activePhaseBanner).toBeNull();
-    expect(engine.torchlight).toBe(6);
     expect(engine.isPlayerTurn).toBe(true);
     await castThen(engine, boss.id, 'hero_bodyguard');
     expect(boss.skillCooldown).toBe(2);
@@ -858,7 +852,7 @@ describe('resolve', () => {
     expect(engine.stats).toMatchObject({ resolveChecks: 1, afflictions: 1, virtues: 0 });
   });
 
-  it('steadies a hero on a passed check: Stalwart, 5 Sanity, and 2 Torch', async () => {
+  it('steadies a hero on a passed check: Stalwart and 5 Sanity', async () => {
     const engine = setup();
     vi.mocked(Math.random).mockReturnValue(0.1);
     const hart = unit(engine, 'enemy_hart');
@@ -868,7 +862,6 @@ describe('resolve', () => {
 
     await castThen(engine, hart.id, 'hero_duelist');
     expect(duelist).toMatchObject({ resolveState: 'virtuous', sanity: 5 });
-    expect(engine.torchlight).toBe(10);
     expect(engine.stats).toMatchObject({ resolveChecks: 1, virtues: 1 });
   });
 
@@ -898,9 +891,8 @@ describe('camp', () => {
     return engine;
   }
 
-  it('restores Torch, Sanity and 3 Health at the brazier, calming the afflicted', () => {
+  it('restores Sanity and 3 Health at the brazier, calming the afflicted', () => {
     const engine = atCamp();
-    engine.torchlight = 4;
     engine.heroes[0].sanity = 2;
     engine.heroes[0].currentHP = 4;
     engine.heroes[0].resolveState = 'afflicted';
@@ -908,7 +900,6 @@ describe('camp', () => {
     engine.heroes[1].sanity = 9;
 
     engine.chooseCamp('brazier');
-    expect(engine.torchlight).toBe(8);
     expect(engine.heroes[0]).toMatchObject({ sanity: 5, currentHP: 7, resolveState: 'none', affliction: undefined });
     expect(engine.heroes[1].sanity).toBe(10);
   });
@@ -944,17 +935,16 @@ describe('camp', () => {
 
   it('accepts only one offering per visit', () => {
     const engine = atCamp();
-    engine.torchlight = 4;
     engine.chooseCamp('brazier');
     engine.chooseCamp('rations');
     engine.chooseCamp('retreat');
     expect(engine.screen).toBe('camp');
-    expect(engine.torchlight).toBe(8);
+    expect(engine.takenOffer).toBe('brazier');
   });
 });
 
 describe('events', () => {
-  function atEvent(id: 'reliquary' | 'lantern') {
+  function atEvent(id: 'reliquary' | 'altar' | 'cairn') {
     const engine = setup();
     goTo(engine, 'event');
     engine.eventId = id;
@@ -986,17 +976,25 @@ describe('events', () => {
     expect(duelist.sanity).toBe(0);
   });
 
-  it('trades the healthiest hero\'s Health for light at the lantern', () => {
-    const engine = atEvent('lantern');
-    engine.torchlight = 3;
-    engine.chooseEvent('reach');
-    expect(engine.torchlight).toBe(7);
+  it('trades the healthiest hero\'s Health for Sanity at the Altar', () => {
+    const engine = atEvent('altar');
+    engine.chooseEvent('gaze');
     // The Bodyguard has the most Health.
-    expect(engine.heroes.map((h) => h.maxHP - h.currentHP)).toEqual([0, 0, 3]);
+    expect(engine.heroes.map((h) => h.maxHP - h.currentHP)).toEqual([0, 0, 2]);
+  });
+
+  it('charges for the Cinder Lens without raising zero Sanity or causing a road Resolve check', () => {
+    const engine = atEvent('cairn');
+    engine.heroes[0].sanity = 0;
+    engine.heroes[1].sanity = 2;
+    engine.chooseEvent('vow');
+    expect(engine.heroes.map((h) => h.sanity)).toEqual([0, 1, 8]);
+    expect(engine.hasCurio('cinder_lens')).toBe(true);
+    expect(engine.stats.resolveChecks).toBe(0);
   });
 
   it('offers only its own choice, and leaving changes nothing', () => {
-    const engine = atEvent('lantern');
+    const engine = atEvent('altar');
     engine.chooseEvent('shatter');
     expect(engine.choiceResult).toBeNull();
     engine.chooseEvent('leave');
@@ -1040,9 +1038,10 @@ describe('the run', () => {
     engine.continueFromHero();
     expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([[recruit, 0], ['hero_duelist', 1]]);
     expect(engine.screen).toBe('route');
+    const before = engine.heroes.map((h) => h.sanity);
     engine.chooseRoute('elite');
     expect(engine.enemies).toHaveLength(2);
-    expect(engine.torchlight).toBe(TORCH_START - 1);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual(before.map((n) => n - 1));
   });
 
   it('never outnumbers the party: at most one enemy per living hero, and never more than three', () => {
@@ -1085,16 +1084,15 @@ describe('the run', () => {
     for (let i = 1; i < leads.length; i++) expect(leads[i]).not.toBe(leads[i - 1]);
   });
 
-  it('offers only events worth meeting, and the Still Font trades light for Sanity', () => {
+  it('offers only events worth meeting, and the Still Font trades Health for Sanity', () => {
     const engine = setup();
     engine.curios.push(
       { id: 'crown_gilded_thorns', name: 'Crown', description: '' },
       { id: 'salt_ward', name: 'Salt Ward', description: '' },
       { id: 'cinder_lens', name: 'Cinder Lens', description: '' }
     );
-    engine.torchlight = TORCH_MAX;
     for (const h of engine.heroes) h.sanity = 10;
-    // Full light, steady heroes and unique curios already taken: no event is worth the road.
+    // Steady heroes and unique curios already taken: no event is worth the road.
     for (let i = 0; i < 20; i++) expect(internals(engine).drawRoute()).not.toContain('event');
     engine.heroes[0].sanity = 3;
     goTo(engine, 'event');
@@ -1102,7 +1100,7 @@ describe('the run', () => {
     engine.eventId = 'font';
     engine.chooseEvent('drink');
     expect(engine.heroes[0].sanity).toBe(3 + FONT_SANITY);
-    expect(engine.torchlight).toBe(TORCH_MAX - FONT_DIM);
+    for (const h of engine.heroes) expect(h.currentHP).toBe(h.maxHP - FONT_COST);
   });
 
   it('softens the opening skirmish\'s lone minion', () => {
@@ -1160,13 +1158,11 @@ describe('the run', () => {
     expect(engine.isPlayerTurn).toBe(false);
     await vi.advanceTimersByTimeAsync(BOSS_ARRIVAL_MS);
 
-    engine.torchlight = 2;
     for (const e of engine.enemies) e.currentHP = 0;
     engine.enemies[0].currentHP = 1;
     engine.selectedTargetId = engine.enemies[0].id;
     await castAndFinish(engine);
-    // The first act boss lights the way again and leaves no recruit for a full party.
-    expect(engine.torchlight).toBe(TORCH_START);
+    // The first act boss leaves no recruit for a full party.
     expect(engine.screen).toBe('camp');
     engine.chooseCamp('brazier');
     engine.continueFromCamp();
@@ -1371,11 +1367,11 @@ describe('spoils and curios', () => {
 
   it('applies each spoil once and offers no curio already held', () => {
     const engine = atReward();
-    engine.rewardOffers = ['whetstone', 'oil', 'dressing'];
-    engine.torchlight = 3;
+    engine.rewardOffers = ['whetstone', 'tonic', 'dressing'];
+    engine.heroes[0].sanity = 3;
     engine.chooseReward('whetstone');
-    engine.chooseReward('oil');
-    expect(engine.torchlight).toBe(3);
+    engine.chooseReward('tonic');
+    expect(engine.heroes[0].sanity).toBe(3);
     expect(engine.curios.map((r) => r.id)).toEqual(['whetstone']);
     const lunge = engine.heroes[0].abilities[0];
     expect(lunge.description).toBe('Deal 3 Physical damage');
@@ -1402,13 +1398,20 @@ describe('spoils and curios', () => {
     expect([hero.shield, enemy.shield]).toEqual([4, 2]);
   });
 
+  it('restores only 3 Health with Field Dressing on a living hero', () => {
+    const engine = atReward();
+    engine.heroes[0].currentHP = 1;
+    engine.chooseReward('dressing');
+    expect(engine.heroes[0].currentHP).toBe(4);
+  });
+
   it('raises the fallen and calms the afflicted', () => {
     const engine = atReward();
     const [fallen, shaken] = engine.heroes;
     fallen.currentHP = 0;
     shaken.resolveState = 'afflicted';
     shaken.affliction = 'wrathful';
-    engine.rewardOffers = ['dressing', 'salts', 'oil'];
+    engine.rewardOffers = ['dressing', 'salts', 'tonic'];
     engine.chooseReward('dressing');
     expect(fallen.currentHP).toBe(5);
     expect(shaken.resolveState).toBe('afflicted');
@@ -1416,7 +1419,7 @@ describe('spoils and curios', () => {
     const again = atReward();
     again.heroes[1].resolveState = 'afflicted';
     again.heroes[1].affliction = 'wrathful';
-    again.rewardOffers = ['salts', 'oil', 'dressing'];
+    again.rewardOffers = ['salts', 'tonic', 'dressing'];
     again.chooseReward('salts');
     expect(again.heroes[1]).toMatchObject({ resolveState: 'none', affliction: undefined });
   });
@@ -1427,19 +1430,17 @@ describe('curios from spoils', () => {
     for (const id of ids) engine.curios.push(REWARDS.find((r) => r.id === id)!.curio!);
   };
 
-  it('lights the lantern and steadies the party when an enemy falls, and previews it', async () => {
+  it('steadies the party when an enemy falls, and previews it', async () => {
     const engine = setup();
-    grant(engine, 'ember', 'veil');
+    grant(engine, 'veil');
     const target = unit(engine, engine.selectedTargetId!);
     target.currentHP = 1;
     target.shield = 0;
-    engine.torchlight = 5;
     for (const h of engine.heroes) h.sanity = 5;
     engine.selectAbility('basic', false);
     expect(engine.targetPreviews.get('hero_bodyguard')?.restoresSanity).toBe(true);
     await castThen(engine, 'hero_crimson');
     expect(target.currentHP).toBe(0);
-    expect(engine.torchlight).toBe(6);
     expect(engine.heroes.map((h) => h.sanity)).toEqual([6, 6, 6]);
   });
 
@@ -1497,16 +1498,42 @@ describe('curios from spoils', () => {
     expect(crimson.currentHP).toBe(0);
   });
 
-  it('dims the lantern only on even rounds with the Long Wick', async () => {
+  it('delays the first Sanity loss to round six with the Still Hourglass', async () => {
     const engine = setup();
-    grant(engine, 'wick');
+    grant(engine, 'hourglass');
     freezeEnemies(engine);
-    const light = [];
-    for (let round = 2; round <= 4; round++) {
+    const sanity = [];
+    for (let round = 2; round <= 6; round++) {
       await castThen(engine);
-      light.push(engine.torchlight);
+      sanity.push(engine.heroes[0].sanity);
     }
-    expect(light).toEqual([7, 7, 6]);
+    expect(sanity).toEqual([10, 10, 10, 10, 9]);
+  });
+
+  it('checks Resolve as the round starts and applies the Medal of Valor', async () => {
+    const engine = setup();
+    freezeEnemies(engine);
+    grant(engine, 'medal');
+    vi.mocked(Math.random).mockReturnValue(0.4);
+    engine.roundNumber = 3;
+    engine.heroes[0].sanity = 1;
+    await castThen(engine);
+    expect(engine.heroes[0]).toMatchObject({ sanity: 5, resolveState: 'virtuous' });
+    expect(engine.stats.resolveChecks).toBe(1);
+  });
+
+  it('caps mixed recovery and leaves fallen heroes alone', () => {
+    const engine = setup();
+    openReward(engine);
+    const [hurt, shaken, fallen] = engine.heroes;
+    hurt.currentHP -= 3;
+    shaken.sanity = 2;
+    fallen.currentHP = 0;
+    fallen.sanity = 1;
+    engine.chooseReward('tonic');
+    expect(hurt).toMatchObject({ currentHP: hurt.maxHP - 1, sanity: 10 });
+    expect(shaken).toMatchObject({ currentHP: shaken.maxHP, sanity: 4 });
+    expect(fallen).toMatchObject({ currentHP: 0, sanity: 1 });
   });
 });
 
@@ -1522,13 +1549,13 @@ describe('enemy habits', () => {
     expect(unit(engine, 'hero_bodyguard').sanity).toBe(2);
   });
 
-  it('dims the lantern when Hollow Moon uses Wane', async () => {
+  it('drains Sanity when Hollow Moon uses Wane', async () => {
     const engine = setup();
     vi.mocked(Math.random).mockReturnValue(0.3);
     goTo(engine, 'battle', 3);
     const moon = unit(engine, 'enemy_hollow_moon');
     await castThen(engine, moon.id, 'hero_crimson');
-    expect(engine.torchlight).toBe(7);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual([9, 8, 9]);
     expect(moon.skillCooldown).toBe(3);
   });
 
@@ -1538,9 +1565,9 @@ describe('enemy habits', () => {
     for (const hero of engine.heroes) hero.shield = 0;
     forceKind(bearer, 'skill');
     await castThen(engine, bearer.id, 'hero_crimson');
-    // Crimson's turn has begun, so her Burn already ticked away.
-    expect(unit(engine, 'hero_duelist').status.burn).toBe(1);
-    expect(unit(engine, 'hero_bodyguard').status.burn).toBe(1);
-    expect(unit(engine, 'hero_crimson').status.burn).toBe(0);
+    // Crimson's turn has begun, so her Burn has halved.
+    expect(unit(engine, 'hero_duelist').status.burn).toBe(2);
+    expect(unit(engine, 'hero_bodyguard').status.burn).toBe(2);
+    expect(unit(engine, 'hero_crimson').status.burn).toBe(1);
   });
 });

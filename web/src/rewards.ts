@@ -27,18 +27,18 @@ export const CINDER_LENS_DESCRIPTION = 'Hero Burn, Poison and Bleed hits add 1 m
 export const REWARDS: readonly RewardDef[] = [
   curioReward('whetstone', 'Whetstone', 'whetstone', 'Basics deal 1 more damage'),
   curioReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Hero Block no longer halves'),
-  curioReward('ember', 'Ember Phial', 'ember_phial', 'On Kill: Gain 1 Torch'),
+  curioReward('medal', 'Medal of Valor', 'valor_medal', 'Resolve succeeds half the time instead of 3 in 10'),
   curioReward('veil', 'Mourning Veil', 'mourning_veil', 'On Kill: Every hero restores 1 Sanity'),
   curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns strike in full but lose only 1 stack'),
   curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical damage can cause Bleed (20%)'),
   curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'Each battle, revive the first fallen hero at 1 Health'),
-  curioReward('wick', 'Long Wick', 'long_wick', 'Torch dims every other round'),
+  curioReward('hourglass', 'Still Hourglass', 'still_hourglass', 'Sanity loss from long battles starts in round 6 instead of 4'),
   curioReward('cinder_lens', 'Cinder Lens', 'cinder_lens', CINDER_LENS_DESCRIPTION),
   curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'Battle Start: Every hero restores 1 Sanity'),
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Battle Start: Every hero gains 1 Armor'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Every hero restores 4 Sanity\nAfflicted heroes recover' },
-  { id: 'dressing', title: 'Field Dressing', detail: 'Every hero restores 5 Health\nRevive fallen heroes at 5 Health' },
-  { id: 'oil', title: 'Lamp Oil', detail: 'Gain 4 Torch' }
+  { id: 'dressing', title: 'Field Dressing', detail: 'Living heroes restore up to 3 Health\nRevive fallen heroes at 5 Health' },
+  { id: 'tonic', title: 'Restorative Tonic', detail: 'Living heroes restore up to 2 Health and 2 Sanity' }
 ];
 
 export const rewardById = (id: RewardId) => REWARDS.find((r) => r.id === id)!;

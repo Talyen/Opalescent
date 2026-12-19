@@ -9,6 +9,7 @@ import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
 import type { Rng } from './rng';
+import { KEYWORDS } from './keywords';
 import { pixi } from './palette';
 
 import type {
@@ -45,45 +46,26 @@ export const SANITY_MAX = 10;
 export const SANITY_LUCID = 6;
 /** At or below this a Frayed hero shows the stronger dread wisps. */
 export const SANITY_DIRE = 3;
-/** Torch runs TORCH_MIN..TORCH_MAX. Below TORCH_FAILING enemy hits deal +1; below TORCH_GUTTERING Sanity drain is +1. */
-export const TORCH_MAX = 10;
-export const TORCH_MIN = 1;
-export const TORCH_START = 8;
-export const TORCH_FAILING = 4;
-export const TORCH_GUTTERING = 5;
 /** Block each hero carries into the boss. */
 const BOSS_OPENING_BLOCK = 2;
-/** Health a Camp's brazier restores to every living hero, alongside Torch and Sanity. */
+/** Health a Camp's brazier restores to every living hero, alongside Sanity. */
 const BRAZIER_HEAL = 3;
 
-export const restoredLight = (light: number, delta = 4) => Math.min(TORCH_MAX, light + delta);
-/** Torch after taking an offer: Lamp Oil, the Brazier, the Lantern and the Hearth restore light; Font and Cairn dim it. */
-export const lightAfterOffer = (light: number, offer: Offering) =>
-  offer === 'oil' || offer === 'brazier' || offer === 'reach' ? restoredLight(light)
-  : offer === 'warm' ? restoredLight(light, HEARTH_LIGHT)
-  : offer === 'drink' ? Math.max(TORCH_MIN, light - FONT_DIM)
-  : offer === 'vow' ? Math.max(TORCH_MIN, light - CAIRN_DIM) : light;
-
-/** The Still Font: Sanity each living hero restores, and the light it costs. */
+/** The Still Font: Sanity each living hero restores, and the Health it costs. */
 export const FONT_SANITY = 4;
-export const FONT_DIM = 3;
-/** The Ash Hearth: Health and Torch restored, and Sanity lost. */
+export const FONT_COST = 2;
+/** The Ash Hearth: Health restored, and Sanity lost. */
 export const HEARTH_HEAL = 4;
-export const HEARTH_LIGHT = 2;
 /** The Cracked Bell: Health each living hero pays for the Salt Ward. */
 export const BELL_COST = 2;
 /** The Mirror Altar: Sanity restored (and Afflictions calmed), and Health the healthiest hero pays. */
 export const ALTAR_SANITY = 3;
 export const ALTAR_COST = 2;
-/** The Iron Cairn: Torch spent to claim the Cinder Lens. */
-export const CAIRN_DIM = 2;
-/** The fewest Torch the Drowned Lantern must restore to be worth offering. */
-const LANTERN_WORTH = 3;
 
 /** Choices at a Camp. Retreat ends the run. */
 export type CampChoice = 'brazier' | 'rations' | 'retreat';
 /** Choices at an event. Every event can be left alone. */
-export type EventChoice = 'shatter' | 'reach' | 'drink' | 'warm' | 'ring' | 'gaze' | 'vow' | 'leave';
+export type EventChoice = 'shatter' | 'drink' | 'warm' | 'ring' | 'gaze' | 'vow' | 'leave';
 /** Anything a Pick 3 screen can offer. */
 export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind;
 
@@ -95,8 +77,10 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
   if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY);
   if (offer === 'gaze') return Math.min(SANITY_MAX, h.sanity + ALTAR_SANITY);
+  if (offer === 'tonic') return Math.min(SANITY_MAX, h.sanity + 2);
+  if (offer === 'elite') return Math.min(h.sanity, Math.max(1, h.sanity - 1));
   // Down to 1, but never up: an Afflicted hero already at 0 stays there.
-  if (offer === 'shatter' || offer === 'warm') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
+  if (offer === 'shatter' || offer === 'warm' || offer === 'vow') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
 }
 
@@ -109,11 +93,8 @@ function sharpen(h: Combatant) {
   basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
 }
 
-/** Health the Drowned Lantern costs the hero with the most Health, down to 1. */
-export const LANTERN_COST = 3;
-
-/** The living hero with the most Health pays for the lantern. The first in the party wins a tie. */
-export function lanternBearer(heroes: Combatant[]): Combatant | undefined {
+/** The living hero with the most Health pays at the Mirror Altar. The first in the party wins a tie. */
+export function healthiestHero(heroes: Combatant[]): Combatant | undefined {
   return heroes.filter((h) => h.currentHP > 0).reduce<Combatant | undefined>((a, b) => (!a || b.currentHP > a.currentHP ? b : a), undefined);
 }
 
@@ -124,13 +105,15 @@ const isHeroOffer = (offer: Offering) => (ROSTER as readonly string[]).includes(
 /** Shared by the party strip and the actual recovery, including revivals. */
 export function healthAfterOffer(h: Combatant, offer: Offering) {
   if (isHeroOffer(offer)) return h.currentHP > 0 ? Math.min(h.maxHP, h.currentHP + RECRUIT_HEAL) : h.currentHP;
-  if (offer === 'dressing') return Math.min(h.maxHP, Math.max(0, h.currentHP) + 5);
+  if (offer === 'dressing') return Math.min(h.maxHP, h.currentHP <= 0 ? 5 : h.currentHP + 3);
   if (offer === 'rations') {
     if (h.currentHP <= 0) return Math.round(h.maxHP * 0.45);
     return Math.min(h.maxHP, h.currentHP + Math.round(h.maxHP * 0.4));
   }
   if (offer === 'brazier' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + BRAZIER_HEAL);
   if (offer === 'warm' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + HEARTH_HEAL);
+  if (offer === 'tonic' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + 2);
+  if (offer === 'drink' && h.currentHP > 0) return Math.max(1, h.currentHP - FONT_COST);
   if (offer === 'ring' && h.currentHP > 0) return Math.max(1, h.currentHP - BELL_COST);
   return h.currentHP;
 }
@@ -164,10 +147,8 @@ export type RouteKind = 'battle' | 'elite' | 'event' | 'camp';
 const ROUTE_WEIGHTS: Readonly<Record<RouteKind, number>> = { battle: 3, elite: 1.5, event: 2, camp: 1 };
 /** Forks offer this many roads. */
 const ROUTE_CHOICES = 2;
-/** Torch spent walking to each stop after a fork, and to the act boss. */
-export const TRAVEL_TORCH = 1;
 /** Events in the order the stream draws them. */
-const EVENTS: readonly EventId[] = ['reliquary', 'lantern', 'font', 'hearth', 'bell', 'altar', 'cairn'];
+const EVENTS: readonly EventId[] = ['reliquary', 'font', 'hearth', 'bell', 'altar', 'cairn'];
 /** Elite roads an act may offer, so curios stay at about four to six a run. */
 export const ELITES_PER_ACT = [1, 2, 2];
 const ROMAN_ACTS = ['I', 'II', 'III'];
@@ -214,13 +195,11 @@ export function outgoingDamage(c: Combatant, amount: number, type: DamageType): 
   return amount + resolveBonus(c) + forgeBonus(type, c.status.forge);
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Mutable state an ability or reaction resolves against: the live battle, or a clone for previews. */
 interface Resolution {
   heroes: Combatant[];
   enemies: Combatant[];
-  torchlight: number;
   floats: FloatingTextSpec[];
   damageDealt: number;
   bossPhaseShift: boolean;
@@ -247,7 +226,6 @@ function emptyPreview(targetId: string): TargetPreview {
     predictedHeal: 0,
     predictedShield: 0,
     restoresSanity: false,
-    torchDelta: 0,
     selfCost: 0
   };
 }
@@ -273,7 +251,6 @@ export class CombatEngine {
   forksTaken = 0;
   /** The act's previous pack, so the next battle draws another. */
   private lastPack = '';
-  torchlight = TORCH_START;
   /** The offer taken on the current Pick 3 screen, once the choice is made. */
   takenOffer: Offering | null = null;
   /** The heading that replaces a Pick 3 screen's title once its choice is made. */
@@ -487,7 +464,6 @@ export class CombatEngine {
     const sandbox: Resolution = {
       heroes: structuredClone(this.heroes),
       enemies: structuredClone(this.enemies),
-      torchlight: this.torchlight,
       floats: [],
       damageDealt: 0,
       bossPhaseShift: false
@@ -512,7 +488,6 @@ export class CombatEngine {
         p.restoresSanity = after.sanity > u.sanity;
       }
       if (u.id === caster.id) {
-        p.torchDelta = ability.effects.reduce((s, e) => s + (e.type === 'torchlight' ? e.delta : 0), 0);
       }
       const touched =
         targets.includes(u.id) || u.id === caster.id || p.predictedDamage || p.predictedHeal || p.selfCost || p.predictedShield || p.restoresSanity;
@@ -579,7 +554,7 @@ export class CombatEngine {
   }
 
   /**
-   * Debug and test entry: moves the current party, curios and light to a stop of the current act.
+   * Debug and test entry: moves the current party and curios to a stop of the current act.
    * `spoils`, `curio` and `route` open those screens as if the party had just won a battle.
    */
   jumpTo(kind: StopKind | 'spoils' | 'curio' | 'route') {
@@ -604,7 +579,6 @@ export class CombatEngine {
     this.path = [];
     this.forksTaken = 0;
     this.lastPack = '';
-    this.torchlight = TORCH_START;
     this.curios = [];
     this.takenOffer = null;
     this.choiceResult = null;
@@ -723,8 +697,6 @@ export class CombatEngine {
         this.emit();
         return;
       }
-      // The act boss falls and the way ahead is lit again.
-      this.torchlight = Math.max(this.torchlight, TORCH_START);
     }
     if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) {
       if (this.heroes.length < 3) this.showRecruit();
@@ -748,7 +720,6 @@ export class CombatEngine {
     if (this.forksTaken < ACTS[this.act - 1].forks) {
       this.showRoute();
     } else {
-      this.torchlight = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
       this.enterStop('boss');
     }
   }
@@ -849,11 +820,11 @@ export class CombatEngine {
     return (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => picks.includes(k));
   }
 
-  /** Walking a road costs light. The stop it leads to begins at once. */
+  /** Only the Elite road strains the party before combat. */
   chooseRoute(kind: RouteKind) {
     if (this.screen !== 'route' || !this.routeOffers.includes(kind)) return;
     this.forksTaken += 1;
-    this.torchlight = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
+    if (kind === 'elite') for (const h of this.heroes) h.sanity = sanityAfterOffer(h, kind);
     this.enterStop(kind);
   }
 
@@ -875,7 +846,7 @@ export class CombatEngine {
   private favoredCurios(): ReadonlySet<RewardId> {
     if (this.leaderId === 'hero_duelist') return new Set<RewardId>(['whetstone', 'hook', 'thornwreath', 'cinder_lens']);
     if (this.leaderId === 'hero_melanthe') return new Set<RewardId>(['bulwark', 'thornwreath', 'knucklebone', 'veil', 'warden_seal']);
-    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['ember', 'wick', 'veil', 'mirror_shard']);
+    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['medal', 'hourglass', 'veil', 'mirror_shard']);
     return new Set();
   }
 
@@ -932,8 +903,11 @@ export class CombatEngine {
           h.currentHP = healthAfterOffer(h, id);
         }
         break;
-      case 'oil':
-        this.torchlight = restoredLight(this.torchlight);
+      case 'tonic':
+        for (const h of living) {
+          h.sanity = sanityAfterOffer(h, id);
+          h.currentHP = healthAfterOffer(h, id);
+        }
         break;
       default:
         break;
@@ -951,19 +925,13 @@ export class CombatEngine {
 
   // ---------- Events ----------
 
-  /** The Reliquary is skipped once its Crown is held. */
-  /**
-   * Events worth meeting on the road ahead, which is 1 Torch darker. The Reliquary comes once, the Lantern
-   * only when it would restore real light and the Font only when someone needs Sanity.
-   */
+  /** Offer unique curios once and recovery when the party can benefit. */
   private eventsWorthTaking(): EventId[] {
-    const light = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
     return EVENTS.filter((id) => {
       if (id === 'reliquary') return !this.hasCurio('crown_gilded_thorns');
       if (id === 'bell') return !this.hasCurio('salt_ward');
-      if (id === 'cairn') return !this.hasCurio('cinder_lens') && light >= 4;
-      if (id === 'lantern') return restoredLight(light) - light >= LANTERN_WORTH;
-      if (id === 'hearth') return this.heroes.some((h) => h.currentHP > 0 && h.maxHP - h.currentHP >= 3) || light <= 7;
+      if (id === 'cairn') return !this.hasCurio('cinder_lens');
+      if (id === 'hearth') return this.heroes.some((h) => h.currentHP > 0 && h.maxHP - h.currentHP >= 3);
       if (id === 'altar') return this.heroes.some((h) => h.currentHP > 0 && (h.resolveState === 'afflicted' || h.sanity <= 6));
       return this.heroes.some((h) => h.currentHP > 0 && sanityAfterOffer(h, 'drink') - h.sanity >= 3);
     });
@@ -982,7 +950,6 @@ export class CombatEngine {
   chooseEvent(choice: EventChoice) {
     if (this.screen !== 'event' || this.choiceResult !== null) return;
     if (choice === 'shatter' && this.eventId !== 'reliquary') return;
-    if (choice === 'reach' && this.eventId !== 'lantern') return;
     if (choice === 'drink' && this.eventId !== 'font') return;
     if (choice === 'warm' && this.eventId !== 'hearth') return;
     if (choice === 'ring' && this.eventId !== 'bell') return;
@@ -995,16 +962,11 @@ export class CombatEngine {
       }
       this.curios.push({ id: 'crown_gilded_thorns', name: 'Crown of Gilded Thorns', description: CROWN_DESCRIPTION });
       this.choiceResult = 'Crown of Gilded Thorns';
-    } else if (choice === 'reach') {
-      const bearer = lanternBearer(this.heroes);
-      if (bearer) bearer.currentHP = Math.max(1, bearer.currentHP - LANTERN_COST);
-      this.torchlight = restoredLight(this.torchlight);
-      this.choiceResult = 'Lantern Recovered';
     } else if (choice === 'drink') {
       for (const h of this.heroes) {
-        if (h.currentHP > 0) h.sanity = sanityAfterOffer(h, choice);
+        h.currentHP = healthAfterOffer(h, choice);
+        h.sanity = sanityAfterOffer(h, choice);
       }
-      this.torchlight = lightAfterOffer(this.torchlight, choice);
       this.choiceResult = 'The Font Drunk';
     } else if (choice === 'warm') {
       for (const h of this.heroes) {
@@ -1013,7 +975,6 @@ export class CombatEngine {
           h.sanity = sanityAfterOffer(h, choice);
         }
       }
-      this.torchlight = lightAfterOffer(this.torchlight, choice);
       this.choiceResult = 'Warmed by the Ash';
     } else if (choice === 'ring') {
       for (const h of this.heroes) {
@@ -1022,7 +983,7 @@ export class CombatEngine {
       this.curios.push({ id: 'salt_ward', name: 'Salt Ward', description: SALT_WARD_DESCRIPTION });
       this.choiceResult = 'Salt Ward';
     } else if (choice === 'gaze') {
-      const bearer = lanternBearer(this.heroes);
+      const bearer = healthiestHero(this.heroes);
       if (bearer) bearer.currentHP = Math.max(1, bearer.currentHP - ALTAR_COST);
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
@@ -1032,7 +993,7 @@ export class CombatEngine {
       }
       this.choiceResult = 'The Glass Cleared';
     } else if (choice === 'vow') {
-      this.torchlight = lightAfterOffer(this.torchlight, choice);
+      for (const h of this.heroes) h.sanity = sanityAfterOffer(h, choice);
       this.curios.push({ id: 'cinder_lens', name: 'Cinder Lens', description: CINDER_LENS_DESCRIPTION });
       this.choiceResult = 'Cinder Lens';
     } else {
@@ -1058,7 +1019,6 @@ export class CombatEngine {
       return;
     }
     if (choice === 'brazier') {
-      this.torchlight = restoredLight(this.torchlight);
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
           h.currentHP = healthAfterOffer(h, choice);
@@ -1204,19 +1164,18 @@ export class CombatEngine {
       // A Mourning Veil can lift a hero off 0 Sanity before their check.
       if (rh.currentHP <= 0 || rh.resolveState !== 'none' || rh.sanity > 0) continue;
       this.stats.resolveChecks += 1;
-      const isVirtuous = this.rng() < 0.3;
+      const isVirtuous = this.rng() < (this.hasCurio('valor_medal') ? 0.5 : 0.3);
       sound.playResolveBell(isVirtuous);
       if (isVirtuous) {
         this.stats.virtues += 1;
         rh.resolveState = 'virtuous';
         rh.sanity = 5;
-        this.torchlight = Math.min(TORCH_MAX, this.torchlight + 2);
         this.activeResolveEvent = {
           heroName: rh.name,
           portraitPath: rh.portraitPath,
           isVirtuous: true,
           title: 'STALWART',
-          subtitle: 'Resolve holds — nerves steadied and lantern light surges.'
+          subtitle: 'Resolve holds — nerves steadied.'
         };
       } else {
         this.stats.afflictions += 1;
@@ -1237,6 +1196,10 @@ export class CombatEngine {
       this.emit();
     }
     return true;
+  }
+
+  get fatigueRound() {
+    return this.hasCurio('still_hourglass') ? 6 : 4;
   }
 
   private async advanceToNextTurn(gen: number) {
@@ -1268,8 +1231,22 @@ export class CombatEngine {
     if (this.turnQueue.length === 0) {
       this.roundNumber += 1;
       this.stats.totalRounds += 1;
-      // The Long Wick only burns down on even rounds.
-      if (!this.hasCurio('long_wick') || this.roundNumber % 2 === 0) this.torchlight = Math.max(TORCH_MIN, this.torchlight - 1);
+      if (this.roundNumber >= this.fatigueRound) {
+        const strained = this.heroes.filter((h) => h.currentHP > 0 && h.sanity > 0);
+        if (strained.length) {
+          const ctx = this.liveResolution();
+          const colorHex = Number.parseInt(KEYWORDS.sanity.color.slice(1), 16);
+          for (const h of strained) {
+            h.sanity -= 1;
+            ctx.floats.push({ targetId: h.id, text: '−1 Sanity', sanity: true, colorHex, isLarge: false });
+          }
+          // No impact targets or camera shake for mental fatigue.
+          if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen))) return;
+          this.isBusy = true;
+          if (!(await this.processResolveQueue(strained, gen))) return;
+          this.isBusy = false;
+        }
+      }
       this.rebuildTurnQueue();
     }
 
@@ -1359,7 +1336,7 @@ export class CombatEngine {
   }
 
   private liveResolution(): Resolution {
-    return { heroes: this.heroes, enemies: this.enemies, torchlight: this.torchlight, floats: [], damageDealt: 0, bossPhaseShift: false };
+    return { heroes: this.heroes, enemies: this.enemies, floats: [], damageDealt: 0, bossPhaseShift: false };
   }
 
   /** Commits a live resolution's shared results and shows it as a reaction nobody performs. */
@@ -1369,7 +1346,7 @@ export class CombatEngine {
       targetIds,
       vfx,
       isUltimate: false,
-      screenShake: 3,
+      screenShake: targetIds.length ? 3 : 0,
       tick: true
     });
     this.isBusy = true;
@@ -1385,7 +1362,6 @@ export class CombatEngine {
     ctx: Resolution,
     ev: Omit<BattleAnimationEvent, 'id' | 'floatingTexts' | 'bossPhaseShift'>
   ): BattleAnimationEvent {
-    this.torchlight = ctx.torchlight;
     this.stats.totalDamageDealt += ctx.damageDealt;
     return { id: this.animCounter++, ...ev, floatingTexts: ctx.floats, bossPhaseShift: ctx.bossPhaseShift };
   }
@@ -1527,9 +1503,8 @@ export class CombatEngine {
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
         target.bossPhaseTwo = true;
         target.skillCooldown = 0;
-        // The boss hardens, dims the lantern and uses its Skill more often (see executeEnemyTurn).
+        // The boss hardens and uses its Skill more often (see executeEnemyTurn).
         target.status.armor += target.bossPhase?.armor ?? 0;
-        ctx.torchlight = Math.max(TORCH_MIN, ctx.torchlight - (target.bossPhase?.dim ?? 0));
         ctx.bossPhaseShift = true;
       }
     }
@@ -1548,7 +1523,6 @@ export class CombatEngine {
 
   /** Curios that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
   private onEnemyFalls(ctx: Resolution) {
-    if (this.hasCurio('ember_phial')) ctx.torchlight = clamp(ctx.torchlight + 1, TORCH_MIN, TORCH_MAX);
     if (this.hasCurio('mourning_veil')) {
       for (const h of ctx.heroes) if (h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
     }
@@ -1627,9 +1601,6 @@ export class CombatEngine {
             ally.sanity = Math.min(SANITY_MAX, ally.sanity + eff.amount);
           }
           break;
-        case 'torchlight':
-          ctx.torchlight = clamp(ctx.torchlight + eff.delta, TORCH_MIN, TORCH_MAX);
-          break;
       }
     }
   }
@@ -1655,8 +1626,6 @@ export class CombatEngine {
     const dmgEff = ability.effects.find((e) => e.type === 'damage');
     const area = ability.targetScope === 'allEnemies';
     const vfx: VFXStyle = ability.vfx;
-    const torchHit = this.torchlight < TORCH_FAILING ? 1 : 0;
-    const torchDrain = this.torchlight < TORCH_GUTTERING ? 1 : 0;
     let targets: Combatant[] = area ? aliveHeroes : [this.pickEnemyTarget(enemy, aliveHeroes)];
 
     // Riposte intercepts the whole attack, whoever it was aimed at: no damage, no drain.
@@ -1667,13 +1636,12 @@ export class CombatEngine {
     let counterDamage = 0;
     if (parry && dmgEff?.type === 'damage') {
       targets = [parry];
-      counterDamage = dmgEff.amount + torchHit;
+      counterDamage = dmgEff.amount;
       ctx.floats.push({ targetId: parry.id, text: 'Parry', colorHex: pixi('floatHeal'), isLarge: false });
     } else if (dmgEff?.type === 'damage') {
-      const drainBase = dmgEff.sanityDrain ?? 0;
-      const drain = drainBase > 0 ? drainBase + torchDrain : 0;
+      const drain = dmgEff.sanityDrain ?? 0;
       for (const h of targets) {
-        this.hit(ctx, h, dmgEff.amount + torchHit + afflictionHitPenalty(h), dmgEff.damageType);
+        this.hit(ctx, h, dmgEff.amount + afflictionHitPenalty(h), dmgEff.damageType);
         struck.push(h);
         if (drain > 0 && h.currentHP > 0) {
           const prev = h.sanity;
@@ -1682,14 +1650,13 @@ export class CombatEngine {
         }
       }
     }
-    // Effects that land on the enemy's own side or on the lantern.
+    // Effects that land on the enemy's own side.
     const side = () => ctx.enemies.filter((e) => e.currentHP > 0);
     for (const eff of ability.effects) {
       const who = (t: EffectTarget | undefined) => (t === 'side' ? side() : [enemy]);
       if (eff.type === 'shield') for (const e of who(eff.target)) e.shield += eff.amount;
       else if (eff.type === 'armor') for (const e of who(eff.target)) e.status.armor += eff.amount;
       else if (eff.type === 'thorns') for (const e of who(eff.target)) e.status.thorns += eff.amount;
-      else if (eff.type === 'torchlight') ctx.torchlight = clamp(ctx.torchlight + eff.delta, TORCH_MIN, TORCH_MAX);
     }
     const targetIds = targets.map((h) => h.id);
 

@@ -83,7 +83,7 @@ def main():
         print(f"Staged card: {key}")
     card_sheet.save(raw_dir / "cards_sheet.jpg", "JPEG", quality=88)
 
-    for event in ("reliquary", "lantern", "font", "hearth", "bell", "altar", "cairn"):
+    for event in ("reliquary", "font", "hearth", "bell", "altar", "cairn"):
         key = f"event_{event}"
         im = Image.open(raw_dir / f"{key}.jpg").convert("RGB")
         im.thumbnail((600, 800), Image.Resampling.LANCZOS)

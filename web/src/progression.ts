@@ -122,7 +122,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'bodyguard_ult');
         if (!a) return;
         a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'targets' }];
-        a.description = 'Every hero gains 2 Armor, 1 Forge and 1 Sanity\nGain 2 Torch';
+        a.description = 'Every hero gains 2 Armor, 1 Forge and 1 Sanity';
       }
     }
   ],
@@ -146,18 +146,18 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'flora_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'shield' ? { ...e, target: 'targets' } : e));
-        a.description = 'Gain 1 Torch\nEvery hero gains 2 Block and 1 Sanity';
+        a.description = 'Every hero gains 2 Block and 1 Sanity';
       }
     },
     {
       gate: 'Rank 2',
       name: 'Last Ember',
-      detail: 'Pyre also grants 1 Torch',
+      detail: 'Pyre also restores 1 Sanity to every hero',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'flora_ult');
         if (!a) return;
-        a.effects = [...a.effects, { type: 'torchlight', delta: 1 }];
-        a.description = 'Deal 2 Burn damage to all enemies\nDetonate all enemy Burn and gain 1 Torch';
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'side' }];
+        a.description = 'Deal 2 Burn damage to all enemies\nDetonate all enemy Burn\nEvery hero restores 1 Sanity';
       }
     }
   ],
@@ -292,12 +292,12 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
     {
       gate: 'Rank 2',
       name: 'New Moon',
-      detail: 'Eclipse also grants 1 Torch',
+      detail: 'Eclipse also restores 1 Sanity to every hero',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'ondine_ult');
         if (!a) return;
-        a.effects = [...a.effects, { type: 'torchlight', delta: 1 }];
-        a.description = 'Deal 3 Holy damage to all enemies\nEvery hero restores 2 Health and gain 1 Torch';
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'side' }];
+        a.description = 'Deal 3 Holy damage to all enemies\nEvery hero restores 2 Health and 1 Sanity';
       }
     }
   ]

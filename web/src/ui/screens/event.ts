@@ -2,16 +2,14 @@
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
-  getEffectiveSanityTier, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, LANTERN_COST, lanternBearer, RECRUIT_HEAL,
-  lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
-  TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX, TRAVEL_TORCH
+  getEffectiveSanityTier, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero, RECRUIT_HEAL,
+  type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
 import { makeHero, type HeroId } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
-import { torchCopy } from '../combatantInfo';
 import type { AppScreen, EventId, RewardId, StopKind } from '../../types';
 
 interface EventOffer {
@@ -36,10 +34,6 @@ interface EventDefinition {
   finish: (engine: CombatEngine) => void;
   /** Keep the offer's effect beneath the chosen card on the outcome screen. */
   summarize?: boolean;
-}
-
-function lightChange(t: number) {
-  return t === TORCH_MAX ? 'Torch is full' : `Torch ${t} → ${restoredLight(t)}`;
 }
 
 /** A hero offered as leader or recruit: their full figure, title, kit and leader trait at a glance. */
@@ -76,7 +70,7 @@ const RECRUIT: EventDefinition = {
 
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
   battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act\'s enemies\nSpoils restore the party' },
-  elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio' },
+  elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity on the way, down to 1' },
   event: { icon: 'eye', title: 'Event', detail: 'A choice with a cost' },
   camp: { icon: 'campfire', title: 'Camp', detail: 'Rest, or retreat from the run' }
 };
@@ -86,8 +80,7 @@ const ROUTE: EventDefinition = {
   heading: (engine) => `Act ${ROMAN[engine.act - 1]}`,
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
-    id: kind, cta: 'Go', ...ROADS[kind],
-    detail: `${ROADS[kind].detail}\nDim ${TRAVEL_TORCH} Torch on the way`
+    id: kind, cta: 'Go', ...ROADS[kind]
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
   finish: () => undefined
@@ -104,11 +97,8 @@ function recoveryLines(engine: CombatEngine, id: Offering): string[] {
   });
 }
 
-/** The outcome card for an offer that may also change the light. */
 function recoveryOutcome(engine: CombatEngine, id: Offering) {
-  const light = lightAfterOffer(engine.torchlight, id);
-  const lines = light !== engine.torchlight ? [`Torch ${engine.torchlight} → ${light}`] : [];
-  return [...lines, ...recoveryLines(engine, id)].join('\n') || undefined;
+  return recoveryLines(engine, id).join('\n') || undefined;
 }
 
 const CAMP: EventDefinition = {
@@ -118,7 +108,7 @@ const CAMP: EventDefinition = {
   summarize: true,
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
-    const brazierFull = engine.torchlight === TORCH_MAX && engine.heroes.every((h) =>
+    const brazierFull = engine.heroes.every((h) =>
       h.currentHP <= 0 || (h.currentHP === h.maxHP && h.sanity === SANITY_MAX && h.resolveState !== 'afflicted')
     );
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
@@ -129,8 +119,8 @@ const CAMP: EventDefinition = {
         id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
         unavailable: brazierFull,
         detail: brazierFull
-          ? 'Torch, Health and Sanity are full'
-          : 'Gain 4 Torch\nLiving heroes restore 3 Sanity and 3 Health',
+          ? 'Health and Sanity are full'
+          : 'Living heroes restore 3 Sanity and 3 Health',
         outcome: recoveryOutcome(engine, 'brazier')
       },
       {
@@ -162,41 +152,21 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
       detail: `${CROWN_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
     })
   },
-  lantern: {
-    heading: 'The Drowned Lantern',
-    offer: (engine) => {
-      const bearer = lanternBearer(engine.heroes);
-      return {
-        id: 'reach', icon: 'handGrabbing', title: 'Reach for the Lantern', cta: 'Reach',
-        unavailable: engine.torchlight === TORCH_MAX,
-        detail: engine.torchlight === TORCH_MAX
-          ? 'Torch is full'
-          : `${lightChange(engine.torchlight)}\n${bearer?.name ?? 'A hero'} loses ${LANTERN_COST} Health, down to 1`
-      };
-    }
-  },
   font: {
     heading: 'The Still Font',
-    offer: (engine) => {
-      const after = lightAfterOffer(engine.torchlight, 'drink');
-      return {
-        id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
-        detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nTorch ${engine.torchlight} → ${after}`,
-        outcome: recoveryOutcome(engine, 'drink') ?? 'Nothing changes'
-      };
-    }
+    offer: (engine) => ({
+      id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
+      detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nLiving heroes lose ${FONT_COST} Health, down to 1`,
+      outcome: recoveryOutcome(engine, 'drink') ?? 'Nothing changes'
+    })
   },
   hearth: {
     heading: 'The Ash Hearth',
-    offer: (engine) => {
-      const after = lightAfterOffer(engine.torchlight, 'warm');
-      const lightLine = engine.torchlight === TORCH_MAX ? 'Torch is full' : `Torch ${engine.torchlight} → ${after}`;
-      return {
-        id: 'warm', icon: 'campfire', title: 'Warm by the Ash', cta: 'Warm',
-        detail: `Living heroes restore up to ${HEARTH_HEAL} Health\n${lightLine}\nLiving heroes lose 2 Sanity, down to 1`,
-        outcome: recoveryOutcome(engine, 'warm') ?? 'Nothing changes'
-      };
-    }
+    offer: (engine) => ({
+      id: 'warm', icon: 'campfire', title: 'Warm by the Ash', cta: 'Warm',
+      detail: `Living heroes restore up to ${HEARTH_HEAL} Health\nLiving heroes lose 2 Sanity, down to 1`,
+      outcome: recoveryOutcome(engine, 'warm') ?? 'Nothing changes'
+    })
   },
   bell: {
     heading: 'The Cracked Bell',
@@ -208,7 +178,7 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
   altar: {
     heading: 'The Mirror Altar',
     offer: (engine) => {
-      const bearer = lanternBearer(engine.heroes);
+      const bearer = healthiestHero(engine.heroes);
       return {
         id: 'gaze', icon: 'eye', title: 'Gaze into Glass', cta: 'Gaze',
         detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nAfflicted heroes recover\n${bearer?.name ?? 'A hero'} loses ${ALTAR_COST} Health, down to 1`,
@@ -218,13 +188,10 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
   },
   cairn: {
     heading: 'The Iron Cairn',
-    offer: (engine) => {
-      const after = lightAfterOffer(engine.torchlight, 'vow');
-      return {
-        id: 'vow', icon: 'fire', title: 'Take the Vow', cta: 'Vow',
-        detail: `${CINDER_LENS_DESCRIPTION}\nTorch ${engine.torchlight} → ${after}`
-      };
-    }
+    offer: () => ({
+      id: 'vow', icon: 'fire', title: 'Take the Vow', cta: 'Vow',
+      detail: `${CINDER_LENS_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
+    })
   }
 };
 
@@ -244,18 +211,18 @@ const EVENT: EventDefinition = {
 const REWARD_ICONS: Record<RewardId, IconName> = {
   whetstone: 'hammer',
   bulwark: 'shieldChevron',
-  ember: 'fire',
+  medal: 'medal',
   veil: 'moon',
   thornwreath: 'leaf',
   hook: 'knife',
   knucklebone: 'bone',
-  wick: 'sunHorizon',
+  hourglass: 'hourglass',
   cinder_lens: 'fire',
   mirror_shard: 'sparkles',
   warden_seal: 'shield',
   salts: 'brain',
   dressing: 'firstAid',
-  oil: 'flame'
+  tonic: 'drop'
 };
 
 function rewardOffers(engine: CombatEngine): EventOffer[] {
@@ -263,8 +230,12 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
     const r = rewardById(id);
     let detail = r.detail;
     let outcome: string | undefined;
-    let unavailable = id === 'oil' && engine.torchlight === TORCH_MAX;
-    if (id === 'oil') detail = lightChange(engine.torchlight);
+    let unavailable = false;
+    if (id === 'tonic') {
+      outcome = recoveryOutcome(engine, id);
+      unavailable = !outcome;
+      if (unavailable) detail = 'Living heroes have full Health and Sanity';
+    }
     if (id === 'dressing' || id === 'salts') {
       const healing = id === 'dressing';
       const gains = engine.heroes.flatMap((h) => {
@@ -276,7 +247,7 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
       });
       unavailable = !gains.length;
       if (unavailable) detail = healing ? 'All heroes have full Health' : 'Living heroes have full Sanity';
-      else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 5 Health';
+      else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 3 Health';
       else if (!healing) {
         detail = 'Living heroes restore up to 4 Sanity';
         if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover';
@@ -353,8 +324,6 @@ function htmlToElement(html: string): Element {
 }
 
 function partyStrip(engine: CombatEngine): string {
-  const t = engine.torchlight;
-  const light = t < TORCH_FAILING ? 'fail' : t < TORCH_GUTTERING ? 'low' : '';
   return `<div class="shrine-party obj z">
     ${engine.heroes
       .map((h) => {
@@ -368,11 +337,6 @@ function partyStrip(engine: CombatEngine): string {
         </button>`;
       })
       .join('')}
-    <button type="button" class="shrine-flame ${light}" style="--t:${(t / TORCH_MAX).toFixed(2)}" aria-label="Torch">
-      <span class="flame-ghost" aria-hidden="true">${iconSvg('flame', { size: ICON_MD })}</span>
-      <span class="flame-ic">${iconSvg('flame', { size: ICON_MD })}</span>
-      <span class="condition"><strong>Torch ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}</span>
-    </button>
     ${pathMarks(engine)}
   </div>`;
 }
@@ -415,22 +379,6 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
       cond.innerHTML = `<strong>${h.name}</strong>${highlightKeywords(text)}`;
     }
   });
-  const flame = host.querySelector<HTMLElement>('.shrine-flame');
-  if (flame) {
-    const prevT = parseFloat(flame.style.getPropertyValue('--t') || '0');
-    const t = engine.torchlight;
-    const nextT = t / TORCH_MAX;
-    flame.style.setProperty('--t', nextT.toFixed(2));
-    flame.classList.remove('gain', 'flinch', 'flare');
-    flame.classList.toggle('low', t >= TORCH_FAILING && t < TORCH_GUTTERING);
-    flame.classList.toggle('fail', t < TORCH_FAILING);
-    if (Math.abs(nextT - prevT) > 0.001) {
-      void flame.offsetWidth;
-      flame.classList.add(nextT > prevT ? 'flare' : 'flinch');
-    }
-    const cond = flame.querySelector<HTMLElement>('.condition');
-    if (cond) cond.innerHTML = `<strong>Torch ${t} / ${TORCH_MAX}</strong>${torchCopy(t).name}`;
-  }
 }
 
 export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
@@ -459,17 +407,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const confirm = host.querySelector<HTMLButtonElement>('#s-confirm')!;
     confirm.textContent = skip ? event.continueLabel : offer.cta;
     confirm.disabled = !skip && !!offer.unavailable;
-    // Like the pale Health segments, the flame previews the light the offer would restore.
-    const flame = host.querySelector<HTMLElement>('.shrine-flame');
-    if (flame) {
-      const after = lightAfterOffer(engine.torchlight, offer.id);
-      flame.style.setProperty('--t-next', (after / TORCH_MAX).toFixed(2));
-      flame.classList.toggle('gain', after > engine.torchlight);
-    }
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;
-      bar.style.width = `${100 * (healthAfterOffer(h, offer.id) - h.currentHP) / h.maxHP}%`;
+      bar.style.width = `${100 * Math.max(0, healthAfterOffer(h, offer.id) - h.currentHP) / h.maxHP}%`;
     });
   }
 
@@ -481,7 +422,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       : '';
     const existingCap = result ? host.querySelector<HTMLElement>('.screen.shrine .shrine-cap') : null;
     if (result && existingCap) {
-      // Keep the party strip alive so Health bars fill into their recovery preview and the flame flares.
+      // Keep the party strip alive so Health bars fill into their recovery preview.
       syncPartyStrip(host, engine);
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const ghosts = reduced || !chosen
@@ -583,14 +524,6 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   window.addEventListener('keydown', (e) => {
     if (!isPickScreen(engine.screen)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key.toLowerCase() === 't') {
-      const flame = host.querySelector<HTMLButtonElement>('.shrine-flame')!;
-      if (!e.repeat) {
-        if (document.activeElement === flame) flame.blur();
-        else flame.focus();
-      }
-      return;
-    }
     if (e.key === 'Escape' && e.target instanceof HTMLElement) e.target.blur();
     if (e.key === 'Enter' || e.key === ' ') {
       // The same key must never continue through the outcome or cast in the next battle.

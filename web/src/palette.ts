@@ -33,7 +33,7 @@ export const PALETTE = {
   goldDeep: '#986b32',
   goldPale: '#f3e4ca',
 
-  // Flame light for Torch, charge and Ultimate glows
+  // Flame light for charge and Ultimate glows
   flame: '#f0b858',
   flamePale: '#ffe8b0',
 
@@ -63,16 +63,6 @@ export const PALETTE = {
   block: '#7dd3fc',
   blockLo: '#0369a1',
 
-  // Torch bar: steady, guttering, failing
-  torchSteadyLo: '#b85c1c',
-  torchSteady: '#e89b3c',
-  torchSteadyHi: '#ffe094',
-  torchLowLo: '#8c2f1b',
-  torchLow: '#d96b2c',
-  torchLowHi: '#f5a65b',
-  torchFailLo: '#5e1420',
-  torchFail: '#b52a38',
-  torchFailHi: '#e86b74',
 
   // Boss
   boss: '#d082d8',

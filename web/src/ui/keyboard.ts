@@ -21,7 +21,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       return;
     }
     if (e.key === 'Escape') {
-      if (e.target instanceof HTMLElement && e.target.closest('.torch-wrap, .status-icon')) {
+      if (e.target instanceof HTMLElement && e.target.closest('.status-icon')) {
         e.target.blur();
         return;
       }
@@ -49,11 +49,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       }
       return;
     }
-    if (e.key.toLowerCase() === 't') {
-      if (!e.repeat) hud.inspectLight();
-      return;
-    }
-    if (e.target instanceof HTMLElement && e.target.closest('.torch-wrap, .status-icon')) {
+    if (e.target instanceof HTMLElement && e.target.closest('.status-icon')) {
       e.target.blur();
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
