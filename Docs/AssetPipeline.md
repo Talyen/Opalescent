@@ -6,7 +6,7 @@ For new illustrations, start with the [art guide and generation limits](ArtStyle
 
 Keep source art in `RawAssets/` and matching runtime WebP images in `web/public/assets/`. [Git LFS rules](../.gitattributes) cover both trees. Preserve filename case and relative `assets/…` paths for Vite’s relative base.
 
-Until real ability art exists, [make_placeholder_art.py](../Scripts/make_placeholder_art.py) writes each card as a flat solid colour in the hero's accent, darkest for the Basic and brightest for the Ultimate, with no text. Delete a card's raw JPEG and rerun it to regenerate that card.
+For heroes awaiting illustrations, [make_placeholder_art.py](../Scripts/make_placeholder_art.py) writes each missing card as a flat solid colour in the hero's accent, darkest for the Basic and brightest for the Ultimate, with no text. Avoid force mode on illustrated cards and cut-ins.
 
 [stage_web_assets.py](../Scripts/stage_web_assets.py) maps ability cards and builds cards, sprites, portraits, backgrounds and Ultimate artwork. [process_assets.py](../Scripts/process_assets.py) holds the other import mappings and shared processing helpers.
 
@@ -31,4 +31,6 @@ preview_dir="$(mktemp -d)" &&
 2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale. Portraits crop the top centre of the sprite. When the face sits elsewhere, as on the Rime Wolf, add a focal crop to `PORTRAIT_FOCUS` in `process_assets.py`.
 3. Follow the [browser checks](Development.md#browser-checks) for visible changes. Commit only the intended sources and corresponding outputs.
 
-The prototype displays Phosphor glyphs for the nine solid cards. Remove the corresponding entry in [abilityFace.ts](../web/src/ui/abilityFace.ts) when a card gets its illustration. Both the action bar and Profile will use the staged WebP.
+The five starters use illustrated ability cards and 16:9 Ultimate cut-ins. The nine solid cards for Ysabel, Sevra and Ondine use Phosphor glyphs. Remove the corresponding entry in [abilityFace.ts](../web/src/ui/abilityFace.ts) when a card gets its illustration. Both the action bar and Profile will use the staged WebP.
+
+The seven 3:4 event paintings use `RawAssets/event_<eventId>.jpg` and stage to `assets/cards/event_<eventId>.webp`. The event action uses the full painting and Leave It Be keeps the footprints seal. The Last Champion and Hollow Witness use dedicated 2K PNGs under their sprite keys. The download names in `SOURCE_MAP` are for imports.

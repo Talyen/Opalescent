@@ -1,4 +1,8 @@
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
+import crimson from './crimsonMotion.json';
+import bodyguard from './bodyguardMotion.json';
+import flora from './floraMotion.json';
+import melanthe from './melantheMotion.json';
 import metadata from './duelistMotion.json';
 import type { FrameBounds, Pose } from './grounding';
 
@@ -27,25 +31,33 @@ export const duelistActionMs = {
 };
 
 export interface MotionSet {
-  clips: Record<Motion, Clip>;
+  clips: { idle: Clip; lunge?: Clip; riposte?: Clip };
   strips: Map<string, Blob>;
   opening?: ReturnType<typeof decodeStrip>;
 }
 
+export const motionClips = new Map<string, MotionSet['clips']>([
+  ['assets/sprites/hero_duelist.webp', metadata],
+  ['assets/sprites/hero_crimson.webp', crimson],
+  ['assets/sprites/hero_bodyguard.webp', bodyguard],
+  ['assets/sprites/hero_flora.webp', flora],
+  ['assets/sprites/hero_melanthe.webp', melanthe]
+]);
+
 // Keep compressed WebPs shared across instances. Pixi Assets would retain
 // every decoded image, even after the last frame left the stage.
-export async function loadDuelistMotion(): Promise<MotionSet> {
+export async function loadMotion(clips: MotionSet['clips']): Promise<MotionSet> {
   if (!window.createImageBitmap) throw new Error('Bitmap decoding unavailable');
   const strips = new Map<string, Blob>();
-  const paths = Object.values(metadata).flatMap(clip => clip.paths);
+  const paths = Object.values(clips).flatMap(clip => clip.paths);
   await Promise.all(paths.map(async path => {
     const response = await fetch(path);
     if (!response.ok) throw new Error(path);
     strips.set(path, await response.blob());
   }));
   // Transfer ownership to the first actor, so its normal eviction frees it.
-  const opening = decodeStrip(await createImageBitmap(strips.get(metadata.idle.paths[0])!), metadata.idle);
-  return { clips: metadata, strips, opening };
+  const opening = decodeStrip(await createImageBitmap(strips.get(clips.idle.paths[0])!), clips.idle);
+  return { clips, strips, opening };
 }
 
 function decodeStrip(bitmap: ImageBitmap, clip: Clip) {
@@ -103,6 +115,7 @@ export class MotionWindow {
 
   frame(name: Motion, index: number, reverse = false) {
     const clip = this.set.clips[name];
+    if (!clip) return null;
     const strip = Math.floor(index / clip.cells);
     const path = clip.paths[strip];
     const page = this.pages.get(path);

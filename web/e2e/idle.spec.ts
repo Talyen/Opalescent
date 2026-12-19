@@ -140,3 +140,24 @@ test('consecutive enemies keep the cinematic bars until the next hero', async ({
   });
   expect(heights).toEqual({ full: true, uninterrupted: true, end: 0 });
 });
+
+test('Crimson and Bodyguard animate independently with fixed contacts and two strips each', async ({ page }) => {
+  await open(page, '?battle=1&seed=8');
+  await page.evaluate(async () => {
+    const actors = ['hero_crimson', 'hero_bodyguard'].map(id => window.__OPALESCENT_STAGE__.actor(id)!);
+    const anchors = actors.map(actor => actor.inspectMotion().contacts.join());
+    const frames = actors.map(() => new Set<number>());
+    while (frames.some(seen => seen.size < 6)) {
+      await new Promise(requestAnimationFrame);
+      actors.forEach((actor, i) => {
+        const info = actor.inspectMotion();
+        if (info.frame < 0) return;
+        if (info.contacts.join() !== anchors[i] || info.decodedStrips > 2 ||
+          actor.sprite.texture !== info.castTexture || actor.mask !== actor.sprite.hitArea) {
+          throw new Error('Idle lost alignment or exceeded the strip budget');
+        }
+        frames[i].add(info.frame);
+      });
+    }
+  });
+});

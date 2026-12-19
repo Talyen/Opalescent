@@ -234,7 +234,7 @@ const EVENT: EventDefinition = {
   continueLabel: 'Press On',
   summarize: true,
   offers: (engine) => [
-    EVENTS[engine.eventId].offer(engine),
+    { ...EVENTS[engine.eventId].offer(engine), art: `assets/cards/event_${engine.eventId}.webp` },
     { id: 'leave', icon: 'footprints', title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
   ],
   choose: (engine, id) => engine.chooseEvent(id as EventChoice),
@@ -378,6 +378,9 @@ function partyStrip(engine: CombatEngine): string {
 }
 
 function cardFace(offer: EventOffer) {
+  if (offer.art?.startsWith('assets/cards/')) {
+    return `<span class="offer-face" aria-hidden="true"><img src="${offer.art}" alt=""/></span>`;
+  }
   const face = offer.art
     ? `<span class="offer-figure"><img src="${offer.art}" alt=""/></span>`
     : `<span class="offer-seal"><span class="finials"></span>${iconSvg(offer.icon, { size: 84 })}</span>`;

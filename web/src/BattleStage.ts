@@ -3,7 +3,7 @@ import { formationFor, slotX, stageSlot } from './staging';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
-import { loadDuelistMotion, type MotionSet } from './motion';
+import { loadMotion, motionClips, type MotionSet } from './motion';
 import type { Rng } from './rng';
 import { type CombatEngine, TORCH_MAX, TORCH_START } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, VFXStyle } from './types';
@@ -80,8 +80,8 @@ export class BattleStage {
   private backdropPath: string;
   private pendingBackdrop: string | null = null;
   private preparedHudPaths = new Set<string>();
-  private loadingSprites = new Set<string>();
-  private duelistMotionLoading = false;
+  private loadingSprites = new Map<string, Promise<void>>();
+  private motionLoads = new Map<string, Promise<void>>();
 
   constructor(engine: CombatEngine, private readonly sceneryRng: Rng) {
     this.engine = engine;
@@ -150,47 +150,51 @@ export class BattleStage {
     }));
   }
 
-  private ensureDuelistMotion(units: readonly Combatant[]) {
-    const needsDuelist = units.some((u) => u.spritePath === 'assets/sprites/hero_duelist.webp');
-    if (!needsDuelist || this.motions.has('assets/sprites/hero_duelist.webp') || this.duelistMotionLoading) {
-      return Promise.resolve();
-    }
-    this.duelistMotionLoading = true;
-    return loadDuelistMotion()
-      .then((clip) => {
-        if (clip.opening) this.app.renderer.texture.initSource(clip.opening.frames[0].source);
-        this.motions.set('assets/sprites/hero_duelist.webp', clip);
-        if (this.engine.screen === 'battle') this.sync();
-      })
-      .catch((error) => {
-        console.warn('Using static Duelist artwork', error);
-      })
-      .finally(() => {
-        this.duelistMotionLoading = false;
+  private async ensureMotions(units: readonly Combatant[]) {
+    await Promise.all(units.map(({ spritePath }) => {
+      const clips = motionClips.get(spritePath);
+      if (!clips) return Promise.resolve();
+      const pending = this.motionLoads.get(spritePath);
+      if (pending) return pending;
+      const load = loadMotion(clips).then(set => {
+        this.motions.set(spritePath, set);
+        // Recruits can already be on stage when the compressed strips arrive.
+        for (const unit of this.engine.allUnits) {
+          if (unit.spritePath === spritePath) this.actors.get(unit.id)?.attachMotion(set);
+        }
+      }).catch(error => {
+        console.warn('Using static artwork', spritePath, error);
       });
+      this.motionLoads.set(spritePath, load);
+      return load;
+    }));
   }
 
   async ensureUnitSprites(units: readonly Combatant[]) {
-    const missing = [...new Set(units.map((u) => u.spritePath))].filter(
-      (p) => !Assets.cache.has(p) && !this.loadingSprites.has(p)
-    );
-    if (missing.length === 0) return;
-    for (const p of missing) this.loadingSprites.add(p);
+    // Bootstrap and the first stage sync can request the same actors. Both
+    // must wait for the in-flight textures before reporting the stage ready.
+    const paths = [...new Set(units.map(u => u.spritePath))];
+    const pending = paths.map(path => this.loadingSprites.get(path));
+    const missing = paths.filter(path => !Assets.cache.has(path) && !this.loadingSprites.has(path));
+    if (!missing.length) {
+      await Promise.allSettled(pending);
+      return;
+    }
+    const load = Assets.load(missing).then(() => {
+      for (const path of missing) this.prepareTexture(Assets.get<Texture>(path));
+    }).finally(() => {
+      for (const path of missing) this.loadingSprites.delete(path);
+    });
+    for (const path of missing) this.loadingSprites.set(path, load);
     try {
-      await Assets.load(missing);
-      for (const p of missing) {
-        const tex = Assets.get<Texture>(p);
-        if (tex) this.prepareTexture(tex);
-      }
+      await Promise.all([...pending, load]);
+      if (this.engine.screen === 'battle') this.sync();
     } catch (error) {
       console.warn('Could not prepare unit sprites', error);
-    } finally {
-      for (const p of missing) this.loadingSprites.delete(p);
     }
-    if (this.engine.screen === 'battle') this.sync();
   }
 
-  async mount(host: HTMLElement) {
+  async mount(host: HTMLElement, startsInBattle = false) {
     await this.app.init({
       resizeTo: host,
       backgroundColor: pixi('inkPage'),
@@ -212,7 +216,7 @@ export class BattleStage {
     const assetPaths = [this.backdropPath, ...new Set(initialUnits.map((unit) => unit.spritePath))];
     await Promise.all([
       Assets.load(assetPaths),
-      this.ensureDuelistMotion(initialUnits),
+      startsInBattle && this.ensureMotions(initialUnits),
       this.prepareHudArt(initialUnits)
     ]);
 
@@ -376,11 +380,11 @@ export class BattleStage {
     const all = this.engine.allUnits;
     const missing = all.some((u) => !Assets.cache.has(u.spritePath));
     void this.prepareHudArt(all);
-    void this.ensureDuelistMotion(all);
     if (missing) {
       void this.ensureUnitSprites(all);
       return;
     }
+    void this.ensureMotions(all);
     const aspectOf = (unit: Combatant) => {
       const tex = Assets.get<Texture>(unit.spritePath);
       return tex.width / tex.height;

@@ -69,7 +69,7 @@ Check that turn and target changes leave every slot in place. Observe brief UI c
 
 ## Battle preparation
 
-Startup prepares sound, fonts, the selected backdrop, and only the active battle participants (or starter heroes on the Title/Hub) instead of preloading all 21 enemies upfront. Additional enemy and recruited-hero sprites, HUD art, and the Duelist's idle strip load on demand when those units enter battle. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md).
+Startup prepares sound, fonts, the selected backdrop, and only the active battle participants (or starter heroes on the Title/Hub) instead of preloading all 21 enemies upfront. Additional enemy and recruited-hero sprites, HUD art, and starter motion strips load on demand when those units enter battle. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md).
 
 [Sound](../web/src/audio.ts) prepares the 14 recorded effects under `web/public/audio/` once and shares each decoded buffer across plays, falling back to synthesis if any file fails to decode. The first player gesture unlocks playback and starts the live ambience. Long music tracks should stream separately.
 

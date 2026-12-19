@@ -61,7 +61,8 @@ async function bootstrap() {
   await Promise.all([
     document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined),
     sound.prepareBattle(),
-    stage.mount(stageHost)
+    // Prepare motion before the opening battle banner starts its clock.
+    stage.mount(stageHost, params.get('battle') === '1' || params.get('boss') === '1')
   ]);
 
   bindOrientation(stage);

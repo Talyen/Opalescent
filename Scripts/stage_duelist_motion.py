@@ -161,7 +161,7 @@ def action(name, indices, left, right, lifts, impact):
     return dict(**bake(name, frames, 60, poses, bounds), impact=indices.index(impact))
 
 
-def bake(name, frames, fps, poses, bounds):
+def bake(name, frames, fps, poses, bounds, hero="duelist"):
     height, width = frames[0].shape[:2]
     assert len(frames) % STRIP == 0
     paths = []
@@ -171,7 +171,7 @@ def bake(name, frames, fps, poses, bounds):
             rgba[:, :, :3] *= 255 / np.maximum(1, rgba[:, :, 3:])
             image = Image.fromarray(np.clip(rgba + 0.5, 0, 255).astype(np.uint8))
             sheet.paste(image, (PAD, PAD + j * (height + PAD * 2)))
-        path = OUT / f"duelist_{name}_{start // STRIP:02}.webp"
+        path = OUT / f"{hero}_{name}_{start // STRIP:02}.webp"
         sheet.save(path, quality=90, method=4, alpha_quality=100)
         paths.append(str(path.relative_to(ROOT / "web/public")))
     print(name, len(frames), width, height, 'two strips MiB', round(sheet.width * sheet.height * 8 / 2**20, 2))

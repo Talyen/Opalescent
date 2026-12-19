@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. Only the Duelist has clips. If they fail to load, she falls back to the static sprite.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All five starters have idles. The Duelist also has Lunge and Riposte. A load or decode failure leaves the affected hero on static art.
 
 ## 1. Make a key frame
 
@@ -49,6 +49,12 @@ python3 Scripts/stage_duelist_motion.py
 - Shorten the slow blink and lip movement, then blend the quiet ends over twelve samples. This leaves a slight mouth movement. Reject clips with changes to anatomy, moving ground, or large endpoint discrepancies. A dissolve over a big movement produces double edges.
 - Export 144 transparent 320 × 610 idle frames at 24 fps. Pack consecutive pairs vertically with four pixels of padding per side. Keep lossless alpha. The runtime reads the paths, timing, bounds and contacts in `web/src/duelistMotion.json`. Commit source PNGs, MP4s and runtime WebPs via LFS.
 
+### Starter idles
+
+Run `python3 Scripts/stage_starter_idles.py` to rebuild Crimson, Bodyguard, Flora and Melanthe from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in Veo 3.1 Lite. Check the actual first and last frames against the PNG before baking. Crimson keeps her arms folded, Bodyguard squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
+
+Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Bodyguard needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
+
 ## 4. Lunge and Riposte
 
 For these Flow tests the same sprite was placed at (279, 34), size 342 × 652 on a 1280 × 720 green plate. See `RawAssets/animations/duelist_actions.png`. The added space on the right accommodates the extended pose. Both takes used Animate, identical start and end frames, 16:9, Veo 3.1 Lite, 720p, eight seconds, one output. Flow displayed 10 credits per take. The archived originals are `duelist_lunge.mp4` and `duelist_riposte.mp4`. Check the current [art guide](ArtStylePromptGuide.md#generation-model-and-limits) before any new generation.
@@ -69,7 +75,7 @@ The source videos run at 24 fps. The actions play faster using the original draw
 
 ## 6. Six simultaneous animations
 
-[Playback](../web/src/motion.ts) prefetches 10.4 MiB of compressed WebPs for the Duelist in every battle and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
+[Playback](../web/src/motion.ts) fetches compressed strips when a hero first enters battle and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
 
 | Scenario | Decoded RGBA per copy of the texture data |
 | --- | ---: |

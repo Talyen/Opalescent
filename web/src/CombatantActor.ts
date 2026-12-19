@@ -43,7 +43,7 @@ export class CombatantActor {
   private castOpacity = 0;
   private light: LandscapeLight;
   private pose?: Pose;
-  private readonly playback?: MotionWindow;
+  private playback?: MotionWindow;
   private motion: Motion = 'idle';
   private motionTime = 0;
   private counter = false;
@@ -250,6 +250,10 @@ export class CombatantActor {
     });
   }
 
+  attachMotion(set: MotionSet) {
+    this.playback ??= new MotionWindow(set);
+  }
+
   private startMotion(name: Motion) {
     this.counter = false;
     this.motion = name;
@@ -260,12 +264,13 @@ export class CombatantActor {
 
   playAction(style: VFXStyle, counter: boolean) {
     if (!this.playback || this.playback.failed) return null;
-    if (style === 'rapierLunge') this.startMotion('lunge');
-    else if (style === 'riposte') this.startMotion('riposte');
-    else return null;
-    this.counter = counter && this.motion === 'lunge';
+    const action = style === 'rapierLunge' ? 'lunge' : style === 'riposte' ? 'riposte' : null;
+    if (!action) return null;
+    const clip = this.playback.set.clips[action];
+    if (!clip) return null;
+    this.startMotion(action);
+    this.counter = counter && action === 'lunge' && !!this.playback.set.clips.riposte;
     this.advanceMotion(0, this.playback);
-    const clip = this.playback.set.clips[this.motion];
     const impact = clip.impact ?? 0;
     return {
       ready: () => this.motionFrame >= impact,
@@ -305,6 +310,7 @@ export class CombatantActor {
 
   private advanceMotion(dt: number, window: MotionWindow) {
     let clip = window.set.clips[this.motion];
+    if (!clip) return;
     const duration = clip.cells * clip.paths.length / clip.fps;
     // Let the first requested strip arrive before advancing the action.
     // A slow device still follows the clock once playback is underway.
@@ -322,7 +328,7 @@ export class CombatantActor {
     // Unwind the guard into the matching wide stance instead of snapping
     // straight to the windup or replaying the opening step from idle.
     const reverse = this.counter && index < 18;
-    if (reverse) clip = window.set.clips.riposte;
+    if (reverse && window.set.clips.riposte) clip = window.set.clips.riposte;
     const cell = reverse ? clip.cells * clip.paths.length - 1 - index : index;
     const texture = window.frame(reverse ? 'riposte' : this.motion, cell, reverse);
     if (!texture) {
