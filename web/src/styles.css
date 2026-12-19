@@ -1705,6 +1705,10 @@ button:focus-visible {
   border-color: color-mix(in srgb, var(--kw-sanity) 80%, transparent);
 }
 
+.shrine-hero.virtuous img {
+  border-color: var(--gold-light);
+}
+
 .shrine-hero.afflicted img {
   border-color: color-mix(in srgb, var(--foe) 88%, transparent);
 }
@@ -2017,6 +2021,7 @@ button:focus-visible {
   box-shadow: inset 0 0 0 5px var(--ink-well), inset 0 0 0 6px var(--gold-mid);
 }
 
+[data-id="iron_rose"] .offer-seal, [data-id="vigil_bell"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
 
 .offer-seal::before, .offer-seal::after {
   content: '';

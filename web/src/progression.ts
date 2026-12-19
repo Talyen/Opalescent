@@ -42,7 +42,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'duelist_skill');
         if (!a) return;
         a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'self' }];
-        a.description = 'Gain 2 Block and 1 Forge\nCounter the next enemy attack as Bleed';
+        a.description = 'Gain 2 Block and 1 Forge\nCounter the next enemy attack as Bleed\nIf Frayed, restore 1 Sanity on parry';
       }
     },
     {
@@ -77,7 +77,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'crimson_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'hpCost' ? { ...e, amount: 1 } : e));
-        a.description = 'Pay 1 Health\nDeal 2 Bleed damage to all enemies';
+        a.description = 'Pay 1 Health\nDeal 2 Bleed damage to all enemies\nDeal 1 more damage while Frayed';
       }
     },
     {
@@ -112,7 +112,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'bodyguard_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'sanity' ? { ...e, amount: 2 } : e));
-        a.description = 'Gain 3 Block and 2 Thorns\nRestore 2 Sanity to a hero';
+        a.description = 'Gain 3 Block and 2 Thorns\nRestore 2 Sanity to a hero\nRestore 1 more Sanity if Frayed';
       }
     },
     {
@@ -147,7 +147,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'flora_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'shield' ? { ...e, target: 'targets' } : e));
-        a.description = 'Every hero gains 2 Block and 1 Sanity';
+        a.description = 'Every hero gains 2 Block and 1 Sanity\nFrayed heroes restore 1 more Sanity';
       }
     },
     {
@@ -251,7 +251,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'sevra_skill');
         if (!a) return;
-        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'targets' }];
+        a.effects = a.effects.map((e) => e.type === 'sanity' ? { ...e, frayedOnly: false } : e);
         a.description = 'Every hero gains 1 Forge, 2 Block and 1 Sanity';
       }
     },

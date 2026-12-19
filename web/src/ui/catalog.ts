@@ -104,7 +104,8 @@ export function catalog(journal: Journal) {
     if (!curio) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
-    entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });
+    const path = offerArt(id);
+    if (path) entry.art.push({ path, name: curio.name, owner: curio.id });
     entry.details.push(['Effect', curio.description]);
   }
   for (const [id, event] of Object.entries(EVENTS)) {

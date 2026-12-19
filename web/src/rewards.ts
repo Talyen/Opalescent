@@ -36,6 +36,8 @@ export const REWARDS: readonly RewardDef[] = [
   curioReward('cinder_lens', 'Cinder Lens', 'cinder_lens', CINDER_LENS_DESCRIPTION),
   curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'Battle Start: Every hero restores 1 Sanity'),
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Battle Start: Every hero gains 1 Armor'),
+  curioReward('iron_rose', 'Iron Rose', 'iron_rose', 'Battle Start: Frayed heroes gain 1 Forge'),
+  curioReward('vigil_bell', 'Vigil Bell', 'vigil_bell', 'When a hero becomes Afflicted, other heroes gain 3 Block'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Every hero restores 4 Sanity\nAfflicted heroes recover' },
   { id: 'dressing', title: 'Field Dressing', detail: 'Living heroes restore up to 3 Health\nRevive fallen heroes at 5 Health' },
   { id: 'tonic', title: 'Restorative Tonic', detail: 'Living heroes restore up to 2 Health and 2 Sanity' }

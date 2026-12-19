@@ -220,7 +220,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('2');
-  await expect(page.locator('.card-tip .tip-line')).toHaveText(['Pay 1 Health', 'Deal 2 Bleed damage to all enemies']);
+  await expect(page.locator('.card-tip .tip-line')).toHaveText(['Pay 1 Health', 'Deal 2 Bleed damage to all enemies', 'Deal 1 more damage while Frayed']);
 });
 
 test('fully blocked hits spare Health and status icons disclose effects on inspection', async ({ page }) => {

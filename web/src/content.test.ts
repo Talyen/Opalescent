@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeActBoss, makeAllHeroes, makeBossEncounter, makeEnemy, makeEncounter } from './content';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
-import { AFFLICTIONS } from './afflictions';
+import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
+import { offerArt, REWARD_ICONS } from './ui/screens/event';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -179,9 +180,18 @@ describe('assets', () => {
     for (const p of shippedAssets) expect(p, p).toMatch(/\.webp$/);
   });
 
-  it('ships a painting for every reward, road and camp action', () => {
-    const ids = [...REWARDS.map(r => r.id), 'battle', 'elite', 'event', 'camp', 'brazier', 'rations', 'retreat'];
-    for (const id of ids) expect(shippedAssets.has(`assets/cards/offer_${id}.webp`), id).toBe(true);
+  it('ships paintings for roads, camp actions and rewards or a named seal for each new curio', () => {
+    const ids = [...REWARDS.map(r => r.id), 'battle', 'elite', 'event', 'camp', 'brazier', 'rations', 'retreat'] as const;
+    for (const id of ids) {
+      const path = offerArt(id);
+      if (id === 'iron_rose' || id === 'vigil_bell') {
+        expect(path).toBeUndefined();
+        expect(REWARD_ICONS[id]).toBe(id === 'iron_rose' ? 'flower' : 'bell');
+      } else {
+        expect(path).toBe(`assets/cards/offer_${id}.webp`);
+        expect(shippedAssets.has(path!), id).toBe(true);
+      }
+    }
   });
 
   it('gives every hero card art', () => {
@@ -195,6 +205,7 @@ describe('copy rules', () => {
       ...roster.flatMap(unit => unit.abilities.map(ability => ability.description)),
       ...heroes.flatMap(h => h.leaderTrait ? [h.leaderTrait.description] : []),
       ...Object.values(KEYWORDS).map(keyword => keyword.description),
+      ...VIRTUES.map(virtue => virtue.desc),
       ...AFFLICTIONS.map(affliction => affliction.desc),
       ...REWARDS.map(reward => reward.detail),
       CROWN_DESCRIPTION,
@@ -208,7 +219,7 @@ describe('copy rules', () => {
 
   it('preserves the second effect when Tithe costs no Health', () => {
     const crimson = { ...heroes[1], currentHP: 1 };
-    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies');
+    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies\nDeal 1 more damage while Frayed');
   });
 
   it('uses no middle dots in source copy', () => {

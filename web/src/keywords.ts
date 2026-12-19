@@ -99,7 +99,7 @@ const ROWS: Record<KeywordId, Row> = {
   gold: row('Spend on goods and services', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),
   thorns: row('On hit, spend all Thorns to deal that much Nature damage back', '#059669', ['#059669', '#064e3b']),
   sanity: row(
-    'Below 6 Sanity, become Frayed\nAt 0, test Resolve for Stalwart or an Affliction',
+    'Below 6 Sanity, become Frayed\nAt 0, test Resolve for a Virtue or Affliction',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
   )

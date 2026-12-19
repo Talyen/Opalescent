@@ -15,6 +15,8 @@ const CURIO_ICONS: Record<string, IconName> = {
   whetstone: 'hammer',
   bulwark_charm: 'shieldChevron',
   valor_medal: 'medal',
+  iron_rose: 'flower',
+  vigil_bell: 'bell',
   mourning_veil: 'moon',
   thornwreath: 'leaf',
   bloodletters_hook: 'knife',

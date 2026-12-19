@@ -70,6 +70,9 @@ export type AbilityEffect =
       partyLeech?: boolean;
       /** Sanity drained from each hero hit (enemy abilities). */
       sanityDrain?: number;
+      /** Extra damage from a Frayed caster, or extra drain against a Frayed hero. */
+      frayedDamage?: number;
+      frayedDrain?: number;
     }
   /** Consume the targets' stacks and deal all of their remaining ticks at once. */
   | { type: 'detonate'; status: DotStatus }
@@ -78,7 +81,7 @@ export type AbilityEffect =
   | { type: 'shield'; amount: number; target?: EffectTarget }
   /** Caster pays this much Health (never below 1). */
   | { type: 'hpCost'; amount: number }
-  | { type: 'sanity'; amount: number; target: EffectTarget }
+  | { type: 'sanity'; amount: number; target: EffectTarget; frayedBonus?: number; frayedOnly?: boolean }
   | { type: 'armor'; amount: number; target: EffectTarget }
   | { type: 'forge'; amount: number; target: EffectTarget }
   | { type: 'thorns'; amount: number; target: EffectTarget };
@@ -129,6 +132,7 @@ export interface Combatant {
   resolveState: 'none' | 'afflicted' | 'virtuous';
   /** Which Affliction a hero suffers while resolveState is 'afflicted'. */
   affliction?: AfflictionId;
+  virtue?: VirtueId;
   skillCooldown: number; // 0 = ready; >0 = turns remaining
   ultimateCooldown: number; // 0 = ready; >0 = turns remaining
   riposte?: boolean;
@@ -236,7 +240,8 @@ export interface RunStop {
 /** Short choices with risk, drawn at an event stop. */
 export type EventId = 'reliquary' | 'font' | 'hearth' | 'bell' | 'altar' | 'cairn';
 
-export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
+export type VirtueId = 'stalwart' | 'vigilant' | 'inspiring' | 'focused' | 'resilient';
+export type AfflictionId = 'haunted' | 'distracted' | 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 
 export type EncounterId = 'vigil' | 'hunt' | 'procession';
 
@@ -252,6 +257,8 @@ export type RewardId =
   | 'hourglass'
   | 'cinder_lens'
   | 'mirror_shard'
+  | 'iron_rose'
+  | 'vigil_bell'
   | 'warden_seal'
   | 'salts'
   | 'dressing'

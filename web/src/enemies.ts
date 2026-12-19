@@ -6,6 +6,7 @@ interface Move {
   damage: number;
   type: DamageType;
   drain?: number;
+  frayedDrain?: number;
   area?: boolean;
   block?: number;
   armor?: number;
@@ -71,7 +72,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   witch: {
     name: 'Blackthorn Witch', title: 'Mistress of Briars', height: 311, hp: 16, speed: 101, targeting: 'frayed', accent: 0xc9a4ff,
-    basic: { name: 'Hex', damage: 2, type: 'nature', drain: 2 },
+    basic: { name: 'Hex', damage: 2, type: 'nature', drain: 1, frayedDrain: 2 },
     skill: { name: 'Briars', damage: 2, type: 'bleed', area: true, cooldown: 3 }
   },
   adder: {
@@ -82,7 +83,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   witness: {
     name: 'The Hollow Witness', title: 'Gallows Wood', height: 264, hp: 30, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
     basic: { name: 'Stare', damage: 3, type: 'holy', drain: 2 },
-    skill: { name: 'Inquest', damage: 2, type: 'stun', area: true, drain: 2, cooldown: 3, opening: 1 },
+    skill: { name: 'Inquest', damage: 2, type: 'stun', area: true, drain: 1, frayedDrain: 1, cooldown: 3, opening: 1 },
     phase: { arrival: 'Something in the Gallows Wood has been watching.', title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0 }
   },
   reach: {
@@ -113,7 +114,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   veil_moth: {
     name: 'Veil Moth', title: 'Moonless Court', height: 193, hp: 10, speed: 108, targeting: 'frayed', accent: 0x9098db,
     basic: { name: 'Hush', damage: 1, type: 'freeze', drain: 1 },
-    skill: { name: 'Lull', damage: 3, type: 'freeze', drain: 2, cooldown: 3, opening: 1 }
+    skill: { name: 'Lull', damage: 3, type: 'freeze', drain: 1, frayedDrain: 1, cooldown: 3, opening: 1 }
   },
   fallen: {
     name: 'Fallen Seraph', title: 'Dead Sun', height: 321, hp: 17, speed: 103, targeting: 'guarded', accent: 0xffdd88,

@@ -47,7 +47,9 @@ The Camp replaced the early prototype's Shrine. A Camp sits between acts and occ
 
 Health and Sanity carry between battles. Each living hero loses 1 Sanity at the start of round 4 and every round after that. An Elite road also costs each living hero 1 Sanity, down to 1. Ordinary travel is free. At Camp, choose the Brazier to steady nerves and heal small wounds or Rations to heal deeper wounds and revive fallen heroes.
 
-Sanity and Afflictions carry from stop to stop within a run and **reset when it ends**. Heroes are never lost for good, and stress that followed them between runs would only keep them on the bench.
+A fallen companion costs each survivor 1 Sanity. Defeating a boss restores 2 to each survivor. At zero, [Resolve](CombatDesignPrinciples.md#1b-resolve-and-afflictions) grants a Virtue or Affliction. A Virtue faces another check at zero. An Affliction goes dormant at 4 Sanity until the hero dips below 4 again or finds a cure.
+
+Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset when it ends**. Heroes are never lost for good, and stress that followed them between runs would only keep them on the bench.
 
 ### Retreat, defeat and victory
 

@@ -12,7 +12,7 @@ Uncertainty is part of combat. Players can learn enemy habits, read ability desc
 
 ## 1a. Enemy habits
 
-Each enemy has one targeting habit for its single-target abilities (`targeting` in `web/src/enemies.ts`). **Guarded** enemies strike the Bodyguard 55% of the time and otherwise a random hero. **Weakest** enemies hunt the hero with the least Health. **Frayed** enemies hunt the hero with the least Sanity who still has some and is not Afflicted, or a random hero if none remain. Give the two hunting habits one home below the portrait in Profile, such as `Hunts the hero with the least Health`. Guarded enemies show no habit line. The [roster](EnemyRoster.md#abilities) lists each enemy's habit.
+Each enemy has one targeting habit for its single-target abilities (`targeting` in `web/src/enemies.ts`). **Guarded** enemies strike the Bodyguard 55% of the time and otherwise a random hero. **Weakest** enemies hunt the hero with the least Health. **Frayed** enemies hunt the hero with the least Sanity who has positive Sanity and neither a Virtue nor an Affliction, or a random hero if none remain. Give the two hunting habits one home below the portrait in Profile, such as `Hunts the hero with the least Health`. Guarded enemies show no habit line. The [roster](EnemyRoster.md#abilities) lists each enemy's habit.
 
 These enemies also ask for a specific answer:
 
@@ -29,17 +29,31 @@ Each boss stands at the front, larger than an elite. The phase banner names it a
 
 ## 1b. Resolve and Afflictions
 
-At 0 Sanity a hero faces a Resolve check. On a pass (3 in 10, or 1 in 2 with the Medal of Valor) they turn Stalwart: Sanity resets to 5, and they deal 1 more damage. On a fail they roll one Affliction. Each is a single flaw whose rule matches its name. The verdict (Stalwart or the Affliction's name, in title case) rises over that hero on stage and follows them as the hero acts; the hero is the portrait, so it carries none:
+Before Resolve, a hero is Lucid at 6–10 Sanity and Frayed below 6. Frayed heroes deal 1 more damage with Tithe and restore 1 Sanity on a successful Riposte. Interpose and Kindle restore 1 extra Sanity to Frayed recipients. Rally steadies Frayed heroes by 1, extending to everyone with Iron Banner. Hex, Inquest and Lull drain more from Frayed heroes.
+
+When a hero falls, each survivor loses 1 Sanity. A prevented death costs nothing. When a boss falls, each living hero restores 2 Sanity, even if attendants remain. Finish the exchange including counters and Mourning Veil before checking anyone still at 0.
+
+At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3 in 10, or 1 in 2 with Medal of Valor) restores 6 Sanity from zero and grants a random Virtue. A Virtue lasts until another check replaces it. Failure leaves Sanity at 0 and grants a random Affliction. Either outcome replaces the Frayed or Lucid state. The verdict rises above the hero on stage. Profile gives the rule and remaining Sanity.
+
+| Virtue | Effect |
+| --- | --- |
+| Stalwart | Deals 1 more damage. |
+| Vigilant | Gains 2 Block after Block decay at turn start. |
+| Inspiring | Restores 1 Sanity to the eligible ally with the least at turn start. |
+| Focused | Ultimate charges twice as fast. |
+| Resilient | Restores 1 Health at turn start. |
 
 | Affliction | Effect |
 | --- | --- |
 | Terrified | Cowers through 1 turn in 3. |
 | Wrathful | Deals 1 more damage and drains every other hero 1 Sanity each turn. |
+| Haunted | Loses 1 Health at turn start, down to 1. |
+| Distracted | Skill cooldown only ticks on even rounds. |
 | Despairing | Their Ultimate stops charging. |
 | Paranoid | Refuses Health, Block, Armor, Thorns and Sanity from other heroes. |
 | Reckless | Single-target attacks strike a random enemy; takes 1 more damage from enemy hits. |
 
-Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts or a revival clears them. Add new Afflictions in `web/src/afflictions.ts` and enforce them in `engine.ts`.
+Affliction effects go dormant at 4 Sanity and return below 4. Reaching 0 again while Afflicted never rerolls the outcome. Smelling Salts, the Mirror Altar, revival or reaching 5 Sanity at the Brazier cure Afflictions. Add new Afflictions in `web/src/afflictions.ts` and enforce them in `engine.ts`.
 
 ## 1c. The run
 
@@ -47,7 +61,7 @@ Afflictions last until the Brazier restores Sanity to 5 or more, Smelling Salts 
 
 1. **Leader.** All three heroes are offered. The leader stands at the front of the formation and fights the opening skirmish alone.
 2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health with the party's Whetstone already applied, and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
-3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 2 extra Health per pack enemy. Act III draws from the procession pool and offers six, with 7 extra Health per pack enemy. No act draws the same pack twice in a row. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
+3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 1 extra Health per pack enemy. Act III draws from the procession pool and offers six, with 7 extra Health per pack enemy. No act draws the same pack twice in a row. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
 4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles. An act offers at most one Camp and at most one Elite road in Act I and two in Acts II and III, which keeps a run to about four to six curios. An Event road appears only when an event is worth meeting. Only Elite roads cost Sanity. Show the cost before commitment. Each living hero loses 1 Sanity, down to 1. A hero already at 0 stays there.
 5. **Enemies.** The party is never outnumbered: a battle fields at most one enemy per living hero and never more than three, keeping a boss first, then the middle of the line. A pack fields one enemy per hero: one minion, with 3 less Health, for the leader alone, two minions for two heroes, and the elite flanked by two minions for three. An Elite road brings the pack's elite even before the party is complete, and adds 3 Health to every enemy. The Last Champion ends Act I with Red Duelists or Veiled Bowmen, the Hollow Witness ends Act II with Long Reaches and the Weeping Seraph ends the run with one Ember Bearer. Act bosses bring one attendant for two heroes and two for three. Pack and road draws share their own seeded stream.
 6. **After a battle.** A regular battle offers the three recovery spoils. An Elite and the second act boss offer three curios the party does not hold. The final boss ends the run in Victory.
@@ -60,6 +74,8 @@ Field Dressing heals living heroes by 3 and revives fallen heroes at 5 Health. S
 | --- | --- | --- |
 | Whetstone | Basics deal 1 more damage | Lean on Basics while Skills cool. |
 | Bulwark Charm | Hero Block no longer halves | Stack Block from Riposte and Interpose across rounds. |
+| Iron Rose | Frayed heroes start battle with 1 Forge | Keep a hero Frayed for a stronger opening. |
+| Vigil Bell | When a hero becomes Afflicted, each other living hero gains 3 Block | Shield the party during a crisis. |
 | Medal of Valor | Resolve succeeds half the time instead of 3 in 10 | Risk a Resolve check to save a recovery choice. |
 | Mourning Veil | On Kill: Every hero restores 1 Sanity | Kill to steady nerves instead of waiting for the Brazier. |
 | Thornwreath | Thorns strike in full but lose only 1 stack | Build Thorns with Interpose, then let them answer hit after hit. |
@@ -87,9 +103,9 @@ An event offers one choice with a cost beside **Leave It Be**, which changes not
 | Event | Choice | Effect | Action |
 | --- | --- | --- | --- |
 | The Reliquary | Shatter the Reliquary | Take the Crown of Gilded Thorns: every hero gains 1 Forge at each battle start and Ultimates start 1 turn closer to ready. Living heroes lose 2 Sanity, down to 1. No longer drawn once the Crown is held. | Shatter |
-| The Still Font | Drink from the Font | Living heroes restore up to 4 Sanity. Each living hero loses 2 Health, down to 1. Drawn only when a living hero would restore at least 3. | Drink |
+| The Still Font | Drink from the Font | Living heroes restore 4 Sanity, or 5 if Frayed. Each living hero loses 2 Health, down to 1. Drawn only when a living hero would restore at least 3. | Drink |
 | The Ash Hearth | Warm by the Ash | Living heroes restore 4 Health and lose 2 Sanity, down to 1. | Warm |
-| The Cracked Bell | Ring the Bell | Take the Salt Ward for 2 Block at battle start. Living heroes lose 2 Health, down to 1. | Ring |
+| The Cracked Bell | Ring the Bell | Take the Salt Ward for 2 Block at battle start. Frayed heroes restore 1 Sanity. Living heroes lose 2 Health, down to 1. | Ring |
 | The Mirror Altar | Gaze into Glass | Living heroes restore 3 Sanity and recover from Afflictions. The healthiest hero loses 2 Health, down to 1. | Gaze |
 | The Iron Cairn | Take the Vow | Take the Cinder Lens. Living heroes lose 2 Sanity, down to 1. | Vow |
 
@@ -115,7 +131,7 @@ Give each player question one home on screen. Limit persistent controls to the t
 | What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing and self-cost after Block (with a skull icon only on lethal). Lighting highlights targets in place. | On the player's turn |
 | Commit | Click/tap the selected (raised, single bright-bordered) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
 | What state is everyone in? | **Contextual health bars** (wider, never enlarged on hover): shown only when previewing an effect that changes the unit or marks it as a target (never the caster's untouched bar), animating damage/healing/Block on combatants the action touched (never the attacker's untouched bar), while hovering a combatant or its turn portrait, or persistently when injured (<50% HP). Bars at the frame's edge stay fully on screen. Active status icons sit **above** the health bar. | Contextually in battle |
-| Combatant details & battle menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); the top-right gear opens the **Battle Menu** (`Esc`), a short sheet with no title, Resume or close button: held curios as glyph rows, then actions as a quiet list divided by hairlines. Tapping outside, `Esc` or the gear closes it. Restart Run and Return to Title ask once in place ("Abandon this run?"); the second tap ends the run. The Profile lists abilities and active statuses. Speed is left to the turn ribbon, Health is said once (the count beneath the bar), and Sanity is said once, as a Frayed, Stalwart or Affliction status (steady nerves show nothing). Statuses sit two to a row. Keep Profile within the window. In narrow desktop windows stack the portrait above the abilities and keep the browse arrows reachable if a long status list needs to scroll. Like the Menu it has no close button: tapping outside or `Esc` closes it. `P` inspects the acting hero. `M` toggles **Sound**. | On demand |
+| Combatant details & battle menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); the top-right gear opens the **Battle Menu** (`Esc`), a short sheet with no title, Resume or close button: held curios as glyph rows, then actions as a quiet list divided by hairlines. Tapping outside, `Esc` or the gear closes it. Restart Run and Return to Title ask once in place ("Abandon this run?"); the second tap ends the run. The Profile lists abilities and active statuses. Speed is left to the turn ribbon, Health is said once (the count beneath the bar), and Sanity is said once, as a Frayed, Virtue or Affliction status (steady nerves show nothing). Statuses sit two to a row. Keep Profile within the window. In narrow desktop windows stack the portrait above the abilities and keep the browse arrows reachable if a long status list needs to scroll. Like the Menu it has no close button: tapping outside or `Esc` closes it. `P` inspects the acting hero. `M` toggles **Sound**. | On demand |
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.

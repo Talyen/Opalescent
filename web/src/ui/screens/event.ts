@@ -1,7 +1,8 @@
 // Pick 3: the same card row and centered outcome for every choice between battles.
+import { afflictionById, virtueById } from '../../afflictions';
 import { sound } from '../../audio';
 import {
-  ACTS, actStopCount, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
   getEffectiveSanityTier, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero, RECRUIT_HEAL,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
@@ -10,7 +11,7 @@ import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
-import type { AppScreen, EventId, RewardId, StopKind } from '../../types';
+import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../types';
 
 interface EventOffer {
   id: Offering;
@@ -68,7 +69,8 @@ const RECRUIT: EventDefinition = {
   finish: (engine) => engine.continueFromHero()
 };
 
-export const offerArt = (id: RouteKind | CampChoice | RewardId) => `assets/cards/offer_${id}.webp`;
+export const offerArt = (id: RouteKind | CampChoice | RewardId) =>
+  id === 'iron_rose' || id === 'vigil_bell' ? undefined : `assets/cards/offer_${id}.webp`;
 
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
   battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act\'s enemies\nSpoils restore the party' },
@@ -122,7 +124,8 @@ const CAMP: EventDefinition = {
         unavailable: brazierFull,
         detail: brazierFull
           ? 'Health and Sanity are full'
-          : 'Living heroes restore 3 Sanity and 3 Health',
+          : 'Living heroes restore 3 Sanity and 3 Health' +
+            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCure Afflictions at 5 Sanity or more' : ''),
         outcome: recoveryOutcome(engine, 'brazier')
       },
       {
@@ -158,7 +161,7 @@ export const EVENTS: Record<EventId, { heading: string; offer: (engine?: CombatE
     heading: 'The Still Font',
     offer: (engine) => ({
       id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
-      detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nLiving heroes lose ${FONT_COST} Health, down to 1`,
+      detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nFrayed heroes restore 1 more Sanity\nLiving heroes lose ${FONT_COST} Health, down to 1`,
       outcome: engine ? recoveryOutcome(engine, 'drink') ?? 'Nothing changes' : undefined
     })
   },
@@ -174,7 +177,7 @@ export const EVENTS: Record<EventId, { heading: string; offer: (engine?: CombatE
     heading: 'The Cracked Bell',
     offer: () => ({
       id: 'ring', icon: 'shieldChevron', title: 'Ring the Bell', cta: 'Ring',
-      detail: `${SALT_WARD_DESCRIPTION}\nLiving heroes lose ${BELL_COST} Health, down to 1`
+      detail: `${SALT_WARD_DESCRIPTION}\nFrayed heroes restore 1 Sanity\nLiving heroes lose ${BELL_COST} Health, down to 1`
     })
   },
   altar: {
@@ -214,6 +217,8 @@ export const REWARD_ICONS: Record<RewardId, IconName> = {
   whetstone: 'hammer',
   bulwark: 'shieldChevron',
   medal: 'medal',
+  iron_rose: 'flower',
+  vigil_bell: 'bell',
   veil: 'moon',
   thornwreath: 'leaf',
   hook: 'knife',
@@ -325,13 +330,21 @@ function htmlToElement(html: string): Element {
   return t.content.firstElementChild!;
 }
 
+function conditionText(h: Combatant) {
+  if (h.currentHP <= 0) return 'Fallen';
+  const stats = `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
+  if (h.virtue) return `${stats}\n${virtueById(h.virtue).name}`;
+  if (h.affliction) return `${stats}\n${afflictionById(h.affliction).name}${h.sanity >= AFFLICTION_RELIEF ? ' (dormant)' : ''}`;
+  return stats;
+}
+
 function partyStrip(engine: CombatEngine): string {
   return `<div class="shrine-party obj z">
     ${engine.heroes
       .map((h) => {
         const dead = h.currentHP <= 0;
         const tier = getEffectiveSanityTier(h);
-        const condition = dead ? 'Fallen' : `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
+        const condition = conditionText(h);
         return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
@@ -377,7 +390,7 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
     if (rec) rec.style.width = '0%';
     const cond = el.querySelector<HTMLElement>('.condition');
     if (cond) {
-      const text = dead ? 'Fallen' : `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
+      const text = conditionText(h);
       cond.innerHTML = `<strong>${h.name}</strong>${highlightKeywords(text)}`;
     }
   });

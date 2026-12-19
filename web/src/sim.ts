@@ -32,7 +32,7 @@ function neededSpoil(engine: CombatEngine): RewardId {
 }
 
 /** Curios the scripted player prefers, best first. */
-const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'hourglass', 'medal', 'veil', 'salts', 'tonic'];
+const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'iron_rose', 'vigil_bell', 'hourglass', 'medal', 'veil', 'salts', 'tonic'];
 
 export interface RunResult {
   seed: number;
@@ -43,6 +43,9 @@ export interface RunResult {
   act: number;
   /** Whether the run ended at the final boss, won or lost. */
   atFinalBoss: boolean;
+  resolveChecks: number;
+  virtues: number;
+  afflictions: number;
   firstBattleRounds: number;
   bossRounds: number;
   heroesAlive: number;
@@ -180,6 +183,9 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     stops: engine.stopNumber,
     act: engine.act,
     atFinalBoss,
+    resolveChecks: engine.stats.resolveChecks,
+    virtues: engine.stats.virtues,
+    afflictions: engine.stats.afflictions,
     // Recorded at the first recruit; a run that fell in the skirmish is still on it.
     firstBattleRounds: firstBattleRounds || engine.roundNumber,
     bossRounds: atFinalBoss ? engine.roundNumber : 0,
@@ -196,6 +202,10 @@ export interface SimSummary {
   campChoice: CampChoice;
   runs: number;
   winRate: number;
+  resolveRate: number;
+  avgChecks: number;
+  afflictionRate: number;
+  virtueRate: number;
   stalled: number;
   avgFirstBattleRounds: number;
   /** Share of runs that cleared each act's boss. */
@@ -215,6 +225,10 @@ export function summarize(campChoice: CampChoice, results: RunResult[]): SimSumm
     campChoice,
     actsCleared: Array.from({ length: FINAL_ACT }, (_, i) => cleared(i + 1)),
     runs: results.length,
+    resolveRate: avg((r) => Number(r.resolveChecks > 0)),
+    avgChecks: avg((r) => r.resolveChecks),
+    afflictionRate: avg((r) => Number(r.afflictions > 0)),
+    virtueRate: avg((r) => Number(r.virtues > 0)),
     winRate: results.length ? wins.length / results.length : 0,
     stalled: results.filter((r) => r.outcome === 'stalled').length,
     avgFirstBattleRounds: avg((r) => r.firstBattleRounds),

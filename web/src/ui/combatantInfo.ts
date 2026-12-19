@@ -1,6 +1,6 @@
 // What the HUD says about a combatant: active statuses and cooldowns.
-import { afflictionById } from '../afflictions';
-import { getEffectiveSanityTier, hpCostOf, outgoingDamage } from '../engine';
+import { afflictionById, virtueById } from '../afflictions';
+import { AFFLICTION_RELIEF, getEffectiveSanityTier, hpCostOf, isFrayed, outgoingDamage } from '../engine';
 import type { IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
@@ -37,10 +37,16 @@ export function statuses(u: Combatant): Status[] {
     const tier = getEffectiveSanityTier(u);
     if (tier === 'afflicted' && u.affliction) {
       const a = afflictionById(u.affliction);
-      out.push({ icon: 'skull', color: PALETTE.foeBright, name: a.name, desc: a.desc });
-    }
-    else if (tier === 'virtuous') out.push({ icon: 'crown', color: PALETTE.goldLight, name: 'Stalwart', desc: 'Deals 1 more damage' });
-    else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left\nTest Resolve at 0` });
+      const quiet = u.sanity >= AFFLICTION_RELIEF;
+      const state = quiet ? `Dormant until below ${AFFLICTION_RELIEF} Sanity` : `Dormant at ${AFFLICTION_RELIEF} Sanity or more`;
+      out.push({
+        icon: 'skull', color: quiet ? PALETTE.textMuted : PALETTE.foeBright,
+        name: a.name, desc: `${u.sanity} Sanity\n${state}\n${a.desc}`
+      });
+    } else if (tier === 'virtuous' && u.virtue) {
+      const v = virtueById(u.virtue);
+      out.push({ icon: 'crown', color: PALETTE.goldLight, name: v.name, desc: `${v.desc}\n${u.sanity} Sanity left\nTest Resolve again at 0` });
+    } else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left\nTest Resolve at 0` });
   }
   if (u.isBoss && u.bossPhaseTwo && u.bossPhase) {
     out.push({ icon: 'zap', color: PALETTE.boss, name: u.bossPhase.status, desc: `${u.abilities[1].name} recharges 1 turn sooner` });
@@ -59,7 +65,10 @@ export function abilityText(unit: Combatant, ability: Ability): string {
   if (!unit.isHero) return text;
   for (const effect of ability.effects) {
     if (effect.type === 'damage') {
-      const damage = outgoingDamage(unit, effect.amount, effect.damageType);
+      const damage = outgoingDamage(unit, effect.amount, effect.damageType, effect.frayedDamage);
+      if (effect.frayedDamage && isFrayed(unit)) {
+        text = text.replace(`Deal ${effect.frayedDamage} more damage while Frayed`, `Includes ${effect.frayedDamage} extra damage from Frayed`);
+      }
       text = text.replace(`Deal ${effect.amount} `, `Deal ${damage} `);
     } else if (effect.type === 'hpCost') {
       const cost = hpCostOf(unit, effect.amount);

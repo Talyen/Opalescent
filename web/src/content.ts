@@ -64,7 +64,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'duelist_skill',
         name: 'Riposte',
         kind: 'skill',
-        description: 'Gain 2 Block\nCounter the next enemy attack as Bleed',
+        description: 'Gain 2 Block\nCounter the next enemy attack as Bleed\nIf Frayed, restore 1 Sanity on parry',
         cardArt: 'assets/cards/card_duelist_skill.webp',
         targetScope: 'self',
         cooldownTurns: 2,
@@ -137,7 +137,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'crimson_skill',
         name: 'Tithe',
         kind: 'skill',
-        description: 'Pay 2 Health\nDeal 2 Bleed damage to all enemies',
+        description: 'Pay 2 Health\nDeal 2 Bleed damage to all enemies\nDeal 1 more damage while Frayed',
         cardArt: 'assets/cards/card_crimson_skill.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 2,
@@ -146,7 +146,7 @@ export function makeAllHeroes(): Combatant[] {
         accentHex: 0xe0213f,
         effects: [
           { type: 'hpCost', amount: 2 },
-          { type: 'damage', amount: 2, damageType: 'bleed' }
+          { type: 'damage', amount: 2, damageType: 'bleed', frayedDamage: 1 }
         ]
       },
       {
@@ -210,7 +210,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'bodyguard_skill',
         name: 'Interpose',
         kind: 'skill',
-        description: 'Gain 3 Block and 2 Thorns\nRestore 1 Sanity to a hero',
+        description: 'Gain 3 Block and 2 Thorns\nRestore 1 Sanity to a hero\nRestore 1 more Sanity if Frayed',
         cardArt: 'assets/cards/card_bodyguard_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -220,7 +220,7 @@ export function makeAllHeroes(): Combatant[] {
         effects: [
           { type: 'shield', amount: 3, target: 'self' },
           { type: 'thorns', amount: 2, target: 'self' },
-          { type: 'sanity', amount: 1, target: 'targets' }
+          { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 }
         ]
       },
       {
@@ -284,7 +284,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'flora_skill',
         name: 'Kindle',
         kind: 'skill',
-        description: 'Gain 2 Block\nEvery hero restores 1 Sanity',
+        description: 'Gain 2 Block\nEvery hero restores 1 Sanity\nFrayed heroes restore 1 more Sanity',
         cardArt: 'assets/cards/card_flora_skill.webp',
         targetScope: 'allAllies',
         cooldownTurns: 3,
@@ -293,7 +293,7 @@ export function makeAllHeroes(): Combatant[] {
         accentHex: 0xffc872,
         effects: [
           { type: 'shield', amount: 2, target: 'self' },
-          { type: 'sanity', amount: 1, target: 'targets' }
+          { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 }
         ]
       },
       {
@@ -506,7 +506,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'sevra_skill',
         name: 'Rally',
         kind: 'skill',
-        description: 'Every hero gains 1 Forge and 2 Block',
+        description: 'Every hero gains 1 Forge and 2 Block\nFrayed heroes restore 1 Sanity',
         cardArt: 'assets/cards/card_sevra_skill.webp',
         targetScope: 'allAllies',
         cooldownTurns: 3,
@@ -515,7 +515,8 @@ export function makeAllHeroes(): Combatant[] {
         accentHex: 0xf09b68,
         effects: [
           { type: 'forge', amount: 1, target: 'targets' },
-          { type: 'shield', amount: 2, target: 'targets' }
+          { type: 'shield', amount: 2, target: 'targets' },
+          { type: 'sanity', amount: 1, target: 'targets', frayedOnly: true }
         ]
       },
       {
@@ -668,9 +669,10 @@ function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
   const move = enemy[kind];
   const lines = [`Deal ${move.damage} ${KEYWORDS[move.type].label} damage${move.area ? ' to every hero' : ''}`];
   const effects: AbilityEffect[] = [
-    { type: 'damage', amount: move.damage, damageType: move.type, sanityDrain: move.drain }
+    { type: 'damage', amount: move.damage, damageType: move.type, sanityDrain: move.drain, frayedDrain: move.frayedDrain }
   ];
   if (move.drain) lines.push(`Drain ${move.drain} Sanity${move.area ? ' from every hero' : ''}`);
+  if (move.frayedDrain) lines.push(`Drain ${move.frayedDrain} more Sanity from Frayed heroes`);
   for (const stat of ['block', 'armor'] as const) {
     const amount = move[stat];
     if (!amount) continue;

@@ -109,6 +109,7 @@ describe('stat helpers', () => {
     duelist.sanity = 5;
     expect(getEffectiveSanityTier(duelist)).toBe('frayed');
     duelist.resolveState = 'virtuous';
+    duelist.virtue = 'stalwart';
     expect(getEffectiveSanityTier(duelist)).toBe('virtuous');
     duelist.sanity = 10;
     duelist.resolveState = 'afflicted';
@@ -121,6 +122,7 @@ describe('stat helpers', () => {
     duelist.sanity = 1;
     expect(outgoingDamage(duelist, 2, 'physical')).toBe(2);
     duelist.resolveState = 'virtuous';
+    duelist.virtue = 'stalwart';
     expect(outgoingDamage(duelist, 2, 'physical')).toBe(3);
     duelist.resolveState = 'afflicted';
     duelist.affliction = 'paranoid';
@@ -852,7 +854,7 @@ describe('resolve', () => {
     expect(engine.stats).toMatchObject({ resolveChecks: 1, afflictions: 1, virtues: 0 });
   });
 
-  it('steadies a hero on a passed check: Stalwart and 5 Sanity', async () => {
+  it('steadies a hero on a passed check: Stalwart and 6 Sanity', async () => {
     const engine = setup();
     vi.mocked(Math.random).mockReturnValue(0.1);
     const hart = unit(engine, 'enemy_hart');
@@ -861,7 +863,7 @@ describe('resolve', () => {
     duelist.sanity = 1;
 
     await castThen(engine, hart.id, 'hero_duelist');
-    expect(duelist).toMatchObject({ resolveState: 'virtuous', sanity: 5 });
+    expect(duelist).toMatchObject({ resolveState: 'virtuous', sanity: 6 });
     expect(engine.stats).toMatchObject({ resolveChecks: 1, virtues: 1 });
   });
 
@@ -870,6 +872,7 @@ describe('resolve', () => {
     const [duelist, crimson, bodyguard] = engine.heroes;
     duelist.resolveState = 'afflicted';
     duelist.affliction = 'wrathful';
+    duelist.sanity = 0;
     crimson.sanity = 1;
     bodyguard.sanity = 5;
 
@@ -1099,7 +1102,7 @@ describe('the run', () => {
     expect(['font', 'altar']).toContain(engine.eventId);
     engine.eventId = 'font';
     engine.chooseEvent('drink');
-    expect(engine.heroes[0].sanity).toBe(3 + FONT_SANITY);
+    expect(engine.heroes[0].sanity).toBe(3 + FONT_SANITY + 1);
     for (const h of engine.heroes) expect(h.currentHP).toBe(h.maxHP - FONT_COST);
   });
 
@@ -1299,6 +1302,7 @@ describe('afflictions', () => {
   function afflict(h: Combatant, affliction: Combatant['affliction']) {
     h.resolveState = 'afflicted';
     h.affliction = affliction;
+    h.sanity = 0;
   }
 
   it('makes a Terrified hero cower through a turn when the roll comes up', async () => {
@@ -1518,7 +1522,7 @@ describe('curios from spoils', () => {
     engine.roundNumber = 3;
     engine.heroes[0].sanity = 1;
     await castThen(engine);
-    expect(engine.heroes[0]).toMatchObject({ sanity: 5, resolveState: 'virtuous' });
+    expect(engine.heroes[0]).toMatchObject({ sanity: 6, virtue: 'inspiring', resolveState: 'virtuous' });
     expect(engine.stats.resolveChecks).toBe(1);
   });
 
@@ -1569,5 +1573,132 @@ describe('enemy habits', () => {
     expect(unit(engine, 'hero_duelist').status.burn).toBe(2);
     expect(unit(engine, 'hero_bodyguard').status.burn).toBe(2);
     expect(unit(engine, 'hero_crimson').status.burn).toBe(1);
+  });
+});
+
+describe('Sanity under pressure', () => {
+  it('retests a Virtue at zero, then leaves an Affliction in place through relief and relapse', async () => {
+    const engine = setup();
+    freezeEnemies(engine);
+    const [hero, ally] = engine.heroes;
+    engine.curios.push(REWARDS.find((r) => r.id === 'vigil_bell')!.curio!);
+    Object.assign(hero, { sanity: 1, resolveState: 'virtuous', virtue: 'stalwart' });
+    engine.roundNumber = 3;
+    await castThen(engine);
+    expect(hero).toMatchObject({ sanity: 0, resolveState: 'afflicted', affliction: 'despairing', virtue: undefined });
+    expect(ally.shield).toBe(3);
+    hero.ultimateCooldown = 3;
+    hero.sanity = 5;
+    await castThen(engine);
+    expect(hero.ultimateCooldown).toBe(2);
+    await castThen(engine);
+    expect(hero.ultimateCooldown).toBe(2);
+    hero.sanity = 1;
+    await castThen(engine);
+    expect(engine.stats.resolveChecks).toBe(1);
+  });
+
+  it.each(['vigilant', 'inspiring', 'focused', 'resilient'] as const)('applies %s at turn start', async (virtue) => {
+    const engine = setup();
+    const [hero, ally] = engine.heroes;
+    Object.assign(hero, { resolveState: 'virtuous', virtue, shield: 4, ultimateCooldown: 4 });
+    hero.currentHP -= 2;
+    ally.sanity = 3;
+    engine.roundNumber = 2;
+    await castThen(engine, hero.id);
+    expect(hero.shield).toBe(virtue === 'vigilant' ? 4 : 2);
+    expect(hero.ultimateCooldown).toBe(virtue === 'focused' ? 2 : 3);
+    expect(hero.currentHP).toBe(hero.maxHP - (virtue === 'resilient' ? 1 : 2));
+    expect(ally.sanity).toBe(virtue === 'inspiring' ? 4 : 3);
+  });
+
+  it('limits Haunted to nonlethal loss and slows Distracted on odd rounds', async () => {
+    const engine = setup();
+    const [hero, ally] = engine.heroes;
+    Object.assign(hero, { resolveState: 'afflicted', affliction: 'haunted', sanity: 0, currentHP: 2 });
+    Object.assign(ally, { resolveState: 'afflicted', affliction: 'distracted', sanity: 0, skillCooldown: 2 });
+    engine.roundNumber = 3;
+    await castThen(engine, hero.id);
+    expect(hero.currentHP).toBe(1);
+    await castThen(engine, ally.id);
+    expect(ally.skillCooldown).toBe(2);
+    engine.roundNumber = 4;
+    await castThen(engine, hero.id);
+    expect(hero.currentHP).toBe(1);
+    await castThen(engine, ally.id);
+    expect(ally.skillCooldown).toBe(1);
+  });
+
+  it.each([false, true])('tests survivors when a companion falls (Bleed %s)', async (bleed) => {
+    const engine = setup();
+    freezeEnemies(engine);
+    const [hero, ally, guard] = engine.heroes;
+    hero.sanity = 1;
+    ally.currentHP = 1;
+    if (bleed) ally.status.bleed = 2;
+    else forceBasic(engine.enemies[0], 3, { targeting: 'weakest' });
+    await castThen(engine, bleed ? ally.id : engine.enemies[0].id, guard.id);
+    expect(ally.currentHP).toBe(0);
+    expect(guard.sanity).toBe(9);
+    expect(hero.resolveState).toBe('afflicted');
+    expect(engine.stats.resolveChecks).toBe(1);
+  });
+
+  it('previews and applies Frayed Tithe and Interpose', async () => {
+    const engine = setup();
+    const [hero, crimson, guard] = engine.heroes;
+    crimson.sanity = 5;
+    await castThen(engine, crimson.id);
+    engine.selectAbility('skill', false);
+    const enemy = engine.enemies[0];
+    const hp = enemy.currentHP;
+    expect(engine.targetPreviews.get(enemy.id)?.predictedDamage).toBe(3);
+    await castThen(engine, guard.id);
+    expect(enemy.currentHP).toBe(hp - 3);
+    engine.selectAbility('skill', false);
+    engine.tapUnit(crimson.id);
+    await castThen(engine, hero.id);
+    expect(crimson.sanity).toBe(7);
+  });
+
+  it('grants Iron Rose only to Frayed heroes and restores nerve on a parry', async () => {
+    const engine = setup();
+    engine.curios.push(REWARDS.find((r) => r.id === 'iron_rose')!.curio!);
+    engine.heroes[0].sanity = 5;
+    goTo(engine, 'battle');
+    expect(engine.heroes.map((h) => h.status.forge)).toEqual([1, 0, 0]);
+    forceBasic(engine.enemies[0], 2);
+    engine.selectAbility('skill', false);
+    await castThen(engine, engine.enemies[0].id, engine.heroes[1].id);
+    expect(engine.heroes[0].sanity).toBe(6);
+  });
+});
+
+describe('Sanity on enemy encounters', () => {
+  it('previews and grants relief for killing a boss alongside Mourning Veil', async () => {
+    const engine = await setupBoss();
+    engine.curios.push(REWARDS.find((r) => r.id === 'veil')!.curio!);
+    const boss = engine.enemies.find((e) => e.isBoss)!;
+    boss.currentHP = 1;
+    boss.shield = 0;
+    const hero = engine.heroes[0];
+    hero.sanity = 4;
+    if (engine.selectedTargetId !== boss.id) engine.tapUnit(boss.id);
+    expect(engine.targetPreviews.get(hero.id)?.restoresSanity).toBe(true);
+    expect(hero.sanity).toBe(4);
+    await castThen(engine, engine.heroes[1].id);
+    expect(hero.sanity).toBe(7);
+  });
+
+  it('uses the tier before an attack to decide extra drain for each recipient', async () => {
+    const engine = setup();
+    const foe = engine.enemies[0];
+    forceBasic(foe, 1, { area: true, drain: 1 });
+    const effect = foe.abilities[0].effects[0];
+    if (effect.type === 'damage') effect.frayedDrain = 2;
+    engine.heroes[0].sanity = 6;
+    engine.heroes[1].sanity = 5;
+    await castThen(engine, foe.id, engine.heroes[1].id);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual([5, 2, 9]);
   });
 });

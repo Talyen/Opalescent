@@ -33,6 +33,6 @@ preview_dir="$(mktemp -d)" &&
 
 All eight heroes have three illustrated ability cards and a 16:9 Ultimate cut-in each. The action bar, Profile and Collections read the same card WebP. Collections also exposes the cut-in for replay.
 
-The 21 road, Camp and reward paintings use `RawAssets/offer_<id>.jpg` and stage to `assets/cards/offer_<id>.webp`. Use the offer ID, which can differ from the permanent curio ID. Keep the original Flow filenames in `OFFERS` for reimport. Curios in Collections share the paintings used for their offers.
+The 21 road, Camp and reward paintings use `RawAssets/offer_<id>.jpg` and stage to `assets/cards/offer_<id>.webp`. Use the offer ID, which can differ from the permanent curio ID. Keep the original Flow filenames in `OFFERS` for reimport. Curios in Collections share the paintings used for their offers. Iron Rose and Vigil Bell use flower and bell seals in both places until dedicated paintings are available.
 
 The six active 3:4 event paintings use `RawAssets/event_<eventId>.jpg` and stage to `assets/cards/event_<eventId>.webp`. The event action uses the full painting and Leave It Be keeps the footprints seal. The Last Champion and Hollow Witness use dedicated 2K PNGs under their sprite keys. The download names in `SOURCE_MAP` are for imports.

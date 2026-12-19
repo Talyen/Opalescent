@@ -132,7 +132,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       ref.bar.classList.toggle('tgt', target);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.
-      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}`).join('|')}|${chips.join('')}`;
+      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${chips.join('')}`;
       if (ref.lastTopHtml !== topSig) {
         ref.lastTopHtml = topSig;
         ref.top.innerHTML = topRow;

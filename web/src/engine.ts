@@ -3,8 +3,8 @@ import {
   emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
 } from './content';
 import { PACKS } from './enemies';
-import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
 import { EVENT_CURIOS, REWARDS, rewardById } from './rewards';
+import { AFFLICTIONS, COWER_CHANCE, VIRTUES } from './afflictions';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -46,6 +46,9 @@ export const SANITY_MAX = 10;
 export const SANITY_LUCID = 6;
 /** At or below this a Frayed hero shows the stronger dread wisps. */
 export const SANITY_DIRE = 3;
+export const AFFLICTION_RELIEF = 4;
+export const VIRTUE_SANITY = 6;
+const sanityColor = Number.parseInt(KEYWORDS.sanity.color.slice(1), 16);
 /** Block each hero carries into the boss. */
 const BOSS_OPENING_BLOCK = 2;
 /** Health a Camp's brazier restores to every living hero, alongside Sanity. */
@@ -75,7 +78,8 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   }
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
-  if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY);
+  if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY + (isFrayed(h) ? 1 : 0));
+  if (offer === 'ring' && isFrayed(h)) return h.sanity + 1;
   if (offer === 'gaze') return Math.min(SANITY_MAX, h.sanity + ALTAR_SANITY);
   if (offer === 'tonic') return Math.min(SANITY_MAX, h.sanity + 2);
   if (offer === 'elite') return Math.min(h.sanity, Math.max(1, h.sanity - 1));
@@ -132,7 +136,7 @@ export interface ActPlan {
 
 export const ACTS: readonly ActPlan[] = [
   { pool: 'vigil', forks: 4, health: 0 },
-  { pool: 'hunt', forks: 5, health: 2 },
+  { pool: 'hunt', forks: 5, health: 1 },
   { pool: 'procession', forks: 6, health: 7 }
 ];
 export const FINAL_ACT = ACTS.length;
@@ -171,12 +175,15 @@ export function getEffectiveSanityTier(c: Combatant): SanityTier {
   return c.sanity >= SANITY_LUCID ? 'lucid' : 'frayed';
 }
 
-/** Is this hero suffering this Affliction? */
-export const hasAffliction = (c: Combatant, id: Combatant['affliction']) => c.resolveState === 'afflicted' && c.affliction === id;
+export const isFrayed = (h: Combatant) => getEffectiveSanityTier(h) === 'frayed';
+export const hasVirtue = (h: Combatant, id: NonNullable<Combatant['virtue']>) => h.resolveState === 'virtuous' && h.virtue === id;
+
+/** Recovery can quiet symptoms without curing the Affliction. */
+export const hasAffliction = (c: Combatant, id: NonNullable<Combatant['affliction']>) => c.resolveState === 'afflicted' && c.affliction === id && c.sanity < AFFLICTION_RELIEF;
 
 /** Flat damage a hero adds to every damaging effect: +1 while Stalwart or Wrathful. */
 export function resolveBonus(c: Combatant): number {
-  return c.isHero && (c.resolveState === 'virtuous' || hasAffliction(c, 'wrathful')) ? 1 : 0;
+  return c.isHero && (hasVirtue(c, 'stalwart') || hasAffliction(c, 'wrathful')) ? 1 : 0;
 }
 
 /** Extra damage a hero takes from each enemy hit: +1 while Reckless. */
@@ -188,11 +195,12 @@ export function afflictionHitPenalty(c: Combatant): number {
 export function calm(c: Combatant) {
   c.resolveState = 'none';
   c.affliction = undefined;
+  c.virtue = undefined;
 }
 
 /** Damage a combatant's effect deals before the target's Block and Armor. */
-export function outgoingDamage(c: Combatant, amount: number, type: DamageType): number {
-  return amount + resolveBonus(c) + forgeBonus(type, c.status.forge);
+export function outgoingDamage(c: Combatant, amount: number, type: DamageType, frayedDamage = 0): number {
+  return amount + (isFrayed(c) ? frayedDamage : 0) + resolveBonus(c) + forgeBonus(type, c.status.forge);
 }
 
 
@@ -487,8 +495,6 @@ export class CombatEngine {
         if (blockDelta > 0) p.predictedShield = blockDelta;
         p.restoresSanity = after.sanity > u.sanity;
       }
-      if (u.id === caster.id) {
-      }
       const touched =
         targets.includes(u.id) || u.id === caster.id || p.predictedDamage || p.predictedHeal || p.selfCost || p.predictedShield || p.restoresSanity;
       if (touched) map.set(u.id, p);
@@ -501,6 +507,7 @@ export class CombatEngine {
     const saltWard = this.hasCurio('salt_ward');
     const wardenSeal = this.hasCurio('warden_seal');
     const mirrorShard = this.hasCurio('mirror_shard');
+    const ironRose = this.hasCurio('iron_rose');
     const curioReduction = crown ? 1 : 0;
     this.knuckleboneSpent = false;
     for (const h of this.heroes) {
@@ -511,7 +518,7 @@ export class CombatEngine {
       // Statuses never carry between battles. Curios and permanent equipment apply Battle Start stacks here.
       h.status = {
         ...emptyStatus(),
-        forge: (crown ? 1 : 0) + (bonus?.forge ?? 0),
+        forge: (crown ? 1 : 0) + (ironRose && isFrayed(h) ? 1 : 0) + (bonus?.forge ?? 0),
         armor: (wardenSeal ? 1 : 0) + (bonus?.armor ?? 0),
         thorns: bonus?.thorns ?? 0
       };
@@ -852,7 +859,7 @@ export class CombatEngine {
   private favoredCurios(): ReadonlySet<RewardId> {
     if (this.leaderId === 'hero_duelist') return new Set<RewardId>(['whetstone', 'hook', 'thornwreath', 'cinder_lens']);
     if (this.leaderId === 'hero_melanthe') return new Set<RewardId>(['bulwark', 'thornwreath', 'knucklebone', 'veil', 'warden_seal']);
-    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['medal', 'hourglass', 'veil', 'mirror_shard']);
+    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['medal', 'hourglass', 'veil', 'mirror_shard', 'iron_rose', 'vigil_bell']);
     return new Set();
   }
 
@@ -984,7 +991,9 @@ export class CombatEngine {
       this.choiceResult = 'Warmed by the Ash';
     } else if (choice === 'ring') {
       for (const h of this.heroes) {
-        if (h.currentHP > 0) h.currentHP = healthAfterOffer(h, choice);
+        if (h.currentHP <= 0) continue;
+        h.currentHP = healthAfterOffer(h, choice);
+        h.sanity = sanityAfterOffer(h, choice);
       }
       this.curios.push({ ...EVENT_CURIOS.bell });
       this.choiceResult = 'Salt Ward';
@@ -1165,37 +1174,53 @@ export class CombatEngine {
     this.turnQueue = alive.map((u) => u.id);
   }
 
+  /** A fall can coincide with an enemy drain. Resolve once after the entire exchange. */
+  private strain(ctx: Resolution, h: Combatant, amount: number) {
+    if (h.currentHP <= 0 || amount <= 0 || !h.sanity) return;
+    const loss = Math.min(h.sanity, amount);
+    h.sanity -= loss;
+    ctx.floats.push({ targetId: h.id, text: `−${loss} Sanity`, sanity: true, colorHex: sanityColor, isLarge: false });
+  }
+
+  private restoreSanity(ctx: Resolution, h: Combatant, amount: number) {
+    if (h.currentHP <= 0) return;
+    const gain = Math.min(SANITY_MAX - h.sanity, amount);
+    if (gain <= 0) return;
+    h.sanity += gain;
+    ctx.floats.push({ targetId: h.id, text: `+${gain} Sanity`, sanity: true, colorHex: sanityColor, isLarge: false });
+  }
+
   private async processResolveQueue(heroesToCheck: Combatant[], gen: number): Promise<boolean> {
     for (const rh of heroesToCheck) {
       // A Mourning Veil can lift a hero off 0 Sanity before their check.
-      if (rh.currentHP <= 0 || rh.resolveState !== 'none' || rh.sanity > 0) continue;
+      if (rh.currentHP <= 0 || rh.resolveState === 'afflicted' || rh.sanity > 0) continue;
+      calm(rh);
       this.stats.resolveChecks += 1;
       const isVirtuous = this.rng() < (this.hasCurio('valor_medal') ? 0.5 : 0.3);
       sound.playResolveBell(isVirtuous);
+      let outcome: (typeof VIRTUES)[number] | (typeof AFFLICTIONS)[number];
       if (isVirtuous) {
         this.stats.virtues += 1;
         rh.resolveState = 'virtuous';
-        rh.sanity = 5;
-        this.activeResolveEvent = {
-          heroName: rh.name,
-          portraitPath: rh.portraitPath,
-          isVirtuous: true,
-          title: 'STALWART',
-          subtitle: 'Resolve holds — nerves steadied.'
-        };
+        outcome = VIRTUES[Math.floor(this.rng() * VIRTUES.length)];
+        rh.virtue = outcome.id;
+        rh.sanity = VIRTUE_SANITY;
       } else {
         this.stats.afflictions += 1;
-        const affliction = AFFLICTIONS[Math.floor(this.rng() * AFFLICTIONS.length)];
         rh.resolveState = 'afflicted';
-        rh.affliction = affliction.id;
-        this.activeResolveEvent = {
-          heroName: rh.name,
-          portraitPath: rh.portraitPath,
-          isVirtuous: false,
-          title: affliction.name.toUpperCase(),
-          subtitle: affliction.subtitle
-        };
+        outcome = AFFLICTIONS[Math.floor(this.rng() * AFFLICTIONS.length)];
+        rh.affliction = outcome.id;
+        if (this.hasCurio('vigil_bell')) {
+          for (const ally of this.heroes) if (ally !== rh && ally.currentHP > 0) ally.shield += 3;
+        }
       }
+      this.activeResolveEvent = {
+        heroName: rh.name,
+        portraitPath: rh.portraitPath,
+        isVirtuous,
+        title: outcome.name.toUpperCase(),
+        subtitle: outcome.subtitle
+      };
       this.emit();
       if (!(await this.wait(1950, gen))) return false;
       this.activeResolveEvent = null;
@@ -1241,11 +1266,7 @@ export class CombatEngine {
         const strained = this.heroes.filter((h) => h.currentHP > 0 && h.sanity > 0);
         if (strained.length) {
           const ctx = this.liveResolution();
-          const colorHex = Number.parseInt(KEYWORDS.sanity.color.slice(1), 16);
-          for (const h of strained) {
-            h.sanity -= 1;
-            ctx.floats.push({ targetId: h.id, text: '−1 Sanity', sanity: true, colorHex, isLarge: false });
-          }
+          for (const h of strained) this.strain(ctx, h, 1);
           // No impact targets or camera shake for mental fatigue.
           if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen))) return;
           this.isBusy = true;
@@ -1268,9 +1289,11 @@ export class CombatEngine {
     }
     // Skill & Ultimate cooldowns tick on every turn after round 1, including skipped ones.
     if (this.roundNumber > 1) {
-      if (unit.skillCooldown > 0) unit.skillCooldown -= 1;
+      if (unit.skillCooldown > 0 && (!hasAffliction(unit, 'distracted') || this.roundNumber % 2 === 0)) unit.skillCooldown -= 1;
       // A Despairing hero's Ultimate stops charging.
-      if (unit.ultimateCooldown > 0 && !hasAffliction(unit, 'despairing')) unit.ultimateCooldown -= 1;
+      if (unit.ultimateCooldown > 0 && !hasAffliction(unit, 'despairing')) {
+        unit.ultimateCooldown = Math.max(0, unit.ultimateCooldown - (hasVirtue(unit, 'focused') ? 2 : 1));
+      }
     }
     const upkeep = this.turnStartUpkeep(unit);
     // A Terrified hero cowers through some turns. Rolled only for a hero who could act.
@@ -1278,7 +1301,14 @@ export class CombatEngine {
       upkeep.acts = false;
       upkeep.ctx.floats.push({ targetId: unit.id, text: 'Cowers', colorHex: pixi('floatHurt'), isLarge: false });
     }
-    if (upkeep.ctx.floats.length > 0 && !(await this.playReaction(upkeep.ctx, unit.id, [unit.id], 'dreadMist', gen))) return;
+    if (upkeep.ctx.floats.length > 0) {
+      if (!(await this.playReaction(upkeep.ctx, unit.id, upkeep.hurt || !upkeep.acts ? [unit.id] : [], 'dreadMist', gen))) return;
+    }
+    if (unit.isHero && unit.currentHP <= 0) {
+      this.isBusy = true;
+      if (!(await this.processResolveQueue(this.heroes, gen))) return;
+      this.isBusy = false;
+    }
     if (!upkeep.acts) {
       await this.advanceToNextTurn(gen);
       return;
@@ -1286,24 +1316,15 @@ export class CombatEngine {
 
     if (unit.isHero) {
       const hero = unit;
-      const pendingResolves: Combatant[] = [];
       if (hasAffliction(hero, 'wrathful')) {
-        for (const ally of this.heroes) {
-          if (ally.id !== hero.id && ally.currentHP > 0) {
-            const prev = ally.sanity;
-            ally.sanity = Math.max(0, ally.sanity - 1);
-            if (prev > 0 && ally.sanity === 0 && ally.resolveState === 'none') {
-              pendingResolves.push(ally);
-            }
-          }
+        const ctx = this.liveResolution();
+        for (const ally of this.heroes) if (ally !== hero) this.strain(ctx, ally, 1);
+        if (ctx.floats.length) {
+          if (!(await this.playReaction(ctx, hero.id, [], 'dreadMist', gen))) return;
+          this.isBusy = true;
+          if (!(await this.processResolveQueue(this.heroes, gen))) return;
+          this.isBusy = false;
         }
-      }
-      if (pendingResolves.length > 0) {
-        this.isBusy = true;
-        this.emit();
-        const ok = await this.processResolveQueue(pendingResolves, gen);
-        if (!ok) return;
-        this.isBusy = false;
       }
       this.selectedAbilityKind = 'basic';
       this.autoSelectDefaultTarget(hero, 'basic');
@@ -1319,16 +1340,35 @@ export class CombatEngine {
    * Stun or Freeze may skip the turn. Synchronous so a quiet turn starts at once;
    * the caller shows any ticks before the unit acts.
    */
-  private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean } {
+  private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean; hurt: boolean } {
     // The Bulwark Charm: hero Block holds instead of halving.
     if (!(unit.isHero && this.hasCurio('bulwark_charm'))) unit.shield = decayBlock(unit.shield);
     const ctx = this.liveResolution();
+    let hurt = false;
     for (const dot of DOT_ORDER) {
       const stacks = unit.status[dot];
       if (stacks <= 0 || unit.currentHP <= 0) continue;
       const tick = tickDot(dot, stacks);
       unit.status[dot] = tick.remaining;
       this.dealDirect(ctx, unit, tick.damage, dot);
+      hurt = true;
+    }
+    if (unit.isHero && unit.currentHP <= 0) {
+      for (const ally of ctx.heroes) this.strain(ctx, ally, 1);
+    }
+    if (unit.isHero && unit.currentHP > 0) {
+      if (hasVirtue(unit, 'vigilant')) unit.shield += 2;
+      if (hasVirtue(unit, 'resilient')) this.heal(ctx, unit, 1);
+      if (hasVirtue(unit, 'inspiring')) {
+        const ally = this.heroes.filter((h) => h !== unit && h.currentHP > 0 && h.sanity < SANITY_MAX && !hasAffliction(h, 'paranoid'))
+          .sort((a, b) => a.sanity - b.sanity)[0];
+        if (ally) this.restoreSanity(ctx, ally, 1);
+      }
+      if (hasAffliction(unit, 'haunted') && unit.currentHP > 1) {
+        unit.currentHP -= 1;
+        hurt = true;
+        ctx.floats.push({ targetId: unit.id, text: '-1', colorHex: pixi('floatHurt'), isLarge: false });
+      }
     }
     let skipped = false;
     if (unit.currentHP > 0 && unit.status.skipTurns > 0) {
@@ -1338,7 +1378,7 @@ export class CombatEngine {
     } else if (unit.status.ccImmunityTurns > 0) {
       unit.status.ccImmunityTurns -= 1;
     }
-    return { ctx, acts: unit.currentHP > 0 && !skipped };
+    return { ctx, hurt, acts: unit.currentHP > 0 && !skipped };
   }
 
   private liveResolution(): Resolution {
@@ -1503,7 +1543,7 @@ export class CombatEngine {
       });
     }
     if (spared) ctx.floats.push({ targetId: target.id, text: 'Revived', colorHex: pixi('floatHeal'), isLarge: false });
-    if (!target.isHero && target.currentHP <= 0) this.onEnemyFalls(ctx);
+    if (!target.isHero && target.currentHP <= 0) this.onEnemyFalls(ctx, target.isBoss);
     if (!target.isHero) {
       ctx.damageDealt += dealt;
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
@@ -1527,11 +1567,11 @@ export class CombatEngine {
     target.status.bleed += dealt;
   }
 
-  /** Curios that answer a kill. Runs in previews too, so the party sees what a lethal blow restores. */
-  private onEnemyFalls(ctx: Resolution) {
-    if (this.hasCurio('mourning_veil')) {
-      for (const h of ctx.heroes) if (h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
-    }
+  /** Relief on a kill applies in previews too, including a boss slain before its attendants. */
+  private onEnemyFalls(ctx: Resolution, boss: boolean) {
+    const gain = (boss ? 2 : 0) + (this.hasCurio('mourning_veil') ? 1 : 0);
+    if (!gain) return;
+    for (const h of ctx.heroes) this.restoreSanity(ctx, h, gain);
   }
 
   private heal(ctx: Resolution, h: Combatant, amount: number) {
@@ -1557,7 +1597,7 @@ export class CombatEngine {
         case 'damage': {
           let primaryDealt = 0;
           let totalDealt = 0;
-          const raw = outgoingDamage(hero, eff.amount, eff.damageType);
+          const raw = outgoingDamage(hero, eff.amount, eff.damageType, eff.frayedDamage);
           for (const e of enemyTargets()) {
             const d = this.hit(ctx, e, raw, eff.damageType);
             this.rollHookBleed(ctx, e, d, eff.damageType);
@@ -1604,7 +1644,8 @@ export class CombatEngine {
         }
         case 'sanity':
           for (const ally of recipients(eff.target)) {
-            ally.sanity = Math.min(SANITY_MAX, ally.sanity + eff.amount);
+            if (eff.frayedOnly && !isFrayed(ally)) continue;
+            this.restoreSanity(ctx, ally, eff.amount + (isFrayed(ally) ? eff.frayedBonus ?? 0 : 0));
           }
           break;
       }
@@ -1637,7 +1678,6 @@ export class CombatEngine {
     // Riposte intercepts the whole attack, whoever it was aimed at: no damage, no drain.
     const parry = dmgEff ? aliveHeroes.find((h) => h.riposte) : undefined;
     const ctx = this.liveResolution();
-    const pendingResolves: Combatant[] = [];
     const struck: Combatant[] = [];
     let counterDamage = 0;
     if (parry && dmgEff?.type === 'damage') {
@@ -1645,15 +1685,15 @@ export class CombatEngine {
       counterDamage = dmgEff.amount;
       ctx.floats.push({ targetId: parry.id, text: 'Parry', colorHex: pixi('floatHeal'), isLarge: false });
     } else if (dmgEff?.type === 'damage') {
-      const drain = dmgEff.sanityDrain ?? 0;
+      // Finish the whole attack before applying grief, so party order cannot change the hit.
       for (const h of targets) {
         this.hit(ctx, h, dmgEff.amount + afflictionHitPenalty(h), dmgEff.damageType);
         struck.push(h);
-        if (drain > 0 && h.currentHP > 0) {
-          const prev = h.sanity;
-          h.sanity = Math.max(0, h.sanity - drain);
-          if (prev > 0 && h.sanity === 0 && h.resolveState === 'none') pendingResolves.push(h);
-        }
+      }
+      const fallen = struck.filter((h) => h.currentHP <= 0).length;
+      for (const h of aliveHeroes) {
+        const drain = (dmgEff.sanityDrain ?? 0) + (isFrayed(h) ? dmgEff.frayedDrain ?? 0 : 0);
+        this.strain(ctx, h, fallen + (struck.includes(h) ? drain : 0));
       }
     }
     // Effects that land on the enemy's own side.
@@ -1687,6 +1727,7 @@ export class CombatEngine {
       // The parried blow returns as Bleed damage of the same size.
       parry.riposte = false;
       const counter = this.liveResolution();
+      if (isFrayed(parry)) this.restoreSanity(counter, parry, 1);
       this.hit(counter, enemy, counterDamage, 'bleed');
       const basic = parry.abilities.find((a) => a.kind === 'basic');
       this.activeActionActorId = parry.id;
@@ -1722,8 +1763,8 @@ export class CombatEngine {
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
 
-    if (pendingResolves.length > 0) {
-      const ok = await this.processResolveQueue(pendingResolves, gen);
+    if (this.heroes.some((h) => h.currentHP > 0 && h.sanity === 0 && h.resolveState !== 'afflicted')) {
+      const ok = await this.processResolveQueue(this.heroes, gen);
       if (!ok) return;
     }
 

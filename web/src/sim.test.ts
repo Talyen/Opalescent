@@ -44,6 +44,7 @@ describe('balance sim', () => {
       for (const leader of ROSTER) {
         for (let seed = 1; seed <= 6; seed++) {
           const r = await simulateRun(seed, { campChoice, leader });
+          expect(r.virtues + r.afflictions).toBe(r.resolveChecks);
           expect(r.outcome, `${campChoice} ${leader} seed ${seed}`).not.toBe('stalled');
         }
       }
