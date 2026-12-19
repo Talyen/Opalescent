@@ -161,3 +161,29 @@ test('Crimson and Bodyguard animate independently with fixed contacts and two st
     }
   });
 });
+
+test('each act boss animates with the same mask, shadow and strip budget as the party', async ({ page }) => {
+  await open(page, '?battle=1&seed=2');
+  for (const act of [1, 2, 3]) {
+    await page.evaluate(n => window.__OPALESCENT_ENGINE__.startWithParty('boss', n), act);
+    await page.waitForFunction(() => {
+      const boss = window.__OPALESCENT_ENGINE__.enemies.find(unit => unit.isBoss)!;
+      return (window.__OPALESCENT_STAGE__.actor(boss.id)?.inspectMotion().frame ?? -1) >= 0;
+    });
+    await page.evaluate(async () => {
+      const boss = window.__OPALESCENT_ENGINE__.enemies.find(unit => unit.isBoss)!;
+      const actor = window.__OPALESCENT_STAGE__.actor(boss.id)!;
+      const frames = new Set<number>();
+      const anchors = actor.inspectMotion().contacts.join();
+      while (frames.size < 8) {
+        await new Promise(requestAnimationFrame);
+        const info = actor.inspectMotion();
+        if (info.contacts.join() !== anchors || info.decodedStrips > 2 || info.frame < 0 ||
+          actor.sprite.texture !== info.castTexture || actor.mask !== actor.sprite.hitArea) {
+          throw new Error(`${boss.name} idle lost alignment or exceeded the strip budget`);
+        }
+        frames.add(info.frame);
+      }
+    });
+  }
+});

@@ -44,7 +44,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   const current = () => history.at(-1)?.entry;
   const unlocked = (entry: Entry) => override ? override === 'all' : journal.found.includes(entry.unlock);
   const owner = (art: Art) => entries.get(art.owner)!;
-  const illustrated = (entry: Entry) => entry.illustration ?? entry.art.find(a => !a.cutIn);
+  const illustrated = (entry: Entry) => entry.art.find(a => !a.cutIn);
   const fresh = (entry: Entry) => unlocked(entry) && (replay || (!override && journal.fresh.includes(entry.unlock)));
   const seen = (entry: Entry) => {
     if (override || replay || !fresh(entry)) return;
@@ -65,8 +65,12 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     return list;
   }
   function artwork(entry: Entry, art?: Art, lazy = false) {
+    // A centered boss clip can extend beyond its resting wings. Reserve the
+    // same space in the still so toggling animation preserves the body size.
+    const bounds = art && entry.category === 'Enemies' && motionClips.get(art.path)?.idle.bounds;
+    const scale = bounds ? ` style="--still-scale:${1 + 2 * bounds.left / bounds.width}"` : '';
     const picture = art && heroMeasurements.has(art.path) ? heroFigure(art.path, '', lazy)
-      : art ? `<img ${lazy ? 'loading="lazy"' : ''} src="${art.path}" alt="" draggable="false">`
+      : art ? `<img${scale} ${lazy ? 'loading="lazy"' : ''} src="${art.path}" alt="" draggable="false">`
       : iconSvg(entry.icon ?? 'book', { size: 80 });
     return `<span class="piece${unlocked(entry) ? '' : ' grayscale'}">${picture}</span>`;
   }
@@ -263,7 +267,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       seen(owner(viewer.list[viewer.index]));
     }
     if (key === 'view' || key === 'cut') {
-      const list = entry!.illustration ? [entry!.illustration] : [...entry!.art];
+      const list = [...entry!.art];
       for (const id of entry!.links) {
         const item = entries.get(id)!;
         if (item.category === 'Abilities') list.push(...item.art);

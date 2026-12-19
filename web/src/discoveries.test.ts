@@ -88,6 +88,10 @@ describe('Collections', () => {
     expect(paths).toContain('assets/cards/card_ysabel_ult.webp');
     expect(entries.get('bulwark_charm')?.art[0].path).toBe('assets/cards/offer_bulwark.webp');
     for (const entry of entries.values()) {
+      if (entry.category === 'Events') {
+        expect(entry.art.map(a => a.path)).toEqual([`assets/cards/event_${entry.id}.webp`]);
+        expect(cards).toContain(`../public/${entry.art[0].path}`);
+      }
       if (entry.category === 'Equipment' || entry.category === 'Curios' || entry.category === 'Resolve') {
         expect(entry.art, entry.id).toHaveLength(1);
         expect(cards).toContain(`../public/${entry.art[0].path}`);

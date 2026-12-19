@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes have idles. The Duelist also has Lunge and Riposte. A load or decode failure leaves the affected hero on static art.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all three act bosses have idles. The Duelist also has Lunge and Riposte. A load or decode failure leaves the affected actor on static art.
 
 ## 1. Make a key frame
 
@@ -57,6 +57,12 @@ Use `--hero ysabel --hero sevra --hero ondine` to rebuild only the three banner 
 
 Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Bodyguard needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
 
+### Act boss idles
+
+Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed portrait camera and green background. The plates center the shipped cutouts at widths of 640, 640 and 594 pixels respectively. The Champion dips his helmet above the planted sword. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
+
+The closest matching endpoints in these 192-frame takes are frames 1 and 184 inclusive, zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 2.39, 2.42 and 3.03 MiB respectively.
+
 ## 4. Lunge and Riposte
 
 For these Flow tests the same sprite was placed at (279, 34), size 342 × 652 on a 1280 × 720 green plate. See `RawAssets/animations/duelist_actions.png`. The added space on the right accommodates the extended pose. Both takes used Animate, identical start and end frames, 16:9, Veo 3.1 Lite, 720p, eight seconds, one output. Flow displayed 10 credits per take. The archived originals are `duelist_lunge.mp4` and `duelist_riposte.mp4`. Check the current [art guide](ArtStylePromptGuide.md#generation-model-and-limits) before any new generation.
@@ -77,7 +83,7 @@ The source videos run at 24 fps. The actions play faster using the original draw
 
 ## 6. Six simultaneous animations
 
-[Playback](../web/src/motion.ts) fetches compressed strips when a hero first enters battle and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
+[Playback](../web/src/motion.ts) fetches compressed strips when an animated combatant first enters battle and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
 
 | Scenario | Decoded RGBA per copy of the texture data |
 | --- | ---: |

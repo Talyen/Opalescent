@@ -52,6 +52,16 @@ CARDS = {
 }
 
 PORTRAITS = {
+    "event_gate": "Bodyguard_bracing_door_against_c…_c1894a76.jpg",
+    "event_confession": "Companions_sharing_smoke_through…_1e338629.jpg",
+    "event_challenge": "Fencing_master_lowers_her_rapier_22430257.jpg",
+    "event_ledger": "Noblewoman_burning_ledger_in_bra…_453ffc7b.jpg",
+    "event_locket": "Survivor_holding_open_locket_955a0d83.jpg",
+    "event_roll": "Woman_captain_reading_muster_roll_0eefdba7.jpg",
+    "event_crossing": "Woman_crossing_rope_over_ice_d8ae1ed8.jpg",
+    "event_ferryman": "Woman_offering_glowing_cottage_t…_30e1d352.jpg",
+    "event_orchard": "Woman_plucks_golden_pear_9ba01343.jpg",
+    "event_vigil": "Woman_singing_by_shrouded_bier_0d4211e6.jpg",
     "resolve_stalwart": "Golden_lion_holding_sword_41bc444e.jpg",
     "resolve_vigilant": "Owl_staring_amidst_falling_arrows_94465648.jpg",
     "resolve_inspiring": "White_stag_calling_in_mist_aa01972a.jpg",

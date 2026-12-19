@@ -1,7 +1,7 @@
 // Pick 3: the same card row and centered outcome for every choice between battles.
 import { afflictionById, virtueById } from '../../afflictions';
 import { heroFigure } from '../heroFigure';
-import { type Change, isStory, planStory, storyFor, type StoryId, storyIds } from '../../stories';
+import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
@@ -160,7 +160,7 @@ function storyDetail({ hero, health, sanity, clear }: Change) {
 }
 
 export function eventArt(id: EventId) {
-  return `assets/cards/${isStory(id) ? storyFor(id).art : `event_${id}`}.webp`;
+  return `assets/cards/event_${id}.webp`;
 }
 
 type Encounter = { heading: string; offer: (engine?: CombatEngine) => EventOffer };

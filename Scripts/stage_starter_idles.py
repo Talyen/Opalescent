@@ -12,7 +12,7 @@ from stage_duelist_motion import ROOT, OUT, bake
 HEROES = ('crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine')
 
 
-def extract(frame, threshold, channel):
+def extract(frame, threshold, channel, size=(324, 576)):
     # Keep the Bodyguard's teal lining opaque. Only suppress spill at the key.
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB).astype(np.float32)
     key = rgb[:, :, channel]
@@ -21,7 +21,7 @@ def extract(frame, threshold, channel):
     alpha = np.clip((120 - dominance) / (120 - threshold), 0, 1)
     rgb[:, :, channel] = np.minimum(key, other + threshold * alpha)
     premult = np.dstack((rgb * alpha[:, :, None], alpha * 255))
-    return cv2.resize(premult, (324, 576), interpolation=cv2.INTER_AREA)
+    return cv2.resize(premult, size, interpolation=cv2.INTER_AREA)
 
 
 def stage(hero):

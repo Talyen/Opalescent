@@ -107,7 +107,7 @@
 .collections .tile.figure .piece { aspect-ratio: 4/5; }
 .collections .tile.landscape .piece { aspect-ratio: 16/9; }
 .collections .tile.print .piece { aspect-ratio: 1; }
-.collections .piece > img {
+.collections .piece > :is(img, canvas) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -115,6 +115,7 @@
   object-fit: contain;
   pointer-events: none;
 }
+.collections :is(.art-plane, .exhibit) .piece > img { scale: var(--still-scale, 1); }
 .collections .figure .piece > img { inset: 4%; width: 92%; height: 92%; }
 .collections .tile:not(.figure, .print) .piece > img { object-fit: cover; }
 .collections .grayscale { filter: grayscale(1) brightness(.78); }

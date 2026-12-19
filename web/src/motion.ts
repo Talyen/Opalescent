@@ -1,4 +1,7 @@
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
+import champion from './championMotion.json';
+import witness from './witnessMotion.json';
+import seraph from './seraphMotion.json';
 import crimson from './crimsonMotion.json';
 import bodyguard from './bodyguardMotion.json';
 import flora from './floraMotion.json';
@@ -40,6 +43,9 @@ export interface MotionSet {
 }
 
 export const motionClips = new Map<string, MotionSet['clips']>([
+  ['assets/sprites/enemy_champion.webp', champion],
+  ['assets/sprites/enemy_witness.webp', witness],
+  ['assets/sprites/enemy_seraph.webp', seraph],
   ['assets/sprites/hero_duelist.webp', metadata],
   ['assets/sprites/hero_crimson.webp', crimson],
   ['assets/sprites/hero_bodyguard.webp', bodyguard],
