@@ -1623,7 +1623,7 @@ export class CombatEngine {
           break;
         }
         case 'sanity':
-          for (const ally of eff.target === 'self' ? [hero] : allyTargets()) {
+          for (const ally of recipients(eff.target)) {
             ally.sanity = Math.min(SANITY_MAX, ally.sanity + eff.amount);
           }
           break;

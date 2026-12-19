@@ -1,22 +1,27 @@
-// Hub: between-run roster, flat upgrades, shared charms and the standard banner.
+// Hub: between-run roster, flat upgrades, kit milestones, shared charms and banners.
 import { sound } from '../../audio';
 import { type HeroId, makeHero, ROSTER } from '../../content';
 import type { CombatEngine } from '../../engine';
 import {
+  applyHeroProgression,
   CHARMS,
   type CharmId,
   equipCharm,
+  HERO_MILESTONES,
   heroBonuses,
   heroLevel,
   heroRank,
   LEVEL_COSTS,
+  LIMITED_FEATURED_HERO,
   levelUpHero,
   MAX_HERO_LEVEL,
   MAX_WEAPON_TIER,
+  milestoneUnlocked,
   PITY_LIMIT,
   PULL_COST,
   type PullResult,
   pullChance,
+  pullLimitedBanner,
   pullStandardBanner,
   type SaveState,
   SIGNATURE_WEAPONS,
@@ -27,6 +32,7 @@ import {
 import { formatLines } from '../dom';
 
 type HubTab = 'roster' | 'banner';
+type BannerKind = 'limited' | 'standard';
 
 export function createHubScreen(
   engine: CombatEngine,
@@ -35,6 +41,7 @@ export function createHubScreen(
   onSaveChanged: () => void
 ) {
   let tab: HubTab = 'roster';
+  let bannerKind: BannerKind = 'limited';
   let selectedHero: HeroId = save.ownedHeroes[0] ?? 'hero_duelist';
   let lastPull: PullResult | null = null;
 
@@ -66,6 +73,7 @@ export function createHubScreen(
 
     const hero = makeHero(selectedHero, 0);
     const owned = save.ownedHeroes.includes(selectedHero);
+    if (owned) applyHeroProgression(save, hero);
     const lv = heroLevel(save, selectedHero);
     const wTier = weaponTier(save, selectedHero);
     const rank = heroRank(save, selectedHero);
@@ -80,6 +88,17 @@ export function createHubScreen(
         return `<button type="button" class="hub-chip${equipped === cid ? ' sel' : ''}" data-charm="${cid}" title="${c.detail}">${c.name}</button>`;
       })
     ].join('');
+
+    const milestones = (HERO_MILESTONES[selectedHero] ?? [])
+      .map((m) => {
+        const unlocked = milestoneUnlocked(save, selectedHero, m.gate);
+        return `<div class="hub-milestone${unlocked ? ' on' : ''}">
+          <span class="hub-ms-gate">${m.gate}</span>
+          <strong>${m.name}</strong>
+          <span>${m.detail}</span>
+        </div>`;
+      })
+      .join('');
 
     const kits = hero.abilities
       .map((a) => `<div class="hub-kit"><strong>${a.name}</strong><div class="hub-kit-desc">${formatLines(a.description)}</div></div>`)
@@ -111,10 +130,18 @@ export function createHubScreen(
           <div class="hub-chips">${charmButtons}</div>
         </div>
         <div class="hub-block">
+          <span class="hub-label">Kit Milestones</span>
+          <div class="hub-milestones">${milestones}</div>
+        </div>
+        <div class="hub-block">
           <span class="hub-label">Permanent Bonuses</span>
           <div class="hub-bonus">${formatLines(bonusSummary(selectedHero))}</div>
         </div>`
-      : `<div class="hub-locked-note">Recruit ${hero.name} from the Standard Banner using Opals earned from act boss chests</div>`;
+      : `<div class="hub-locked-note">Recruit ${hero.name} from the Banner using Opals earned from act boss chests</div>
+        <div class="hub-block">
+          <span class="hub-label">Kit Milestones</span>
+          <div class="hub-milestones">${milestones}</div>
+        </div>`;
 
     return `<div class="hub-roster">
       <div class="hub-grid">${cards}</div>
@@ -134,14 +161,22 @@ export function createHubScreen(
   }
 
   function renderBanner(): string {
+    const isLimited = bannerKind === 'limited';
+    const featured = makeHero(LIMITED_FEATURED_HERO, 0);
     const unowned = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
-    const showcase = (unowned.length ? unowned : ROSTER.slice(0, 3)).slice(0, 3).map((id) => {
-      const h = makeHero(id, 0);
-      return `<div class="hub-banner-hero"><img src="${h.spritePath}" alt="${h.name}"/><span>${h.name}</span></div>`;
-    }).join('');
-    const rate = Math.round(pullChance(save.pity) * 100);
+    const showcase = isLimited
+      ? `<div class="hub-banner-hero featured"><img src="${featured.spritePath}" alt="${featured.name}"/><span>${featured.name} — ${featured.title}</span></div>`
+      : (unowned.length ? unowned : ROSTER.slice(0, 3))
+          .slice(0, 3)
+          .map((id) => {
+            const h = makeHero(id, 0);
+            return `<div class="hub-banner-hero"><img src="${h.spritePath}" alt="${h.name}"/><span>${h.name}</span></div>`;
+          })
+          .join('');
+    const activePity = isLimited ? save.limitedPity : save.pity;
+    const rate = Math.round(pullChance(activePity) * 100);
     let outcomeHtml = '';
-    if (lastPull) {
+    if (lastPull && lastPull.banner === bannerKind) {
       if (lastPull.heroId) {
         const h = makeHero(lastPull.heroId, 0);
         outcomeHtml = `<div class="hub-pull-result hit">
@@ -163,11 +198,21 @@ export function createHubScreen(
     return `<div class="hub-banner">
       <div class="hub-banner-art">${showcase}</div>
       <div class="hub-banner-info">
-        <h3>Standard Banner</h3>
-        <p class="hub-sub">Every hero shares one rarity — misses grant 3 Upgrade Materials</p>
+        <div class="hub-banner-switch">
+          <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited">Limited — ${featured.name}</button>
+          <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard">Standard</button>
+        </div>
+        <h3>${isLimited ? `Limited Banner: ${featured.name}` : 'Standard Banner'}</h3>
+        <p class="hub-sub">${
+          isLimited
+            ? `50/50 for ${featured.name}, guaranteed within 100 pulls — misses grant 3 Materials`
+            : 'Every hero shares one rarity — misses grant 3 Upgrade Materials'
+        }</p>
         <div class="hub-rates">
-          <span>Current Hero Rate: <strong>${rate}%</strong></span>
-          <span>Pity: <strong>${save.pity} / ${PITY_LIMIT}</strong></span>
+          <span>Hero Rate: <strong>${rate}%</strong></span>
+          <span>Limited Pity: <strong>${save.limitedPity} / ${PITY_LIMIT}</strong></span>
+          <span>Standard Pity: <strong>${save.pity} / ${PITY_LIMIT}</strong></span>
+          ${isLimited ? `<span>Next Hero: <strong>${save.limitedGuaranteed ? `${featured.name} Guaranteed` : '50/50 Featured'}</strong></span>` : ''}
         </div>
         <div class="hub-banner-actions">
           <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''}>Pull (${PULL_COST} Opals)</button>
@@ -210,6 +255,13 @@ export function createHubScreen(
         render();
       });
     });
+    host.querySelectorAll<HTMLButtonElement>('[data-banner]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.playTargetTick();
+        bannerKind = btn.dataset.banner as BannerKind;
+        render();
+      });
+    });
     host.querySelector('#h-title')?.addEventListener('click', () => {
       sound.playConfirm();
       engine.returnToTitle();
@@ -239,7 +291,7 @@ export function createHubScreen(
         render();
       }
     });
-    host.querySelectorAll<HTMLButtonElement>('.hub-chip').forEach((btn) => {
+    host.querySelectorAll<HTMLButtonElement>('.hub-chip[data-charm]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cid = (btn.dataset.charm || null) as CharmId | null;
         if (equipCharm(save, selectedHero, cid)) {
@@ -250,7 +302,7 @@ export function createHubScreen(
       });
     });
     host.querySelector('#h-pull')?.addEventListener('click', () => {
-      const res = pullStandardBanner(save);
+      const res = bannerKind === 'limited' ? pullLimitedBanner(save) : pullStandardBanner(save);
       if (res) {
         sound.playConfirm();
         lastPull = res;

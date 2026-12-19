@@ -8,9 +8,24 @@ const lengths = {
 type Cue = keyof typeof lengths;
 type AttackCue = 'support' | 'mantle' | 'dread' | 'hit' | 'heavy';
 
-// Supply relative paths here as recorded effects arrive. Missing entries
+// Recorded effects sourced from the Opalescent sound library. Missing entries
 // and failed file decodes retain the original synthesized sound.
-const files: Partial<Record<Cue, string>> = {};
+const files: Partial<Record<Cue, string>> = {
+  select: 'audio/select.mp3',
+  deny: 'audio/deny.mp3',
+  confirm: 'audio/confirm.mp3',
+  modal: 'audio/modal.mp3',
+  modalClose: 'audio/modalClose.mp3',
+  tick: 'audio/tick.mp3',
+  support: 'audio/support.mp3',
+  mantle: 'audio/mantle.mp3',
+  dread: 'audio/dread.mp3',
+  hit: 'audio/hit.mp3',
+  heavy: 'audio/heavy.mp3',
+  ultimate: 'audio/ultimate.mp3',
+  virtue: 'audio/virtue.mp3',
+  affliction: 'audio/affliction.mp3'
+};
 
 async function prepareCue(ctx: AudioContext, cue: Cue) {
   const path = files[cue];

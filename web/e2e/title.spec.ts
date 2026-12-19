@@ -50,12 +50,19 @@ test('the boss shortcut loads the Seraph, who names itself before the first turn
 test('prepares reusable sounds and HUD art before the first input', async ({ page }) => {
   await page.addInitScript(() => {
     const rendered = new Set<AudioBuffer>();
-    const render = OfflineAudioContext.prototype.startRendering;
-    OfflineAudioContext.prototype.startRendering = async function () {
-      const buffer = await render.call(this);
+    const track = (buffer: AudioBuffer) => {
       rendered.add(buffer);
       document.documentElement.dataset.sounds = String(rendered.size);
       return buffer;
+    };
+    const render = OfflineAudioContext.prototype.startRendering;
+    OfflineAudioContext.prototype.startRendering = async function () {
+      return track(await render.call(this));
+    };
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = async function (audioData, success, error) {
+      const buffer = await decode.call(this, audioData, success, error);
+      return track(buffer);
     };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {

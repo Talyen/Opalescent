@@ -11,6 +11,297 @@ export const MAX_WEAPON_TIER = 3;
 export const PULL_COST = 80;
 export const PITY_LIMIT = 50;
 export const SOFT_PITY_START = 35;
+export const LIMITED_FEATURED_HERO: HeroId = 'hero_ondine';
+
+export interface HeroMilestone {
+  gate: 'Lv 3' | 'Lv 5' | 'Rank 2';
+  name: string;
+  detail: string;
+  apply: (hero: Combatant) => void;
+}
+
+export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
+  hero_duelist: [
+    {
+      gate: 'Lv 3',
+      name: 'Swift Lunge',
+      detail: 'Lunge also grants 1 Block',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'duelist_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Physical damage\nGain 1 Block';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Keen Riposte',
+      detail: 'Riposte also grants 1 Forge',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'duelist_skill');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'self' }];
+        a.description = 'Gain 2 Block and 1 Forge\nCounter the next enemy attack as Bleed';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Executioner’s Edge',
+      detail: 'Sever deals 3 Bleed damage',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'duelist_ult');
+        if (!a) return;
+        a.effects = a.effects.map((e) => (e.type === 'damage' ? { ...e, amount: e.amount + 1 } : e));
+        a.description = 'Deal 3 Bleed damage to all enemies\nDetonate all enemy Bleed';
+      }
+    }
+  ],
+  hero_crimson: [
+    {
+      gate: 'Lv 3',
+      name: 'Crimson Draught',
+      detail: 'Siphon also restores 1 Sanity',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'crimson_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'self' }];
+        a.description = 'Deal 3 Physical damage\nLeech and restore 1 Sanity';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Blood Pact',
+      detail: 'Tithe costs 1 Health instead of 2',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'crimson_skill');
+        if (!a) return;
+        a.effects = a.effects.map((e) => (e.type === 'hpCost' ? { ...e, amount: 1 } : e));
+        a.description = 'Pay 1 Health\nDeal 2 Bleed damage to all enemies';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Red Chalice',
+      detail: 'Communion restores 1 Sanity to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'crimson_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'side' }];
+        a.description = 'Deal 3 Bleed damage to all enemies\nEvery hero Leeches and restores 1 Sanity';
+      }
+    }
+  ],
+  hero_bodyguard: [
+    {
+      gate: 'Lv 3',
+      name: 'Iron Stance',
+      detail: 'Rebuke also grants 1 Block',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'bodyguard_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Stun damage\nGain 1 Armor and 1 Block';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Unbroken Ward',
+      detail: 'Interpose restores 2 Sanity',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'bodyguard_skill');
+        if (!a) return;
+        a.effects = a.effects.map((e) => (e.type === 'sanity' ? { ...e, amount: 2 } : e));
+        a.description = 'Gain 3 Block and 2 Thorns\nRestore 2 Sanity to a hero';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Watchfire',
+      detail: 'Aegis grants 1 Forge to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'bodyguard_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'targets' }];
+        a.description = 'Every hero gains 2 Armor, 1 Forge and 1 Sanity\nGain 2 Torch';
+      }
+    }
+  ],
+  hero_flora: [
+    {
+      gate: 'Lv 3',
+      name: 'Warm Tallow',
+      detail: 'Tallow also restores 1 Sanity',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'flora_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Burn damage\nRestore 1 Sanity';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Bright Vigil',
+      detail: 'Kindle grants 2 Block to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'flora_skill');
+        if (!a) return;
+        a.effects = a.effects.map((e) => (e.type === 'shield' ? { ...e, target: 'targets' } : e));
+        a.description = 'Gain 1 Torch\nEvery hero gains 2 Block and 1 Sanity';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Last Ember',
+      detail: 'Pyre also grants 1 Torch',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'flora_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'torchlight', delta: 1 }];
+        a.description = 'Deal 2 Burn damage to all enemies\nDetonate all enemy Burn and gain 1 Torch';
+      }
+    }
+  ],
+  hero_melanthe: [
+    {
+      gate: 'Lv 3',
+      name: 'Rime Edge',
+      detail: 'Hoarfrost also grants 1 Block',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'melanthe_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Freeze damage\nGain 1 Block';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Deep Frost',
+      detail: 'Stillness also grants 1 Armor',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'melanthe_skill');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'armor', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Freeze damage to all enemies\nGain 2 Block and 1 Armor';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Pale Solstice',
+      detail: 'Winterfall restores 1 Sanity to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'melanthe_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'side' }];
+        a.description = 'Deal 3 Freeze damage to all enemies\nEvery hero gains 2 Block and 1 Sanity';
+      }
+    }
+  ],
+  hero_ysabel: [
+    {
+      gate: 'Lv 3',
+      name: 'Thorn Prick',
+      detail: 'Nightshade also grants 1 Thorns',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'ysabel_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'thorns', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Poison damage\nGain 1 Thorns';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Briar Mantle',
+      detail: 'Bramble also grants 1 Block to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'ysabel_skill');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'side' }];
+        a.description = 'Deal 1 Poison damage to all enemies\nEvery hero gains 1 Thorns and 1 Block';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Bitter Bloom',
+      detail: 'Blight also grants 1 Forge',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'ysabel_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'self' }];
+        a.description = 'Deal 2 Poison damage to all enemies\nDetonate all enemy Poison and gain 1 Forge';
+      }
+    }
+  ],
+  hero_sevra: [
+    {
+      gate: 'Lv 3',
+      name: 'Heavy Pommel',
+      detail: 'Pommel also grants 1 Block',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'sevra_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
+        a.description = 'Deal 3 Physical damage\nGain 1 Forge and 1 Block';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Iron Banner',
+      detail: 'Rally restores 1 Sanity to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'sevra_skill');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'targets' }];
+        a.description = 'Every hero gains 1 Forge, 2 Block and 1 Sanity';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'Commander’s Seal',
+      detail: 'Verdict grants 1 Forge to every hero',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'sevra_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'side' }];
+        a.description = 'Deal 3 Stun damage to all enemies\nGain 2 Armor and every hero gains 1 Forge';
+      }
+    }
+  ],
+  hero_ondine: [
+    {
+      gate: 'Lv 3',
+      name: 'Silver Arc',
+      detail: 'Crescent also grants 1 Block',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'ondine_basic');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
+        a.description = 'Deal 3 Holy damage\nRestore 1 Sanity and gain 1 Block';
+      }
+    },
+    {
+      gate: 'Lv 5',
+      name: 'Full Tide',
+      detail: 'Waxing also restores 1 Sanity',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'ondine_skill');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'targets' }];
+        a.description = 'Restore 3 Health and 1 Sanity to a hero\nGrant 2 Block';
+      }
+    },
+    {
+      gate: 'Rank 2',
+      name: 'New Moon',
+      detail: 'Eclipse also grants 1 Torch',
+      apply: (hero) => {
+        const a = hero.abilities.find((x) => x.id === 'ondine_ult');
+        if (!a) return;
+        a.effects = [...a.effects, { type: 'torchlight', delta: 1 }];
+        a.description = 'Deal 3 Holy damage to all enemies\nEvery hero restores 2 Health and gain 1 Torch';
+      }
+    }
+  ]
+};
 
 export type CharmId = 'iron_talisman' | 'glass_bead' | 'whet_pin' | 'briar_ring' | 'silver_locket';
 
@@ -60,12 +351,16 @@ export interface SaveState {
   ownedCharms: CharmId[];
   equippedCharms: Partial<Record<HeroId, CharmId>>;
   pity: number;
+  limitedPity: number;
+  limitedGuaranteed: boolean;
   clearedActs: number[];
   runsCompleted: number;
 }
 
 export interface PullResult {
+  banner: 'standard' | 'limited';
   heroId?: HeroId;
+  featured?: boolean;
   duplicate: boolean;
   materials: number;
   pity: number;
@@ -92,6 +387,8 @@ export function defaultSave(): SaveState {
     ownedCharms: ['glass_bead'],
     equippedCharms: {},
     pity: 0,
+    limitedPity: 0,
+    limitedGuaranteed: false,
     clearedActs: [],
     runsCompleted: 0
   };
@@ -171,16 +468,22 @@ export function equipCharm(save: SaveState, id: HeroId, charm: CharmId | null): 
 export function heroBonuses(save: SaveState, id: HeroId) {
   const lv = heroLevel(save, id);
   const w = weaponTier(save, id);
-  const rank = heroRank(save, id);
   const charmId = save.equippedCharms[id];
   const charm = charmId ? charmById(charmId) : undefined;
   return {
     maxHP: (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0) + (w >= 1 ? 1 : 0) + (charm?.maxHP ?? 0),
-    block: (lv >= 3 ? 1 : 0) + (w >= 2 ? 1 : 0) + (rank >= 2 ? 1 : 0) + (charm?.block ?? 0),
+    block: (w >= 2 ? 1 : 0) + (charm?.block ?? 0),
     armor: (w >= 3 ? 1 : 0) + (charm?.armor ?? 0),
-    forge: (lv >= 5 ? 1 : 0) + (charm?.forge ?? 0),
+    forge: charm?.forge ?? 0,
     thorns: charm?.thorns ?? 0
   };
+}
+
+export function milestoneUnlocked(save: SaveState, id: HeroId, gate: HeroMilestone['gate']): boolean {
+  if (!save.ownedHeroes.includes(id)) return false;
+  if (gate === 'Lv 3') return heroLevel(save, id) >= 3;
+  if (gate === 'Lv 5') return heroLevel(save, id) >= 5;
+  return heroRank(save, id) >= 2;
 }
 
 export function applyHeroProgression(save: SaveState, hero: Combatant) {
@@ -197,6 +500,9 @@ export function applyHeroProgression(save: SaveState, hero: Combatant) {
     forge: b.forge,
     thorns: b.thorns
   };
+  for (const m of HERO_MILESTONES[id] ?? []) {
+    if (milestoneUnlocked(save, id, m.gate)) m.apply(hero);
+  }
 }
 
 /** Pull chance on the Standard Banner: 2% base, rising sharply from pull 35, guaranteed at 50. */
@@ -207,6 +513,23 @@ export function pullChance(pity: number): number {
   return Math.min(1, 0.02 + (next - SOFT_PITY_START + 1) * 0.065);
 }
 
+function grantPulledHero(
+  save: SaveState,
+  banner: 'standard' | 'limited',
+  heroId: HeroId,
+  featured?: boolean
+): PullResult {
+  const duplicate = save.ownedHeroes.includes(heroId);
+  if (duplicate) {
+    save.heroRanks[heroId] = Math.min(5, heroRank(save, heroId) + 1);
+    save.materials += 4;
+    return { banner, heroId, featured, duplicate: true, materials: 4, pity: 0 };
+  }
+  save.ownedHeroes = ROSTER.filter((id) => save.ownedHeroes.includes(id) || id === heroId);
+  save.heroRanks[heroId] = 1;
+  return { banner, heroId, featured, duplicate: false, materials: 0, pity: 0 };
+}
+
 export function pullStandardBanner(save: SaveState, rng: Rng = Math.random): PullResult | null {
   if (save.opals < PULL_COST) return null;
   save.opals -= PULL_COST;
@@ -214,22 +537,40 @@ export function pullStandardBanner(save: SaveState, rng: Rng = Math.random): Pul
   if (!hit) {
     save.pity += 1;
     save.materials += 3;
-    return { duplicate: false, materials: 3, pity: save.pity };
+    return { banner: 'standard', duplicate: false, materials: 3, pity: save.pity };
   }
   save.pity = 0;
   // Favor unowned heroes first so early pulls expand the roster cleanly.
   const unowned = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
   const pool = unowned.length > 0 ? unowned : [...ROSTER];
   const heroId = pool[Math.floor(rng() * pool.length)];
-  const duplicate = save.ownedHeroes.includes(heroId);
-  if (duplicate) {
-    save.heroRanks[heroId] = Math.min(5, heroRank(save, heroId) + 1);
-    save.materials += 4;
-    return { heroId, duplicate: true, materials: 4, pity: 0 };
+  return grantPulledHero(save, 'standard', heroId);
+}
+
+/** Limited Banner: 50/50 for the featured hero, guaranteed on the next hero after a loss. */
+export function pullLimitedBanner(
+  save: SaveState,
+  rng: Rng = Math.random,
+  featuredHero: HeroId = LIMITED_FEATURED_HERO
+): PullResult | null {
+  if (save.opals < PULL_COST) return null;
+  save.opals -= PULL_COST;
+  const hit = rng() < pullChance(save.limitedPity);
+  if (!hit) {
+    save.limitedPity += 1;
+    save.materials += 3;
+    return { banner: 'limited', duplicate: false, materials: 3, pity: save.limitedPity };
   }
-  save.ownedHeroes = ROSTER.filter((id) => save.ownedHeroes.includes(id) || id === heroId);
-  save.heroRanks[heroId] = 1;
-  return { heroId, duplicate: false, materials: 0, pity: 0 };
+  save.limitedPity = 0;
+  const wonFeatured = save.limitedGuaranteed || rng() < 0.5;
+  if (wonFeatured) {
+    save.limitedGuaranteed = false;
+    return grantPulledHero(save, 'limited', featuredHero, true);
+  }
+  save.limitedGuaranteed = true;
+  const standardPool = ROSTER.filter((id) => id !== featuredHero);
+  const heroId = standardPool[Math.floor(rng() * standardPool.length)];
+  return grantPulledHero(save, 'limited', heroId, false);
 }
 
 /** Banks XP, materials, Opals and boss chests at the end of a run (victory, defeat or retreat). */

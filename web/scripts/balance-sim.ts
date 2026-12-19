@@ -1,4 +1,4 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic] [--choice brazier|rations] [--leader hero_duelist]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic] [--choice brazier|rations] [--leader hero_duelist] [--all]
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
 import { type CampChoice, type PolicyName, simulateRun, summarize } from '../src/sim';
@@ -9,7 +9,8 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '1' },
     policy: { type: 'string', default: 'greedy' },
     choice: { type: 'string' },
-    leader: { type: 'string', default: ROSTER[0] }
+    leader: { type: 'string', default: ROSTER[0] },
+    all: { type: 'boolean', default: false }
   }
 });
 
@@ -29,29 +30,34 @@ if (!POLICIES.includes(values.policy as PolicyName)) fail(`--policy must be ${PO
 if (values.choice !== undefined && !CHOICES.includes(values.choice as CampChoice)) {
   fail(`--choice must be ${CHOICES.join(' or ')}, not "${values.choice}".`);
 }
-if (!ROSTER.includes(values.leader as HeroId)) fail(`--leader must be ${ROSTER.join(', ')}, not "${values.leader}".`);
+if (!values.all && !ROSTER.includes(values.leader as HeroId)) {
+  fail(`--leader must be ${ROSTER.join(', ')}, not "${values.leader}".`);
+}
 const policy = values.policy as PolicyName;
-const leader = values.leader as HeroId;
-const choices: CampChoice[] = values.choice ? [values.choice as CampChoice] : [...CHOICES];
+const leaders: HeroId[] = values.all ? [...ROSTER] : [values.leader as HeroId];
+const choices: CampChoice[] = values.choice ? [values.choice as CampChoice] : values.all ? ['brazier'] : [...CHOICES];
 
 const rows = [];
-for (const campChoice of choices) {
-  const results = [];
-  for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader }));
-  const s = summarize(campChoice, results);
-  rows.push({
-    camp: s.campChoice,
-    runs: s.runs,
-    'act I %': (s.actsCleared[0] * 100).toFixed(1),
-    'act II %': (s.actsCleared[1] * 100).toFixed(1),
-    'win %': (s.winRate * 100).toFixed(1),
-    stalled: s.stalled,
-    'skirmish rounds': s.avgFirstBattleRounds.toFixed(1),
-    'boss rounds': s.avgBossRounds.toFixed(1),
-    'heroes alive (wins)': s.avgHeroesAlive.toFixed(2),
-    'party HP (wins)': `${(s.avgPartyHp * 100).toFixed(0)}%`,
-    'minutes (wins)': s.avgMinutes.toFixed(0)
-  });
+for (const leader of leaders) {
+  for (const campChoice of choices) {
+    const results = [];
+    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader }));
+    const s = summarize(campChoice, results);
+    rows.push({
+      ...(values.all ? { leader: leader.replace('hero_', '') } : {}),
+      camp: s.campChoice,
+      runs: s.runs,
+      'act I %': (s.actsCleared[0] * 100).toFixed(1),
+      'act II %': (s.actsCleared[1] * 100).toFixed(1),
+      'win %': (s.winRate * 100).toFixed(1),
+      stalled: s.stalled,
+      'skirmish rounds': s.avgFirstBattleRounds.toFixed(1),
+      'boss rounds': s.avgBossRounds.toFixed(1),
+      'heroes alive (wins)': s.avgHeroesAlive.toFixed(2),
+      'party HP (wins)': `${(s.avgPartyHp * 100).toFixed(0)}%`,
+      'minutes (wins)': s.avgMinutes.toFixed(0)
+    });
+  }
 }
-console.log(`policy=${policy} leader=${leader} seeds ${firstSeed}..${firstSeed + runs - 1}`);
+console.log(`policy=${policy} leaders=${leaders.length} seeds ${firstSeed}..${firstSeed + runs - 1}`);
 console.table(rows);

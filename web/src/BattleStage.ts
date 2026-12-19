@@ -2,8 +2,7 @@ import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type
 import { formationFor, slotX, stageSlot } from './staging';
 import { sound } from './audio';
 import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
-import { ENEMIES, type EnemyKey } from './enemies';
-import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeEnemy, makeStartingParty } from './content';
+import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
 import { loadDuelistMotion, type MotionSet } from './motion';
 import type { Rng } from './rng';
 import { type CombatEngine, TORCH_MAX, TORCH_START } from './engine';
@@ -80,6 +79,9 @@ export class BattleStage {
   private backdropEnemies: Combatant[] | null = null;
   private backdropPath: string;
   private pendingBackdrop: string | null = null;
+  private preparedHudPaths = new Set<string>();
+  private loadingSprites = new Set<string>();
+  private duelistMotionLoading = false;
 
   constructor(engine: CombatEngine, private readonly sceneryRng: Rng) {
     this.engine = engine;
@@ -133,6 +135,61 @@ export class BattleStage {
     tex.source.updateMipmaps();
   }
 
+  private prepareHudArt(units: readonly Combatant[]) {
+    const hudPaths = new Set(units.flatMap((unit) => [
+      unit.portraitPath,
+      ...(unit.ultimateArtPath ? [unit.ultimateArtPath] : []),
+      ...unit.abilities.map((ability) => ability.cardArt).filter(Boolean)
+    ]));
+    const fresh = [...hudPaths].filter((p) => !this.preparedHudPaths.has(p));
+    for (const p of fresh) this.preparedHudPaths.add(p);
+    return Promise.all(fresh.map(async (path) => {
+      const image = new Image();
+      image.src = path;
+      await image.decode().catch(() => console.warn('Could not prepare', path));
+    }));
+  }
+
+  private ensureDuelistMotion(units: readonly Combatant[]) {
+    const needsDuelist = units.some((u) => u.spritePath === 'assets/sprites/hero_duelist.webp');
+    if (!needsDuelist || this.motions.has('assets/sprites/hero_duelist.webp') || this.duelistMotionLoading) {
+      return Promise.resolve();
+    }
+    this.duelistMotionLoading = true;
+    return loadDuelistMotion()
+      .then((clip) => {
+        if (clip.opening) this.app.renderer.texture.initSource(clip.opening.frames[0].source);
+        this.motions.set('assets/sprites/hero_duelist.webp', clip);
+        if (this.engine.screen === 'battle') this.sync();
+      })
+      .catch((error) => {
+        console.warn('Using static Duelist artwork', error);
+      })
+      .finally(() => {
+        this.duelistMotionLoading = false;
+      });
+  }
+
+  async ensureUnitSprites(units: readonly Combatant[]) {
+    const missing = [...new Set(units.map((u) => u.spritePath))].filter(
+      (p) => !Assets.cache.has(p) && !this.loadingSprites.has(p)
+    );
+    if (missing.length === 0) return;
+    for (const p of missing) this.loadingSprites.add(p);
+    try {
+      await Assets.load(missing);
+      for (const p of missing) {
+        const tex = Assets.get<Texture>(p);
+        if (tex) this.prepareTexture(tex);
+      }
+    } catch (error) {
+      console.warn('Could not prepare unit sprites', error);
+    } finally {
+      for (const p of missing) this.loadingSprites.delete(p);
+    }
+    if (this.engine.screen === 'battle') this.sync();
+  }
+
   async mount(host: HTMLElement) {
     await this.app.init({
       resizeTo: host,
@@ -149,26 +206,15 @@ export class BattleStage {
     host.innerHTML = '';
     host.appendChild(canvas);
 
-    const roster = [...makeStartingParty(), ...(Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0))];
-    const assetPaths = [this.backdropPath, ...new Set(roster.map(unit => unit.spritePath))];
-    const hudPaths = new Set(roster.flatMap(unit => [
-      unit.portraitPath, ...(unit.ultimateArtPath ? [unit.ultimateArtPath] : []),
-      ...unit.abilities.map(ability => ability.cardArt).filter(Boolean)
-    ]));
-    const hudArt = Promise.all([...hudPaths].map(async path => {
-      const image = new Image();
-      image.src = path;
-      await image.decode().catch(() => console.warn('Could not prepare', path));
-    }));
-    const idle = loadDuelistMotion().catch((error) => {
-      console.warn('Using static Duelist artwork', error);
-      return null;
-    });
-    const [, clip] = await Promise.all([Assets.load(assetPaths), idle, hudArt]);
-    if (clip) {
-      if (clip.opening) this.app.renderer.texture.initSource(clip.opening.frames[0].source);
-      this.motions.set('assets/sprites/hero_duelist.webp', clip);
-    }
+    // Scope startup preparation to the active participants (or starter heroes on Title/Hub)
+    // instead of preloading all 21 enemies upfront.
+    const initialUnits = this.engine.allUnits.length > 0 ? this.engine.allUnits : makeStartingParty();
+    const assetPaths = [this.backdropPath, ...new Set(initialUnits.map((unit) => unit.spritePath))];
+    await Promise.all([
+      Assets.load(assetPaths),
+      this.ensureDuelistMotion(initialUnits),
+      this.prepareHudArt(initialUnits)
+    ]);
 
     // Enable trilinear mipmaps + anisotropic filtering on all sprites/backgrounds
     // to eliminate downscale aliasing and subpixel shimmering during movement.
@@ -328,6 +374,13 @@ export class BattleStage {
 
     this.currentTorchlight = this.engine.torchlight;
     const all = this.engine.allUnits;
+    const missing = all.some((u) => !Assets.cache.has(u.spritePath));
+    void this.prepareHudArt(all);
+    void this.ensureDuelistMotion(all);
+    if (missing) {
+      void this.ensureUnitSprites(all);
+      return;
+    }
     const aspectOf = (unit: Combatant) => {
       const tex = Assets.get<Texture>(unit.spritePath);
       return tex.width / tex.height;

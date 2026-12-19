@@ -77,7 +77,7 @@ export type AbilityEffect =
   | { type: 'shield'; amount: number; target?: EffectTarget }
   /** Caster pays this much Health (never below 1). */
   | { type: 'hpCost'; amount: number }
-  | { type: 'sanity'; amount: number; target: 'targets' | 'self' }
+  | { type: 'sanity'; amount: number; target: EffectTarget }
   | { type: 'armor'; amount: number; target: EffectTarget }
   | { type: 'forge'; amount: number; target: EffectTarget }
   | { type: 'thorns'; amount: number; target: EffectTarget }

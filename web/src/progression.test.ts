@@ -7,10 +7,12 @@ import {
   defaultSave,
   equipCharm,
   heroLevel,
+  LIMITED_FEATURED_HERO,
   levelUpHero,
   PITY_LIMIT,
   PULL_COST,
   pullChance,
+  pullLimitedBanner,
   pullStandardBanner,
   upgradeWeapon,
   weaponTier
@@ -34,6 +36,23 @@ describe('progression', () => {
     expect(hero.battleStartBonus?.block).toBe(2); // Glass Bead
   });
 
+  it('unlocks kit-changing milestones at Lv 3, Lv 5 and Rank 2 without breaking period-free copy', () => {
+    const save = defaultSave();
+    save.heroLevels.hero_duelist = 5;
+    save.heroRanks.hero_duelist = 2;
+
+    const hero = makeHero('hero_duelist', 1);
+    applyHeroProgression(save, hero);
+    const basic = hero.abilities.find((a) => a.id === 'duelist_basic')!;
+    const skill = hero.abilities.find((a) => a.id === 'duelist_skill')!;
+    const ult = hero.abilities.find((a) => a.id === 'duelist_ult')!;
+
+    expect(basic.effects.some((e) => e.type === 'shield' && e.amount === 1)).toBe(true);
+    expect(skill.effects.some((e) => e.type === 'forge' && e.amount === 1)).toBe(true);
+    expect(ult.effects.find((e) => e.type === 'damage')).toMatchObject({ amount: 3 });
+    for (const a of hero.abilities) expect(a.description).not.toContain('.');
+  });
+
   it('guarantees a hero on pull 50 and awards materials on misses', () => {
     const save = defaultSave();
     save.opals = PULL_COST * 2;
@@ -51,6 +70,34 @@ describe('progression', () => {
     expect(hit?.duplicate).toBe(false);
     expect(save.pity).toBe(0);
     expect(save.ownedHeroes).toContain(hit!.heroId);
+  });
+
+  it('runs a separate Limited Banner pity counter with 50/50 and next-hero guarantee', () => {
+    const save = defaultSave();
+    save.opals = PULL_COST * 3;
+    save.pity = 12;
+
+    // Miss increments limitedPity without touching standard pity.
+    const miss = pullLimitedBanner(save, () => 0.99);
+    expect(miss?.heroId).toBeUndefined();
+    expect(save.limitedPity).toBe(1);
+    expect(save.pity).toBe(12);
+
+    // Lose the 50/50 at pity -> sets limitedGuaranteed = true.
+    save.limitedPity = PITY_LIMIT - 1;
+    const lost5050 = pullLimitedBanner(save, () => 0.9);
+    expect(lost5050?.heroId).toBeTruthy();
+    expect(lost5050?.heroId).not.toBe(LIMITED_FEATURED_HERO);
+    expect(lost5050?.featured).toBe(false);
+    expect(save.limitedPity).toBe(0);
+    expect(save.limitedGuaranteed).toBe(true);
+
+    // Next hero on the Limited Banner is guaranteed to be the featured hero.
+    save.limitedPity = PITY_LIMIT - 1;
+    const guaranteed = pullLimitedBanner(save, () => 0.9);
+    expect(guaranteed?.heroId).toBe(LIMITED_FEATURED_HERO);
+    expect(guaranteed?.featured).toBe(true);
+    expect(save.limitedGuaranteed).toBe(false);
   });
 
   it('banks battle XP, materials, boss chests and Opals on retreat or victory', () => {

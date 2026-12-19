@@ -13,11 +13,13 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await page.locator('#h-level').click();
   await expect(page.locator('.hub-hero[data-hero="hero_flora"]')).toContainText('Lv 2');
 
-  // Open Banner tab and pull once with starting Opals.
+  // Open Banner tab, pull once on Limited Banner, then switch to Standard Banner.
   await page.locator('.hub-tab[data-tab="banner"]').click();
-  await expect(page.locator('.hub-banner-info h3')).toHaveText('Standard Banner');
+  await expect(page.locator('.hub-banner-info h3')).toContainText('Limited Banner');
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
+  await page.locator('[data-banner="standard"]').click();
+  await expect(page.locator('.hub-banner-info h3')).toHaveText('Standard Banner');
 
   // Descend from Hub and choose Flora as leader.
   await page.locator('#h-descend').click();

@@ -201,6 +201,11 @@ async function bootstrap() {
     renderUI();
   }
 
+  if (engine.allUnits.length > 0) {
+    await stage.ensureUnitSprites(engine.allUnits);
+    stage.sync();
+  }
+
   document.getElementById('preparing')?.remove();
   // Debug and e2e hooks.
   Object.assign(window, { __OPALESCENT_ENGINE__: engine, __OPALESCENT_STAGE__: stage });

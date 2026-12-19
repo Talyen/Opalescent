@@ -285,15 +285,15 @@ export function makeAllHeroes(): Combatant[] {
         id: 'flora_skill',
         name: 'Kindle',
         kind: 'skill',
-        description: 'Gain 2 Torch and 2 Block\nEvery hero restores 1 Sanity',
+        description: 'Gain 1 Torch and 2 Block\nEvery hero restores 1 Sanity',
         cardArt: 'assets/cards/card_flora_skill.webp',
         targetScope: 'allAllies',
-        cooldownTurns: 2,
+        cooldownTurns: 3,
         initialCooldown: 0,
         vfx: 'prismaticMantle',
         accentHex: 0xffc872,
         effects: [
-          { type: 'torchlight', delta: 2 },
+          { type: 'torchlight', delta: 1 },
           { type: 'shield', amount: 2, target: 'self' },
           { type: 'sanity', amount: 1, target: 'targets' }
         ]
@@ -511,7 +511,7 @@ export function makeAllHeroes(): Combatant[] {
         description: 'Every hero gains 1 Forge and 2 Block',
         cardArt: 'assets/cards/card_sevra_skill.webp',
         targetScope: 'allAllies',
-        cooldownTurns: 2,
+        cooldownTurns: 3,
         initialCooldown: 0,
         vfx: 'swornWard',
         accentHex: 0xf09b68,
