@@ -59,9 +59,9 @@ Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives 
 
 ### Act boss idles
 
-Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed portrait camera and green background. The plates center the shipped cutouts at widths of 640, 640 and 594 pixels respectively. The Champion dips his helmet above the planted sword. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
+Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed camera and green background. Center the Champion at 872 pixels wide on a 1280 × 720 landscape plate to fit the extended blade. The Witness and Seraph use 720 × 1280 portrait plates at widths of 640 and 594 pixels. The Champion nods as his cape stirs. Both hands keep the sword in a low guard above the ground. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
 
-The closest matching endpoints in these 192-frame takes are frames 1 and 184 inclusive, zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 2.39, 2.42 and 3.03 MiB respectively.
+Use frames 2–185 for the Champion and 1–184 for the Witness and Seraph, inclusive and zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 2.69, 2.42 and 3.03 MiB respectively.
 
 ## 4. Lunge and Riposte
 

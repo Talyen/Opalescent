@@ -33,7 +33,7 @@ export const FOOTING: Record<string, Footing> = {
   'assets/sprites/enemy_witch.webp': { contacts: [['contact1', 236, 47, 33], ['contact2', 406, 66, 36]], spectral: true, castStrength: 0.55, softness: 1.5 },
   'assets/sprites/enemy_bowman.webp': { contacts: [['contact1', 138, 37, 36], ['contact2', 293, 0, 25]] },
   'assets/sprites/enemy_duelist.webp': { contacts: [['contact1', 289, 0, 43], ['contact2', 583, 44, 36]] },
-  'assets/sprites/enemy_champion.webp': { contacts: [['blade', 78, 10, 48], ['leftBoot', 270, 37, 54], ['rightBoot', 537, 0, 39]] },
+  'assets/sprites/enemy_champion.webp': { contacts: [['leftBoot', 287, 24, 44], ['rightBoot', 581, 0, 32]] },
   'assets/sprites/enemy_wolf.webp': { contacts: [['contact1', 98, 27, 36], ['contact2', 270, 1, 33], ['contact3', 391, 55, 25], ['contact4', 598, 38, 27]] },
   'assets/sprites/enemy_hart.webp': { contacts: [['contact1', 199, 0, 24], ['contact2', 517, 27, 19], ['contact3', 725, 10, 19]] },
   'assets/sprites/enemy_reach.webp': { contacts: [['contact1', 106, 38, 56], ['contact2', 265, 1, 71], ['contact3', 480, 90, 58]], spectral: true, castStrength: 0.55, softness: 1.5 },

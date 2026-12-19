@@ -2,7 +2,7 @@ import type { Combatant } from './types';
 
 export const MIDLINE = 640;
 export const CENTRE_GAP = 10;
-type StageUnit = Pick<Combatant, 'isHero' | 'slotIndex' | 'baseHeight' | 'isBoss'>;
+type StageUnit = Pick<Combatant, 'isHero' | 'slotIndex' | 'baseHeight' | 'isBoss' | 'spritePath'>;
 
 function stageScale(unit: StageUnit, aspect: number) {
   const front = unit.slotIndex === 1;
@@ -36,5 +36,7 @@ export function slotX(unit: Pick<StageUnit, 'isHero' | 'slotIndex'>, viewportWid
 
 export function stageSlot(unit: StageUnit, aspect: number, { rearY }: ReturnType<typeof formationFor>, viewportWidth = 2 * MIDLINE) {
   const front = unit.slotIndex === 1;
-  return { x: slotX(unit, viewportWidth), y: front ? 664 : rearY, scale: stageScale(unit, aspect), front };
+  // Keep the Champion's forward blade above the Ultimate medallion.
+  const frontY = unit.spritePath === 'assets/sprites/enemy_champion.webp' ? 612 : 664;
+  return { x: slotX(unit, viewportWidth), y: front ? frontY : rearY, scale: stageScale(unit, aspect), front };
 }

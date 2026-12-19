@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeAllHeroes, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { makeAllHeroes, makeBossEncounter, makeEncounter, makeEnemy, makeStartingParty } from './content';
 import { HERO_BODY_HEIGHT, heroMeasurements } from './heroScale';
 import { formationFor, stageSlot } from './staging';
 
@@ -26,6 +26,15 @@ describe('fixed battle formation', () => {
       for (const slot of slots.filter(slot => !slot.front)) expect(slot.y).toBeLessThan(fronts[0].y);
     }
     expect(makeBossEncounter()[0].slotIndex).toBe(1);
+  });
+
+  it('keeps the Last Champion in front with room below his low guard', () => {
+    const champion = makeEnemy('champion', 1);
+    const slot = stageSlot(champion, 796 / 586, { rearY: 560 });
+    const bladeY = slot.y - (76 / 586) * champion.baseHeight * slot.scale;
+    expect(slot.y).toBeGreaterThan(560);
+    expect(bladeY).toBeLessThan(580);
+    expect(slot.x).toBe(960);
   });
 
   for (const flankAspect of [0.59, 1.38, 1.92]) {
