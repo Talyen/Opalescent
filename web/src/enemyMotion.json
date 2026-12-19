@@ -217,8 +217,8 @@
   },
   "bearer": {
     "fps": 24,
-    "width": 244,
-    "height": 394,
+    "width": 336,
+    "height": 543,
     "pad": 4,
     "cells": 2,
     "paths": [
@@ -316,10 +316,10 @@
       "assets/animations/enemy_bearer_idle_91.webp"
     ],
     "bounds": {
-      "left": -28.836,
-      "bottom": 46.595,
-      "width": 536.672,
-      "height": 867.191
+      "left": -152.593,
+      "bottom": 246.57,
+      "width": 784.186,
+      "height": 1267.139
     },
     "poses": []
   },
@@ -757,8 +757,8 @@
   },
   "fallen": {
     "fps": 24,
-    "width": 382,
-    "height": 457,
+    "width": 390,
+    "height": 466,
     "pad": 4,
     "cells": 2,
     "paths": [
@@ -856,10 +856,10 @@
       "assets/animations/enemy_fallen_idle_91.webp"
     ],
     "bounds": {
-      "left": -33.592,
-      "bottom": 40.176,
-      "width": 715.184,
-      "height": 855.351
+      "left": -170.526,
+      "bottom": 203.947,
+      "width": 989.053,
+      "height": 1182.895
     },
     "poses": []
   },

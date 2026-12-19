@@ -69,7 +69,11 @@ Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and 
 
 The archived Witch and Adder keys include the original illustrated shadows. For these two takes the width in the script describes the cleaned figure. Rebuild the stills first. Apply the same masks to the video and recenter the crop on the cleaned figure. The Adder’s tail sweeps over the painted shadow, so isolate its moving outline by scale color along the underside of the coil. Check the entire sweep on a light background. For new takes use clean keys and remove the old plate adjustments.
 
-The bake takes 184 frames at 24 fps from each eight-second source. It uses one fixed crop per take, with extra room distributed evenly around the still so the feet and shadows stay aligned. Keep the Aurochs’s green rune when removing spill. Check the return to the opening frame and toggle Still in Collections. Two decoded strips cost 1.05–2.87 MiB per actor. Matching flanks share the compressed strips and play independently, with the right flank starting 2.75 seconds into the loop.
+The Fallen Seraph uses a 456 px wide key figure. Keep the split gold crest and blank visor fixed while the black feathers ripple. Check the entire wing sweep and reject any take that replaces the crest with a floating ring or invents a second halo.
+
+The Ember Bearer bows and lifts the brazier above his head. Keep the entire flame inside the plate at the peak. Center his sprite at 474 pixels wide and extend the crop with green on both sides to preserve his original proportions and contact points.
+
+The bake takes 184 frames at 24 fps from each eight-second source. It uses one fixed crop per take, with extra room distributed evenly around the still so the feet and shadows stay aligned. Keep the Aurochs’s green rune when removing spill. Check the return to the opening frame and toggle Still in Collections. Two decoded strips cost 1.05–2.89 MiB per actor. Matching flanks share the compressed strips and play independently, with the right flank starting 2.75 seconds into the loop.
 
 ## 4. Lunge and Riposte
 

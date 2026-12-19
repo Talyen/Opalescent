@@ -15,12 +15,12 @@ from stage_starter_idles import extract
 ENEMIES = {
     'adder': (611, 728, 320, 0),
     'aurochs': (710, 982, 464, 1),
-    'bearer': (598, 670, 244, 0),
+    'bearer': (474, 776, 336, 0),
     'boar': (762, 828, 416, 1),
     'bowman': (598, 658, 254, 1),
     'coalhorn': (742, 766, 328, 1),
     'duelist': (598, 612, 320, 0),
-    'fallen': (598, 660, 382, 3),
+    'fallen': (456, 696, 390, 1),
     'hart': (790, 894, 440, 0),
     'hollow_moon': (598, 598, 340, 1),
     'palace_moth': (522, 736, 368, 2),
@@ -45,7 +45,7 @@ def stage(name):
         raise ValueError(f'Expected 8 seconds at 24 fps for {key}')
     w, h = Image.open(ROOT / f'web/public/assets/sprites/{key}.webp').size
     pw, ph = Image.open(source / f'{key}_key.png').size
-    # A wide tail or wing stroke can require a crop taller than the plate.
+    # A wide tail, wing stroke or raised brazier can exceed one plate dimension.
     # Pad symmetrically to keep still and motion in the same coordinate space.
     height = round(crop * h / w)
     x, y = (pw - crop) // 2, (ph - height) // 2
@@ -67,6 +67,9 @@ def stage(name):
             raise ValueError(f'Invalid frame {key} {i}')
         if i < first:
             continue
+        if name == 'fallen':
+            # A few stray flecks appear below the planted boots (last row 911).
+            frame[920:] = (84, 223, 21)
         if mask is not None:
             frame[mask == 0] = (84, 223, 21)
             if name == 'adder':
@@ -79,9 +82,11 @@ def stage(name):
                 # Keep a margin around the mask to sample uninterrupted scales.
                 patch = tail[20:65, 15:-15]
                 patch[ink[20:65, 15:-15] == 0] = (84, 223, 21)
-        area = frame[max(y, 0):y + height, x:x + crop]
-        if y < 0:
-            area = cv2.copyMakeBorder(area, -y, y + height - ph, 0, 0, cv2.BORDER_CONSTANT, value=(84, 223, 21))
+        area = frame[max(y, 0):y + height, max(x, 0):x + crop]
+        if x < 0 or y < 0:
+            area = cv2.copyMakeBorder(area, max(0, -y), max(0, y + height - ph),
+                                      max(0, -x), max(0, x + crop - pw),
+                                      cv2.BORDER_CONSTANT, value=(84, 223, 21))
         # Protect the green rune on the Aurochs's brow while removing the green plate.
         frames.append(extract(area, 56 if name == 'aurochs' else 23, 1, size))
     video.release()
