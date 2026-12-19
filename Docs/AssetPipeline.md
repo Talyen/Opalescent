@@ -34,6 +34,8 @@ preview_dir="$(mktemp -d)" &&
 
 All eight heroes have three illustrated ability cards and a 16:9 Ultimate cut-in each. The action bar, Profile and Collections read the same card WebP. Collections also exposes the cut-in for replay.
 
+The five Virtues and seven Afflictions use 3:4 animal allegories. Map the original Flow downloads in `PORTRAITS` to `RawAssets/resolve_<id>.jpg` using the IDs in `afflictions.ts`. Battle verdicts, Profile and Collections share `assets/cards/resolve_<id>.webp`. Keep the animal near the center so the soft mask leaves it readable.
+
 The 23 road, Camp and reward paintings use `RawAssets/offer_<id>.jpg` and stage to `assets/cards/offer_<id>.webp`. Use the offer ID, which can differ from the permanent curio ID. Keep the original Flow filenames in `PORTRAITS` for reimport. Curios in Collections share the paintings used for their offers.
 
 Signature weapons, shared charms and the two event-only curios use their Collections entry IDs for the filename, e.g. `RawAssets/weapon_hero_ondine.jpg` stages to `assets/cards/weapon_hero_ondine.webp`. Keep the event scene separate from the curio painting.

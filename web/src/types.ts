@@ -212,10 +212,8 @@ export interface UltimateBannerEvent {
 }
 
 export interface ResolveEvent {
-  heroName: string;
-  portraitPath: string;
-  isVirtuous: boolean;
-  title: string;
+  heroId: string;
+  outcomeId: VirtueId | AfflictionId;
   subtitle: string;
 }
 

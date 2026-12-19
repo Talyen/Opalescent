@@ -1,6 +1,8 @@
 // Cinematic overlays: Ultimate cut-in, the Resolve verdict over its hero and the boss phase banner.
+import { outcomes, resolveArt } from '../afflictions';
+import { resolveReveal } from './resolveReveal';
 import type { BattleStage } from '../BattleStage';
-import type { CombatEngine } from '../engine';
+import { type CombatEngine, SANITY_LUCID } from '../engine';
 import { cap, el } from './dom';
 
 const MINOR_WORDS = new Set(['of', 'the', 'a', 'an', 'and', 'in']);
@@ -10,8 +12,9 @@ const titleCase = (text: string) =>
 
 export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: HTMLElement) {
   let ultShown = false;
-  let slipFor: unknown = null;
   let spoken: unknown = null;
+  let shownResolve: CombatEngine['activeResolveEvent'] = null;
+  let warmed = false;
   let phaseFor: unknown = null;
 
   const dismissOverlay = (selector: string) => {
@@ -64,40 +67,37 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
         follow();
       }
     }
-    if (res !== slipFor) {
-      slipFor = res;
-      for (const n of layer.querySelectorAll<HTMLElement>('.resolve-at')) {
-        const box = n.querySelector('.resolve');
-        if (!res && box && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          box.classList.add('leaving');
-          window.setTimeout(() => n.remove(), 240);
-        } else {
-          n.remove();
-        }
+    // Warm only once a check is plausible. Keep the opening battle load small.
+    if (!warmed && engine.screen === 'battle' && engine.heroes.some(h => h.sanity < SANITY_LUCID)) {
+      warmed = true;
+      for (const outcome of outcomes) {
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.src = resolveArt(outcome.id);
       }
-      // The verdict rises over the hero it struck, following them as the stage re-stages:
-      // the hero on stage is the portrait.
-      const hero = res && engine.heroes.find((h) => h.name === res.heroName);
-      if (res && hero) {
-        const a = el(
-          'div',
-          'anchor resolve-at',
-          `<div class="resolve z ${res.isVirtuous ? '' : 'is-bad'}"><h3>${cap(res.title.toLowerCase())}</h3><p>${res.subtitle}</p></div>`
-        );
-        layer.appendChild(a);
+    }
+    if (res !== shownResolve) {
+      shownResolve = res;
+      const previous = layer.querySelector('.resolve');
+      if (res) {
+        previous?.remove();
+        const hero = engine.heroes.find(h => h.id === res.heroId);
+        const outcome = outcomes.find(o => o.id === res.outcomeId)!;
+        const reveal = resolveReveal(outcome, hero?.name, res.subtitle);
+        layer.append(reveal);
         const follow = () => {
-          if (!a.isConnected) return;
-          const at = stage.unitAnchor(hero.id, 120);
+          if (!reveal.isConnected || engine.activeResolveEvent !== res) return;
+          const at = stage.unitAnchor(res.heroId);
           if (at) {
-            const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
-            const margin = 180 * ui;
-            a.style.left = `${Math.min(window.innerWidth - margin, Math.max(margin, at.x))}px`;
-            a.style.top = `${Math.max(150 * ui, at.artTop - 16 * ui)}px`;
+            reveal.style.setProperty('--hero-x', `${at.x}px`);
+            reveal.style.setProperty('--hero-y', `${(at.headY + at.y) / 2}px`);
+            reveal.style.setProperty('--hero-size', `${Math.max(1, at.y - at.headY)}px`);
           }
           requestAnimationFrame(follow);
         };
         follow();
-      }
+      } else if (engine.screen === 'battle') dismissOverlay('.resolve');
+      else previous?.remove();
     }
     const ph = engine.activePhaseBanner;
     if (ph !== phaseFor) {

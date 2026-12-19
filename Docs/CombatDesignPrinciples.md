@@ -33,7 +33,7 @@ Before Resolve, a hero is Lucid at 6–10 Sanity and Frayed below 6. Frayed hero
 
 When a hero falls, each survivor loses 1 Sanity. A prevented death costs nothing. When a boss falls, each living hero restores 2 Sanity, even if attendants remain. Finish the exchange including counters and Mourning Veil before checking anyone still at 0.
 
-At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3 in 10, or 1 in 2 with Medal of Valor) restores 6 Sanity from zero and grants a random Virtue. A Virtue lasts until another check replaces it. Failure leaves Sanity at 0 and grants a random Affliction. Either outcome replaces the Frayed or Lucid state. The verdict rises above the hero on stage. Profile gives the rule and remaining Sanity.
+At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3 in 10, or 1 in 2 with Medal of Valor) restores 6 Sanity from zero and grants a random Virtue. A Virtue lasts until another check replaces it. Failure leaves Sanity at 0 and grants a random Affliction. Either outcome replaces the Frayed or Lucid state. Spotlight the hero during the 1.95-second verdict. A gold sunburst opens around the animal painting for a Virtue. Red fractures close in for an Affliction. Reduced motion keeps the illustration and caption still. Profile pairs the same painting with the rule and remaining Sanity.
 
 | Virtue | Effect |
 | --- | --- |

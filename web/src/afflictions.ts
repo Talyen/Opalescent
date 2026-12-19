@@ -90,5 +90,13 @@ export const AFFLICTIONS: readonly Outcome<AfflictionId>[] = [
 
 export const afflictionById = (id: AfflictionId) => AFFLICTIONS.find((a) => a.id === id)!;
 
+export const RESOLVE_MS = 1950;
+export const resolveArt = (id: VirtueId | AfflictionId) => `assets/cards/resolve_${id}.webp`;
+export const outcomes = [
+  ...VIRTUES.map(v => ({ ...v, kind: 'Virtue' as const })),
+  ...AFFLICTIONS.map(a => ({ ...a, kind: 'Affliction' as const }))
+];
+export type ResolveOutcome = (typeof outcomes)[number];
+
 /** Chance a Terrified hero cowers instead of acting. */
 export const COWER_CHANCE = 1 / 3;

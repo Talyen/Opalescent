@@ -46,6 +46,7 @@ export function trackDiscoveries(save: SaveState, persist: () => void) {
     if (engine.screen === 'event') discover(engine.eventId);
     for (const item of engine.curios) discover(item.id);
     if (engine.screen === 'battle') {
+      if (engine.activeResolveEvent) discover(`resolve_${engine.activeResolveEvent.outcomeId}`);
       if (backdrop) discover(backdrop);
       for (const enemy of engine.enemies) {
         const id = enemy.id.replace(/_b$/, '');

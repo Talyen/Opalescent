@@ -5,7 +5,7 @@ import {
 } from './content';
 import { PACKS } from './enemies';
 import { EVENT_CURIOS, REWARDS, rewardById } from './rewards';
-import { AFFLICTIONS, COWER_CHANCE, VIRTUES } from './afflictions';
+import { AFFLICTIONS, COWER_CHANCE, RESOLVE_MS, VIRTUES } from './afflictions';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -1287,14 +1287,12 @@ export class CombatEngine {
       this.speech = this.voices.speak(rh, outcome.id);
       this.lastSpeaker = rh.id;
       this.activeResolveEvent = {
-        heroName: rh.name,
-        portraitPath: rh.portraitPath,
-        isVirtuous,
-        title: outcome.name.toUpperCase(),
+        heroId: rh.id,
+        outcomeId: outcome.id,
         subtitle: this.speech ? `“${this.speech.text}”` : outcome.subtitle
       };
       this.emit();
-      if (!(await this.wait(1950, gen))) return false;
+      if (!(await this.wait(RESOLVE_MS, gen))) return false;
       this.activeResolveEvent = null;
       this.speech = null;
       this.emit();

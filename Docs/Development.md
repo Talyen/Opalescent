@@ -41,7 +41,7 @@ Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `
 | Ribbon, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, ability artwork, health bars and statuses | `ui/actionBar.ts`, `ui/worldBars.ts` |
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
-| Ultimate cut-in, the Resolve verdict over its hero and the phase banner | `ui/overlays.ts` |
+| Ultimate cut-in, the Resolve verdict and the phase banner | `ui/overlays.ts`, `ui/resolveReveal.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
 | Shared UI context built once in `main.ts` | `ui/context.ts` |

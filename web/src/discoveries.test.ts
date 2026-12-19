@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { outcomes, resolveArt } from './afflictions';
 import { BATTLE_BACKGROUNDS, makeEnemy, ROSTER } from './content';
 import { shrine, trackDiscoveries } from './discoveries';
 import { CombatEngine } from './engine';
@@ -59,6 +60,24 @@ describe('Collections', () => {
     expect(entries.get('enemy_wolf_skill')?.unlock).toBe('enemy_wolf');
   });
 
+  it('discovers each Resolve painting once when its verdict appears', () => {
+    const save = defaultSave();
+    const engine = new CombatEngine();
+    const track = trackDiscoveries(save, vi.fn());
+    engine.screen = 'battle';
+    const entries = catalog(save.journal);
+    expect(outcomes).toHaveLength(12);
+    for (const outcome of outcomes) {
+      const id = `resolve_${outcome.id}`;
+      expect(save.journal.found).not.toContain(id);
+      engine.activeResolveEvent = { heroId: ROSTER[0], outcomeId: outcome.id, subtitle: outcome.subtitle };
+      track(engine, null);
+      track(engine, null);
+      expect(save.journal.fresh.filter(key => key === id)).toEqual([id]);
+      expect(entries.get(id)?.art[0].path).toBe(resolveArt(outcome.id));
+    }
+  });
+
   it('keeps the gallery free of duplicate plates, solid placeholders and orphan links', () => {
     const entries = catalog(defaultSave().journal);
     const cards = new Set(Object.keys(import.meta.glob('../public/assets/cards/*.webp')));
@@ -69,7 +88,7 @@ describe('Collections', () => {
     expect(paths).toContain('assets/cards/card_ysabel_ult.webp');
     expect(entries.get('bulwark_charm')?.art[0].path).toBe('assets/cards/offer_bulwark.webp');
     for (const entry of entries.values()) {
-      if (entry.category === 'Equipment' || entry.category === 'Curios') {
+      if (entry.category === 'Equipment' || entry.category === 'Curios' || entry.category === 'Resolve') {
         expect(entry.art, entry.id).toHaveLength(1);
         expect(cards).toContain(`../public/${entry.art[0].path}`);
       }

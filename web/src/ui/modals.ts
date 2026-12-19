@@ -101,7 +101,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
             ? `<div class="sec-title">Statuses</div><div class="st-grid">${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${s.desc}</em></div></div>`
+                    `<div class="st-row">${s.art ? `<img src="${s.art}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${s.desc}</em></div></div>`
                 )
                 .join('')}</div>`
             : ''

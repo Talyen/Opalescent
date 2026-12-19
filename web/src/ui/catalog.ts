@@ -1,3 +1,4 @@
+import { outcomes, resolveArt, type ResolveOutcome } from '../afflictions';
 import { BATTLE_BACKGROUNDS, HABIT, type HeroId, makeEnemy, makeHero, ROSTER, STARTER_ROSTER } from '../content';
 import { type Journal, shrine } from '../discoveries';
 import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
@@ -10,13 +11,14 @@ import { cap } from './dom';
 import { isStory, storyFor } from '../stories';
 import { eventArt, EVENTS, offerArt, REWARD_ICONS } from './screens/event';
 
-export const categories = ['Heroes', 'Enemies', 'Abilities', 'Equipment', 'Curios', 'Events', 'Locations'] as const;
+export const categories = ['Heroes', 'Enemies', 'Abilities', 'Equipment', 'Curios', 'Resolve', 'Events', 'Locations'] as const;
 export type Category = typeof categories[number];
 export interface Art {
   path: string;
   name: string;
   owner: string;
   cutIn?: boolean;
+  outcome?: ResolveOutcome;
 }
 export interface Entry {
   id: string;
@@ -96,6 +98,12 @@ export function catalog(journal: Journal) {
       return [boss, ...attendants, ...PACKS[pool].flat()].some(k => k === key);
     }) + 1;
     character(enemy, `Act ${act} — ${enemy.isBoss ? 'Boss' : enemy.title}`, `Encounter ${enemy.name} in Act ${act}`);
+  }
+  for (const outcome of outcomes) {
+    const id = `resolve_${outcome.id}`;
+    const entry = add(id, 'Resolve', outcome.name, outcome.kind, 'Experience this outcome at 0 Sanity');
+    entry.art.push({ path: resolveArt(outcome.id), name: outcome.name, owner: id, outcome });
+    entry.details.push(['Effect', outcome.desc], ['Resolve', outcome.subtitle]);
   }
   for (const charm of CHARMS) {
     const entry = add(charm.id, 'Equipment', charm.name, 'Shared charm', 'Earn from a descent or boss chest');

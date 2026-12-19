@@ -52,6 +52,18 @@ CARDS = {
 }
 
 PORTRAITS = {
+    "resolve_stalwart": "Golden_lion_holding_sword_41bc444e.jpg",
+    "resolve_vigilant": "Owl_staring_amidst_falling_arrows_94465648.jpg",
+    "resolve_inspiring": "White_stag_calling_in_mist_aa01972a.jpg",
+    "resolve_focused": "Peregrine_falcon_diving_in_clouds_9d8a25ef.jpg",
+    "resolve_resilient": "Phoenix_rising_from_charcoal_ashes_c22c4677.jpg",
+    "resolve_terrified": "Hare_huddles_before_wolf_jaws_b8c33cf0.jpg",
+    "resolve_wrathful": "Black_bull_breaking_burning_chains_7c6284df.jpg",
+    "resolve_haunted": "Raven_perches_on_bough_e14f8cc0.jpg",
+    "resolve_despairing": "Swan_sinking_into_dark_water_06240186.jpg",
+    "resolve_paranoid": "Red_fox_looking_in_mirrors_fb11cad1.jpg",
+    "resolve_distracted": "Luna_moth_separating_into_tiny_361e23a7.jpg",
+    "resolve_reckless": "Chestnut_stallion_leaping_from_c…_d381ea5d.jpg",
     "offer_iron_rose": "Black_iron_rose_on_anvil_e9797695.jpg",
     "offer_vigil_bell": "Silver_handbell_ringing_over_par…_fb8cad25.jpg",
     "crown_gilded_thorns": "Crown_of_Gilded_Thorns_illustration_b02ab32d.jpg",

@@ -1,5 +1,5 @@
 // What the HUD says about a combatant: active statuses and cooldowns.
-import { afflictionById, virtueById } from '../afflictions';
+import { afflictionById, resolveArt, virtueById } from '../afflictions';
 import { AFFLICTION_RELIEF, getEffectiveSanityTier, hpCostOf, isFrayed, outgoingDamage } from '../engine';
 import type { IconName } from '../icons';
 import { KEYWORDS } from '../keywords';
@@ -7,7 +7,7 @@ import type { Ability, AbilityKind, Combatant } from '../types';
 import { PALETTE } from '../palette';
 
 /** `count` is a stack size or remaining turns, revealed on inspection. */
-export type Status = { icon: IconName; color: string; name: string; desc: string; count?: number };
+export type Status = { icon: IconName; color: string; name: string; desc: string; count?: number; art?: string };
 
 const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'poison'; icon: IconName }> = [
   { key: 'armor', icon: 'shieldChevron' },
@@ -40,12 +40,12 @@ export function statuses(u: Combatant): Status[] {
       const quiet = u.sanity >= AFFLICTION_RELIEF;
       const state = quiet ? `Dormant until below ${AFFLICTION_RELIEF} Sanity` : `Dormant at ${AFFLICTION_RELIEF} Sanity or more`;
       out.push({
-        icon: 'skull', color: quiet ? PALETTE.textMuted : PALETTE.foeBright,
+        icon: 'skull', art: resolveArt(a.id), color: quiet ? PALETTE.textMuted : PALETTE.foeBright,
         name: a.name, desc: `${u.sanity} Sanity\n${state}\n${a.desc}`
       });
     } else if (tier === 'virtuous' && u.virtue) {
       const v = virtueById(u.virtue);
-      out.push({ icon: 'crown', color: PALETTE.goldLight, name: v.name, desc: `${v.desc}\n${u.sanity} Sanity left\nTest Resolve again at 0` });
+      out.push({ icon: 'crown', art: resolveArt(v.id), color: PALETTE.goldLight, name: v.name, desc: `${v.desc}\n${u.sanity} Sanity left\nTest Resolve again at 0` });
     } else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left\nTest Resolve at 0` });
   }
   if (u.isBoss && u.bossPhaseTwo && u.bossPhase) {

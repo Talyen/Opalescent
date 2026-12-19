@@ -1,4 +1,6 @@
 import { heroFigure } from '../heroFigure';
+import { RESOLVE_MS } from '../../afflictions';
+import { resolveReveal } from '../resolveReveal';
 import { sound } from '../../audio';
 import type { HeroId } from '../../content';
 import type { CombatEngine } from '../../engine';
@@ -114,6 +116,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   }
   function motionControl(art: Art | undefined) {
     if (!art || !unlocked(owner(art))) return '';
+    if (art.outcome) return button('resolve', 'Replay');
     if (art.cutIn) return button('ultimate', 'Replay');
     return motionClips.has(art.path) ? button('motion', animate ? 'Still' : 'Animate') : '';
   }
@@ -235,6 +238,15 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       return inspect(linked);
     }
     if (key === 'hub') return showHero(entry!.id as HeroId);
+    if (key === 'resolve') {
+      const art = viewer ? viewer.list[viewer.index] : entry!.art[0];
+      if (!art.outcome || !unlocked(owner(art))) return;
+      root.querySelector('.resolve')?.remove();
+      const reveal = resolveReveal(art.outcome);
+      root.append(reveal);
+      window.setTimeout(() => reveal.remove(), RESOLVE_MS);
+      return;
+    }
     if (key === 'ultimate') {
       const cut = viewer ? viewer.list[viewer.index] : entry!.art.find(a => a.cutIn)!;
       root.querySelector('.ult')?.remove();

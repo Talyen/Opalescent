@@ -125,7 +125,7 @@ The hub combines menus with illustrated scenes and backgrounds. It is not a worl
 
 ## Collections
 
-Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, events and locations. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Hub opens the selected hero for management.
+Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, Resolve outcomes, events and locations. Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Hub opens the selected hero for management.
 
 - Ownership reveals a hero, their abilities and signature weapon together. Shared charms appear in color once owned. Older saves inherit these discoveries.
 - Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because landscapes are drawn independently. Only static kits and general habits appear here.
