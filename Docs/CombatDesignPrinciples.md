@@ -55,6 +55,14 @@ At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3
 
 Affliction effects go dormant at 4 Sanity and return below 4. Reaching 0 again while Afflicted never rerolls the outcome. Smelling Salts, the Mirror Altar, revival or reaching 5 Sanity at the Brazier cure Afflictions. Add new Afflictions in `web/src/afflictions.ts` and enforce them in `engine.ts`.
 
+### Hero reactions
+
+A single line above a hero accompanies the first drop from Lucid to Frayed in battle. One living companion can speak on a fall, taking priority over incidental chatter. Each cue fires at most once per battle. Resolve has priority over both and uses its existing verdict subtitle for the hero’s response to that specific outcome. If their lines for that outcome are exhausted, use the original verdict description. Keep timing and controls unchanged.
+
+A survivor speaks on the reward after a boss or at Victory. A cured hero can speak on the result of a recovery choice. Personal events give the hero a line before commitment. Dialogue is text only. It never describes an enemy’s plans. Draw each hero’s lines without replacement per cue, keep the rotation across descents in a session, and never repeat a spoken line within a descent.
+
+Keep the Duelist quick with a retort, Crimson formal and transactional, the Bodyguard practical and protective, and Flora tender and familiar with the rituals of death. Melanthe reads tracks and weather in few words. Ysabel brings a widow’s dry humour to gardening. Sevra speaks in orders and takes responsibility for losses. Ondine reads tides, stars and ships.
+
 ## 1c. The run
 
 **The prototype plays the run from the [core loop](CoreLoop.md)** with the three heroes standing in for a roster. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
@@ -108,6 +116,23 @@ An event offers one choice with a cost beside **Leave It Be**, which changes not
 | The Cracked Bell | Ring the Bell | Take the Salt Ward for 2 Block at battle start. Frayed heroes restore 1 Sanity. Living heroes lose 2 Health, down to 1. | Ring |
 | The Mirror Altar | Gaze into Glass | Living heroes restore 3 Sanity and recover from Afflictions. The healthiest hero loses 2 Health, down to 1. | Gaze |
 | The Iron Cairn | Take the Vow | Take the Cinder Lens. Living heroes lose 2 Sanity, down to 1. | Vow |
+
+### Personal encounters and party crises
+
+Visit each event at most once per descent, including events declined. A personal encounter requires its hero to be alive. Until the first personal encounter, give each eligible personal event triple the weight of a common event. Keep the road itself unnamed. The two crises can appear with any party. Only offer a choice that can help and whose full cost leaves the payer alive and above zero in the resource spent. Break ties in party order. Show exact changes by name on the selected card and its result.
+
+| Event | Choice |
+| --- | --- |
+| The Apprentice’s Challenge | Duelist concedes first blood for 2 Health. She restores 4 Sanity and each living ally restores 1. |
+| The Red Ledger | Crimson pays 3 Health to restore 4 Health to each living ally. |
+| The Barricaded Door | Bodyguard loses 3 Sanity to restore 4 Sanity to each living ally. |
+| The Unfinished Wake | Flora pays 2 Health to cure the least steady living Afflicted hero and restore 3 Sanity to them. |
+| The Rope Above the Ice | Each survivor loses 1 Sanity. Melanthe guides the hero missing the most Health across to restore 6 Health. |
+| The Wedding Orchard | Ysabel loses 3 Sanity to restore 3 Health to each survivor. |
+| The Missing Company | Sevra pays 2 Health to restore 3 Sanity to each survivor. |
+| The Ferryman’s Toll | Ondine loses 3 Sanity to revive a fallen ally at 5 Health. With no fallen ally she can restore 5 Health and 2 Sanity to the weakest wounded ally. |
+| The Last Keepsake | The healthiest survivor pays 4 Health to revive a fallen hero at 4 Health. Both kinds of revival clear the previous Resolve outcome and give at least 4 Sanity. |
+| The Whispering Glass | The steadiest other survivor loses 3 Sanity to cure the least steady living Afflicted hero and restore 2 Sanity to them. |
 
 ### Pick 3
 

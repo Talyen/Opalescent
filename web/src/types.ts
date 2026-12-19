@@ -238,7 +238,7 @@ export interface RunStop {
 }
 
 /** Short choices with risk, drawn at an event stop. */
-export type EventId = 'reliquary' | 'font' | 'hearth' | 'bell' | 'altar' | 'cairn';
+export type EventId = import('./stories').StoryId | 'reliquary' | 'font' | 'hearth' | 'bell' | 'altar' | 'cairn';
 
 export type VirtueId = 'stalwart' | 'vigilant' | 'inspiring' | 'focused' | 'resilient';
 export type AfflictionId = 'haunted' | 'distracted' | 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';

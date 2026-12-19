@@ -1,6 +1,7 @@
 // Pick 3: the same card row and centered outcome for every choice between battles.
 import { afflictionById, virtueById } from '../../afflictions';
 import { heroFigure } from '../heroFigure';
+import { type Change, isStory, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
@@ -21,6 +22,7 @@ interface EventOffer {
   cta: string;
   art?: string;
   outcome?: string;
+  changes?: Change[];
   unavailable?: boolean;
   /** What the offer does, in keyword wording: one effect per line, no periods. */
   detail: string;
@@ -149,7 +151,35 @@ const CAMP: EventDefinition = {
   finish: (engine) => engine.continueFromCamp()
 };
 
-export const EVENTS: Record<EventId, { heading: string; offer: (engine?: CombatEngine) => EventOffer }> = {
+function storyDetail({ hero, health, sanity, clear }: Change) {
+  const delta = (value: number, label: string) => value ? [`${value > 0 ? '+' : '−'}${Math.abs(value)} ${label}`] : [];
+  const parts = hero.currentHP <= 0
+    ? [`revived at ${health} Health and ${sanity} Sanity`, ...(hero.resolveState !== 'none' ? ['Resolve cleared'] : [])]
+    : [...delta(health - hero.currentHP, 'Health'), ...delta(sanity - hero.sanity, 'Sanity'), ...(clear ? ['Affliction cured'] : [])];
+  return `${hero.name} ${parts.join(', ')}`;
+}
+
+export function eventArt(id: EventId) {
+  return `assets/cards/${isStory(id) ? storyFor(id).art : `event_${id}`}.webp`;
+}
+
+type Encounter = { heading: string; offer: (engine?: CombatEngine) => EventOffer };
+function storyEncounter(id: StoryId): Encounter {
+  const { heading, title, cta, rule } = storyFor(id);
+  return {
+    heading,
+    offer(engine) {
+      const changes = engine && planStory(id, engine.heroes, SANITY_MAX);
+      return {
+        id, icon: 'book', title, cta, changes, unavailable: changes?.length === 0,
+        detail: changes ? changes.map(storyDetail).join('\n') : rule
+      };
+    }
+  };
+}
+
+export const EVENTS: Record<EventId, Encounter> = {
+  ...Object.fromEntries(storyIds.map(id => [id, storyEncounter(id)])) as Record<StoryId, Encounter>,
   reliquary: {
     heading: 'The Reliquary',
     offer: () => ({
@@ -206,7 +236,7 @@ const EVENT: EventDefinition = {
   continueLabel: 'Press On',
   summarize: true,
   offers: (engine) => [
-    { ...EVENTS[engine.eventId].offer(engine), art: `assets/cards/event_${engine.eventId}.webp` },
+    { ...EVENTS[engine.eventId].offer(engine), art: eventArt(engine.eventId) },
     { id: 'leave', icon: 'footprints', title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
   ],
   choose: (engine, id) => engine.chooseEvent(id as EventChoice),
@@ -425,7 +455,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;
-      bar.style.width = `${100 * Math.max(0, healthAfterOffer(h, offer.id) - h.currentHP) / h.maxHP}%`;
+      const health = offer.changes?.find(c => c.hero === h)?.health ?? healthAfterOffer(h, offer.id);
+      bar.style.width = `${100 * Math.max(0, health - h.currentHP) / h.maxHP}%`;
     });
   }
 

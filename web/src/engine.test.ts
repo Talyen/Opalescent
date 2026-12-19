@@ -1099,7 +1099,7 @@ describe('the run', () => {
     for (let i = 0; i < 20; i++) expect(internals(engine).drawRoute()).not.toContain('event');
     engine.heroes[0].sanity = 3;
     goTo(engine, 'event');
-    expect(['font', 'altar']).toContain(engine.eventId);
+    expect(['font', 'altar', 'challenge', 'gate']).toContain(engine.eventId);
     engine.eventId = 'font';
     engine.chooseEvent('drink');
     expect(engine.heroes[0].sanity).toBe(3 + FONT_SANITY + 1);
@@ -1700,5 +1700,50 @@ describe('Sanity on enemy encounters', () => {
     engine.heroes[1].sanity = 5;
     await castThen(engine, foe.id, engine.heroes[1].id);
     expect(engine.heroes.map((h) => h.sanity)).toEqual([5, 2, 9]);
+  });
+});
+
+describe('spoken reactions', () => {
+  it('gives the first newly Frayed hero a line, then prioritizes a survivor and their verdict', async () => {
+    const engine = setup();
+    freezeEnemies(engine);
+    const [hero, friend, guard] = engine.heroes;
+    const lines: string[] = [];
+    engine.subscribe(() => {
+      const speech = engine.speech;
+      if (speech && lines.at(-1) !== speech.cue) lines.push(speech.cue);
+      if (engine.activeResolveEvent) {
+        expect(speech?.hero).toBe(hero.id);
+        expect(engine.activeResolveEvent.subtitle).toBe(`“${speech?.text}”`);
+      }
+    });
+    engine.roundNumber = 3;
+    hero.sanity = friend.sanity = 6;
+    await castThen(engine);
+    expect(engine.speech).toMatchObject({ hero: hero.id, cue: 'frayed' });
+    friend.currentHP = 1;
+    hero.sanity = 1;
+    forceBasic(engine.enemies[0], 3, { targeting: 'weakest' });
+    await castThen(engine, engine.enemies[0].id, guard.id);
+    expect(lines).toEqual(['frayed', 'fallen', 'despairing']);
+    expect(engine.speech).toBeNull();
+    openReward(engine);
+    engine.rewardOffers = ['salts'];
+    engine.chooseReward('salts');
+    expect(engine.speech).toMatchObject({ hero: hero.id, cue: 'cured' });
+    engine.continueFromReward();
+    expect(engine.speech).toBeNull();
+  });
+
+  it('lets a survivor speak after a boss and clears the line on a new run', async () => {
+    const engine = await setupBoss();
+    engine.heroes[1].currentHP = 0;
+    for (const enemy of engine.enemies) enemy.currentHP = enemy.id === engine.selectedTargetId ? 1 : 0;
+    await castThen(engine);
+    expect(engine.screen).toBe('victory');
+    expect(engine.speech?.cue).toBe('boss');
+    expect(engine.speech?.hero).not.toBe(engine.heroes[1].id);
+    engine.startNewRun();
+    expect(engine.speech).toBeNull();
   });
 });

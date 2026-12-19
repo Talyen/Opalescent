@@ -42,7 +42,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   const current = () => history.at(-1)?.entry;
   const unlocked = (entry: Entry) => override ? override === 'all' : journal.found.includes(entry.unlock);
   const owner = (art: Art) => entries.get(art.owner)!;
-  const illustrated = (entry: Entry) => entry.art.find(a => !a.cutIn);
+  const illustrated = (entry: Entry) => entry.illustration ?? entry.art.find(a => !a.cutIn);
   const fresh = (entry: Entry) => unlocked(entry) && (replay || (!override && journal.fresh.includes(entry.unlock)));
   const seen = (entry: Entry) => {
     if (override || replay || !fresh(entry)) return;
@@ -251,7 +251,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       seen(owner(viewer.list[viewer.index]));
     }
     if (key === 'view' || key === 'cut') {
-      const list = [...entry!.art];
+      const list = entry!.illustration ? [entry!.illustration] : [...entry!.art];
       for (const id of entry!.links) {
         const item = entries.get(id)!;
         if (item.category === 'Abilities') list.push(...item.art);

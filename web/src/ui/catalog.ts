@@ -7,7 +7,8 @@ import { CHARMS, HERO_MILESTONES, SIGNATURE_WEAPONS } from '../progression';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
 import type { Combatant } from '../types';
 import { cap } from './dom';
-import { EVENTS, offerArt, REWARD_ICONS } from './screens/event';
+import { isStory, storyFor } from '../stories';
+import { eventArt, EVENTS, offerArt, REWARD_ICONS } from './screens/event';
 
 export const categories = ['Heroes', 'Enemies', 'Abilities', 'Equipment', 'Curios', 'Events', 'Locations'] as const;
 export type Category = typeof categories[number];
@@ -28,6 +29,7 @@ export interface Entry {
   links: string[];
   art: Art[];
   icon?: IconName;
+  illustration?: Art;
 }
 
 function locationName(path: string) {
@@ -109,7 +111,15 @@ export function catalog(journal: Journal) {
   }
   for (const [id, event] of Object.entries(EVENTS)) {
     const entry = add(id, 'Events', event.heading, 'Event', 'Visit an event on the road');
-    entry.art.push({ path: `assets/cards/event_${id}.webp`, name: event.heading, owner: id });
+    if (isStory(id)) {
+      // The painting already has a home in the gallery. Reuse it on the event page only.
+      const hero = storyFor(id).hero;
+      entry.illustration = { path: eventArt(id), name: event.heading, owner: id };
+      if (hero) {
+        entry.links.push(hero);
+        entry.source = `Travel with ${entries.get(hero)!.name} and visit an event`;
+      }
+    } else entry.art.push({ path: `assets/cards/event_${id}.webp`, name: event.heading, owner: id });
     const offer = event.offer();
     entry.details.push([offer.title, offer.detail], ['Leave It Be', 'Nothing changes']);
     if (id in EVENT_CURIOS) {

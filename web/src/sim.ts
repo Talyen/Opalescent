@@ -1,7 +1,8 @@
 // Headless run simulator for balance checks. Drives the real CombatEngine with a seeded
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
 import { type HeroId, ROSTER } from './content';
-import { CombatEngine, FINAL_ACT, type RouteKind } from './engine';
+import { CombatEngine, FINAL_ACT, type RouteKind, SANITY_MAX } from './engine';
+import { isStory, planStory } from './stories';
 import { runRng } from './rng';
 import type { AbilityKind, RewardId } from './types';
 
@@ -151,7 +152,10 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     if (engine.screen === 'event') {
       screens += 1;
       const health = partyHealth(engine);
-      if (engine.eventId === 'reliquary') engine.chooseEvent('shatter');
+      if (isStory(engine.eventId)) {
+        const effects = planStory(engine.eventId, engine.heroes, SANITY_MAX);
+        if (effects.every(c => c.health >= c.hero.currentHP || c.health >= 4)) engine.chooseEvent(engine.eventId);
+      } else if (engine.eventId === 'reliquary') engine.chooseEvent('shatter');
       else if (engine.eventId === 'font' && health >= 0.65) engine.chooseEvent('drink');
       else if (engine.eventId === 'hearth' && health < 0.75) engine.chooseEvent('warm');
       else if (engine.eventId === 'bell' && health >= 0.65) engine.chooseEvent('ring');

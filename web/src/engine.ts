@@ -1,3 +1,4 @@
+import { isStory, planStory, storyFor, type StoryId, storyIds } from './stories';
 import { sound } from './audio';
 import {
   emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
@@ -69,7 +70,7 @@ export const ALTAR_COST = 2;
 /** Choices at a Camp. Retreat ends the run. */
 export type CampChoice = 'brazier' | 'rations' | 'retreat';
 /** Choices at an event. Every event can be left alone. */
-export type EventChoice = 'shatter' | 'drink' | 'warm' | 'ring' | 'gaze' | 'vow' | 'leave';
+export type EventChoice = StoryId | 'shatter' | 'drink' | 'warm' | 'ring' | 'gaze' | 'vow' | 'leave';
 /** Anything a Pick 3 screen can offer. */
 export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind;
 
@@ -260,6 +261,7 @@ export class CombatEngine {
   /** Forks taken in the current act. */
   forksTaken = 0;
   /** The act's previous pack, so the next battle draws another. */
+  private visited = new Set<EventId>();
   private lastPack = '';
   /** The offer taken on the current Pick 3 screen, once the choice is made. */
   takenOffer: Offering | null = null;
@@ -620,6 +622,7 @@ export class CombatEngine {
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
+    this.visited.clear();
     this.lastPack = '';
     this.curios = [];
     this.takenOffer = null;
@@ -679,6 +682,11 @@ export class CombatEngine {
     this.path.push({ kind, act: this.act });
     if (kind === 'event') {
       this.eventId = this.drawEvent();
+      this.visited.add(this.eventId);
+      if (isStory(this.eventId)) {
+        const lead = storyFor(this.eventId).hero;
+        this.react('story', this.heroes.filter(h => h.id === lead));
+      }
       this.screen = 'event';
       this.emit();
       return;
@@ -760,7 +768,7 @@ export class CombatEngine {
     if (stop.kind === 'camp' && this.path[this.path.length - 2]?.kind === 'boss') {
       this.act += 1;
       this.forksTaken = 0;
-    this.lastPack = '';
+      this.lastPack = '';
     }
     if (this.forksTaken < ACTS[this.act - 1].forks) {
       this.showRoute();
@@ -975,7 +983,9 @@ export class CombatEngine {
 
   /** Offer unique curios once and recovery when the party can benefit. */
   private eventsWorthTaking(): EventId[] {
-    return EVENTS.filter((id) => {
+    return [...EVENTS, ...storyIds].filter((id) => {
+      if (this.visited.has(id)) return false;
+      if (isStory(id)) return planStory(id, this.heroes, SANITY_MAX).length > 0;
       if (id === 'reliquary') return !this.hasCurio('crown_gilded_thorns');
       if (id === 'bell') return !this.hasCurio('salt_ward');
       if (id === 'cairn') return !this.hasCurio('cinder_lens');
@@ -992,11 +1002,30 @@ export class CombatEngine {
       (id !== 'bell' || !this.hasCurio('salt_ward')) &&
       (id !== 'cairn' || !this.hasCurio('cinder_lens'))
     );
-    return offered[Math.floor(this.packRng() * offered.length)];
+    // Give the first personal encounter extra weight without changing the number of pack rolls.
+    const personal = (id: EventId) => isStory(id) && !!storyFor(id).hero;
+    const featured = [...this.visited].some(personal) ? [] : offered.filter(personal);
+    const weighted = [...offered, ...featured, ...featured];
+    return weighted[Math.floor(this.packRng() * weighted.length)];
   }
 
   chooseEvent(choice: EventChoice) {
     if (this.screen !== 'event' || this.choiceResult !== null) return;
+    if (isStory(choice)) {
+      if (choice !== this.eventId) return;
+      const changes = planStory(choice, this.heroes, SANITY_MAX);
+      if (!changes.length) return;
+      this.speech = null;
+      for (const { hero, health, sanity, clear } of changes) {
+        hero.currentHP = health;
+        hero.sanity = sanity;
+        if (clear) this.recover(hero);
+      }
+      this.takenOffer = choice;
+      this.choiceResult = storyFor(choice).result;
+      this.emit();
+      return;
+    }
     if (choice === 'shatter' && this.eventId !== 'reliquary') return;
     if (choice === 'drink' && this.eventId !== 'font') return;
     if (choice === 'warm' && this.eventId !== 'hearth') return;

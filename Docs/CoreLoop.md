@@ -41,6 +41,8 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
 
+The 16 events include eight [personal encounters](CombatDesignPrinciples.md#personal-encounters-and-party-crises), one per hero, and two crises involving fallen or Afflicted companions. Visited events leave the pool for the rest of the descent even if declined.
+
 The Camp replaced the early prototype's Shrine. A Camp sits between acts and occasionally on a route.
 
 ### Health, Sanity and Afflictions
