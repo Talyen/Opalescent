@@ -431,6 +431,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
   function render() {
     const result = engine.choiceResult;
+    const line = engine.speech;
+    const quote = line ? `<div class="party-quote"><strong>${line.name}</strong> “${line.text}”</div>` : '';
     const chosen = offers.find((o) => o.id === engine.takenOffer);
     const summary = result && event.summarize && chosen
       ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
@@ -453,7 +455,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen)}</div>`
         : '';
       existingCap.innerHTML = `
-        <h2 class="heading-swap">${result}</h2>
+        <h2 class="heading-swap">${result}</h2>${quote}
         <div class="offer-row">${ghosts}${chosenCard}</div>
         ${summary}
         <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`;
@@ -477,7 +479,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="dark"></div>
       ${partyStrip(engine)}
       <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
-        <h2>${result ?? event.heading(engine)}</h2>
+        <h2>${result ?? event.heading(engine)}</h2>${quote}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}

@@ -22,5 +22,5 @@ export function seedFromQuery(search: string): number | null {
 
 /** Keep pack draws independent of combat and reward rolls, including in the simulator. */
 export function runRng(seed: number) {
-  return { rng: seededRng(seed), packRng: seededRng(seed ^ 0x5041434b) };
+  return { rng: seededRng(seed), packRng: seededRng(seed ^ 0x5041434b), voiceRng: seededRng(seed ^ 0x54414c4b) };
 }

@@ -31,6 +31,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}</div>
+      ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${spoilsHtml}
       <div class="actions">
         <button type="button" class="btn" id="r-go">Descend Again</button>

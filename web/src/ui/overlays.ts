@@ -11,6 +11,7 @@ const titleCase = (text: string) =>
 export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: HTMLElement) {
   let ultShown = false;
   let slipFor: unknown = null;
+  let spoken: unknown = null;
   let phaseFor: unknown = null;
 
   const dismissOverlay = (selector: string) => {
@@ -36,6 +37,33 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
       dismissOverlay('.ult');
     }
     const res = engine.activeResolveEvent;
+    const line = engine.screen === 'battle' ? engine.speech : null;
+    if (line !== spoken || ult || res || engine.activePhaseBanner || engine.inspectedUnitId) {
+      spoken = line;
+      layer.querySelector('.speech-at')?.remove();
+      if (line && !ult && !res && !engine.activePhaseBanner && !engine.inspectedUnitId) {
+        const anchor = el('div', 'anchor speech-at');
+        const quote = el('div', 'z utterance');
+        quote.textContent = `“${line.text}”`;
+        quote.setAttribute('role', 'status');
+        quote.setAttribute('aria-label', line.name);
+        anchor.append(quote);
+        layer.append(anchor);
+        window.setTimeout(() => anchor.remove(), 2650);
+        const follow = () => {
+          if (!anchor.isConnected) return;
+          const at = stage.unitAnchor(line.hero, 120);
+          if (at) {
+            const box = quote.getBoundingClientRect();
+            const margin = box.width / 2 + 8;
+            anchor.style.left = `${Math.min(innerWidth - margin, Math.max(margin, at.x))}px`;
+            anchor.style.top = `${Math.max(box.height + 8, at.artTop - 14)}px`;
+          }
+          requestAnimationFrame(follow);
+        };
+        follow();
+      }
+    }
     if (res !== slipFor) {
       slipFor = res;
       for (const n of layer.querySelectorAll<HTMLElement>('.resolve-at')) {

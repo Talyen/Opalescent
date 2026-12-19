@@ -8,7 +8,8 @@ import { AFFLICTIONS, COWER_CHANCE, VIRTUES } from './afflictions';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
-import type { Rng } from './rng';
+import { type Rng, seededRng } from './rng';
+import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
 import { pixi } from './palette';
 
@@ -220,6 +221,7 @@ export interface EngineOptions {
   rng?: Rng;
   /** Seeded pack draws must not shift rewards, targeting or Resolve rolls. */
   packRng?: Rng;
+  voiceRng?: Rng;
   /** Pacing between staged steps. Defaults to real timers; the balance sim passes an instant one. */
   delay?: (ms: number) => Promise<void>;
   /** Optional presentation pacing. Static art and headless play keep the default timings. */
@@ -311,9 +313,32 @@ export class CombatEngine {
   private readonly actionMs: Partial<Record<VFXStyle, number>>;
   private readonly delay: (ms: number) => Promise<void>;
 
+  private voices: Voices;
+  speech: Speech | null = null;
+  private lastSpeaker = '';
+  private reacted = new Set<string>();
+
+  private react(cue: 'fallen' | 'frayed' | 'boss' | 'cured' | 'story', candidates: Combatant[]) {
+    if (this.reacted.has(cue)) return;
+    const living = candidates.filter(h => h.currentHP > 0);
+    const speaker = living.find(h => h.id !== this.lastSpeaker) ?? living[0];
+    if (!speaker) return;
+    const speech = this.voices.speak(speaker, cue);
+    if (!speech) return;
+    this.lastSpeaker = speaker.id;
+    this.reacted.add(cue);
+    this.speech = speech;
+  }
+
+  private recover(h: Combatant) {
+    if (h.resolveState === 'afflicted') this.react('cured', [h]);
+    calm(h);
+  }
+
   constructor(options: EngineOptions = {}) {
     // Wrapped so tests that spy on Math.random after construction still take effect.
     this.rng = options.rng ?? (() => Math.random());
+    this.voices = new Voices(options.voiceRng ?? seededRng(Date.now()));
     this.packRng = options.packRng ?? this.rng;
     this.delay = options.delay ?? sleep;
     this.actionMs = options.actionMs ?? {};
@@ -584,6 +609,10 @@ export class CombatEngine {
   }
 
   private resetRun() {
+    this.voices.reset();
+    this.lastSpeaker = '';
+    this.speech = null;
+    this.reacted.clear();
     this.runGeneration += 1;
     this.heroes = [];
     this.enemies = [];
@@ -629,6 +658,8 @@ export class CombatEngine {
 
   /** Clears the last screen's choice and any battle presentation before the next screen. */
   private clearScreen() {
+    this.speech = null;
+    this.reacted.clear();
     this.runGeneration += 1;
     this.activeUltimateBanner = null;
     this.activeResolveEvent = null;
@@ -707,6 +738,7 @@ export class CombatEngine {
       if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
       if (this.act === FINAL_ACT) {
         this.screen = 'victory';
+        this.react('boss', this.heroes);
         this.emit();
         return;
       }
@@ -753,6 +785,7 @@ export class CombatEngine {
     // Keep the original order so the cards do not shuffle between visits.
     this.heroOffers = ROSTER.filter((id) => offers.includes(id));
     this.screen = 'recruit';
+    if (this.currentStop.kind === 'boss') this.react('boss', this.heroes);
     this.emit();
   }
 
@@ -769,6 +802,7 @@ export class CombatEngine {
     // A recruit joins with the party's Whetstone already on their Basic.
     if (this.hasCurio('whetstone')) sharpen(hero);
     this.heroes = [...this.heroes, hero].sort((a, b) => a.slotIndex - b.slotIndex);
+    this.speech = null;
     this.takenOffer = id;
     this.choiceResult = this.screen === 'leader' ? `${hero.name} Leads` : `${hero.name} Joins`;
     this.emit();
@@ -851,6 +885,7 @@ export class CombatEngine {
     }
     this.clearScreen();
     this.rewardOffers = offers;
+    if (this.currentStop.kind === 'boss') this.react('boss', this.heroes);
     this.screen = screen;
     this.emit();
   }
@@ -894,6 +929,7 @@ export class CombatEngine {
 
   chooseReward(id: RewardId) {
     if ((this.screen !== 'reward' && this.screen !== 'curio') || this.choiceResult !== null || !this.rewardOffers.includes(id)) return;
+    this.speech = null;
     this.takenOffer = id;
     const def = rewardById(id);
     const living = this.heroes.filter((h) => h.currentHP > 0);
@@ -904,16 +940,15 @@ export class CombatEngine {
       case 'salts':
         for (const h of living) {
           h.sanity = sanityAfterOffer(h, id);
-          if (h.resolveState === 'afflicted') calm(h);
+          if (h.resolveState === 'afflicted') this.recover(h);
         }
         break;
       case 'dressing':
         for (const h of this.heroes) {
-          if (h.currentHP <= 0) {
-            calm(h);
-            h.sanity = sanityAfterOffer(h, id);
-          }
+          const fallen = h.currentHP <= 0;
+          if (fallen) h.sanity = sanityAfterOffer(h, id);
           h.currentHP = healthAfterOffer(h, id);
+          if (fallen) this.recover(h);
         }
         break;
       case 'tonic':
@@ -968,6 +1003,7 @@ export class CombatEngine {
     if (choice === 'ring' && this.eventId !== 'bell') return;
     if (choice === 'gaze' && this.eventId !== 'altar') return;
     if (choice === 'vow' && this.eventId !== 'cairn') return;
+    this.speech = null;
     this.takenOffer = choice;
     if (choice === 'shatter') {
       for (const h of this.heroes) {
@@ -1003,7 +1039,7 @@ export class CombatEngine {
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
           h.sanity = sanityAfterOffer(h, choice);
-          if (h.resolveState === 'afflicted') calm(h);
+          if (h.resolveState === 'afflicted') this.recover(h);
         }
       }
       this.choiceResult = 'The Glass Cleared';
@@ -1026,6 +1062,7 @@ export class CombatEngine {
 
   chooseCamp(choice: CampChoice) {
     if (this.screen !== 'camp' || this.choiceResult !== null) return;
+    this.speech = null;
     this.takenOffer = choice;
     if (choice === 'retreat') {
       this.clearScreen();
@@ -1038,7 +1075,7 @@ export class CombatEngine {
         if (h.currentHP > 0) {
           h.currentHP = healthAfterOffer(h, choice);
           h.sanity = sanityAfterOffer(h, choice);
-          if (h.resolveState === 'afflicted' && h.sanity >= 5) calm(h);
+          if (h.resolveState === 'afflicted' && h.sanity >= 5) this.recover(h);
         }
       }
       this.choiceResult = 'Brazier Kindled';
@@ -1047,8 +1084,10 @@ export class CombatEngine {
       for (const h of this.heroes) {
         if (h.currentHP <= 0) {
           h.sanity = sanityAfterOffer(h, choice);
-          calm(h);
+          h.currentHP = healthAfterOffer(h, choice);
+          this.recover(h);
           revived = true;
+          continue;
         }
         h.currentHP = healthAfterOffer(h, choice);
       }
@@ -1178,7 +1217,9 @@ export class CombatEngine {
   private strain(ctx: Resolution, h: Combatant, amount: number) {
     if (h.currentHP <= 0 || amount <= 0 || !h.sanity) return;
     const loss = Math.min(h.sanity, amount);
+    const lucid = h.sanity >= SANITY_LUCID;
     h.sanity -= loss;
+    if (lucid && h.sanity > 0 && isFrayed(h) && !this.reacted.has('fallen')) this.react('frayed', [h]);
     ctx.floats.push({ targetId: h.id, text: `−${loss} Sanity`, sanity: true, colorHex: sanityColor, isLarge: false });
   }
 
@@ -1214,16 +1255,19 @@ export class CombatEngine {
           for (const ally of this.heroes) if (ally !== rh && ally.currentHP > 0) ally.shield += 3;
         }
       }
+      this.speech = this.voices.speak(rh, outcome.id);
+      this.lastSpeaker = rh.id;
       this.activeResolveEvent = {
         heroName: rh.name,
         portraitPath: rh.portraitPath,
         isVirtuous,
         title: outcome.name.toUpperCase(),
-        subtitle: outcome.subtitle
+        subtitle: this.speech ? `“${this.speech.text}”` : outcome.subtitle
       };
       this.emit();
       if (!(await this.wait(1950, gen))) return false;
       this.activeResolveEvent = null;
+      this.speech = null;
       this.emit();
     }
     return true;
@@ -1354,6 +1398,7 @@ export class CombatEngine {
       hurt = true;
     }
     if (unit.isHero && unit.currentHP <= 0) {
+      this.react('fallen', ctx.heroes);
       for (const ally of ctx.heroes) this.strain(ctx, ally, 1);
     }
     if (unit.isHero && unit.currentHP > 0) {
@@ -1691,6 +1736,7 @@ export class CombatEngine {
         struck.push(h);
       }
       const fallen = struck.filter((h) => h.currentHP <= 0).length;
+      if (fallen) this.react('fallen', aliveHeroes);
       for (const h of aliveHeroes) {
         const drain = (dmgEff.sanityDrain ?? 0) + (isFrayed(h) ? dmgEff.frayedDrain ?? 0 : 0);
         this.strain(ctx, h, fallen + (struck.includes(h) ? drain : 0));

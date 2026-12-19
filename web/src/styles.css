@@ -2805,3 +2805,36 @@ button:focus-visible {
 .hub-pull-result img { width: 56px; height: 56px; border-radius: var(--r-sm); object-fit: cover; }
 .hub-pull-result strong { display: block; color: var(--gold-pale); font-size: 16px; }
 .hub-pull-result span { font-size: 13px; color: var(--text-muted); }
+
+/* Spoken reactions never take input or move the cards. */
+.utterance, .party-quote {
+  color: var(--text-bright);
+  font: italic var(--fs-sm)/1.15 var(--serif);
+  text-align: center;
+  text-shadow: 0 2px 4px var(--ink-deep);
+  pointer-events: none;
+}
+.utterance {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 300px;
+  padding: 7px 20px;
+  background: linear-gradient(90deg, transparent, var(--ink-deep) 15% 85%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .utterance { animation: spoken 2.65s ease both; }
+}
+@keyframes spoken {
+  0%, 100% { opacity: 0; }
+  9%, 87% { opacity: 1; }
+}
+.party-quote strong { font-style: normal; color: var(--gold-light); margin-right: 6px; }
+.shrine-cap h2:has(+ .party-quote) { font-size: 40px; line-height: 44px; margin-bottom: 0; }
+.shrine-cap .party-quote { height: 48px; }
+.shrine-party:has(button:is(:hover, :focus)) + .shrine-cap .party-quote { visibility: hidden; }
+@media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 560px) {
+  .shrine-cap h2:has(+ .party-quote) { font-size: 21px; line-height: 22px; }
+  .shrine-cap .party-quote { height: 27px; font-size: 18px; }
+}
