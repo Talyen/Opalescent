@@ -6,9 +6,8 @@ import type { IconName } from '../icons';
 import { CHARMS, HERO_MILESTONES, SIGNATURE_WEAPONS } from '../progression';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
 import type { Combatant } from '../types';
-import { placeholders } from './abilityFace';
 import { cap } from './dom';
-import { EVENTS, REWARD_ICONS } from './screens/event';
+import { EVENTS, offerArt, REWARD_ICONS } from './screens/event';
 
 export const categories = ['Heroes', 'Enemies', 'Abilities', 'Equipment', 'Curios', 'Events', 'Locations'] as const;
 export type Category = typeof categories[number];
@@ -60,8 +59,8 @@ export function catalog(journal: Journal) {
       ability.links.push(id);
       ability.details.push(['Effect', a.description]);
       if (a.cooldownTurns) ability.details.push(['Cooldown', `${a.cooldownTurns} turns`]);
-      ability.icon = placeholders[a.id] ?? (a.kind === 'basic' ? 'swords' : 'skull');
-      if (a.cardArt && !placeholders[a.id]) ability.art.push({ path: a.cardArt, name: a.name, owner: a.id });
+      ability.icon = a.kind === 'basic' ? 'swords' : 'skull';
+      if (a.cardArt) ability.art.push({ path: a.cardArt, name: a.name, owner: a.id });
       if (a.kind === 'ultimate' && unit.ultimateArtPath) {
         ability.art.push({ path: unit.ultimateArtPath, name: `${a.name} — Cut-in`, owner: a.id, cutIn: true });
       }
@@ -105,6 +104,7 @@ export function catalog(journal: Journal) {
     if (!curio) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
+    entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });
     entry.details.push(['Effect', curio.description]);
   }
   for (const [id, event] of Object.entries(EVENTS)) {

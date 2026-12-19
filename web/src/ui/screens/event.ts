@@ -68,6 +68,8 @@ const RECRUIT: EventDefinition = {
   finish: (engine) => engine.continueFromHero()
 };
 
+export const offerArt = (id: RouteKind | CampChoice | RewardId) => `assets/cards/offer_${id}.webp`;
+
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
   battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act\'s enemies\nSpoils restore the party' },
   elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity on the way, down to 1' },
@@ -80,7 +82,7 @@ const ROUTE: EventDefinition = {
   heading: (engine) => `Act ${ROMAN[engine.act - 1]}`,
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
-    id: kind, cta: 'Go', ...ROADS[kind]
+    id: kind, art: offerArt(kind), cta: 'Go', ...ROADS[kind]
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
   finish: () => undefined
@@ -116,7 +118,7 @@ const CAMP: EventDefinition = {
       ? `Act ${ROMAN[engine.act]} lies ahead` : `Act ${ROMAN[engine.act - 1]} continues`;
     return [
       {
-        id: 'brazier', icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
+        id: 'brazier', art: offerArt('brazier'), icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
         unavailable: brazierFull,
         detail: brazierFull
           ? 'Health and Sanity are full'
@@ -124,7 +126,7 @@ const CAMP: EventDefinition = {
         outcome: recoveryOutcome(engine, 'brazier')
       },
       {
-        id: 'rations',
+        id: 'rations', art: offerArt('rations'),
         icon: 'bowlFood',
         title: 'Share Rations',
         cta: fallenHero ? 'Revive' : 'Rest',
@@ -135,7 +137,7 @@ const CAMP: EventDefinition = {
         outcome: recoveryOutcome(engine, 'rations')
       },
       {
-        id: 'retreat', icon: 'door', title: 'Retreat', cta: 'Retreat',
+        id: 'retreat', art: offerArt('retreat'), icon: 'door', title: 'Retreat', cta: 'Retreat',
         detail: `End the run here\n${ahead}`
       }
     ];
@@ -254,7 +256,7 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
       }
       outcome = gains.join('\n') || detail;
     }
-    return { id, icon: REWARD_ICONS[id], title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
+    return { id, art: offerArt(id), icon: REWARD_ICONS[id], title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
   });
 }
 

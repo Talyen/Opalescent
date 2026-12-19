@@ -179,6 +179,11 @@ describe('assets', () => {
     for (const p of shippedAssets) expect(p, p).toMatch(/\.webp$/);
   });
 
+  it('ships a painting for every reward, road and camp action', () => {
+    const ids = [...REWARDS.map(r => r.id), 'battle', 'elite', 'event', 'camp', 'brazier', 'rations', 'retreat'];
+    for (const id of ids) expect(shippedAssets.has(`assets/cards/offer_${id}.webp`), id).toBe(true);
+  });
+
   it('gives every hero card art', () => {
     for (const a of heroes.flatMap((h) => h.abilities)) expect(a.cardArt, a.id).not.toBe('');
   });

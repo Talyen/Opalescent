@@ -65,6 +65,8 @@ describe('Collections', () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain('assets/cards/card_duelist_basic.webp');
     expect(paths).toContain('assets/bg/ult_ysabel.webp');
+    expect(paths).toContain('assets/cards/card_ysabel_ult.webp');
+    expect(entries.get('bulwark_charm')?.art[0].path).toBe('assets/cards/offer_bulwark.webp');
     for (const entry of entries.values()) {
       expect(entry.subtitle).not.toContain('Act 0');
       for (const id of entry.links) expect(entries.has(id)).toBe(true);

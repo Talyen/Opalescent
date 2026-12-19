@@ -31,6 +31,8 @@ preview_dir="$(mktemp -d)" &&
 2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale. Portraits crop the top centre of the sprite. When the face sits elsewhere, as on the Rime Wolf, add a focal crop to `PORTRAIT_FOCUS` in `process_assets.py`.
 3. Follow the [browser checks](Development.md#browser-checks) for visible changes. Commit only the intended sources and corresponding outputs.
 
-The five starters use illustrated ability cards and 16:9 Ultimate cut-ins. The nine solid cards for Ysabel, Sevra and Ondine use Phosphor glyphs. Remove the corresponding entry in [abilityFace.ts](../web/src/ui/abilityFace.ts) when a card gets its illustration. Both the action bar and Profile will use the staged WebP.
+All eight heroes have three illustrated ability cards and a 16:9 Ultimate cut-in each. The action bar, Profile and Collections read the same card WebP. Collections also exposes the cut-in for replay.
+
+The 21 road, Camp and reward paintings use `RawAssets/offer_<id>.jpg` and stage to `assets/cards/offer_<id>.webp`. Use the offer ID, which can differ from the permanent curio ID. Keep the original Flow filenames in `OFFERS` for reimport. Curios in Collections share the paintings used for their offers.
 
 The six active 3:4 event paintings use `RawAssets/event_<eventId>.jpg` and stage to `assets/cards/event_<eventId>.webp`. The event action uses the full painting and Leave It Be keeps the footprints seal. The Last Champion and Hollow Witness use dedicated 2K PNGs under their sprite keys. The download names in `SOURCE_MAP` are for imports.

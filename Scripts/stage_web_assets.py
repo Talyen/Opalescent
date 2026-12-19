@@ -23,8 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW = PROJECT_ROOT / "RawAssets"
 DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
 
-# Ability cards: key -> downloaded source filename (None while the card is a placeholder
-# from Scripts/make_placeholder_art.py).
+# Ability cards by original Flow download name.
 CARDS = {
     "card_duelist_basic": "Silver_rapier_lunges_through_ribbon_86162823.jpg",
     "card_duelist_skill": "Crossed_rapiers_parrying_with_sp…_1a2a66ac.jpg",
@@ -41,15 +40,39 @@ CARDS = {
     "card_melanthe_basic": "White_blossom_freezing_on_twig_0984fd3a.jpg",
     "card_melanthe_skill": "Petal_suspended_in_ice_crystal_d9cf7f24.jpg",
     "card_melanthe_ult": "Ice_spears_descending_through_bl…_f74953b1.jpg",
-    "card_ysabel_basic": None,
-    "card_ysabel_skill": None,
-    "card_ysabel_ult": None,
-    "card_sevra_basic": None,
-    "card_sevra_skill": None,
-    "card_sevra_ult": None,
-    "card_ondine_basic": None,
-    "card_ondine_skill": None,
-    "card_ondine_ult": None,
+    "card_ysabel_basic": "Poisonous_berries_on_garden_wall_48e47496.jpg",
+    "card_ysabel_skill": "Bramble_coils_around_shattered_b…_7d447ea8.jpg",
+    "card_ysabel_ult": "Black_rose_bursting_into_plague_91a0914c.jpg",
+    "card_sevra_basic": "Gloved_hand_driving_sword_pommel_3f42853a.jpg",
+    "card_sevra_skill": "War_banner_in_wind_e68cde93.jpg",
+    "card_sevra_ult": "Sword_stabbing_golden_crown_8d7d59c2.jpg",
+    "card_ondine_basic": "Scythe_slicing_starry_midnight_sky_d47d15ec.jpg",
+    "card_ondine_skill": "Hands_cradling_glowing_moon_52543fe2.jpg",
+    "card_ondine_ult": "Black_sun_swallowing_daylight_1f7bb3f0.jpg",
+}
+
+OFFERS = {
+    "offer_whetstone": "Sword_sharpening_on_whetstone_45e0f6ab.jpg",
+    "offer_bulwark": "Bulwark_charm_dark-fantasy_illus…_17a120cf.jpg",
+    "offer_medal": "Medal_pinned_to_military_coat_5d535453.jpg",
+    "offer_veil": "Veil_floating_above_tomb_27a330e2.jpg",
+    "offer_thornwreath": "Briars_with_berries_in_woods_1dfbd7fd.jpg",
+    "offer_hook": "Silver_surgical_hook_illustration_b1db9321.jpg",
+    "offer_knucklebone": "Bone_suspended_in_ancient_reliquary_e0a15c4c.jpg",
+    "offer_hourglass": "Hourglass_on_ruined_library_desk_784b7844.jpg",
+    "offer_cinder_lens": "Magnifying_lens_focusing_fiery_beam_aec87624.jpg",
+    "offer_mirror_shard": "Mirror_shard_reflecting_dawn_f9b4259f.jpg",
+    "offer_warden_seal": "Bronze_seal_stamping_wax_impression_95adb697.jpg",
+    "offer_salts": "Cobalt_apothecary_jar_spilling_c…_53c52bc8.jpg",
+    "offer_dressing": "Medicine_satchel_with_linen_bandage_9209bcf1.jpg",
+    "offer_tonic": "Potion_flask_on_moonlit_windowsill_f5acf240.jpg",
+    "offer_battle": "Swords_planted_in_mountain_pass_48c85a0b.jpg",
+    "offer_elite": "Iron_helm_guarding_fortress_path_d152d53e.jpg",
+    "offer_event": "Luminous_eye_in_mossy_arch_496770e0.jpg",
+    "offer_camp": "Tent_and_campfire_at_night_20ef8d58.jpg",
+    "offer_brazier": "Golden_flames_in_bronze_brazier_a48a61fc.jpg",
+    "offer_rations": "Sharing_bread_and_stew_f70b1299.jpg",
+    "offer_retreat": "Open_door_to_sunny_valley_45654c79.jpg",
 }
 
 
@@ -83,8 +106,10 @@ def main():
         print(f"Staged card: {key}")
     card_sheet.save(raw_dir / "cards_sheet.jpg", "JPEG", quality=88)
 
-    for event in ("reliquary", "font", "hearth", "bell", "altar", "cairn"):
-        key = f"event_{event}"
+    events = ("reliquary", "font", "hearth", "bell", "altar", "cairn")
+    for key in [*OFFERS, *(f"event_{event}" for event in events)]:
+        if args.input_dir and key in OFFERS and (args.input_dir / OFFERS[key]).exists():
+            shutil.copy2(args.input_dir / OFFERS[key], raw_dir / f"{key}.jpg")
         im = Image.open(raw_dir / f"{key}.jpg").convert("RGB")
         im.thumbnail((600, 800), Image.Resampling.LANCZOS)
         save_webp(im, web_assets / "cards" / f"{key}.webp")

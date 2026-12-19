@@ -2004,7 +2004,7 @@ button:focus-visible {
   color: var(--gold-light);
 }
 
-/* Temporary seals occupy the illustration slot until an offer supplies art. */
+/* Leave It Be uses a footprints seal. */
 .offer-seal {
   --tone: var(--bronze-hover);
   display: grid;
@@ -2017,17 +2017,6 @@ button:focus-visible {
   box-shadow: inset 0 0 0 5px var(--ink-well), inset 0 0 0 6px var(--gold-mid);
 }
 
-[data-id="dressing"] .offer-seal { --tone: var(--foe-lo); color: var(--foe-soft); }
-[data-id="bulwark"] .offer-seal { --tone: color-mix(in srgb, var(--block-lo), var(--ink)); color: var(--block-hi); }
-[data-id="salts"] .offer-seal { --tone: var(--ally-lo); color: var(--ally-soft); }
-[data-id="tonic"] .offer-seal { --tone: var(--bronze); color: var(--flame-pale); }
-[data-id="brazier"] .offer-seal { --tone: var(--bronze-deep); color: var(--flame); }
-[data-id="rations"] .offer-seal { --tone: var(--gold-deep); }
-[data-id="shatter"] .offer-seal { --tone: color-mix(in srgb, var(--boss) 36%, var(--ink)); }
-[data-id="medal"] .offer-seal, [data-id="hourglass"] .offer-seal { --tone: var(--bronze-deep); color: var(--flame); }
-[data-id="veil"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
-[data-id="thornwreath"] .offer-seal { --tone: color-mix(in srgb, var(--kw-thorns) 40%, var(--ink)); color: var(--ally-soft); }
-[data-id="hook"] .offer-seal { --tone: color-mix(in srgb, var(--kw-bleed) 40%, var(--ink)); color: var(--foe-soft); }
 
 .offer-seal::before, .offer-seal::after {
   content: '';
@@ -2210,17 +2199,6 @@ button:focus-visible {
 .profile-browse button:last-child:hover { transform: translateX(2px); }
 .profile-browse button:first-child:active { transform: translateX(-4px) scale(0.92); }
 .profile-browse button:last-child:active { transform: translateX(4px) scale(0.92); }
-
-/* Interim glyph faces use the same charge mask as future illustrations. */
-.card .clip img[src^="data:image/svg"], .profile-ab .ab-orb[src^="data:image/svg"] {
-  padding: 21%;
-  background: radial-gradient(circle at 48% 35%, var(--face, var(--bronze-hover)), var(--ink-well) 81%);
-}
-
-.card.basic { --face: var(--bronze-hover); }
-.card.skill { --face: var(--block-lo); }
-.card.ultimate { --face: var(--foe-lo); }
-.profile-ab .ab-orb[src^="data:image/svg"] { padding: 10px; }
 
 /* Keep the last ability visible alongside statuses on short landscape displays. */
 @media (max-height: 420px) and (orientation: landscape) {
@@ -2503,16 +2481,7 @@ button:focus-visible {
   }
 }
 
-[data-id="retreat"] .offer-seal { --tone: color-mix(in srgb, var(--gold-deep) 60%, var(--ink)); }
 [data-id="leave"] .offer-seal { --tone: var(--ink-well); color: var(--gold-mid); }
-[data-id="drink"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
-[data-id="elite"] .offer-seal { --tone: color-mix(in srgb, var(--foe-lo) 70%, var(--ink)); color: var(--foe-soft); }
-[data-id="camp"] .offer-seal { --tone: var(--bronze-deep); color: var(--flame); }
-[data-id="event"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 30%, var(--ink)); color: var(--kw-sanity); }
-[data-id="warm"] .offer-seal { --tone: var(--bronze); color: var(--flame-pale); }
-[data-id="ring"] .offer-seal { --tone: color-mix(in srgb, var(--block) 34%, var(--ink)); color: var(--block-hi); }
-[data-id="gaze"] .offer-seal { --tone: color-mix(in srgb, var(--kw-sanity) 36%, var(--ink)); color: var(--kw-sanity); }
-[data-id="vow"] .offer-seal { --tone: color-mix(in srgb, var(--kw-burn) 36%, var(--ink)); color: var(--kw-burn); }
 
 /* ---------- Quiet secondary buttons & Result spoils ---------- */
 .title-lockup .actions,

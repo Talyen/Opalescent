@@ -39,7 +39,7 @@ Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `
 | Area | Files in `web/src/` |
 | --- | --- |
 | Ribbon, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
-| Medallions and tooltip, placeholder ability glyphs, health bars and statuses | `ui/actionBar.ts`, `ui/abilityFace.ts`, `ui/worldBars.ts` |
+| Medallions and tooltip, ability artwork, health bars and statuses | `ui/actionBar.ts`, `ui/worldBars.ts` |
 | Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict over its hero and the phase banner | `ui/overlays.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
@@ -54,7 +54,7 @@ Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `
 
 In `npm run dev`, open **Collections → QA**. Unlock All and Lock All override visibility until Use Actual Progress or leaving Collections. They never grant items or rewrite discoveries. Toggle animations, inspect asset IDs, paths and decoded dimensions, filter for missing illustrations, or replay unlocks. Production builds omit the QA menu.
 
-The [catalog](../web/src/ui/catalog.ts) reads game definitions. Add illustrations there for new asset types. Remove placeholder mappings in `ui/abilityFace.ts` as cards get illustrated. [Discovery tracking](../web/src/discoveries.ts) updates the journal in the existing save. Keep QA overrides out of that path.
+The [catalog](../web/src/ui/catalog.ts) reads game definitions. Add illustrations there for new asset types. [Discovery tracking](../web/src/discoveries.ts) updates the journal in the existing save. Keep QA overrides out of that path.
 
 Select an illustration to enlarge it. Use arrows or swipe to browse, zoom with the controls, wheel or +/- keys, and drag to pan when zoomed. Click the image or press Space to hide controls. Esc goes back one level. Check the gallery at short landscape heights and check that opening locked art never starts an idle or replay.
 

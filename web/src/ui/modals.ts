@@ -1,5 +1,4 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
-import { abilityFace } from './abilityFace';
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds } from '../keywords';
 import { enemySkillCooldown } from '../engine';
@@ -70,7 +69,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
               cd > 0
                 ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
                 : '';
-            const orb = a.cardArt ? `<img class="ab-orb" src="${abilityFace(a)}" alt=""/>` : '';
+            const orb = a.cardArt ? `<img class="ab-orb" src="${a.cardArt}" alt=""/>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
               ${orb}
               <div>

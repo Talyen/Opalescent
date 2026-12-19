@@ -1,5 +1,4 @@
 // Bottom-center circular cooldown action bar (no SP): one medallion per ability kind.
-import { abilityFace } from './abilityFace';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import type { AbilityKind, Combatant } from '../types';
@@ -161,7 +160,7 @@ export function createActionBar({ engine, gate }: UiContext) {
         if (!a) continue;
         const swappedHero = c.heroId !== hero.id;
         if (swappedHero) {
-          c.img.src = abilityFace(a);
+          c.img.src = a.cardArt;
           if (c.charge) (c.charge.firstElementChild as HTMLImageElement).src = c.img.src;
           c.heroId = hero.id;
           c.lastCd = null;
