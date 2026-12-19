@@ -18,6 +18,11 @@ HEROES = {
     "duelist": ((226, 214, 190), {"basic": "Lunge", "skill": "Riposte", "ult": "Sever"}),
     "crimson": ((214, 40, 66), {"basic": "Siphon", "skill": "Tithe", "ult": "Communion"}),
     "bodyguard": ((110, 214, 208), {"basic": "Rebuke", "skill": "Interpose", "ult": "Aegis"}),
+    "flora": ((244, 185, 104), {"basic": "Tallow", "skill": "Kindle", "ult": "Pyre"}),
+    "melanthe": ((124, 196, 240), {"basic": "Hoarfrost", "skill": "Stillness", "ult": "Winterfall"}),
+    "ysabel": ((61, 168, 114), {"basic": "Nightshade", "skill": "Bramble", "ult": "Blight"}),
+    "sevra": ((217, 124, 74), {"basic": "Pommel", "skill": "Rally", "ult": "Verdict"}),
+    "ondine": ((232, 201, 122), {"basic": "Crescent", "skill": "Waxing", "ult": "Eclipse"}),
 }
 
 

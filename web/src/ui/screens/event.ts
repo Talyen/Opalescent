@@ -1,15 +1,16 @@
 // Pick 3: the same card row and centered outcome for every choice between battles.
 import { sound } from '../../audio';
 import {
-  ACTS, actStopCount, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT, getEffectiveSanityTier, healthAfterOffer,
-  FONT_SANITY, LANTERN_COST, lanternBearer, RECRUIT_HEAL, lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
+  ACTS, actStopCount, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  getEffectiveSanityTier, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, LANTERN_COST, lanternBearer, RECRUIT_HEAL,
+  lightAfterOffer, type Offering, restoredLight, type RouteKind, sanityAfterOffer, SANITY_MAX,
   TORCH_FAILING, TORCH_GUTTERING, TORCH_MAX, TRAVEL_TORCH
 } from '../../engine';
 import { makeHero, type HeroId } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
-import { CROWN_DESCRIPTION, rewardById } from '../../rewards';
+import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { torchCopy } from '../combatantInfo';
 import type { AppScreen, EventId, RewardId, StopKind } from '../../types';
 
@@ -41,13 +42,14 @@ function lightChange(t: number) {
   return t === TORCH_MAX ? 'Torch is full' : `Torch ${t} → ${restoredLight(t)}`;
 }
 
-/** A hero offered as leader or recruit: their full figure, title and kit at a glance. */
-function heroOffer(id: HeroId, cta: string): EventOffer {
+/** A hero offered as leader or recruit: their full figure, title, kit and leader trait at a glance. */
+function heroOffer(id: HeroId, cta: string, showTrait = false): EventOffer {
   const hero = makeHero(id, 1);
   const [basic, skill, ult] = hero.abilities;
+  const trait = showTrait && hero.leaderTrait ? `\n${hero.leaderTrait.name}: ${hero.leaderTrait.description}` : '';
   return {
     id, icon: 'swords', title: hero.name, cta, art: hero.spritePath,
-    detail: `${hero.title}\nHealth ${hero.maxHP}\n${basic.name}, ${skill.name} and ${ult.name}`
+    detail: `${hero.title}\nHealth ${hero.maxHP}\n${basic.name}, ${skill.name} and ${ult.name}${trait}`
   };
 }
 
@@ -55,7 +57,7 @@ const LEADER: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: () => 'Choose a Leader',
   continueLabel: 'Descend',
-  offers: (engine) => engine.heroOffers.map((id) => heroOffer(id, 'Lead')),
+  offers: (engine) => engine.heroOffers.map((id) => heroOffer(id, 'Lead', true)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };
@@ -183,6 +185,46 @@ const EVENTS: Record<EventId, { heading: string; offer: (engine: CombatEngine) =
         outcome: recoveryOutcome(engine, 'drink') ?? 'Nothing changes'
       };
     }
+  },
+  hearth: {
+    heading: 'The Ash Hearth',
+    offer: (engine) => {
+      const after = lightAfterOffer(engine.torchlight, 'warm');
+      const lightLine = engine.torchlight === TORCH_MAX ? 'Torch is full' : `Torch ${engine.torchlight} → ${after}`;
+      return {
+        id: 'warm', icon: 'campfire', title: 'Warm by the Ash', cta: 'Warm',
+        detail: `Living heroes restore up to ${HEARTH_HEAL} Health\n${lightLine}\nLiving heroes lose 2 Sanity, down to 1`,
+        outcome: recoveryOutcome(engine, 'warm') ?? 'Nothing changes'
+      };
+    }
+  },
+  bell: {
+    heading: 'The Cracked Bell',
+    offer: () => ({
+      id: 'ring', icon: 'shieldChevron', title: 'Ring the Bell', cta: 'Ring',
+      detail: `${SALT_WARD_DESCRIPTION}\nLiving heroes lose ${BELL_COST} Health, down to 1`
+    })
+  },
+  altar: {
+    heading: 'The Mirror Altar',
+    offer: (engine) => {
+      const bearer = lanternBearer(engine.heroes);
+      return {
+        id: 'gaze', icon: 'eye', title: 'Gaze into Glass', cta: 'Gaze',
+        detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nAfflicted heroes recover\n${bearer?.name ?? 'A hero'} loses ${ALTAR_COST} Health, down to 1`,
+        outcome: recoveryOutcome(engine, 'gaze') ?? 'Nothing changes'
+      };
+    }
+  },
+  cairn: {
+    heading: 'The Iron Cairn',
+    offer: (engine) => {
+      const after = lightAfterOffer(engine.torchlight, 'vow');
+      return {
+        id: 'vow', icon: 'fire', title: 'Take the Vow', cta: 'Vow',
+        detail: `${CINDER_LENS_DESCRIPTION}\nTorch ${engine.torchlight} → ${after}`
+      };
+    }
   }
 };
 
@@ -208,6 +250,9 @@ const REWARD_ICONS: Record<RewardId, IconName> = {
   hook: 'knife',
   knucklebone: 'bone',
   wick: 'sunHorizon',
+  cinder_lens: 'fire',
+  mirror_shard: 'sparkles',
+  warden_seal: 'shield',
   salts: 'brain',
   dressing: 'firstAid',
   oil: 'flame'
@@ -472,7 +517,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
       ${partyStrip(engine)}
-      <div class="shrine-cap obj z">
+      <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
         <h2>${result ?? event.heading(engine)}</h2>
         <div class="offer-row">${cards}</div>
         ${result

@@ -1,0 +1,32 @@
+import { expect, open, test, waitForPlayerTurn } from './fixtures';
+
+test('hub lets the player inspect roster, level up, pull on banner, and descend with a new hero', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-hub').click();
+  await expect(page.locator('.screen.hub')).toBeVisible();
+  await expect(page.locator('.hub-hero')).toHaveCount(8);
+
+  // Select Flora and level her up with starting XP.
+  await page.locator('.hub-hero[data-hero="hero_flora"]').click();
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Flora');
+  await expect(page.locator('.hub-trait')).toContainText('Last Vigil');
+  await page.locator('#h-level').click();
+  await expect(page.locator('.hub-hero[data-hero="hero_flora"]')).toContainText('Lv 2');
+
+  // Open Banner tab and pull once with starting Opals.
+  await page.locator('.hub-tab[data-tab="banner"]').click();
+  await expect(page.locator('.hub-banner-info h3')).toHaveText('Standard Banner');
+  await page.locator('#h-pull').click();
+  await expect(page.locator('.hub-pull-result')).toBeVisible();
+
+  // Descend from Hub and choose Flora as leader.
+  await page.locator('#h-descend').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await page.locator('.offer[data-id="hero_flora"]').click();
+  await expect(page.locator('#offer-detail')).toContainText('Last Vigil');
+  await page.locator('#s-confirm').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Flora Leads');
+  await page.locator('#s-go').click();
+  await waitForPlayerTurn(page, 'hero_flora');
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_flora']);
+});

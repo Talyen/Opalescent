@@ -35,6 +35,21 @@ CARDS = {
     "card_bodyguard_basic": None,
     "card_bodyguard_skill": None,
     "card_bodyguard_ult": None,
+    "card_flora_basic": None,
+    "card_flora_skill": None,
+    "card_flora_ult": None,
+    "card_melanthe_basic": None,
+    "card_melanthe_skill": None,
+    "card_melanthe_ult": None,
+    "card_ysabel_basic": None,
+    "card_ysabel_skill": None,
+    "card_ysabel_ult": None,
+    "card_sevra_basic": None,
+    "card_sevra_skill": None,
+    "card_sevra_ult": None,
+    "card_ondine_basic": None,
+    "card_ondine_skill": None,
+    "card_ondine_ult": None,
 }
 
 
@@ -51,8 +66,9 @@ def main():
     (web_assets / "sprites").mkdir(parents=True, exist_ok=True)
     (web_assets / "bg").mkdir(parents=True, exist_ok=True)
 
-    # 1. Stage 9 ability cards
-    card_sheet = Image.new("RGB", (1080, 1440), (14, 11, 20))
+    # 1. Stage ability cards
+    rows = max(1, (len(CARDS) + 2) // 3)
+    card_sheet = Image.new("RGB", (1080, rows * 480), (14, 11, 20))
     for idx, (key, fname) in enumerate(CARDS.items()):
         raw_card = raw_dir / f"{key}.jpg"
         if args.input_dir and fname and (args.input_dir / fname).exists():

@@ -9,7 +9,7 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
 
   await page.locator('#t-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
-  await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
+  await expect(page.locator('.screen.shrine .offer')).toHaveCount(5);
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_duelist');
   await expect(page.locator('#s-confirm')).toHaveText('Lead');
   await page.locator('#s-confirm').click();

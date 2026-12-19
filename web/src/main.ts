@@ -15,7 +15,9 @@ import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
+import { applyHeroProgression, bankRunRewards, loadSave, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen } from './ui/screens/event';
+import { createHubScreen } from './ui/screens/hub';
 import { renderResult } from './ui/screens/result';
 import { createTitleScreen } from './ui/screens/title';
 
@@ -40,6 +42,13 @@ async function bootstrap() {
     delay: battleDelay,
     actionMs: duelistActionMs
   });
+  const save = loadSave();
+  const syncSaveToEngine = () => {
+    engine.ownedRoster = [...save.ownedHeroes];
+    engine.heroModifier = (hero) => applyHeroProgression(save, hero);
+    persistSave(save);
+  };
+  syncSaveToEngine();
   // Independent scenery rolls keep combat replays unchanged.
   const sceneryRng = seed === null ? Math.random : seededRng(seed ^ 0x5343454e);
   const stage = new BattleStage(engine, sceneryRng);
@@ -100,8 +109,10 @@ async function bootstrap() {
   });
   const renderOverlays = createOverlays(engine, stage, overlay);
   const titleScreen = createTitleScreen(engine, screens);
+  const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
   let wonBackdrop = stage.currentBackdrop;
+  let lastSpoils: RunSpoilsSummary | null = null;
   const eventScreen = createEventScreen(engine, screens, () => wonBackdrop);
 
   // Enter or Space presses the one button on the title and result screens. Captured first and
@@ -144,9 +155,22 @@ async function bootstrap() {
     const atEvent = isPickScreen(engine.screen);
     const sig = atEvent ? eventScreen.signature() : engine.screen;
     if (sig !== current) {
-      if (engine.screen === 'title') titleScreen.render();
-      else if (atEvent) eventScreen.enter();
-      else renderResult(engine, screens, wonBackdrop);
+      if (engine.screen === 'title') {
+        lastSpoils = null;
+        titleScreen.render();
+      } else if (engine.screen === 'hub') {
+        titleScreen.stop();
+        hubScreen.render();
+      } else if (atEvent) {
+        if (engine.screen === 'leader') lastSpoils = null;
+        eventScreen.enter();
+      } else {
+        if (lastSpoils === null) {
+          lastSpoils = bankRunRewards(save, engine);
+          syncSaveToEngine();
+        }
+        renderResult(engine, screens, wonBackdrop, lastSpoils);
+      }
     }
     current = sig;
   }
@@ -158,6 +182,8 @@ async function bootstrap() {
   // /?camp=1 (injured party; /?shrine=1 still works) and /?boss=1 for the final boss.
   if (params.get('battle') === '1') {
     engine.startWithParty('battle');
+  } else if (params.get('hub') === '1') {
+    engine.openHub();
   } else if (params.get('boss') === '1') {
     engine.startWithParty('boss', FINAL_ACT);
   } else if (params.get('spoils') === '1') {

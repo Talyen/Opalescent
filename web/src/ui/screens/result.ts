@@ -1,23 +1,49 @@
-// Victory / Defeat screen: the word, and the path showing how far the party came.
+// Victory / Defeat / Retreat screen: the word, the path and the rewards banked to the Hub.
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
+import { charmById, type RunSpoilsSummary } from '../../progression';
 import { pathMarks } from './event';
 
+const ROMAN = ['I', 'II', 'III'];
+
 /** Defeat falls on the landscape of the battle that was lost; Victory has its own art. Retreat leaves from the Camp. */
-export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string) {
+export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, spoils?: RunSpoilsSummary | null) {
   const win = engine.screen === 'victory';
   const left = engine.screen === 'retreat';
   const art = win ? 'assets/bg/ult_bodyguard.webp' : left ? 'assets/bg/bg_shrine.webp' : battleBackdrop;
+  const parts: string[] = [];
+  if (spoils) {
+    if (spoils.xp > 0) parts.push(`<span><strong>+${spoils.xp}</strong> XP</span>`);
+    if (spoils.materials > 0) parts.push(`<span><strong>+${spoils.materials}</strong> Mat</span>`);
+    if (spoils.opals > 0) parts.push(`<span><strong>+${spoils.opals}</strong> Opals</span>`);
+    if (spoils.chests.length > 0) {
+      parts.push(`<span>Chest ${spoils.chests.map((a) => ROMAN[a - 1]).join(', ')}</span>`);
+    }
+    if (spoils.charmFound) {
+      const c = charmById(spoils.charmFound);
+      if (c) parts.push(`<span>Charm: <strong>${c.name}</strong></span>`);
+    }
+  }
+  const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
+
   host.innerHTML = `<div class="screen result">
     <div class="key" style="background-image:url(${art})"></div>
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}</div>
-      <button type="button" class="btn" id="r-go">Descend Again</button>
+      ${spoilsHtml}
+      <div class="actions">
+        <button type="button" class="btn" id="r-go">Descend Again</button>
+        <button type="button" class="btn btn-quiet" id="r-hub">Hub</button>
+      </div>
     </div>
   </div>`;
   host.querySelector('#r-go')!.addEventListener('click', () => {
     sound.playConfirm();
     engine.startNewRun();
+  });
+  host.querySelector('#r-hub')?.addEventListener('click', () => {
+    sound.playConfirm();
+    engine.openHub();
   });
 }

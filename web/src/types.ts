@@ -6,6 +6,7 @@ import type { DamageType, KeywordStacks } from './keywordRules';
  */
 export type AppScreen =
   | 'title'
+  | 'hub'
   | 'leader'
   | 'battle'
   | 'recruit'
@@ -72,12 +73,13 @@ export type AbilityEffect =
   /** Consume the targets' stacks and deal all of their remaining ticks at once. */
   | { type: 'detonate'; status: DotStatus }
   | { type: 'riposte' }
-  | { type: 'heal'; amount: number }
+  | { type: 'heal'; amount: number; target?: EffectTarget }
   | { type: 'shield'; amount: number; target?: EffectTarget }
   /** Caster pays this much Health (never below 1). */
   | { type: 'hpCost'; amount: number }
   | { type: 'sanity'; amount: number; target: 'targets' | 'self' }
   | { type: 'armor'; amount: number; target: EffectTarget }
+  | { type: 'forge'; amount: number; target: EffectTarget }
   | { type: 'thorns'; amount: number; target: EffectTarget }
   | { type: 'torchlight'; delta: number };
 
@@ -95,6 +97,12 @@ export interface Ability {
   effects: AbilityEffect[];
 }
 
+export interface LeaderTrait {
+  id: string;
+  name: string;
+  description: string;
+}
+
 export interface Combatant {
   id: string;
   name: string;
@@ -103,6 +111,9 @@ export interface Combatant {
   spritePath: string;
   portraitPath: string;
   ultimateArtPath?: string;
+  leaderTrait?: LeaderTrait;
+  /** Flat permanent bonuses from hero level, signature weapon and equipped charm. */
+  battleStartBonus?: { block: number; armor: number; forge: number; thorns: number };
   slotIndex: number;
   baseHeight: number;
 
@@ -223,7 +234,7 @@ export interface RunStop {
 }
 
 /** Short choices with risk, drawn at an event stop. */
-export type EventId = 'reliquary' | 'lantern' | 'font';
+export type EventId = 'reliquary' | 'lantern' | 'font' | 'hearth' | 'bell' | 'altar' | 'cairn';
 
 export type AfflictionId = 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 
@@ -239,6 +250,9 @@ export type RewardId =
   | 'hook'
   | 'knucklebone'
   | 'wick'
+  | 'cinder_lens'
+  | 'mirror_shard'
+  | 'warden_seal'
   | 'salts'
   | 'dressing'
   | 'oil';
@@ -246,6 +260,7 @@ export type RewardId =
 export interface RunStats {
   totalRounds: number;
   battlesWon: number;
+  bossesDefeated: number[];
   totalDamageDealt: number;
   resolveChecks: number;
   virtues: number;

@@ -21,7 +21,7 @@ export const emptyStatus = (): CombatantStatus => ({
   freezeBuildup: 0, stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 0
 });
 
-export function makeStartingParty(): Combatant[] {
+export function makeAllHeroes(): Combatant[] {
   const duelist: Combatant = {
     id: 'hero_duelist',
     name: 'Duelist',
@@ -30,6 +30,11 @@ export function makeStartingParty(): Combatant[] {
     spritePath: 'assets/sprites/hero_duelist.webp',
     portraitPath: 'assets/sprites/portrait_hero_duelist.webp',
     ultimateArtPath: 'assets/bg/ult_duelist.webp',
+    leaderTrait: {
+      id: 'sharp_eye',
+      name: 'Sharp Eye',
+      description: 'Elites offer offensive curios more often'
+    },
     slotIndex: 0,
     baseHeight: 272,
     maxHP: 12,
@@ -98,6 +103,11 @@ export function makeStartingParty(): Combatant[] {
     spritePath: 'assets/sprites/hero_crimson.webp',
     portraitPath: 'assets/sprites/portrait_hero_crimson.webp',
     ultimateArtPath: 'assets/bg/ult_crimson.webp',
+    leaderTrait: {
+      id: 'blood_price',
+      name: 'Blood Price',
+      description: 'Spoils always include Smelling Salts'
+    },
     slotIndex: 1,
     baseHeight: 280,
     maxHP: 11,
@@ -163,6 +173,11 @@ export function makeStartingParty(): Combatant[] {
     spritePath: 'assets/sprites/hero_bodyguard.webp',
     portraitPath: 'assets/sprites/portrait_hero_bodyguard.webp',
     ultimateArtPath: 'assets/bg/ult_bodyguard.webp',
+    leaderTrait: {
+      id: 'watchmans_pace',
+      name: 'Watchman’s Pace',
+      description: 'Camps appear more often on forks'
+    },
     slotIndex: 2,
     baseHeight: 278,
     maxHP: 16,
@@ -228,19 +243,416 @@ export function makeStartingParty(): Combatant[] {
     ]
   };
 
-  return [duelist, crimson, bodyguard];
+  const flora: Combatant = {
+    id: 'hero_flora',
+    name: 'Flora',
+    title: 'The Wake',
+    isHero: true,
+    spritePath: 'assets/sprites/hero_flora.webp',
+    portraitPath: 'assets/sprites/portrait_hero_flora.webp',
+    ultimateArtPath: 'assets/bg/ult_flora.webp',
+    leaderTrait: {
+      id: 'last_vigil',
+      name: 'Last Vigil',
+      description: 'Events and Camps appear more often on forks'
+    },
+    slotIndex: 0,
+    baseHeight: 274,
+    maxHP: 13,
+    currentHP: 13,
+    shield: 0,
+    speed: 112,
+    status: emptyStatus(),
+    sanity: 10,
+    resolveState: 'none',
+    skillCooldown: 0,
+    ultimateCooldown: 3,
+    isBoss: false,
+    bossPhaseTwo: false,
+    abilities: [
+      {
+        id: 'flora_basic',
+        name: 'Tallow',
+        kind: 'basic',
+        description: 'Deal 2 Burn damage',
+        cardArt: 'assets/cards/card_flora_basic.webp',
+        targetScope: 'singleEnemy',
+        vfx: 'bloodLance',
+        accentHex: 0xf4b968,
+        effects: [{ type: 'damage', amount: 2, damageType: 'burn' }]
+      },
+      {
+        id: 'flora_skill',
+        name: 'Kindle',
+        kind: 'skill',
+        description: 'Gain 2 Torch and 2 Block\nEvery hero restores 1 Sanity',
+        cardArt: 'assets/cards/card_flora_skill.webp',
+        targetScope: 'allAllies',
+        cooldownTurns: 2,
+        initialCooldown: 0,
+        vfx: 'prismaticMantle',
+        accentHex: 0xffc872,
+        effects: [
+          { type: 'torchlight', delta: 2 },
+          { type: 'shield', amount: 2, target: 'self' },
+          { type: 'sanity', amount: 1, target: 'targets' }
+        ]
+      },
+      {
+        id: 'flora_ult',
+        name: 'Pyre',
+        kind: 'ultimate',
+        description: 'Deal 2 Burn damage to all enemies\nDetonate all enemy Burn',
+        cardArt: 'assets/cards/card_flora_ult.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 4,
+        initialCooldown: 3,
+        vfx: 'crimsonCommunion',
+        accentHex: 0xff9f45,
+        effects: [
+          { type: 'damage', amount: 2, damageType: 'burn' },
+          { type: 'detonate', status: 'burn' }
+        ]
+      }
+    ]
+  };
+
+  const melanthe: Combatant = {
+    id: 'hero_melanthe',
+    name: 'Melanthe',
+    title: 'Winter Guest',
+    isHero: true,
+    spritePath: 'assets/sprites/hero_melanthe.webp',
+    portraitPath: 'assets/sprites/portrait_hero_melanthe.webp',
+    ultimateArtPath: 'assets/bg/ult_melanthe.webp',
+    leaderTrait: {
+      id: 'cold_trail',
+      name: 'Cold Trail',
+      description: 'Elites offer defensive curios more often'
+    },
+    slotIndex: 0,
+    baseHeight: 278,
+    maxHP: 13,
+    currentHP: 13,
+    shield: 0,
+    speed: 120,
+    status: emptyStatus(),
+    sanity: 10,
+    resolveState: 'none',
+    skillCooldown: 0,
+    ultimateCooldown: 3,
+    isBoss: false,
+    bossPhaseTwo: false,
+    abilities: [
+      {
+        id: 'melanthe_basic',
+        name: 'Hoarfrost',
+        kind: 'basic',
+        description: 'Deal 2 Freeze damage',
+        cardArt: 'assets/cards/card_melanthe_basic.webp',
+        targetScope: 'singleEnemy',
+        vfx: 'rapierLunge',
+        accentHex: 0x7cc4f0,
+        effects: [{ type: 'damage', amount: 2, damageType: 'freeze' }]
+      },
+      {
+        id: 'melanthe_skill',
+        name: 'Stillness',
+        kind: 'skill',
+        description: 'Deal 2 Freeze damage to all enemies\nGain 2 Block',
+        cardArt: 'assets/cards/card_melanthe_skill.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 2,
+        initialCooldown: 0,
+        vfx: 'swornWard',
+        accentHex: 0x99d6ff,
+        effects: [
+          { type: 'damage', amount: 2, damageType: 'freeze' },
+          { type: 'shield', amount: 2, target: 'self' }
+        ]
+      },
+      {
+        id: 'melanthe_ult',
+        name: 'Winterfall',
+        kind: 'ultimate',
+        description: 'Deal 3 Freeze damage to all enemies\nEvery hero gains 2 Block',
+        cardArt: 'assets/cards/card_melanthe_ult.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 4,
+        initialCooldown: 3,
+        vfx: 'prismaticMantle',
+        accentHex: 0xbde6ff,
+        effects: [
+          { type: 'damage', amount: 3, damageType: 'freeze' },
+          { type: 'shield', amount: 2, target: 'side' }
+        ]
+      }
+    ]
+  };
+
+  const ysabel: Combatant = {
+    id: 'hero_ysabel',
+    name: 'Ysabel',
+    title: 'Widow’s Garden',
+    isHero: true,
+    spritePath: 'assets/sprites/hero_ysabel.webp',
+    portraitPath: 'assets/sprites/portrait_hero_ysabel.webp',
+    ultimateArtPath: 'assets/bg/ult_ysabel.webp',
+    leaderTrait: {
+      id: 'bitter_harvest',
+      name: 'Bitter Harvest',
+      description: 'Spoils always include Field Dressing'
+    },
+    slotIndex: 0,
+    baseHeight: 274,
+    maxHP: 13,
+    currentHP: 13,
+    shield: 0,
+    speed: 114,
+    status: emptyStatus(),
+    sanity: 10,
+    resolveState: 'none',
+    skillCooldown: 0,
+    ultimateCooldown: 3,
+    isBoss: false,
+    bossPhaseTwo: false,
+    abilities: [
+      {
+        id: 'ysabel_basic',
+        name: 'Nightshade',
+        kind: 'basic',
+        description: 'Deal 2 Poison damage',
+        cardArt: 'assets/cards/card_ysabel_basic.webp',
+        targetScope: 'singleEnemy',
+        vfx: 'bloodLance',
+        accentHex: 0x3da872,
+        effects: [{ type: 'damage', amount: 2, damageType: 'poison' }]
+      },
+      {
+        id: 'ysabel_skill',
+        name: 'Bramble',
+        kind: 'skill',
+        description: 'Deal 1 Poison damage to all enemies\nEvery hero gains 1 Thorns',
+        cardArt: 'assets/cards/card_ysabel_skill.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 2,
+        initialCooldown: 0,
+        vfx: 'sanguineTithe',
+        accentHex: 0x52c488,
+        effects: [
+          { type: 'damage', amount: 1, damageType: 'poison' },
+          { type: 'thorns', amount: 1, target: 'side' }
+        ]
+      },
+      {
+        id: 'ysabel_ult',
+        name: 'Blight',
+        kind: 'ultimate',
+        description: 'Deal 2 Poison damage to all enemies\nDetonate all enemy Poison',
+        cardArt: 'assets/cards/card_ysabel_ult.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 4,
+        initialCooldown: 3,
+        vfx: 'coupDeGrace',
+        accentHex: 0x74e0a4,
+        effects: [
+          { type: 'damage', amount: 2, damageType: 'poison' },
+          { type: 'detonate', status: 'poison' }
+        ]
+      }
+    ]
+  };
+
+  const sevra: Combatant = {
+    id: 'hero_sevra',
+    name: 'Sevra',
+    title: 'Iron Commander',
+    isHero: true,
+    spritePath: 'assets/sprites/hero_sevra.webp',
+    portraitPath: 'assets/sprites/portrait_hero_sevra.webp',
+    ultimateArtPath: 'assets/bg/ult_sevra.webp',
+    leaderTrait: {
+      id: 'marching_orders',
+      name: 'Marching Orders',
+      description: 'Elite roads appear more often on forks'
+    },
+    slotIndex: 0,
+    baseHeight: 280,
+    maxHP: 15,
+    currentHP: 15,
+    shield: 0,
+    speed: 108,
+    status: emptyStatus(),
+    sanity: 10,
+    resolveState: 'none',
+    skillCooldown: 0,
+    ultimateCooldown: 3,
+    isBoss: false,
+    bossPhaseTwo: false,
+    abilities: [
+      {
+        id: 'sevra_basic',
+        name: 'Pommel',
+        kind: 'basic',
+        description: 'Deal 3 Physical damage\nGain 1 Forge',
+        cardArt: 'assets/cards/card_sevra_basic.webp',
+        targetScope: 'singleEnemy',
+        vfx: 'pommelRebuke',
+        accentHex: 0xd97c4a,
+        effects: [
+          { type: 'damage', amount: 3, damageType: 'physical' },
+          { type: 'forge', amount: 1, target: 'self' }
+        ]
+      },
+      {
+        id: 'sevra_skill',
+        name: 'Rally',
+        kind: 'skill',
+        description: 'Every hero gains 1 Forge and 2 Block',
+        cardArt: 'assets/cards/card_sevra_skill.webp',
+        targetScope: 'allAllies',
+        cooldownTurns: 2,
+        initialCooldown: 0,
+        vfx: 'swornWard',
+        accentHex: 0xf09b68,
+        effects: [
+          { type: 'forge', amount: 1, target: 'targets' },
+          { type: 'shield', amount: 2, target: 'targets' }
+        ]
+      },
+      {
+        id: 'sevra_ult',
+        name: 'Verdict',
+        kind: 'ultimate',
+        description: 'Deal 3 Stun damage to all enemies\nGain 2 Armor',
+        cardArt: 'assets/cards/card_sevra_ult.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 4,
+        initialCooldown: 3,
+        vfx: 'coupDeGrace',
+        accentHex: 0xffb885,
+        effects: [
+          { type: 'damage', amount: 3, damageType: 'stun' },
+          { type: 'armor', amount: 2, target: 'self' }
+        ]
+      }
+    ]
+  };
+
+  const ondine: Combatant = {
+    id: 'hero_ondine',
+    name: 'Ondine',
+    title: 'Low Moon',
+    isHero: true,
+    spritePath: 'assets/sprites/hero_ondine.webp',
+    portraitPath: 'assets/sprites/portrait_hero_ondine.webp',
+    ultimateArtPath: 'assets/bg/ult_ondine.webp',
+    leaderTrait: {
+      id: 'moonlit_road',
+      name: 'Moonlit Road',
+      description: 'Elites offer Torch and Sanity curios more often'
+    },
+    slotIndex: 0,
+    baseHeight: 278,
+    maxHP: 12,
+    currentHP: 12,
+    shield: 0,
+    speed: 122,
+    status: emptyStatus(),
+    sanity: 10,
+    resolveState: 'none',
+    skillCooldown: 0,
+    ultimateCooldown: 3,
+    isBoss: false,
+    bossPhaseTwo: false,
+    abilities: [
+      {
+        id: 'ondine_basic',
+        name: 'Crescent',
+        kind: 'basic',
+        description: 'Deal 3 Holy damage\nRestore 1 Sanity',
+        cardArt: 'assets/cards/card_ondine_basic.webp',
+        targetScope: 'singleEnemy',
+        vfx: 'rapierLunge',
+        accentHex: 0xe8c97a,
+        effects: [
+          { type: 'damage', amount: 3, damageType: 'holy' },
+          { type: 'sanity', amount: 1, target: 'self' }
+        ]
+      },
+      {
+        id: 'ondine_skill',
+        name: 'Waxing',
+        kind: 'skill',
+        description: 'Restore 3 Health to a hero\nGrant 2 Block',
+        cardArt: 'assets/cards/card_ondine_skill.webp',
+        targetScope: 'singleAlly',
+        cooldownTurns: 2,
+        initialCooldown: 0,
+        vfx: 'swornWard',
+        accentHex: 0xf5dfa2,
+        effects: [
+          { type: 'heal', amount: 3, target: 'targets' },
+          { type: 'shield', amount: 2, target: 'targets' }
+        ]
+      },
+      {
+        id: 'ondine_ult',
+        name: 'Eclipse',
+        kind: 'ultimate',
+        description: 'Deal 3 Holy damage to all enemies\nEvery hero restores 2 Health',
+        cardArt: 'assets/cards/card_ondine_ult.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 4,
+        initialCooldown: 3,
+        vfx: 'crimsonCommunion',
+        accentHex: 0xfff0c2,
+        effects: [
+          { type: 'damage', amount: 3, damageType: 'holy' },
+          { type: 'heal', amount: 2, target: 'side' }
+        ]
+      }
+    ]
+  };
+
+  return [duelist, crimson, bodyguard, flora, melanthe, ysabel, sevra, ondine];
 }
 
-/** Heroes the player owns. The prototype's three stand in for a roster. Keep the order stable for seeded replays. */
-export const ROSTER = ['hero_duelist', 'hero_crimson', 'hero_bodyguard'] as const;
+/** Classic three-hero party used by quick-start battle URLs and tests. */
+export const PROTOTYPE_PARTY = ['hero_duelist', 'hero_crimson', 'hero_bodyguard'] as const;
+
+export function makeStartingParty(): Combatant[] {
+  return PROTOTYPE_PARTY.map((id, i) => makeHero(id, i));
+}
+
+/** Every hero in the game. Keep the order stable for seeded replays. */
+export const ROSTER = [
+  'hero_duelist',
+  'hero_crimson',
+  'hero_bodyguard',
+  'hero_flora',
+  'hero_melanthe',
+  'hero_ysabel',
+  'hero_sevra',
+  'hero_ondine'
+] as const;
 export type HeroId = (typeof ROSTER)[number];
+
+/** Five heroes unlocked on a new account, enough for a leader and two full recruit offers. */
+export const STARTER_ROSTER: readonly HeroId[] = [
+  'hero_duelist',
+  'hero_crimson',
+  'hero_bodyguard',
+  'hero_flora',
+  'hero_melanthe'
+];
 
 /** Party places: the leader takes the front, the first recruit the left flank and the second the right. */
 export const PARTY_SLOTS = [1, 0, 2] as const;
 
 /** A fresh copy of one hero, standing in the given formation slot. */
 export function makeHero(id: HeroId, slotIndex: number): Combatant {
-  const hero = makeStartingParty().find((h) => h.id === id)!;
+  const hero = makeAllHeroes().find((h) => h.id === id)!;
   hero.slotIndex = slotIndex;
   return hero;
 }

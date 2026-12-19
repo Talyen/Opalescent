@@ -1,8 +1,10 @@
 import { sound } from './audio';
-import { emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, ROSTER } from './content';
+import {
+  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
+} from './content';
 import { PACKS } from './enemies';
 import { AFFLICTIONS, COWER_CHANCE } from './afflictions';
-import { CROWN_DESCRIPTION, REWARDS, rewardById } from './rewards';
+import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, REWARDS, rewardById, SALT_WARD_DESCRIPTION } from './rewards';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
@@ -54,22 +56,34 @@ const BOSS_OPENING_BLOCK = 2;
 /** Health a Camp's brazier restores to every living hero, alongside Torch and Sanity. */
 const BRAZIER_HEAL = 3;
 
-export const restoredLight = (light: number) => Math.min(TORCH_MAX, light + 4);
-/** Torch after taking an offer: Lamp Oil and the Brazier restore light. */
+export const restoredLight = (light: number, delta = 4) => Math.min(TORCH_MAX, light + delta);
+/** Torch after taking an offer: Lamp Oil, the Brazier, the Lantern and the Hearth restore light; Font and Cairn dim it. */
 export const lightAfterOffer = (light: number, offer: Offering) =>
   offer === 'oil' || offer === 'brazier' || offer === 'reach' ? restoredLight(light)
-  : offer === 'drink' ? Math.max(TORCH_MIN, light - FONT_DIM) : light;
+  : offer === 'warm' ? restoredLight(light, HEARTH_LIGHT)
+  : offer === 'drink' ? Math.max(TORCH_MIN, light - FONT_DIM)
+  : offer === 'vow' ? Math.max(TORCH_MIN, light - CAIRN_DIM) : light;
 
 /** The Still Font: Sanity each living hero restores, and the light it costs. */
 export const FONT_SANITY = 4;
 export const FONT_DIM = 3;
+/** The Ash Hearth: Health and Torch restored, and Sanity lost. */
+export const HEARTH_HEAL = 4;
+export const HEARTH_LIGHT = 2;
+/** The Cracked Bell: Health each living hero pays for the Salt Ward. */
+export const BELL_COST = 2;
+/** The Mirror Altar: Sanity restored (and Afflictions calmed), and Health the healthiest hero pays. */
+export const ALTAR_SANITY = 3;
+export const ALTAR_COST = 2;
+/** The Iron Cairn: Torch spent to claim the Cinder Lens. */
+export const CAIRN_DIM = 2;
 /** The fewest Torch the Drowned Lantern must restore to be worth offering. */
 const LANTERN_WORTH = 3;
 
 /** Choices at a Camp. Retreat ends the run. */
 export type CampChoice = 'brazier' | 'rations' | 'retreat';
 /** Choices at an event. Every event can be left alone. */
-export type EventChoice = 'shatter' | 'reach' | 'drink' | 'leave';
+export type EventChoice = 'shatter' | 'reach' | 'drink' | 'warm' | 'ring' | 'gaze' | 'vow' | 'leave';
 /** Anything a Pick 3 screen can offer. */
 export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind;
 
@@ -80,8 +94,9 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
   if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY);
+  if (offer === 'gaze') return Math.min(SANITY_MAX, h.sanity + ALTAR_SANITY);
   // Down to 1, but never up: an Afflicted hero already at 0 stays there.
-  if (offer === 'shatter') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
+  if (offer === 'shatter' || offer === 'warm') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
 }
 
@@ -115,6 +130,8 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
     return Math.min(h.maxHP, h.currentHP + Math.round(h.maxHP * 0.4));
   }
   if (offer === 'brazier' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + BRAZIER_HEAL);
+  if (offer === 'warm' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + HEARTH_HEAL);
+  if (offer === 'ring' && h.currentHP > 0) return Math.max(1, h.currentHP - BELL_COST);
   return h.currentHP;
 }
 
@@ -132,8 +149,8 @@ export interface ActPlan {
 
 export const ACTS: readonly ActPlan[] = [
   { pool: 'vigil', forks: 4, health: 0 },
-  { pool: 'hunt', forks: 5, health: 0 },
-  { pool: 'procession', forks: 6, health: 5 }
+  { pool: 'hunt', forks: 5, health: 2 },
+  { pool: 'procession', forks: 6, health: 7 }
 ];
 export const FINAL_ACT = ACTS.length;
 
@@ -150,7 +167,7 @@ const ROUTE_CHOICES = 2;
 /** Torch spent walking to each stop after a fork, and to the act boss. */
 export const TRAVEL_TORCH = 1;
 /** Events in the order the stream draws them. */
-const EVENTS: readonly EventId[] = ['reliquary', 'lantern', 'font'];
+const EVENTS: readonly EventId[] = ['reliquary', 'lantern', 'font', 'hearth', 'bell', 'altar', 'cairn'];
 /** Elite roads an act may offer, so curios stay at about four to six a run. */
 export const ELITES_PER_ACT = [1, 2, 2];
 const ROMAN_ACTS = ['I', 'II', 'III'];
@@ -244,6 +261,12 @@ export class CombatEngine {
   screen: AppScreen = 'title';
   /** The act the party is in, from 1. */
   act = 1;
+  /** Heroes available to lead or be recruited in this run. Defaults to the five starter heroes. */
+  ownedRoster: HeroId[] = [...STARTER_ROSTER];
+  /** The chosen leader for the current run, whose leader trait shapes forks, curios and spoils. */
+  leaderId: HeroId | null = null;
+  /** Optional hook applied to each hero entering the run (used by Hub permanent upgrades & gear). */
+  heroModifier?: (hero: Combatant) => void;
   /** Stops reached this run, in order. The last is the current stop. */
   path: RunStop[] = [];
   /** Forks taken in the current act. */
@@ -288,6 +311,7 @@ export class CombatEngine {
   stats: RunStats = {
     totalRounds: 1,
     battlesWon: 0,
+    bossesDefeated: [],
     totalDamageDealt: 0,
     resolveChecks: 0,
     virtues: 0,
@@ -499,15 +523,25 @@ export class CombatEngine {
 
   private resetBattleCooldowns() {
     const crown = this.hasCurio('crown_gilded_thorns');
+    const saltWard = this.hasCurio('salt_ward');
+    const wardenSeal = this.hasCurio('warden_seal');
+    const mirrorShard = this.hasCurio('mirror_shard');
     const curioReduction = crown ? 1 : 0;
     this.knuckleboneSpent = false;
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
+      const bonus = h.battleStartBonus;
       h.riposte = false;
-      // Statuses never carry between battles. The Crown of Gilded Thorns grants 1 Forge.
-      h.status = { ...emptyStatus(), forge: crown ? 1 : 0 };
-      h.shield = 0;
+      // Statuses never carry between battles. Curios and permanent equipment apply Battle Start stacks here.
+      h.status = {
+        ...emptyStatus(),
+        forge: (crown ? 1 : 0) + (bonus?.forge ?? 0),
+        armor: (wardenSeal ? 1 : 0) + (bonus?.armor ?? 0),
+        thorns: bonus?.thorns ?? 0
+      };
+      h.shield = h.currentHP > 0 ? (saltWard ? 2 : 0) + (bonus?.block ?? 0) : 0;
+      if (mirrorShard && h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
       h.skillCooldown = skill?.initialCooldown ?? 0;
       const initCd = ult?.initialCooldown ?? 2;
       // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with curio)
@@ -515,10 +549,17 @@ export class CombatEngine {
     }
   }
 
+  /** Opens the Hub between runs for roster, equipment and banners. */
+  openHub() {
+    this.clearScreen();
+    this.screen = 'hub';
+    this.emit();
+  }
+
   /** Begins a run at the choice of a leader. */
   startNewRun() {
     this.resetRun();
-    this.heroOffers = [...ROSTER];
+    this.heroOffers = [...this.ownedRoster];
     this.screen = 'leader';
     this.emit();
   }
@@ -530,7 +571,8 @@ export class CombatEngine {
   startWithParty(kind: StopKind | 'spoils' | 'curio' | 'route' = 'battle', act = 1, prepare?: (heroes: Combatant[]) => void) {
     this.resetRun();
     // The three heroes keep their prototype places: Duelist left, Crimson front, Bodyguard right.
-    this.heroes = ROSTER.map((id, i) => makeHero(id, i));
+    this.heroes = PROTOTYPE_PARTY.map((id, i) => makeHero(id, i));
+    this.leaderId = 'hero_duelist';
     prepare?.(this.heroes);
     this.act = act;
     this.jumpTo(kind);
@@ -557,6 +599,7 @@ export class CombatEngine {
     this.runGeneration += 1;
     this.heroes = [];
     this.enemies = [];
+    this.leaderId = null;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -574,6 +617,7 @@ export class CombatEngine {
       // Each battle counts its first round.
       totalRounds: 0,
       battlesWon: 0,
+      bossesDefeated: [],
       totalDamageDealt: 0,
       resolveChecks: 0,
       virtues: 0,
@@ -673,6 +717,7 @@ export class CombatEngine {
   private afterBattle() {
     const kind = this.currentStop.kind;
     if (kind === 'boss') {
+      if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
       if (this.act === FINAL_ACT) {
         this.screen = 'victory';
         this.emit();
@@ -681,8 +726,10 @@ export class CombatEngine {
       // The act boss falls and the way ahead is lit again.
       this.torchlight = Math.max(this.torchlight, TORCH_START);
     }
-    if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) this.showRecruit();
-    else if (kind === 'elite' || kind === 'boss') this.showReward('curio');
+    if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) {
+      if (this.heroes.length < 3) this.showRecruit();
+      else this.proceed();
+    } else if (kind === 'elite' || kind === 'boss') this.showReward('curio');
     else this.showReward('reward');
   }
 
@@ -709,7 +756,7 @@ export class CombatEngine {
   // ---------- Leader and recruits ----------
 
   private showRecruit() {
-    const pool = ROSTER.filter((id) => !this.heroes.some((h) => h.id === id));
+    const pool = this.ownedRoster.filter((id) => !this.heroes.some((h) => h.id === id));
     const offers: HeroId[] = [];
     while (offers.length < 3 && pool.length > 0) {
       offers.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
@@ -730,9 +777,11 @@ export class CombatEngine {
     if ((this.screen !== 'leader' && this.screen !== 'recruit') || this.choiceResult !== null) return;
     if (!this.heroOffers.includes(id) || this.heroes.some((h) => h.id === id)) return;
     const slots = [1, 0, 2];
+    if (this.screen === 'leader') this.leaderId = id;
     // The recruit brings supplies: the party already here restores some Health.
     if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
     const hero = makeHero(id, slots[this.heroes.length]);
+    this.heroModifier?.(hero);
     // A recruit joins with the party's Whetstone already on their Basic.
     if (this.hasCurio('whetstone')) sharpen(hero);
     this.heroes = [...this.heroes, hero].sort((a, b) => a.slotIndex - b.slotIndex);
@@ -756,6 +805,20 @@ export class CombatEngine {
     this.emit();
   }
 
+  /** Route weights adjusted by the leader's trait. */
+  private routeWeights(): Record<RouteKind, number> {
+    const w: Record<RouteKind, number> = { ...ROUTE_WEIGHTS };
+    if (this.leaderId === 'hero_flora') {
+      w.event = 3.5;
+      w.camp = 2;
+    } else if (this.leaderId === 'hero_bodyguard') {
+      w.camp = 2.5;
+    } else if (this.leaderId === 'hero_sevra') {
+      w.elite = 3;
+    }
+    return w;
+  }
+
   /** Two different roads, weighted toward battles. One Camp an act at most. */
   private drawRoute(): RouteKind[] {
     const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length;
@@ -765,15 +828,16 @@ export class CombatEngine {
       event: this.eventsWorthTaking().length > 0,
       camp: inAct('camp') === 0
     };
+    const weights = this.routeWeights();
     const pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => open[k]);
     const picks: RouteKind[] = [];
     while (picks.length < ROUTE_CHOICES && pool.length > 0) {
-      const total = pool.reduce((sum, k) => sum + ROUTE_WEIGHTS[k], 0);
+      const total = pool.reduce((sum, k) => sum + weights[k], 0);
       const roll = this.packRng() * total;
       let reach = 0;
       let index = pool.length - 1;
       for (let i = 0; i < pool.length; i++) {
-        reach += ROUTE_WEIGHTS[pool[i]];
+        reach += weights[pool[i]];
         if (roll < reach) {
           index = i;
           break;
@@ -807,13 +871,39 @@ export class CombatEngine {
     this.emit();
   }
 
+  /** Curios favored by the current leader's trait, drawn with 2.5x weight when available. */
+  private favoredCurios(): ReadonlySet<RewardId> {
+    if (this.leaderId === 'hero_duelist') return new Set<RewardId>(['whetstone', 'hook', 'thornwreath', 'cinder_lens']);
+    if (this.leaderId === 'hero_melanthe') return new Set<RewardId>(['bulwark', 'thornwreath', 'knucklebone', 'veil', 'warden_seal']);
+    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['ember', 'wick', 'veil', 'mirror_shard']);
+    return new Set();
+  }
+
   /** Spoils restore the party. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
   private drawRewardOffers(curios: boolean): RewardId[] {
     const pool = REWARDS.filter((r) => (curios ? !!r.curio && !this.hasCurio(r.curio.id) : !r.curio)).map((r) => r.id);
-    if (!curios) return pool;
+    if (!curios) {
+      // Crimson's Blood Price and Ysabel's Bitter Harvest pin their favored spoil first.
+      if (this.leaderId === 'hero_crimson' && pool.includes('salts')) return ['salts', ...pool.filter((id) => id !== 'salts')];
+      if (this.leaderId === 'hero_ysabel' && pool.includes('dressing')) return ['dressing', ...pool.filter((id) => id !== 'dressing')];
+      return pool;
+    }
+    const favored = this.favoredCurios();
     const picks: RewardId[] = [];
     while (picks.length < 3 && pool.length > 0) {
-      picks.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
+      const weights = pool.map((id) => (favored.has(id) ? 2.5 : 1));
+      const total = weights.reduce((a, b) => a + b, 0);
+      const roll = this.rng() * total;
+      let reach = 0;
+      let idx = pool.length - 1;
+      for (let i = 0; i < pool.length; i++) {
+        reach += weights[i];
+        if (roll < reach) {
+          idx = i;
+          break;
+        }
+      }
+      picks.push(pool.splice(idx, 1)[0]);
     }
     return picks;
   }
@@ -870,14 +960,22 @@ export class CombatEngine {
     const light = Math.max(TORCH_MIN, this.torchlight - TRAVEL_TORCH);
     return EVENTS.filter((id) => {
       if (id === 'reliquary') return !this.hasCurio('crown_gilded_thorns');
+      if (id === 'bell') return !this.hasCurio('salt_ward');
+      if (id === 'cairn') return !this.hasCurio('cinder_lens') && light >= 4;
       if (id === 'lantern') return restoredLight(light) - light >= LANTERN_WORTH;
+      if (id === 'hearth') return this.heroes.some((h) => h.currentHP > 0 && h.maxHP - h.currentHP >= 3) || light <= 7;
+      if (id === 'altar') return this.heroes.some((h) => h.currentHP > 0 && (h.resolveState === 'afflicted' || h.sanity <= 6));
       return this.heroes.some((h) => h.currentHP > 0 && sanityAfterOffer(h, 'drink') - h.sanity >= 3);
     });
   }
 
   private drawEvent(): EventId {
     const pool = this.eventsWorthTaking();
-    const offered = pool.length ? pool : EVENTS.filter((id) => id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns'));
+    const offered = pool.length ? pool : EVENTS.filter((id) =>
+      (id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns')) &&
+      (id !== 'bell' || !this.hasCurio('salt_ward')) &&
+      (id !== 'cairn' || !this.hasCurio('cinder_lens'))
+    );
     return offered[Math.floor(this.packRng() * offered.length)];
   }
 
@@ -886,6 +984,10 @@ export class CombatEngine {
     if (choice === 'shatter' && this.eventId !== 'reliquary') return;
     if (choice === 'reach' && this.eventId !== 'lantern') return;
     if (choice === 'drink' && this.eventId !== 'font') return;
+    if (choice === 'warm' && this.eventId !== 'hearth') return;
+    if (choice === 'ring' && this.eventId !== 'bell') return;
+    if (choice === 'gaze' && this.eventId !== 'altar') return;
+    if (choice === 'vow' && this.eventId !== 'cairn') return;
     this.takenOffer = choice;
     if (choice === 'shatter') {
       for (const h of this.heroes) {
@@ -904,6 +1006,35 @@ export class CombatEngine {
       }
       this.torchlight = lightAfterOffer(this.torchlight, choice);
       this.choiceResult = 'The Font Drunk';
+    } else if (choice === 'warm') {
+      for (const h of this.heroes) {
+        if (h.currentHP > 0) {
+          h.currentHP = healthAfterOffer(h, choice);
+          h.sanity = sanityAfterOffer(h, choice);
+        }
+      }
+      this.torchlight = lightAfterOffer(this.torchlight, choice);
+      this.choiceResult = 'Warmed by the Ash';
+    } else if (choice === 'ring') {
+      for (const h of this.heroes) {
+        if (h.currentHP > 0) h.currentHP = healthAfterOffer(h, choice);
+      }
+      this.curios.push({ id: 'salt_ward', name: 'Salt Ward', description: SALT_WARD_DESCRIPTION });
+      this.choiceResult = 'Salt Ward';
+    } else if (choice === 'gaze') {
+      const bearer = lanternBearer(this.heroes);
+      if (bearer) bearer.currentHP = Math.max(1, bearer.currentHP - ALTAR_COST);
+      for (const h of this.heroes) {
+        if (h.currentHP > 0) {
+          h.sanity = sanityAfterOffer(h, choice);
+          if (h.resolveState === 'afflicted') calm(h);
+        }
+      }
+      this.choiceResult = 'The Glass Cleared';
+    } else if (choice === 'vow') {
+      this.torchlight = lightAfterOffer(this.torchlight, choice);
+      this.curios.push({ id: 'cinder_lens', name: 'Cinder Lens', description: CINDER_LENS_DESCRIPTION });
+      this.choiceResult = 'Cinder Lens';
     } else {
       this.choiceResult = 'Passed By';
     }
@@ -1356,7 +1487,8 @@ export class CombatEngine {
     const dealt = this.dealDirect(ctx, target, res.healthDamage, type);
     if (dealt > 0 && target.currentHP > 0) {
       if (isDot(type)) {
-        target.status[type] += dealt;
+        const bonus = !target.isHero && this.hasCurio('cinder_lens') ? 1 : 0;
+        target.status[type] += dealt + bonus;
       } else if (type === 'stun' || type === 'freeze') {
         const cc = addCrowdControl(target.status, type, dealt, ccThreshold(target.isHero, target.maxHP, hpBefore));
         target.status = cc.stacks;
@@ -1465,7 +1597,7 @@ export class CombatEngine {
           }
           break;
         case 'heal':
-          for (const ally of allyTargets()) this.heal(ctx, ally, eff.amount);
+          for (const ally of recipients(eff.target)) this.heal(ctx, ally, eff.amount);
           break;
         case 'riposte':
           hero.riposte = true;
@@ -1475,6 +1607,9 @@ export class CombatEngine {
           break;
         case 'armor':
           for (const ally of recipients(eff.target)) ally.status.armor += eff.amount;
+          break;
+        case 'forge':
+          for (const ally of recipients(eff.target)) ally.status.forge += eff.amount;
           break;
         case 'thorns':
           for (const ally of recipients(eff.target)) ally.status.thorns += eff.amount;

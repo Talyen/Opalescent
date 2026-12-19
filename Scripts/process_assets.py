@@ -32,6 +32,11 @@ SOURCE_MAP = {
     "hero_duelist": "Duelist.png",
     "hero_crimson": "Crimson.png",
     "hero_bodyguard": "Bodyguard.png",
+    "hero_flora": "Flora___The_Wake_4d7f2dfa_2K.png",
+    "hero_melanthe": "Melanthe___The_Winter_Guest_dfd87826_2K.png",
+    "hero_ysabel": "Ysabel___The_Widow_s_Garden_b7c2b594_2K.png",
+    "hero_sevra": "Sevra___Say_It_Again_ac662156_2K.png",
+    "hero_ondine": "Ondine___Low_Moon_8150fd7d_2K.png",
     "enemy_aurochs": "Horned_aurochs_guards_stone_circle_1e9ad181_2K.png",
     "enemy_scarab": "Dark_fantasy_insect_character_co…_5c923681_2K.png",
     "enemy_shade": "Dark_fantasy_character_concept_art_2ed72987_2K.png",
@@ -64,6 +69,11 @@ OPAQUE_KEYS = [
     "ult_duelist",
     "ult_crimson",
     "ult_bodyguard",
+    "ult_flora",
+    "ult_melanthe",
+    "ult_ysabel",
+    "ult_sevra",
+    "ult_ondine",
 ]
 
 

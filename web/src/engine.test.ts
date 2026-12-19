@@ -2,7 +2,7 @@ import { REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_DIM, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH, TORCH_MAX, TORCH_START } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
-import { makeEncounter } from './content';
+import { makeEncounter, makeHero } from './content';
 import { statuses } from './ui/combatantInfo';
 
 // Math.random is pinned to 0.5: the Bodyguard draws "strike" aggro, Resolve checks fail, and
@@ -1010,7 +1010,7 @@ describe('the run', () => {
     const engine = new CombatEngine();
     engine.startNewRun();
     expect(engine.screen).toBe('leader');
-    expect(engine.heroOffers).toEqual(['hero_duelist', 'hero_crimson', 'hero_bodyguard']);
+    expect(engine.heroOffers).toEqual(['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora', 'hero_melanthe']);
     engine.chooseHero('hero_crimson');
     expect(engine.choiceResult).toBe('Crimson Leads');
     engine.continueFromHero();
@@ -1029,14 +1029,16 @@ describe('the run', () => {
     engine.enemies[0].currentHP = 1;
     await castAndFinish(engine);
     expect(engine.screen).toBe('recruit');
-    expect(engine.heroOffers).toEqual(['hero_crimson', 'hero_bodyguard']);
+    expect(engine.heroOffers).toHaveLength(3);
+    expect(engine.heroOffers).not.toContain('hero_duelist');
     const leader = engine.heroes[0];
     leader.currentHP = 2;
-    engine.chooseHero('hero_bodyguard');
+    const recruit = engine.heroOffers[0];
+    engine.chooseHero(recruit);
     // The recruit's supplies restore the leader's Health.
     expect(leader.currentHP).toBe(2 + RECRUIT_HEAL);
     engine.continueFromHero();
-    expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([['hero_bodyguard', 0], ['hero_duelist', 1]]);
+    expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([[recruit, 0], ['hero_duelist', 1]]);
     expect(engine.screen).toBe('route');
     engine.chooseRoute('elite');
     expect(engine.enemies).toHaveLength(2);
@@ -1085,14 +1087,19 @@ describe('the run', () => {
 
   it('offers only events worth meeting, and the Still Font trades light for Sanity', () => {
     const engine = setup();
-    engine.curios.push({ id: 'crown_gilded_thorns', name: 'Crown', description: '' });
+    engine.curios.push(
+      { id: 'crown_gilded_thorns', name: 'Crown', description: '' },
+      { id: 'salt_ward', name: 'Salt Ward', description: '' },
+      { id: 'cinder_lens', name: 'Cinder Lens', description: '' }
+    );
     engine.torchlight = TORCH_MAX;
     for (const h of engine.heroes) h.sanity = 10;
-    // Full light, steady heroes and the Crown already taken: no event is worth the road.
+    // Full light, steady heroes and unique curios already taken: no event is worth the road.
     for (let i = 0; i < 20; i++) expect(internals(engine).drawRoute()).not.toContain('event');
     engine.heroes[0].sanity = 3;
     goTo(engine, 'event');
-    expect(engine.eventId).toBe('font');
+    expect(['font', 'altar']).toContain(engine.eventId);
+    engine.eventId = 'font';
     engine.chooseEvent('drink');
     expect(engine.heroes[0].sanity).toBe(3 + FONT_SANITY);
     expect(engine.torchlight).toBe(TORCH_MAX - FONT_DIM);
@@ -1189,8 +1196,13 @@ describe('the run', () => {
     engine.curios.push(REWARDS.find((r) => r.id === 'whetstone')!.curio!);
     internals(engine).showReward('reward');
     (engine as unknown as { showRecruit(): void }).showRecruit();
-    engine.chooseHero('hero_crimson');
-    expect(engine.heroes.find((h) => h.id === 'hero_crimson')!.abilities[0].description).toBe('Deal 4 Physical damage\nLeech');
+    const recruitId = engine.heroOffers[0];
+    const baseDmg = makeHero(recruitId, 0).abilities[0].effects[0];
+    engine.chooseHero(recruitId);
+    const sharpened = engine.heroes.find((h) => h.id === recruitId)!.abilities[0];
+    if (baseDmg.type === 'damage') {
+      expect(sharpened.description).toContain(`Deal ${baseDmg.amount + 1}`);
+    }
   });
 });
 

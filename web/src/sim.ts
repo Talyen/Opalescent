@@ -32,7 +32,7 @@ function neededSpoil(engine: CombatEngine): RewardId {
 }
 
 /** Curios the scripted player prefers, best first. */
-const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'wick', 'ember', 'veil', 'salts', 'oil'];
+const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'wick', 'ember', 'veil', 'salts', 'oil'];
 
 export interface RunResult {
   seed: number;
@@ -106,6 +106,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       return instant();
     }
   });
+  engine.ownedRoster = [...ROSTER];
   engine.startNewRun();
   engine.chooseHero(options.leader ?? ROSTER[0]);
   engine.continueFromHero();
@@ -147,10 +148,15 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     }
     if (engine.screen === 'event') {
       screens += 1;
+      const health = partyHealth(engine);
       // Light is only worth Health while the party is healthy, and Sanity only worth light while it is bright.
       if (engine.eventId === 'reliquary') engine.chooseEvent('shatter');
-      else if (engine.eventId === 'lantern' && partyHealth(engine) >= HURT) engine.chooseEvent('reach');
+      else if (engine.eventId === 'lantern' && health >= HURT) engine.chooseEvent('reach');
       else if (engine.eventId === 'font' && engine.torchlight >= 6) engine.chooseEvent('drink');
+      else if (engine.eventId === 'hearth' && health < 0.75) engine.chooseEvent('warm');
+      else if (engine.eventId === 'bell' && health >= 0.65) engine.chooseEvent('ring');
+      else if (engine.eventId === 'altar' && health >= 0.6) engine.chooseEvent('gaze');
+      else if (engine.eventId === 'cairn' && engine.torchlight >= 6) engine.chooseEvent('vow');
       if (engine.choiceResult === null) engine.chooseEvent('leave');
       engine.continueFromEvent();
       continue;

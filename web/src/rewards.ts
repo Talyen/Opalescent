@@ -20,6 +20,8 @@ const curioReward = (id: RewardId, title: string, curioId: string, detail: strin
 });
 
 export const CROWN_DESCRIPTION = 'Battle Start: Every hero gains 1 Forge\nUltimates start 1 turn closer to ready';
+export const SALT_WARD_DESCRIPTION = 'Battle Start: Every hero gains 2 Block';
+export const CINDER_LENS_DESCRIPTION = 'Hero Burn, Poison and Bleed hits add 1 more stack';
 
 // Keep the order stable for seeded replays.
 export const REWARDS: readonly RewardDef[] = [
@@ -31,6 +33,9 @@ export const REWARDS: readonly RewardDef[] = [
   curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical damage can cause Bleed (20%)'),
   curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'Each battle, revive the first fallen hero at 1 Health'),
   curioReward('wick', 'Long Wick', 'long_wick', 'Torch dims every other round'),
+  curioReward('cinder_lens', 'Cinder Lens', 'cinder_lens', CINDER_LENS_DESCRIPTION),
+  curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'Battle Start: Every hero restores 1 Sanity'),
+  curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Battle Start: Every hero gains 1 Armor'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Every hero restores 4 Sanity\nAfflicted heroes recover' },
   { id: 'dressing', title: 'Field Dressing', detail: 'Every hero restores 5 Health\nRevive fallen heroes at 5 Health' },
   { id: 'oil', title: 'Lamp Oil', detail: 'Gain 4 Torch' }

@@ -3,7 +3,13 @@ import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 
-const TITLE_KEYS = ['assets/bg/ult_crimson.webp', 'assets/bg/ult_duelist.webp', 'assets/bg/ult_bodyguard.webp'];
+const TITLE_KEYS = [
+  'assets/bg/ult_crimson.webp',
+  'assets/bg/ult_duelist.webp',
+  'assets/bg/ult_bodyguard.webp',
+  'assets/bg/ult_flora.webp',
+  'assets/bg/ult_melanthe.webp'
+];
 
 export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
   let keyIdx = 0;
@@ -16,7 +22,10 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       <div class="veil"></div>
       <div class="title-lockup z">
         <h1>Opalescent</h1>
-        <div class="actions"><button type="button" class="btn" id="t-go">Begin</button></div>
+        <div class="actions">
+          <button type="button" class="btn" id="t-go">Begin</button>
+          <button type="button" class="btn btn-quiet" id="t-hub">Hub</button>
+        </div>
       </div>
     </div>`;
     const layers = [
@@ -39,6 +48,12 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       sound.unlock();
       sound.playConfirm();
       engine.startNewRun();
+    });
+    host.querySelector('#t-hub')?.addEventListener('click', () => {
+      enterLandscape();
+      sound.unlock();
+      sound.playConfirm();
+      engine.openHub();
     });
   }
 

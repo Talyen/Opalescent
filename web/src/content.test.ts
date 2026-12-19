@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeActBoss, makeBossEncounter, makeEnemy, makeEncounter, makeStartingParty } from './content';
+import { makeActBoss, makeAllHeroes, makeBossEncounter, makeEnemy, makeEncounter } from './content';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { AFFLICTIONS } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
@@ -18,7 +18,7 @@ const sources = import.meta.glob<string>(['./**/*.ts', './*.css', '!./**/*.test.
 // Vitest stubs CSS modules (even ?raw) as empty, so read the stylesheet from disk.
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 sources['./styles.css'] = css;
-const heroes = makeStartingParty();
+const heroes = makeAllHeroes();
 const enemies = (Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0));
 const roster: Combatant[] = [...heroes, ...enemies];
 
@@ -111,6 +111,9 @@ describe('roster content', () => {
             case 'armor':
               check(a, `${eff.amount} Armor`);
               break;
+            case 'forge':
+              check(a, `${eff.amount} Forge`);
+              break;
             case 'thorns':
               check(a, `${eff.amount} Thorns`);
               break;
@@ -188,6 +191,7 @@ describe('copy rules', () => {
   it('keeps tooltip effects on separate lines without periods', () => {
     const descriptions = [
       ...roster.flatMap(unit => unit.abilities.map(ability => ability.description)),
+      ...heroes.flatMap(h => h.leaderTrait ? [h.leaderTrait.description] : []),
       ...Object.values(KEYWORDS).map(keyword => keyword.description),
       ...AFFLICTIONS.map(affliction => affliction.desc),
       ...REWARDS.map(reward => reward.detail),
