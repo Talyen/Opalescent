@@ -1,5 +1,6 @@
 // Pick 3: the same card row and centered outcome for every choice between battles.
 import { afflictionById, virtueById } from '../../afflictions';
+import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
@@ -360,7 +361,7 @@ function cardFace(offer: EventOffer) {
     return `<span class="offer-face" aria-hidden="true"><img src="${offer.art}" alt=""/></span>`;
   }
   const face = offer.art
-    ? `<span class="offer-figure"><img src="${offer.art}" alt=""/></span>`
+    ? `<span class="offer-figure">${heroFigure(offer.art)}</span>`
     : `<span class="offer-seal"><span class="finials"></span>${iconSvg(offer.icon, { size: 84 })}</span>`;
   return `<span class="offer-face" aria-hidden="true">${face}</span>`;
 }

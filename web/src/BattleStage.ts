@@ -465,7 +465,7 @@ export class BattleStage {
     const actor = this.actors.get(id);
     if (!actor || actor.root.destroyed) return null;
     const feet = actor.root.toGlobal({ x: 0, y: 0 });
-    const head = actor.root.toGlobal({ x: 0, y: actor.sprite.y - actor.baseHeight * 0.92 });
+    const head = actor.root.toGlobal({ x: 0, y: (actor.isHero ? 0 : actor.sprite.y) - actor.baseHeight * 0.92 });
     // Top of the actual artwork across the columns a HUD element would cover (spanPx wide, centred on the unit).
     let artTop = head.y;
     if (actor.mask) {

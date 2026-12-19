@@ -1928,7 +1928,7 @@ button:focus-visible {
   box-shadow: 0 14px 30px rgba(0, 0, 0, .8), 0 0 0 1px var(--gold-deep);
 }
 
-.offer-face-out img {
+.offer-face-out > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1963,7 +1963,7 @@ button:focus-visible {
   transition: transform .22s var(--ease), box-shadow .22s;
 }
 
-.offer-face img {
+.offer-face > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1977,13 +1977,25 @@ button:focus-visible {
   box-shadow: inset 0 0 0 5px var(--ink-well), inset 0 0 0 6px var(--gold-mid);
   border-radius: inherit;
 }
-.offer-face .offer-figure img {
+
+/* Reserve space for the tallest weapon and the widest idle at a common body height. */
+.hero-frame {
+  display: block;
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.hero-frame > :is(img, canvas) {
+  --body: min(76cqh, 98cqw);
   position: absolute;
-  inset: 8% 6% 4%;
-  width: 88%;
-  height: 88%;
-  object-fit: contain;
-  object-position: 50% 100%;
+  width: auto;
+  height: calc(var(--body) * var(--height));
+  left: calc(50% + var(--body) * var(--dx));
+  top: calc(50% + var(--body) * (0.59 + var(--dy)));
+  translate: -50% -100%;
+  pointer-events: none;
 }
 
 .offer.sel .offer-face, .offer-result .offer-face {
@@ -2650,9 +2662,8 @@ button:focus-visible {
 
 .hub-detail-head { display: flex; gap: 14px; align-items: center; }
 .hub-figure {
-  width: 78px;
+  flex: 0 0 78px;
   height: 104px;
-  object-fit: contain;
   border-radius: var(--r-sm);
   background: var(--ink);
   border: 1px solid var(--hairline);
@@ -2735,8 +2746,8 @@ button:focus-visible {
   align-items: flex-end;
   gap: 16px;
 }
-.hub-banner-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.hub-banner-hero img { height: 280px; width: auto; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .75)); }
+.hub-banner-hero { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hub-banner-hero .hero-frame { width: 112%; height: 260px; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .75)); }
 .hub-banner-hero span { font-family: var(--serif); font-size: 18px; color: var(--gold-pale); }
 
 .hub-banner-info {
@@ -2752,7 +2763,7 @@ button:focus-visible {
 .hub-rates { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 14px; color: var(--text-muted); }
 .hub-rates strong { color: var(--gold-light); }
 .hub-banner-switch { display: flex; gap: 8px; }
-.hub-banner-hero.featured img { height: 320px; }
+.hub-banner-hero.featured .hero-frame { width: 100%; height: 320px; }
 .hub-banner-actions .btn { height: 46px; padding: 0 28px; font-size: 18px; }
 
 .hub-milestones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

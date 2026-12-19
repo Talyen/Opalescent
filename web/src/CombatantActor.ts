@@ -1,3 +1,4 @@
+import { heroMeasurements } from './heroScale';
 import { CENTRE_GAP, MIDLINE } from './staging';
 import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
@@ -115,7 +116,7 @@ export class CombatantActor {
     this.isHero = unit.isHero;
     this.isBoss = unit.isBoss;
     this.baseHeight = unit.baseHeight;
-    this.baseSpriteScale = unit.baseHeight / Math.max(1, tex.height);
+    this.baseSpriteScale = unit.baseHeight / (heroMeasurements.get(unit.spritePath)?.body ?? Math.max(1, tex.height));
 
     // Spill light onto the floor beneath the cast and contact shadows.
     this.turnLight = new Sprite(vfxTex.contactShadow);
@@ -303,7 +304,7 @@ export class CombatantActor {
       this.pose = pose;
       this.updateGrounding();
     } else {
-      this.sprite.scale.set(this.baseHeight / texture.height);
+      this.sprite.scale.set(this.baseSpriteScale * (pose?.bounds?.height ?? this.staticArt.height) / texture.height);
     }
   }
 

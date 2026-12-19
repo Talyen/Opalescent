@@ -1,3 +1,4 @@
+import { figureStyle } from './heroFigure';
 import { loadMotion, motionClips, MotionWindow } from '../motion';
 
 // A single idle at a time, using the same bounded decoder as the stage.
@@ -7,6 +8,7 @@ export function playIdle(image: HTMLImageElement, path: string) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) return;
+  canvas.style.cssText = figureStyle(path, idle.bounds);
   canvas.width = idle.width;
   canvas.height = idle.height;
   let frame = 0;

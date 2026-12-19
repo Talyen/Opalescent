@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { makeAllHeroes, makeBossEncounter, makeEncounter, makeStartingParty } from './content';
+import { HERO_BODY_HEIGHT, heroMeasurements } from './heroScale';
 import { formationFor, stageSlot } from './staging';
 
 describe('fixed battle formation', () => {
+  it('measures every hero from crown to sole before applying row depth', () => {
+    for (const hero of makeAllHeroes()) {
+      const size = heroMeasurements.get(hero.spritePath)!;
+      expect(size.body, hero.name).toBeGreaterThan(0);
+      expect(size.body).toBeLessThanOrEqual(size.height);
+      for (const slotIndex of [0, 1, 2]) {
+        const slot = stageSlot({ ...hero, slotIndex }, size.width / size.height, { rearY: 560 });
+        expect(hero.baseHeight * slot.scale).toBeCloseTo(HERO_BODY_HEIGHT * (slotIndex === 1 ? 1.38 : 1));
+      }
+    }
+  });
+
   it('keeps each centre up front, including the boss with one attendant', () => {
     for (const team of [makeStartingParty(), makeEncounter('vigil', 0.5), makeBossEncounter()]) {
       const formation = formationFor(team, () => 1);

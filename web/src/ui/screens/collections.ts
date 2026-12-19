@@ -1,7 +1,9 @@
+import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import type { HeroId } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { iconSvg } from '../../icons';
+import { heroMeasurements } from '../../heroScale';
 import { motionClips } from '../../motion';
 import { persistSave, type SaveState } from '../../progression';
 import { bindViewer, playIdle } from '../artwork';
@@ -61,9 +63,10 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     return list;
   }
   function artwork(entry: Entry, art?: Art, lazy = false) {
-    const symbol = iconSvg(entry.icon ?? 'book', { size: 80 });
-    return `<span class="piece${unlocked(entry) ? '' : ' grayscale'}">${art
-      ? `<img ${lazy ? 'loading="lazy"' : ''} src="${art.path}" alt="" draggable="false">` : symbol}</span>`;
+    const picture = art && heroMeasurements.has(art.path) ? heroFigure(art.path, '', lazy)
+      : art ? `<img ${lazy ? 'loading="lazy"' : ''} src="${art.path}" alt="" draggable="false">`
+      : iconSvg(entry.icon ?? 'book', { size: 80 });
+    return `<span class="piece${unlocked(entry) ? '' : ' grayscale'}">${picture}</span>`;
   }
   function label(entry: Entry, name: string) {
     const lock = unlocked(entry) ? '' : `<span aria-label="Locked">${iconSvg('lock', { size: 18 })}</span>`;

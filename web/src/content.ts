@@ -1,3 +1,4 @@
+import { HERO_BODY_HEIGHT } from './heroScale';
 import type { LandscapeLight } from './grounding';
 import { ACT_BOSSES, ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { KEYWORDS } from './keywords';
@@ -36,7 +37,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer offensive curios more often'
     },
     slotIndex: 0,
-    baseHeight: 272,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 12,
     currentHP: 12,
     shield: 0,
@@ -109,7 +110,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Spoils always include Smelling Salts'
     },
     slotIndex: 1,
-    baseHeight: 280,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 11,
     currentHP: 11,
     shield: 0,
@@ -179,7 +180,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Camps appear more often on forks'
     },
     slotIndex: 2,
-    baseHeight: 278,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 16,
     currentHP: 16,
     shield: 0,
@@ -256,7 +257,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Events and Camps appear more often on forks'
     },
     slotIndex: 0,
-    baseHeight: 274,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
     currentHP: 13,
     shield: 0,
@@ -329,7 +330,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer defensive curios more often'
     },
     slotIndex: 0,
-    baseHeight: 278,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
     currentHP: 13,
     shield: 0,
@@ -402,7 +403,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Spoils always include Field Dressing'
     },
     slotIndex: 0,
-    baseHeight: 274,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
     currentHP: 13,
     shield: 0,
@@ -475,7 +476,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elite roads appear more often on forks'
     },
     slotIndex: 0,
-    baseHeight: 280,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
     currentHP: 15,
     shield: 0,
@@ -552,7 +553,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer Sanity and Resolve curios more often'
     },
     slotIndex: 0,
-    baseHeight: 278,
+    baseHeight: HERO_BODY_HEIGHT,
     maxHP: 12,
     currentHP: 12,
     shield: 0,

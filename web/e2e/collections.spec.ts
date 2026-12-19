@@ -1,3 +1,4 @@
+import { heroMeasurements } from '../src/heroScale';
 import { expect, open, test } from './fixtures';
 
 test('Collections respects locks, cross-links, animation, replay and gallery navigation', async ({ page }) => {
@@ -88,4 +89,24 @@ test('banner heroes animate in Collections and link to their weapon paintings', 
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
   }
+});
+
+test('full figures use the same body height even with overhead gear', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-collections').click();
+  const figures = page.locator('.tile .hero-frame img');
+  await expect(figures).toHaveCount(heroMeasurements.size);
+  const sizes = await figures.evaluateAll(images => Promise.all(images.map(async node => {
+    const img = node as HTMLImageElement;
+    await img.decode();
+    return { path: img.getAttribute('src')!, width: img.naturalWidth, height: img.naturalHeight,
+      displayed: img.getBoundingClientRect().height };
+  })));
+  const heights = sizes.map(({ path, width, height, displayed }) => {
+    const size = heroMeasurements.get(path)!;
+    expect([width, height], path).toEqual([size.width, size.height]);
+    return displayed * size.body / height;
+  });
+  expect(Math.min(...heights)).toBeGreaterThan(0);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
 });

@@ -1,4 +1,5 @@
 // Hub: between-run roster, flat upgrades, kit milestones, shared charms and banners.
+import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { type HeroId, makeHero, ROSTER } from '../../content';
 import type { CombatEngine } from '../../engine';
@@ -147,7 +148,7 @@ export function createHubScreen(
       <div class="hub-grid">${cards}</div>
       <div class="hub-detail">
         <div class="hub-detail-head">
-          <img class="hub-figure" src="${hero.spritePath}" alt="${hero.name}"/>
+          <div class="hub-figure">${heroFigure(hero.spritePath, hero.name)}</div>
           <div class="hub-detail-title">
             <h3>${hero.name}</h3>
             <p class="hub-sub">${hero.title}</p>
@@ -165,12 +166,12 @@ export function createHubScreen(
     const featured = makeHero(LIMITED_FEATURED_HERO, 0);
     const unowned = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
     const showcase = isLimited
-      ? `<div class="hub-banner-hero featured"><img src="${featured.spritePath}" alt="${featured.name}"/><span>${featured.name} — ${featured.title}</span></div>`
+      ? `<div class="hub-banner-hero featured">${heroFigure(featured.spritePath, featured.name)}<span>${featured.name} — ${featured.title}</span></div>`
       : (unowned.length ? unowned : ROSTER.slice(0, 3))
           .slice(0, 3)
           .map((id) => {
             const h = makeHero(id, 0);
-            return `<div class="hub-banner-hero"><img src="${h.spritePath}" alt="${h.name}"/><span>${h.name}</span></div>`;
+            return `<div class="hub-banner-hero">${heroFigure(h.spritePath, h.name)}<span>${h.name}</span></div>`;
           })
           .join('');
     const activePity = isLimited ? save.limitedPity : save.pity;
