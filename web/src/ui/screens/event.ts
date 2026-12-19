@@ -216,7 +216,7 @@ export const EVENTS: Record<EventId, Encounter> = {
       const bearer = engine && healthiestHero(engine.heroes);
       return {
         id: 'gaze', icon: 'eye', title: 'Gaze into Glass', cta: 'Gaze',
-        detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nAfflicted heroes recover\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health, down to 1`,
+        detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nLiving heroes lose their Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health, down to 1`,
         outcome: engine ? recoveryOutcome(engine, 'gaze') ?? 'Nothing changes' : undefined
       };
     }

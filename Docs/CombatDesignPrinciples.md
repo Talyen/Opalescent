@@ -123,14 +123,14 @@ Visit each event at most once per descent, including events declined. A personal
 
 | Event | Choice |
 | --- | --- |
-| The Apprentice’s Challenge | Duelist concedes first blood for 2 Health. She restores 4 Sanity and each living ally restores 1. |
+| The Apprentice’s Challenge | The Duelist lets her apprentice draw first blood for 2 Health. She restores 4 Sanity and each living ally restores 1. |
 | The Red Ledger | Crimson pays 3 Health to restore 4 Health to each living ally. |
 | The Barricaded Door | Bodyguard loses 3 Sanity to restore 4 Sanity to each living ally. |
 | The Unfinished Wake | Flora pays 2 Health to cure the least steady living Afflicted hero and restore 3 Sanity to them. |
 | The Rope Above the Ice | Each survivor loses 1 Sanity. Melanthe guides the hero missing the most Health across to restore 6 Health. |
 | The Wedding Orchard | Ysabel loses 3 Sanity to restore 3 Health to each survivor. |
 | The Missing Company | Sevra pays 2 Health to restore 3 Sanity to each survivor. |
-| The Ferryman’s Toll | Ondine loses 3 Sanity to revive a fallen ally at 5 Health. With no fallen ally she can restore 5 Health and 2 Sanity to the weakest wounded ally. |
+| The Ferryman’s Toll | Ondine loses 3 Sanity to revive a fallen ally at 5 Health. With no fallen ally she can restore 5 Health and 2 Sanity to the ally with the least Health. |
 | The Last Keepsake | The healthiest survivor pays 4 Health to revive a fallen hero at 4 Health. Both kinds of revival clear the previous Resolve outcome and give at least 4 Sanity. |
 | The Whispering Glass | The steadiest other survivor loses 3 Sanity to cure the least steady living Afflicted hero and restore 2 Sanity to them. |
 

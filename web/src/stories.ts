@@ -14,8 +14,8 @@ interface Story {
 
 export const STORIES = {
   challenge: {
-    hero: 'hero_duelist', heading: 'The Apprentice’s Challenge', title: 'Let the Boy Draw First Blood',
-    cta: 'Yield', result: 'His First Victory', art: 'weapon_hero_duelist',
+    hero: 'hero_duelist', heading: 'The Apprentice’s Challenge', title: 'Let Her Apprentice Draw First Blood',
+    cta: 'Yield', result: 'The Apprentice’s First Victory', art: 'weapon_hero_duelist',
     rule: 'Duelist pays 2 Health to restore 4 Sanity to herself and 1 to each living ally'
   },
   ledger: {
@@ -36,7 +36,7 @@ export const STORIES = {
   crossing: {
     hero: 'hero_melanthe', heading: 'The Rope Above the Ice', title: 'Take the Short Way Across',
     cta: 'Cross', result: 'The Rope Holds', art: 'card_melanthe_skill',
-    rule: 'Living heroes lose 1 Sanity each to restore 6 Health to the most wounded survivor'
+    rule: 'Living heroes lose 1 Sanity each to restore 6 Health to the survivor missing the most Health'
   },
   orchard: {
     hero: 'hero_ysabel', heading: 'The Wedding Orchard', title: 'Harvest the Last Bitter Fruit',
@@ -51,17 +51,17 @@ export const STORIES = {
   ferryman: {
     hero: 'hero_ondine', heading: 'The Ferryman’s Toll', title: 'Trade a Memory of Home',
     cta: 'Trade', result: 'A Seat in the Boat', art: 'card_ondine_skill',
-    rule: 'Ondine loses 3 Sanity to bring back a fallen ally at 5 Health with at least 4 Sanity and clear their Resolve outcome\nIf none have fallen, the weakest ally regains 5 Health and 2 Sanity'
+    rule: 'Ondine pays 3 Sanity for passage\nA fallen ally revives with 5 Health, at least 4 Sanity and no Virtue or Affliction\nIf everyone is alive, the ally with the least Health regains 5 Health and 2 Sanity'
   },
   locket: {
     heading: 'The Last Keepsake', title: 'Give the Fallen a Name to Follow',
     cta: 'Call', result: 'A Heart Answers', art: 'silver_locket',
-    rule: 'The healthiest survivor pays 4 Health to revive a fallen hero at 4 Health with at least 4 Sanity and clear their Resolve outcome'
+    rule: 'The survivor with the most Health pays 4 Health\nA fallen hero revives with 4 Health, at least 4 Sanity and no Virtue or Affliction'
   },
   confession: {
     heading: 'The Whispering Glass', title: 'Share the Burden',
     cta: 'Confess', result: 'A Secret Shared', art: 'glass_bead',
-    rule: 'The steadiest other survivor loses 3 Sanity to cure the living Afflicted hero with the least Sanity and restore 2 Sanity to them'
+    rule: 'The living Afflicted hero with the least Sanity is cured and regains 2 Sanity\nThe living ally with the most Sanity pays 3 Sanity'
   }
 } satisfies Record<string, Story>;
 
