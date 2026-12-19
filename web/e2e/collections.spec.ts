@@ -70,3 +70,22 @@ test('discoveries persist through reload, with scrollable artwork on short scree
   await page.keyboard.press('Escape');
   await expect(page.locator('#t-collections')).toBeFocused();
 });
+
+test('banner heroes animate in Collections and link to their weapon paintings', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({
+      ownedHeroes: ['hero_ysabel', 'hero_sevra', 'hero_ondine']
+    }));
+  });
+  await open(page);
+  await page.locator('#t-collections').click();
+  for (const name of ['Ysabel', 'Sevra', 'Ondine']) {
+    const id = `weapon_hero_${name.toLowerCase()}`;
+    await page.locator('.tile').filter({ hasText: name }).click();
+    await expect(page.locator('.exhibit canvas')).toBeVisible();
+    await page.locator(`[data-action="entry:${id}"]`).click();
+    await expect(page.locator('.exhibit img')).toHaveAttribute('src', `assets/cards/${id}.webp`);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  }
+});

@@ -67,7 +67,7 @@ export function catalog(journal: Journal) {
     }
     if (hero) {
       const weapon = add(`weapon_${id}`, 'Equipment', SIGNATURE_WEAPONS[hero], `Signature weapon — ${name}`, source, id);
-      weapon.icon = 'swords';
+      weapon.art.push({ path: `assets/cards/${weapon.id}.webp`, name: weapon.name, owner: weapon.id });
       weapon.details.push(['Tier 1', 'Health +1'], ['Tier 2', 'Battle Start: Gain 1 Block'], ['Tier 3', 'Battle Start: Gain 1 Armor']);
       weapon.links.push(id);
       entry.links.push(weapon.id);
@@ -97,15 +97,14 @@ export function catalog(journal: Journal) {
   }
   for (const charm of CHARMS) {
     const entry = add(charm.id, 'Equipment', charm.name, 'Shared charm', 'Earn from a descent or boss chest');
-    entry.icon = 'sparkles';
+    entry.art.push({ path: `assets/cards/${charm.id}.webp`, name: charm.name, owner: charm.id });
     entry.details.push(['Effect', charm.detail]);
   }
   for (const { curio, id } of REWARDS) {
     if (!curio) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
-    const path = offerArt(id);
-    if (path) entry.art.push({ path, name: curio.name, owner: curio.id });
+    entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });
     entry.details.push(['Effect', curio.description]);
   }
   for (const [id, event] of Object.entries(EVENTS)) {
@@ -118,7 +117,7 @@ export function catalog(journal: Journal) {
       let reward = entries.get(curio.id);
       if (!reward) {
         reward = add(curio.id, 'Curios', curio.name, 'Curio', offer.title);
-        reward.icon = offer.icon;
+        reward.art.push({ path: `assets/cards/${curio.id}.webp`, name: curio.name, owner: curio.id });
         reward.details.push(['Effect', curio.description]);
       } else reward.source += ` or at ${event.heading}`;
       reward.links.push(id);

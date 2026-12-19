@@ -6,7 +6,7 @@ import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
-import { offerArt, REWARD_ICONS } from './ui/screens/event';
+import { offerArt } from './ui/screens/event';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -180,17 +180,12 @@ describe('assets', () => {
     for (const p of shippedAssets) expect(p, p).toMatch(/\.webp$/);
   });
 
-  it('ships paintings for roads, camp actions and rewards or a named seal for each new curio', () => {
+  it('ships paintings for roads, camp actions and rewards', () => {
     const ids = [...REWARDS.map(r => r.id), 'battle', 'elite', 'event', 'camp', 'brazier', 'rations', 'retreat'] as const;
     for (const id of ids) {
       const path = offerArt(id);
-      if (id === 'iron_rose' || id === 'vigil_bell') {
-        expect(path).toBeUndefined();
-        expect(REWARD_ICONS[id]).toBe(id === 'iron_rose' ? 'flower' : 'bell');
-      } else {
-        expect(path).toBe(`assets/cards/offer_${id}.webp`);
-        expect(shippedAssets.has(path!), id).toBe(true);
-      }
+      expect(path).toBe(`assets/cards/offer_${id}.webp`);
+      expect(shippedAssets.has(path), id).toBe(true);
     }
   });
 

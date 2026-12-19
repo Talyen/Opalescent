@@ -61,6 +61,7 @@ describe('Collections', () => {
 
   it('keeps the gallery free of duplicate plates, solid placeholders and orphan links', () => {
     const entries = catalog(defaultSave().journal);
+    const cards = new Set(Object.keys(import.meta.glob('../public/assets/cards/*.webp')));
     const paths = [...entries.values()].flatMap(entry => entry.art.map(a => a.path));
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain('assets/cards/card_duelist_basic.webp');
@@ -68,6 +69,10 @@ describe('Collections', () => {
     expect(paths).toContain('assets/cards/card_ysabel_ult.webp');
     expect(entries.get('bulwark_charm')?.art[0].path).toBe('assets/cards/offer_bulwark.webp');
     for (const entry of entries.values()) {
+      if (entry.category === 'Equipment' || entry.category === 'Curios') {
+        expect(entry.art, entry.id).toHaveLength(1);
+        expect(cards).toContain(`../public/${entry.art[0].path}`);
+      }
       expect(entry.subtitle).not.toContain('Act 0');
       for (const id of entry.links) expect(entries.has(id)).toBe(true);
       for (const art of entry.art) expect(art.owner).toBe(entry.id);

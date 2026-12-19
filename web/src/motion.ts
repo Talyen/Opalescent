@@ -3,6 +3,9 @@ import crimson from './crimsonMotion.json';
 import bodyguard from './bodyguardMotion.json';
 import flora from './floraMotion.json';
 import melanthe from './melantheMotion.json';
+import ysabel from './ysabelMotion.json';
+import sevra from './sevraMotion.json';
+import ondine from './ondineMotion.json';
 import metadata from './duelistMotion.json';
 import type { FrameBounds, Pose } from './grounding';
 
@@ -41,7 +44,10 @@ export const motionClips = new Map<string, MotionSet['clips']>([
   ['assets/sprites/hero_crimson.webp', crimson],
   ['assets/sprites/hero_bodyguard.webp', bodyguard],
   ['assets/sprites/hero_flora.webp', flora],
-  ['assets/sprites/hero_melanthe.webp', melanthe]
+  ['assets/sprites/hero_melanthe.webp', melanthe],
+  ['assets/sprites/hero_ysabel.webp', ysabel],
+  ['assets/sprites/hero_sevra.webp', sevra],
+  ['assets/sprites/hero_ondine.webp', ondine]
 ]);
 
 // Keep compressed WebPs shared across instances. Pixi Assets would retain

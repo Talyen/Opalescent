@@ -69,8 +69,7 @@ const RECRUIT: EventDefinition = {
   finish: (engine) => engine.continueFromHero()
 };
 
-export const offerArt = (id: RouteKind | CampChoice | RewardId) =>
-  id === 'iron_rose' || id === 'vigil_bell' ? undefined : `assets/cards/offer_${id}.webp`;
+export const offerArt = (id: RouteKind | CampChoice | RewardId) => `assets/cards/offer_${id}.webp`;
 
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
   battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act\'s enemies\nSpoils restore the party' },

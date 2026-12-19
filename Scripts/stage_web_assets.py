@@ -51,7 +51,24 @@ CARDS = {
     "card_ondine_ult": "Black_sun_swallowing_daylight_1f7bb3f0.jpg",
 }
 
-OFFERS = {
+PORTRAITS = {
+    "offer_iron_rose": "Black_iron_rose_on_anvil_e9797695.jpg",
+    "offer_vigil_bell": "Silver_handbell_ringing_over_par…_fb8cad25.jpg",
+    "crown_gilded_thorns": "Crown_of_Gilded_Thorns_illustration_b02ab32d.jpg",
+    "salt_ward": "Amulet_hanging_above_turquoise_t…_2f735f67.jpg",
+    "glass_bead": "Glass_bead_on_wet_slate_4e0f8008.jpg",
+    "iron_talisman": "Iron_talisman_pendant_illustration_3e30f7ea.jpg",
+    "whet_pin": "Golden_cloak_pin_fastening_wool_cc63f9ce.jpg",
+    "briar_ring": "Green_gold_briar_ring_illustration_6d50a849.jpg",
+    "silver_locket": "Silver_locket_revealing_pink_light_1120bd88.jpg",
+    "weapon_hero_duelist": "Gilded_Estoc_on_tavern_table_a6650acd.jpg",
+    "weapon_hero_crimson": "Sanguine_chalice_object_illustra…_52883d9b.jpg",
+    "weapon_hero_bodyguard": "Vigil_Greatblade_sword_on_steps_96ae838f.jpg",
+    "weapon_hero_flora": "Handheld_candelabrum_with_lit_ca…_6803aa6d.jpg",
+    "weapon_hero_melanthe": "Dark_flowering_branch_wand_illus…_40d6164d.jpg",
+    "weapon_hero_ysabel": "Sinister_bridal_bouquet_object_i…_5a8dece8.jpg",
+    "weapon_hero_sevra": "Iron_broadsword_on_military_coat_d174cfc9.jpg",
+    "weapon_hero_ondine": "Low_Moon_Scythe_object_illustration_7332ed47.jpg",
     "offer_whetstone": "Sword_sharpening_on_whetstone_45e0f6ab.jpg",
     "offer_bulwark": "Bulwark_charm_dark-fantasy_illus…_17a120cf.jpg",
     "offer_medal": "Medal_pinned_to_military_coat_5d535453.jpg",
@@ -107,9 +124,9 @@ def main():
     card_sheet.save(raw_dir / "cards_sheet.jpg", "JPEG", quality=88)
 
     events = ("reliquary", "font", "hearth", "bell", "altar", "cairn")
-    for key in [*OFFERS, *(f"event_{event}" for event in events)]:
-        if args.input_dir and key in OFFERS and (args.input_dir / OFFERS[key]).exists():
-            shutil.copy2(args.input_dir / OFFERS[key], raw_dir / f"{key}.jpg")
+    for key in [*PORTRAITS, *(f"event_{event}" for event in events)]:
+        if args.input_dir and key in PORTRAITS and (args.input_dir / PORTRAITS[key]).exists():
+            shutil.copy2(args.input_dir / PORTRAITS[key], raw_dir / f"{key}.jpg")
         im = Image.open(raw_dir / f"{key}.jpg").convert("RGB")
         im.thumbnail((600, 800), Image.Resampling.LANCZOS)
         save_webp(im, web_assets / "cards" / f"{key}.webp")
