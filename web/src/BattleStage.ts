@@ -510,7 +510,7 @@ export class BattleStage {
     const isSupport = ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
     const firstTarget = ev.targetIds.length ? this.actors.get(ev.targetIds[0]) : undefined;
 
-    const impact = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId);
+    const impact = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId, ev.basicAccent !== undefined);
     const animated = impact !== null;
     if (!animated && ev.vfx !== 'riposte') actor.lungeX = -32 * dir;
 
@@ -526,7 +526,12 @@ export class BattleStage {
     // Trigger on the displayed pose, with a deadline in case decoding stalls.
     this.scheduleBeat(impact ? impact.deadline : 0.235, () => {
       sound.playAttackSFX(ev.vfx, ev.isUltimate);
-      this.spawnStylisedVFX(ev.vfx, ev.targetIds, ev.isUltimate);
+      if (impact?.origin && firstTarget && ev.basicAccent !== undefined) {
+        const scale = actor.baseSpriteScale * actor.currentScale;
+        this.strikeTrace(actor.root.x + impact.origin.x * scale, actor.root.y + impact.origin.y * scale,
+          firstTarget, ev.basicAccent);
+      }
+      this.spawnStylisedVFX(ev.vfx, ev.targetIds, ev.isUltimate, ev.basicAccent);
       this.shakeIntensity = ev.screenShake;
       this.shakeTime = ev.isUltimate ? 0.34 : 0.22;
       // The authored extension already holds briefly at impact.
@@ -584,7 +589,28 @@ export class BattleStage {
     });
   }
 
-  private spawnStylisedVFX(style: VFXStyle, targetIds: string[], isUlt: boolean) {
+  // A short ink wedge bridges the gap between formations. Anchor at the
+  // target so the tail collapses toward the hit as the attacker recovers.
+  private strikeTrace(x: number, y: number, target: CombatantActor, color: number) {
+    const tx = target.targetX;
+    const ty = Math.min(540, target.targetY - target.baseHeight * target.targetScale * 0.56);
+    const d = Math.hypot(tx - x, ty - y);
+    if (d < 48) return;
+    const trace = new Graphics()
+      .poly([-d, 0, -d * 0.22, -7, 14, 0, -d * 0.38, 5]).fill({ color, alpha: 0.9 })
+      .poly([-d * 0.93, 0, -d * 0.18, -3, 12, 0, -d * 0.4, 2]).fill(0xfff7db)
+      .poly([-d * 0.76, 9, -d * 0.56, 11, -d * 0.14, 5]).fill(color)
+      .poly([-d * 0.65, -11, -d * 0.25, -13, -d * 0.05, -6]).fill(color);
+    trace.position.set(tx, ty);
+    trace.rotation = Math.atan2(ty - y, tx - x);
+    this.fxLayer.addChild(trace);
+    this.particles.push({
+      sprite: trace, vx: 0, vy: 0, vRot: 0, scaleStart: 1.1, scaleEnd: 0.25,
+      alphaStart: 1, life: 0, maxLife: 0.14
+    });
+  }
+
+  private spawnStylisedVFX(style: VFXStyle, targetIds: string[], isUlt: boolean, accent?: number) {
     const colorMap: Record<VFXStyle, number> = {
       rapierLunge: 0xeee4cf,
       riposte: 0xe6d2a6,
@@ -599,7 +625,7 @@ export class BattleStage {
       shadowClaw: 0xd94b75,
       seraphJudgement: 0xc266ff
     };
-    const col = colorMap[style];
+    const col = accent ?? colorMap[style];
 
     for (const tid of targetIds) {
       const actor = this.actors.get(tid);

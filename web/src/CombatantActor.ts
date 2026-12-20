@@ -17,7 +17,7 @@ import type { AbilityKind, Combatant, SanityTier, VFXStyle } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
 
 export interface VFXSpriteParticle {
-  sprite: Sprite;
+  sprite: Sprite | Graphics;
   vx: number;
   vy: number;
   vRot: number;
@@ -267,10 +267,13 @@ export class CombatantActor {
     this.waitingFrame = null;
   }
 
-  playAction(style: VFXStyle, counter: boolean) {
+  playAction(style: VFXStyle, counter: boolean, basic: boolean) {
     if (!this.playback || this.playback.failed) return null;
-    const action = style === 'rapierLunge' ? 'lunge' : style === 'riposte' ? 'riposte' : null;
-    if (!action) return null;
+    let action: Motion;
+    if (basic && this.playback.set.clips.basic) action = 'basic';
+    else if (style === 'rapierLunge') action = 'lunge';
+    else if (style === 'riposte') action = 'riposte';
+    else return null;
     const clip = this.playback.set.clips[action];
     if (!clip) return null;
     this.startMotion(action);
@@ -278,7 +281,8 @@ export class CombatantActor {
     this.advanceMotion(0, this.playback);
     const impact = clip.impact ?? 0;
     return {
-      ready: () => this.motionFrame >= impact,
+      origin: clip.origin,
+      ready: () => this.motion === action && this.motionFrame >= impact,
       deadline: impact / clip.fps + 0.08
     };
   }
@@ -321,14 +325,17 @@ export class CombatantActor {
     // A slow device still follows the clock once playback is underway.
     if (this.motionFrame >= 0 || this.motion === 'idle') this.motionTime += dt;
     if (this.motion === 'idle') this.motionTime %= duration;
-    if (this.motion === 'lunge' && this.motionTime >= duration) {
+    if ((this.motion === 'lunge' || this.motion === 'basic') && this.motionTime >= duration) {
       this.startMotion('idle');
       clip = window.set.clips.idle;
     }
     // Hold the final Riposte silhouette until the engine consumes the stance.
     // If decoding takes longer than a strip, chasing the clock would discard
     // every bitmap before display. Finish one request, then catch up to time.
-    const index = this.waitingFrame ?? Math.min(clip.cells * clip.paths.length - 1, Math.round(this.motionTime * clip.fps));
+    const next = Math.min(clip.cells * clip.paths.length - 1, Math.round(this.motionTime * clip.fps));
+    // Preserve the contact drawing even when a slow render skips past it.
+    const hit = this.motion === 'basic' ? clip.impact : undefined;
+    const index = this.waitingFrame ?? (hit !== undefined && this.motionFrame < hit && next > hit ? hit : next);
     if (index === this.motionFrame) return;
     // Unwind the guard into the matching wide stance instead of snapping
     // straight to the windup or replaying the opening step from idle.

@@ -192,6 +192,7 @@ export interface FloatingTextSpec {
 }
 
 export interface BattleAnimationEvent {
+  basicAccent?: number;
   id: number;
   actorId: string;
   targetIds: string[];

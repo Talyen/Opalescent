@@ -1534,13 +1534,16 @@ export class CombatEngine {
       actorId: hero.id,
       targetIds,
       vfx: ability.vfx,
+      basicAccent: ability.kind === 'basic' ? ability.accentHex : undefined,
       isUltimate: ability.kind === 'ultimate',
       screenShake: ability.kind === 'ultimate' ? 14 : ability.kind === 'skill' ? 7 : 4
     });
     this.latestAnimationEvent = event;
     this.emit();
 
-    if (!(await this.wait(this.actionMs[event.vfx] ?? (ability.kind === 'ultimate' ? 980 : 740), gen))) return;
+    // Melanthe and Ondine share the rapier effect, not the Duelist's choreography.
+    const duration = hero.id === 'hero_duelist' ? this.actionMs[event.vfx] : undefined;
+    if (!(await this.wait(duration ?? (ability.kind === 'ultimate' ? 980 : 740), gen))) return;
 
     if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
     this.isBusy = false;

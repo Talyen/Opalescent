@@ -1,4 +1,5 @@
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
+import basics from './basicMotion.json';
 import enemyIdles from './enemyMotion.json';
 import champion from './championMotion.json';
 import witness from './witnessMotion.json';
@@ -13,10 +14,12 @@ import ondine from './ondineMotion.json';
 import metadata from './duelistMotion.json';
 import type { FrameBounds, Pose } from './grounding';
 
-export type Motion = 'idle' | 'lunge' | 'riposte';
+export type Motion = 'basic' | 'idle' | 'lunge' | 'riposte';
 
 interface Clip {
   impact?: number;
+  /** Hand or weapon tip at impact, measured relative to the standing root. */
+  origin?: { x: number; y: number };
   fps: number;
   width: number;
   height: number;
@@ -38,7 +41,7 @@ export const duelistActionMs = {
 };
 
 export interface MotionSet {
-  clips: { idle: Clip; lunge?: Clip; riposte?: Clip };
+  clips: { idle: Clip; basic?: Clip; lunge?: Clip; riposte?: Clip };
   strips: Map<string, Blob>;
   opening?: ReturnType<typeof decodeStrip>;
 }
@@ -48,13 +51,13 @@ export const motionClips = new Map<string, MotionSet['clips']>([
   ['assets/sprites/enemy_witness.webp', witness],
   ['assets/sprites/enemy_seraph.webp', seraph],
   ['assets/sprites/hero_duelist.webp', metadata],
-  ['assets/sprites/hero_crimson.webp', crimson],
-  ['assets/sprites/hero_bodyguard.webp', bodyguard],
-  ['assets/sprites/hero_flora.webp', flora],
-  ['assets/sprites/hero_melanthe.webp', melanthe],
-  ['assets/sprites/hero_ysabel.webp', ysabel],
-  ['assets/sprites/hero_sevra.webp', sevra],
-  ['assets/sprites/hero_ondine.webp', ondine]
+  ['assets/sprites/hero_crimson.webp', { ...crimson, basic: basics.crimson }],
+  ['assets/sprites/hero_bodyguard.webp', { ...bodyguard, basic: basics.bodyguard }],
+  ['assets/sprites/hero_flora.webp', { ...flora, basic: basics.flora }],
+  ['assets/sprites/hero_melanthe.webp', { ...melanthe, basic: basics.melanthe }],
+  ['assets/sprites/hero_ysabel.webp', { ...ysabel, basic: basics.ysabel }],
+  ['assets/sprites/hero_sevra.webp', { ...sevra, basic: basics.sevra }],
+  ['assets/sprites/hero_ondine.webp', { ...ondine, basic: basics.ondine }]
 ]);
 
 for (const [key, idle] of Object.entries(enemyIdles)) {

@@ -1,3 +1,5 @@
+import basics from '../src/basicMotion.json' with { type: 'json' };
+import type { HeroId } from '../src/content';
 import clips from '../src/duelistMotion.json' with { type: 'json' };
 import { expect, open, test, unitPoint, waitForPlayerTurn } from './fixtures';
 
@@ -219,3 +221,39 @@ test('matching enemies share a clip but idle out of step on a full battlefield',
   });
   expect(result).toEqual({ count: 6, same: true, independent: true });
 });
+
+for (const [name, clip] of Object.entries(basics)) {
+  test(`${name} strikes from idle and recovers with synchronized layers`, async ({ page }) => {
+    await open(page);
+    const id = `hero_${name}` as HeroId;
+    await page.evaluate(id => {
+      const engine = window.__OPALESCENT_ENGINE__;
+      engine.ownedRoster = [id];
+      engine.startNewRun();
+      engine.chooseHero(id);
+      engine.continueFromHero();
+    }, id);
+    await waitForPlayerTurn(page, id);
+    await page.waitForFunction(id => (window.__OPALESCENT_STAGE__.actor(id)?.inspectMotion().frame ?? -1) >= 0, id);
+    const frames = await page.evaluate(async id => {
+      const actor = window.__OPALESCENT_STAGE__.actor(id)!;
+      void window.__OPALESCENT_ENGINE__.confirmSelectedAbility();
+      const seen = new Set<number>();
+      const start = performance.now();
+      do {
+        await new Promise(requestAnimationFrame);
+        const info = actor.inspectMotion();
+        if (info.decodedStrips > 2) throw new Error('Exceeded strip budget');
+        if (info.frame < 0) continue;
+        if (actor.sprite.texture !== info.castTexture || !actor.mask || actor.sprite.hitArea !== actor.mask) {
+          throw new Error('Animation layers out of sync');
+        }
+        if (info.motion === 'basic') seen.add(info.frame);
+        if (info.motion === 'idle' && seen.size) break;
+      } while (performance.now() - start < 3000);
+      return [...seen];
+    }, id);
+    expect(frames).toContain(clip.impact);
+    await page.waitForFunction(id => window.__OPALESCENT_STAGE__.actor(id)?.inspectMotion().motion === 'idle', id);
+  });
+}

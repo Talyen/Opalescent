@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeActBoss, makeAllHeroes, makeBossEncounter, makeEnemy, makeEncounter } from './content';
+import basics from './basicMotion.json';
 import enemyIdles from './enemyMotion.json';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
@@ -175,6 +176,22 @@ describe('assets', () => {
     const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:animations|bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
     expect(referenced.length).toBeGreaterThan(0);
     for (const p of new Set(referenced)) expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
+  });
+
+  it('ships a short, grounded basic for every hero alongside the Duelist lunge', () => {
+    const expected = heroes.filter(h => h.id !== 'hero_duelist').map(h => h.id);
+    expect(new Set(Object.keys(basics).map(key => `hero_${key}`))).toEqual(new Set(expected));
+    for (const [key, clip] of Object.entries(basics)) {
+      const frames = clip.paths.length * clip.cells;
+      expect(clip.impact / clip.fps, key).toBeGreaterThanOrEqual(0.2);
+      expect(clip.impact / clip.fps, key).toBeLessThanOrEqual(0.3);
+      expect(frames / clip.fps, key).toBeLessThanOrEqual(0.7);
+      expect(clip.poses, key).toHaveLength(frames);
+      for (const pose of clip.poses) expect(Object.keys(pose.contacts).length, key).toBeGreaterThanOrEqual(2);
+      expect((clip.width + 2 * clip.pad) * (clip.height + 2 * clip.pad) * clip.cells * 8, key)
+        .toBeLessThan(6 * 1024 ** 2);
+      for (const path of clip.paths) expect(shippedAssets.has(path), path).toBe(true);
+    }
   });
 
   it('ships a complete, bounded idle for every non-boss enemy', () => {

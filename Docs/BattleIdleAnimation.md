@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all 22 enemies have idles. The Duelist also has Lunge and Riposte. A load or decode failure leaves the affected actor on static art.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all 22 enemies have idles. All eight heroes have a basic attack. The Duelist also has Riposte. A load or decode failure leaves the affected actor on static art.
 
 ## 1. Make a key frame
 
@@ -86,6 +86,16 @@ Both briefs kept the same character, linework, scale, fixed camera and uniform b
 - Preserve a stable origin for the entire take. The larger crop uses bounds relative to the original trimmed art. The script measures both soles per sample and adds hand-authored lift during steps. Inspect the actual contact windows for each new take. Screen height alone cannot distinguish perspective from a raised limb.
 
 The source videos run at 24 fps. The actions play faster using the original drawings. The frame rate specifies the target cadence, and slower devices can skip frames. The animated actions bypass the old impact freeze. Lock the foreground for the clip duration plus 80 ms of recovery. If a future clip needs a different impact beat, set the marker during the bake. Check actual presentation intervals during a cold first attack and a later counter.
+
+### Seven short basic attacks
+
+Bodyguard throws a cross, Crimson claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward and Ondine cuts down with both hands. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
+
+The matching start and end plates are `RawAssets/animations/<hero>_basic_key.png`. Center the standing cutout at x=510 with the sole line at y=652 on a 1280 × 720 plate. Use green (#15df54) or blue (#1839fa) for Ysabel’s green dress. The first value of each entry in `CUTS` is the placed height. The matching eight-second Veo 3.1 Lite originals are `<hero>_basic.mp4`.
+
+Run `python3 Scripts/stage_basic_attacks.py` from the repository root to rebuild the WebP strips and `web/src/basicMotion.json`. Select individual source drawings for anticipation, a rapid extension, a brief hold at contact and a controlled recovery. Keep the crop fixed. Check both boot contacts and any trailing cloth. Set `RELEASE` on the contact drawing at the attacking hand or weapon in source pixels. The stage connects that point to the target with a short streak in the ability color.
+
+These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688 ms), then resume idle. Frame 8 or 9 drives sound, hit effects and shake. Keep the ordinary 740 ms action window even when a basic shares the Duelist’s effect. Check that the two decoded strips together stay under 6 MiB per attacker.
 
 ## 5. Ground contacts and lighting
 
