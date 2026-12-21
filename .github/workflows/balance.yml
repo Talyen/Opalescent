@@ -1,0 +1,39 @@
+name: Balance
+
+# Started by hand: gh workflow run balance.yml --ref <branch> -f runs=500
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per leader
+        default: '500'
+      seed:
+        description: First seed
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        policy: [greedy, tactical]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          assets: 'false'
+      - name: Simulate every leader
+        env:
+          RUNS: ${{ inputs.runs }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          set -o pipefail
+          npm run -s sim -- --all --runs "$RUNS" --seed "$SEED" --policy ${{ matrix.policy }} | tee result.txt
+          { echo "### ${{ matrix.policy }}, $GITHUB_REF_NAME"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

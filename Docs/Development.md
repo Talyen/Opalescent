@@ -15,7 +15,15 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
 | `npm run e2e` | Builds the app, then runs Playwright tests in installed Google Chrome against that build on port 4317. Runs alongside `npm run dev`. |
 
-Keep `web/node_modules/` and `web/dist/` out of Git. [CI](../.github/workflows/ci.yml) runs lint, unit tests, build and e2e on pull requests and pushes to `main`.
+Keep `web/node_modules/` and `web/dist/` out of Git.
+
+## Continuous integration
+
+The full suite runs on GitHub so it does not tie up a laptop. Locally, run lint, the type check and the tests you touched. `npm run check` and `npm run e2e` still work for reproducing a failure: add a file name or `--grep` to keep them short.
+
+- [CI](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`. One job runs lint, unit tests and the build. Three more share the browser tests. A failed browser job uploads its Playwright traces.
+- [Balance](../.github/workflows/balance.yml) runs the simulator for every leader with both policies and puts the tables on the run’s summary page. Start it with `gh workflow run balance.yml --ref <branch> -f runs=500`.
+- Git LFS downloads are metered even though runners are free. The [setup step](../.github/actions/setup/action.yml) fetches only `web/public/`, never `RawAssets/`, and caches it. Tests must not read `RawAssets/`.
 
 ## Combat code
 
@@ -25,13 +33,14 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 - `engine.ts` owns rules, turns and run state. Keep it independent of Pixi and the DOM. Publish changes through subscriptions. For delayed actions, follow the generation-checked `wait` pattern and return on cancellation so an old turn cannot mutate a restarted run.
 - `new CombatEngine({ rng, delay })` injects randomness and pacing. Use `this.rng()` for combat rolls, never `Math.random()`. The seeded generator lives in `rng.ts`. `runRng(seed)` gives the game and simulator independent combat, pack and dialogue streams. Keep all hero lines in `voices.ts`. Use `planStory` in `stories.ts` for personal event eligibility, preview and commitment. Scenery uses a separate stream in `main.ts`.
 - `runSave.ts` defines the saved run. The engine publishes a `checkpoint` at each stop and after each choice, and `resumeRun` restores it with its random streams at the same position. New run state must join the snapshot or a resumed run will differ. Raise `RUN_VERSION` when an old snapshot can no longer be read. `goals.ts` owns daily and weekly Opals. Pass `now` in tests instead of reading the clock.
+- `lessons.ts` decides which [first-run lesson](CombatDesignPrinciples.md#first-run-lessons) applies and `ui/lessonLine.ts` shows it. Clear `lessons` in the save to see them again. Debug addresses never teach.
 - Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability descriptions and referenced art paths.
 
 ### Balance changes
 
-Run `npm run sim -- --runs 500` **before and after** changing balance (or pass `--all` to benchmark every hero in the roster). Keep the seed, policy, leader and Camp choices identical. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. Resolve, Afflicted and Virtue percentages count runs with at least one such result. A run can include both outcomes. Checks per run includes repeats and runs with zero checks. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic|tactical`, `--leader <hero_id>`, `--all` and `--choice brazier|rations` for Camps. Omit the choice to compare both. `greedy` uses the strongest ready ability and `tactical` weighs every ready ability and target by its preview, as a careful player would. Check both: a kit that only `greedy` plays badly is hard to use, not weak. `tactical` varies its recruits by seed. The others take the first offered. None of them retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It drinks from the Still Font at 65% party Health or more and takes the Iron Cairn’s vow when offered. It takes personal encounters and party crises when no Health payment leaves its payer below 4 Health. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
+Compare 500 runs per leader **before and after** changing balance, with the [Balance workflow](#continuous-integration) on `main` and on the branch. Keep the seed, policy, leader and Camp choices identical. The simulator is headless and runs in one process at low priority. Run one at a time: starting a copy per leader saturates a laptop. Try ideas locally with `npm run sim -- --runs 100` and leave the final comparison to the workflow. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. Resolve, Afflicted and Virtue percentages count runs with at least one such result. A run can include both outcomes. Checks per run includes repeats and runs with zero checks. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic|tactical`, `--leader <hero_id>`, `--all` and `--choice brazier|rations` for Camps. Omit the choice to compare both. `greedy` uses the strongest ready ability and `tactical` weighs every ready ability and target by its preview, as a careful player would. Check both: a kit that only `greedy` plays badly is hard to use, not weak. `tactical` varies its recruits by seed. The others take the first offered. None of them retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It drinks from the Still Font at 65% party Health or more and takes the Iron Cairn’s vow when offered. It takes personal encounters and party crises when no Health payment leaves its payer below 4 Health. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
 
-**Working targets for the scripted player:** about 90% clear Act I, 55% Act II and 40% win, with winning runs taking 30 to 40 minutes. Each act should lose a similar share of the runs that reach it. These are calibration points until people play the run, not balance goals.
+**Working targets for the scripted player:** about 90% clear Act I, 55% Act II and 40% win, with winning runs taking 30 to 40 minutes. Each act should lose a similar share of the runs that reach it. `greedy` and `tactical` should sit either side of the win target. Aim for one or two Resolve checks in an average run, as [combat design](CombatDesignPrinciples.md#how-often-resolve-is-tested) asks. These are calibration points until people play the run, not balance goals.
 
 ## Screens and presentation
 
@@ -70,9 +79,9 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 3. Try keys 1–3, left and right arrows, Enter, Esc, M and P for Profile. Compare with pointer actions.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
-The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. Run the suite alongside manual play for the changes listed in [AGENTS.md](../AGENTS.md).
+The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. CI runs the suite. Play the change by hand as well.
 
-Run `CI=1 npm run e2e` to reproduce the hosted Playwright settings. CI runs one Chrome worker at half pixel density to reduce software rendering load. The CSS viewports and pointer coordinates stay the same. Local runs use full density. Neither configuration retries failures.
+Run `CI=1 npm run e2e` to reproduce the hosted Playwright settings. Each CI job runs one Chrome worker at half pixel density to reduce software rendering load. The CSS viewports and pointer coordinates stay the same. Local runs use full density. Neither configuration retries failures.
 
 Check that turn and target changes leave every slot in place. Observe brief UI changes inside the page during the action. A browser round trip can outlast a turn, and the animation can keep playing after the engine returns control.
 
@@ -80,6 +89,8 @@ Check that turn and target changes leave every slot in place. Observe brief UI c
 
 Startup prepares sound, fonts, the selected backdrop, and only the active battle participants (or starter heroes on the Title/Hub) instead of preloading all 22 enemies upfront. Additional enemy and recruited-hero sprites, HUD art, and motion strips load on demand when those units enter battle. Release enemy decoders and compressed strips when their pack leaves. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md).
 
-[Sound](../web/src/audio.ts) prepares the 14 recorded effects under `web/public/audio/` once and shares each decoded buffer across plays, falling back to synthesis if any file fails to decode. The first player gesture unlocks playback and starts the live ambience. Long music tracks should stream separately.
+[Sound](../web/src/audio.ts) prepares the 14 recorded effects under `web/public/audio/` once and shares each decoded buffer across plays, falling back to synthesis if any file fails to decode. The first player gesture unlocks playback and starts the score.
+
+[Music](../web/src/music.ts) picks a track for each screen and crossfades between them. It loads a track when first needed and holds one decoded track at a time. [compose_music.py](../Scripts/compose_music.py) writes and renders all six loops with NumPy and ffmpeg. To replace one with a recording, keep the file name, repeat the first half second after the loop point and set its length in `TRACKS`.
 
 For a cold-start check, open the battle directly and press Enter without touching another control. Compare the first hit with a later hit and check mute, restart and the title path. Test a replacement recording on each target browser before retiring its fallback.

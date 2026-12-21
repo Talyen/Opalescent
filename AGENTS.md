@@ -27,8 +27,9 @@ Read the guides for the work you touch. Preserve existing design decisions unles
 ## Verify and deliver
 
 - Work on a short-lived branch. Match the surrounding style and stage only your task’s files. Leave unrelated work untouched.
-- Run `npm run check` for lint, tests and build. For input, staging, HUD or screen-flow changes, also run `npm run e2e`.
+- Keep local checks light. While working, run `npm run lint`, `npx tsc --noEmit` and only the test files you touched, such as `npx vitest run src/goals.test.ts`. GitHub CI runs the full suite. Do not run all unit or browser tests locally unless CI is unavailable or the user asks.
 - Play visible changes in a browser. Follow the [browser checks](Docs/Development.md#browser-checks) and report which checks ran and any gaps.
-- If required verification fails or is skipped, do not merge. Otherwise commit on the branch, fast-forward with `git switch main && git merge --ff-only <branch>`, then delete the merged branch. No confirmation is needed.
-- If `main` has moved, rebase the branch onto it and rerun the checks before merging. From a worktree, run the merge in the main checkout and remove the worktree afterwards.
-- Push to `origin` only on explicit request.
+- Commit on the branch, push it and open a pull request. Task branches and pull requests need no confirmation. [CI](Docs/Development.md#continuous-integration) checks lint, unit tests, the build and every browser test.
+- Merge only when every CI check has passed on the branch’s latest commit. Fast-forward with `git switch main && git merge --ff-only <branch> && git push origin main`, which also closes the pull request as merged. Then delete the branch locally and on `origin`. No confirmation is needed.
+- If CI fails, fix it on the branch and push again. If `main` has moved, rebase the branch, push with `--force-with-lease` and wait for CI again. From a worktree, run the merge in the main checkout and remove the worktree afterwards.
+- Never push commits straight to `main` that CI has not passed.

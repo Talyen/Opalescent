@@ -1,0 +1,31 @@
+name: Set up the web game
+description: Shipped artwork and music, Node and npm packages. RawAssets stays as LFS pointers.
+inputs:
+  assets:
+    description: Fetch the game's LFS files
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    # LFS bandwidth is metered even on public repositories, so keep the files between runs.
+    - if: inputs.assets == 'true'
+      id: lfs
+      shell: bash
+      run: echo "key=$(git lfs ls-files --long --include='web/public/**' | cut -d' ' -f1 | sort | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+    - if: inputs.assets == 'true'
+      uses: actions/cache@v4
+      with:
+        path: .git/lfs
+        key: lfs-web-${{ steps.lfs.outputs.key }}
+        restore-keys: lfs-web-
+    - if: inputs.assets == 'true'
+      shell: bash
+      run: git lfs pull --include='web/public/**'
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+    - shell: bash
+      working-directory: web
+      run: npm ci
