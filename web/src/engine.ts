@@ -109,6 +109,15 @@ export function healthiestHero(heroes: Combatant[]): Combatant | undefined {
 export const RECRUIT_HEAL = 4;
 const isHeroOffer = (offer: Offering) => (ROSTER as readonly string[]).includes(offer);
 
+/** Health and Sanity for a hero once an offer resolves, including the Mirror Altar's price for one of them. */
+export function conditionAfterOffer(heroes: Combatant[], h: Combatant, offer: Offering) {
+  const pays = offer === 'gaze' && healthiestHero(heroes) === h;
+  return {
+    health: pays ? Math.max(1, h.currentHP - ALTAR_COST) : healthAfterOffer(h, offer),
+    sanity: sanityAfterOffer(h, offer)
+  };
+}
+
 /** Shared by the party strip and the actual recovery, including revivals. */
 export function healthAfterOffer(h: Combatant, offer: Offering) {
   if (isHeroOffer(offer)) return h.currentHP > 0 ? Math.min(h.maxHP, h.currentHP + RECRUIT_HEAL) : h.currentHP;
@@ -923,7 +932,11 @@ export class CombatEngine {
       camp: inAct('camp') === 0
     };
     const weights = this.routeWeights();
-    const pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => open[k]);
+    let pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => open[k]);
+    // Rest and events never follow themselves, so an act cannot be walked past without a fight.
+    const last = this.currentStop.kind;
+    const varied = pool.filter((k) => k !== last || (k !== 'event' && k !== 'camp'));
+    if (varied.length >= ROUTE_CHOICES) pool = varied;
     const picks: RouteKind[] = [];
     while (picks.length < ROUTE_CHOICES && pool.length > 0) {
       const total = pool.reduce((sum, k) => sum + weights[k], 0);
@@ -1134,7 +1147,7 @@ export class CombatEngine {
       this.choiceResult = 'Salt Ward';
     } else if (choice === 'gaze') {
       const bearer = healthiestHero(this.heroes);
-      if (bearer) bearer.currentHP = Math.max(1, bearer.currentHP - ALTAR_COST);
+      if (bearer) bearer.currentHP = conditionAfterOffer(this.heroes, bearer, choice).health;
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
           h.sanity = sanityAfterOffer(h, choice);
@@ -1296,9 +1309,13 @@ export class CombatEngine {
       }
       this.selectedTargetId = this.enemies.find((e) => e.currentHP > 0)?.id ?? null;
     } else if (ability.targetScope === 'singleAlly') {
+      // Offer whoever most needs what the ability restores.
+      const heals = ability.effects.some((e) => e.type === 'heal');
+      const steadies = !heals && ability.effects.some((e) => e.type === 'sanity');
+      const health = (h: Combatant) => h.currentHP / h.maxHP;
       const lowest = [...this.heroes]
         .filter((h) => h.currentHP > 0)
-        .sort((a, b) => a.currentHP / a.maxHP - b.currentHP / b.maxHP)[0];
+        .sort((a, b) => (steadies ? a.sanity - b.sanity : 0) || health(a) - health(b))[0];
       this.selectedTargetId = lowest?.id ?? hero.id;
     } else {
       this.selectedTargetId = hero.id;
@@ -1517,7 +1534,7 @@ export class CombatEngine {
     if (unit.currentHP > 0 && unit.status.skipTurns > 0) {
       unit.status.skipTurns -= 1;
       skipped = true;
-      ctx.floats.push({ targetId: unit.id, text: 'Stunned', colorHex: pixi('floatHurt'), isLarge: false });
+      ctx.floats.push({ targetId: unit.id, text: unit.skipCause === 'freeze' ? 'Frozen' : 'Stunned', colorHex: pixi('floatHurt'), isLarge: false });
     } else if (unit.status.ccImmunityTurns > 0) {
       unit.status.ccImmunityTurns -= 1;
     }
@@ -1661,6 +1678,7 @@ export class CombatEngine {
         const cc = addCrowdControl(target.status, type, dealt, ccThreshold(target.isHero, target.maxHP, hpBefore));
         target.status = cc.stacks;
         if (cc.triggered) {
+          target.skipCause = type;
           ctx.floats.push({ targetId: target.id, text: type === 'stun' ? 'Stunned' : 'Frozen', colorHex: pixi('floatHurt'), isLarge: false });
         }
       }

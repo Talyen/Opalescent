@@ -16,6 +16,8 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   // Open Banner tab, pull once on Limited Banner, then switch to Standard Banner.
   await page.locator('.hub-tab[data-tab="banner"]').click();
   await expect(page.locator('.hub-banner-info h3')).toContainText('Limited Banner');
+  await expect(page.locator('.hub-goals li')).toHaveCount(4);
+  await expect(page.locator('.hub-goals')).toContainText('Win 3 battles');
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
   await page.locator('[data-banner="standard"]').click();
@@ -31,4 +33,45 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page, 'hero_flora');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_flora']);
+});
+
+test('a finished run pays its goals once and names them on the result', async ({ page }) => {
+  await open(page, '/?battle=1');
+  await waitForPlayerTurn(page);
+  await page.evaluate(() => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    engine.stats.battlesWon = 3;
+    engine.stats.bossesDefeated = [1];
+    engine.abandonRun();
+  });
+  await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
+  await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
+  await page.locator('#r-hub').click();
+  await page.locator('.hub-tab[data-tab="banner"]').click();
+  await expect(page.locator('.hub-goals li.on')).toHaveCount(2);
+  await expect(page.locator('.hub-goals li').last()).toContainText('1 / 3');
+});
+
+test('an offer previews the change on each hero it touches, and on no one else', async ({ page }) => {
+  await open(page, '/?camp=1');
+  await page.evaluate(() => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    engine.heroes.forEach((h, i) => { h.currentHP = h.maxHP; h.sanity = i === 0 ? 5 : 10; });
+    engine.jumpTo('camp');
+  });
+  const steps = page.locator('.shrine-hero .after');
+  await expect(steps).toHaveText(['5 → 8', '', '']);
+  await page.locator('.offer[data-id="retreat"]').click();
+  await expect(steps).toHaveText(['', '', '']);
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
+
+  test('every leader fits on a phone', async ({ page }) => {
+    await open(page);
+    await page.locator('#t-go').click();
+    await expect(page.locator('.offer')).toHaveCount(5);
+    for (const card of await page.locator('.offer').all()) await expect(card).toBeInViewport({ ratio: 1 });
+  });
 });

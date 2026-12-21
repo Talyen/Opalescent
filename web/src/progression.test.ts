@@ -115,8 +115,14 @@ describe('progression', () => {
     expect(summary.xp).toBeGreaterThan(0);
     expect(summary.opals).toBeGreaterThan(0);
     expect(summary.chests).toEqual([1]);
+    // Chest, first clear and both daily goals. The same run again pays XP but no Opals.
+    expect(summary.opals).toBe(40 + 40 + 80);
+    expect(summary.goals).toEqual(['battles', 'boss']);
     expect(summary.charmFound).toBeTruthy();
     expect(save.xp).toBe(startXp + summary.xp);
     expect(save.opals).toBe(startOpals + summary.opals);
+    const again = bankRunRewards(save, engine, () => 0);
+    expect(again.xp).toBe(summary.xp);
+    expect(again.opals).toBe(0);
   });
 });

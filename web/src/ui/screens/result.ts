@@ -1,6 +1,8 @@
 // Victory / Defeat / Retreat screen: the word, the path and the rewards banked to the Hub.
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
+import { GOALS } from '../../goals';
+import { iconSvg } from '../../icons';
 import { charmById, type RunSpoilsSummary } from '../../progression';
 import { pathMarks } from './event';
 
@@ -18,6 +20,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     if (spoils.opals > 0) parts.push(`<span><strong>+${spoils.opals}</strong> Opals</span>`);
     if (spoils.chests.length > 0) {
       parts.push(`<span>Chest ${spoils.chests.map((a) => ROMAN[a - 1]).join(', ')}</span>`);
+    }
+    for (const goal of GOALS) {
+      if (spoils.goals.includes(goal.id)) parts.push(`<span class="goal-done">${iconSvg('check')}${goal.title}</span>`);
     }
     if (spoils.charmFound) {
       const c = charmById(spoils.charmFound);

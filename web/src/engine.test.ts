@@ -617,16 +617,28 @@ describe('hero abilities', () => {
     await castThen(engine, bodyguard.id);
 
     // Threshold: half the Wolf's 12 Health before the hit.
-    wolf.status.stunBuildup = 4;
+    wolf.status.stunBuildup = 3;
     engine.tapUnit(wolf.id);
     const heroHP = totalHP(engine.heroes);
     await castThen(engine, wolf.id, 'hero_duelist');
 
     expect(bodyguard.status.armor).toBe(1);
-    expect(wolf.maxHP - wolf.currentHP).toBe(2);
+    expect(wolf.skipCause).toBe('stun');
+    expect(wolf.maxHP - wolf.currentHP).toBe(3);
     expect(wolf.status).toMatchObject({ stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 3 });
     expect(totalHP(engine.heroes)).toBe(heroHP);
     expect(engine.activeHero?.id).toBe('hero_duelist');
+  });
+
+  it('offers Interpose to the hero with the least Sanity', () => {
+    const engine = setup();
+    const bodyguard = unit(engine, 'hero_bodyguard');
+    engine.turnQueue = [bodyguard.id, ...engine.turnQueue.filter((id) => id !== bodyguard.id)];
+    engine.activeUnitId = bodyguard.id;
+    unit(engine, 'hero_duelist').currentHP = 1;
+    unit(engine, 'hero_crimson').sanity = 2;
+    engine.selectAbility('skill');
+    expect(engine.selectedTargetId).toBe('hero_crimson');
   });
 
   it('halves Block at its owner\'s turn start', async () => {
@@ -915,7 +927,7 @@ describe('camp', () => {
     hurt.currentHP = 5;
 
     engine.chooseCamp('rations');
-    expect(fallen.currentHP).toBe(5);
+    expect(fallen.currentHP).toBe(6);
     expect(fallen.sanity).toBe(4);
     expect(hurt.currentHP).toBe(9);
     expect(full.currentHP).toBe(full.maxHP);

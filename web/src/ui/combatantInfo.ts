@@ -28,7 +28,9 @@ export function statuses(u: Combatant): Status[] {
     if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear Bleed` : KEYWORDS[key].description, count: n });
   }
   if (u.status.skipTurns > 0) {
-    out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips next turn' });
+    out.push(u.skipCause === 'freeze'
+      ? { icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Frozen', desc: 'Skips next turn' }
+      : { icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips next turn' });
   } else {
     if (u.status.stunBuildup > 0) out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stun', desc: KEYWORDS.stun.description, count: u.status.stunBuildup });
     if (u.status.freezeBuildup > 0) out.push({ icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Freeze', desc: KEYWORDS.freeze.description, count: u.status.freezeBuildup });

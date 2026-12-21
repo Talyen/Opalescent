@@ -127,6 +127,8 @@ export interface Combatant {
   speed: number;
   /** Armor, Forge, Thorns, damage over time and crowd control. */
   status: CombatantStatus;
+  /** What last cost this combatant a turn, so the skip is named for it. */
+  skipCause?: 'freeze' | 'stun';
 
   sanity: number; // 0..SANITY_MAX (communicated diegetically, no bar)
   resolveState: 'none' | 'afflicted' | 'virtuous';

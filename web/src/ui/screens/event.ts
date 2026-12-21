@@ -5,10 +5,10 @@ import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
-  getEffectiveSanityTier, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero, RECRUIT_HEAL,
+  getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero, RECRUIT_HEAL,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
-import { makeHero, type HeroId } from '../../content';
+import { HERO_ROLES, makeHero, type HeroId } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
@@ -40,14 +40,14 @@ interface EventDefinition {
   summarize?: boolean;
 }
 
-/** A hero offered as leader or recruit: their full figure, title, kit and leader trait at a glance. */
-function heroOffer(id: HeroId, cta: string, showTrait = false): EventOffer {
+/** A hero offered as leader or recruit: their full figure, what they do, their Health and leader trait at a glance. */
+function heroOffer(engine: CombatEngine, id: HeroId, cta: string, showTrait = false): EventOffer {
   const hero = makeHero(id, 1);
-  const [basic, skill, ult] = hero.abilities;
+  engine.heroModifier?.(hero);
   const trait = showTrait && hero.leaderTrait ? `\n${hero.leaderTrait.name}: ${hero.leaderTrait.description}` : '';
   return {
     id, icon: 'swords', title: hero.name, cta, art: hero.spritePath,
-    detail: `${hero.title}\nHealth ${hero.maxHP}\n${basic.name}, ${skill.name} and ${ult.name}${trait}`
+    detail: `${HERO_ROLES[id]}\nHealth ${hero.maxHP}${trait}`
   };
 }
 
@@ -55,7 +55,7 @@ const LEADER: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: () => 'Choose a Leader',
   continueLabel: 'Descend',
-  offers: (engine) => engine.heroOffers.map((id) => heroOffer(id, 'Lead', true)),
+  offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Lead', true)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };
@@ -65,7 +65,7 @@ const RECRUIT: EventDefinition = {
   heading: () => 'Recruit',
   continueLabel: 'Press On',
   offers: (engine) => engine.heroOffers.map((id) => {
-    const offer = heroOffer(id, 'Recruit');
+    const offer = heroOffer(engine, id, 'Recruit');
     return { ...offer, detail: `${offer.detail}\nThe party restores ${RECRUIT_HEAL} Health` };
   }),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
@@ -75,7 +75,7 @@ const RECRUIT: EventDefinition = {
 export const offerArt = (id: RouteKind | CampChoice | RewardId) => `assets/cards/offer_${id}.webp`;
 
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
-  battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act\'s enemies\nSpoils restore the party' },
+  battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act’s enemies\nSpoils restore the party' },
   elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity on the way, down to 1' },
   event: { icon: 'eye', title: 'Event', detail: 'A choice with a cost' },
   camp: { icon: 'campfire', title: 'Camp', detail: 'Rest, or retreat from the run' }
@@ -118,8 +118,6 @@ const CAMP: EventDefinition = {
       h.currentHP <= 0 || (h.currentHP === h.maxHP && h.sanity === SANITY_MAX && h.resolveState !== 'afflicted')
     );
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
-    const ahead = engine.currentStop.act === engine.act && engine.path[engine.path.length - 2]?.kind === 'boss'
-      ? `Act ${ROMAN[engine.act]} lies ahead` : `Act ${ROMAN[engine.act - 1]} continues`;
     return [
       {
         id: 'brazier', art: offerArt('brazier'), icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
@@ -143,7 +141,7 @@ const CAMP: EventDefinition = {
       },
       {
         id: 'retreat', art: offerArt('retreat'), icon: 'door', title: 'Retreat', cta: 'Retreat',
-        detail: `End the run here\n${ahead}`
+        detail: 'End the run and return to the Hub\nKeep everything earned so far'
       }
     ];
   },
@@ -378,6 +376,7 @@ function partyStrip(engine: CombatEngine): string {
         return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
+          <span class="after" aria-hidden="true"></span>
           <span class="condition"><strong>${h.name}</strong>${highlightKeywords(condition)}</span>
         </button>`;
       })
@@ -418,6 +417,7 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
     const rec = el.querySelector<HTMLElement>('.recovery');
     if (fill) fill.style.width = `${pct(h)}%`;
     if (rec) rec.style.width = '0%';
+    el.querySelector('.after')?.replaceChildren();
     const cond = el.querySelector<HTMLElement>('.condition');
     if (cond) {
       const text = conditionText(h);
@@ -455,7 +455,15 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;
-      const health = offer.changes?.find(c => c.hero === h)?.health ?? healthAfterOffer(h, offer.id);
+      const after = offer.unavailable
+        ? { health: h.currentHP, sanity: h.sanity }
+        : offer.changes?.find(c => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id);
+      const { health } = after;
+      const steps = [
+        health !== h.currentHP ? `<i class="health">${h.currentHP} → ${health}</i>` : '',
+        after.sanity !== h.sanity ? `<i class="sanity">${iconSvg('brain', { size: 13 })}${h.sanity} → ${after.sanity}</i>` : ''
+      ];
+      portrait.querySelector('.after')!.innerHTML = steps.join('');
       bar.style.width = `${100 * Math.max(0, health - h.currentHP) / h.maxHP}%`;
     });
   }

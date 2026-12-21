@@ -3,6 +3,8 @@ import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { type HeroId, makeHero, ROSTER } from '../../content';
 import type { CombatEngine } from '../../engine';
+import { CHEST_OPALS, currentGoals, goalProgress } from '../../goals';
+import { iconSvg } from '../../icons';
 import {
   applyHeroProgression,
   CHARMS,
@@ -31,6 +33,8 @@ import {
   weaponTier
 } from '../../progression';
 import { formatLines } from '../dom';
+
+const DONE = `<span role="img" aria-label="Done">${iconSvg('check')}</span>`;
 
 type HubTab = 'roster' | 'banner';
 type BannerKind = 'limited' | 'standard';
@@ -138,7 +142,7 @@ export function createHubScreen(
           <span class="hub-label">Permanent Bonuses</span>
           <div class="hub-bonus">${formatLines(bonusSummary(selectedHero))}</div>
         </div>`
-      : `<div class="hub-locked-note">Recruit ${hero.name} from the Banner using Opals earned from act boss chests</div>
+      : `<div class="hub-locked-note">Recruit ${hero.name} from the Banner using Opals earned from goals and act boss chests</div>
         <div class="hub-block">
           <span class="hub-label">Kit Milestones</span>
           <div class="hub-milestones">${milestones}</div>
@@ -158,6 +162,35 @@ export function createHubScreen(
         ${upgradeControls}
         <div class="hub-kits">${kits}</div>
       </div>
+    </div>`;
+  }
+
+  /** How Opals are earned: goals with what is left to do, and the chests still holding Opals this week. */
+  function renderGoals(): string {
+    const now = new Date();
+    const rows = goalProgress(save.goals, now).map((g) => {
+      const done = g.progress >= g.target;
+      return `<li${done ? ' class="on"' : ''}>
+        <span>${g.title}</span>
+        <span class="hub-goal-count">${done ? DONE : `${g.progress} / ${g.target}`}</span>
+        <strong>+${g.opals}</strong>
+      </li>`;
+    });
+    const chests = currentGoals(save.goals, now).chests;
+    const full = chests.length >= CHEST_OPALS.length;
+    const left = CHEST_OPALS.reduce<number>((sum, opals, i) => sum + (chests.includes(i + 1) ? 0 : opals), 0);
+    const [battles, boss, leaders] = rows;
+    return `<div class="hub-goals">
+      <span class="hub-label">Opals Today</span>
+      <ul>${battles}${boss}</ul>
+      <span class="hub-label">This Week</span>
+      <ul>${leaders}
+        <li${full ? ' class="on"' : ''}>
+          <span>Open the act boss chests</span>
+          <span class="hub-goal-count">${full ? DONE : `${chests.length} / ${CHEST_OPALS.length}`}</span>
+          <strong>+${full ? CHEST_OPALS.reduce<number>((a, b) => a + b, 0) : left}</strong>
+        </li>
+      </ul>
     </div>`;
   }
 
@@ -219,6 +252,7 @@ export function createHubScreen(
           <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''}>Pull (${PULL_COST} Opals)</button>
         </div>
         ${outcomeHtml}
+        ${renderGoals()}
       </div>
     </div>`;
   }

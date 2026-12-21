@@ -2,6 +2,7 @@
 // boss chests and the standard banner. Keeps combat numbers flat and small.
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
+import { emptyGoals, FIRST_CLEAR_OPALS, type GoalId, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import type { Rng } from './rng';
@@ -102,7 +103,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'bodyguard_basic');
         if (!a) return;
         a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
-        a.description = 'Deal 2 Stun damage\nGain 1 Armor and 1 Block';
+        a.description = 'Deal 3 Stun damage\nGain 1 Armor and 1 Block';
       }
     },
     {
@@ -357,6 +358,7 @@ export interface SaveState {
   limitedGuaranteed: boolean;
   clearedActs: number[];
   runsCompleted: number;
+  goals: GoalRecord;
   /** The run in progress, if any. */
   run: RunSnapshot | null;
   journal: Journal;
@@ -377,6 +379,7 @@ export interface RunSpoilsSummary {
   materials: number;
   opals: number;
   chests: number[];
+  goals: GoalId[];
   charmFound?: CharmId;
 }
 
@@ -397,6 +400,7 @@ export function defaultSave(): SaveState {
     clearedActs: [],
     journal: emptyJournal(),
     run: null,
+    goals: emptyGoals(),
     runsCompleted: 0
   };
 }
@@ -416,6 +420,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof local
       ...parsed,
       journal: readJournal(parsed.journal),
       run: readRun(parsed.run),
+      goals: readGoals(parsed.goals),
       ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
       ownedCharms: Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms)] : base.ownedCharms,
       clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)] : []
@@ -583,21 +588,22 @@ export function pullLimitedBanner(
 }
 
 /** Banks XP, materials, Opals and boss chests at the end of a run (victory, defeat or retreat). */
-export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random): RunSpoilsSummary {
+export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
   const chests = [...engine.stats.bossesDefeated];
   let xp = engine.stats.battlesWon * 15;
   let materials = Math.floor(engine.stats.battlesWon / 2);
-  let opals = 0;
+  const earned = recordRun(save.goals, { battlesWon: engine.stats.battlesWon, bossesDefeated: chests, leader: engine.leaderId }, now);
+  save.goals = earned.record;
+  let opals = earned.opals;
 
   for (const act of chests) {
     xp += act * 20;
     materials += act * 2;
-    opals += act === 1 ? 40 : act === 2 ? 80 : 160;
     if (!save.clearedActs.includes(act)) {
       save.clearedActs.push(act);
-      opals += 40;
+      opals += FIRST_CLEAR_OPALS;
     }
   }
 
@@ -613,5 +619,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   save.materials += materials;
   save.opals += opals;
   save.runsCompleted += 1;
-  return { outcome, xp, materials, opals, chests, charmFound };
+  return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound };
 }

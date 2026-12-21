@@ -1,0 +1,116 @@
+// Opals are limited by time, not by runs: act boss chests pay them once a week, and daily and weekly
+// goals pay once each. A free player who meets every goal earns about 1,000 a week, 75 pulls in six weeks.
+import { type HeroId, ROSTER } from './content';
+
+/** Opals in each act boss's chest, paid once a week. */
+export const CHEST_OPALS = [40, 80, 160] as const;
+/** Opals for an act's first clear ever. */
+export const FIRST_CLEAR_OPALS = 40;
+
+export type GoalId = 'battles' | 'boss' | 'leaders';
+
+interface GoalDef {
+  id: GoalId;
+  title: string;
+  period: 'daily' | 'weekly';
+  opals: number;
+  target: number;
+  progress: (record: GoalRecord) => number;
+}
+
+/** What the player has done today and this week. Counts restart when the local date or its week changes. */
+export interface GoalRecord {
+  day: string;
+  /** The Monday that began the week. */
+  week: string;
+  battles: number;
+  bosses: number;
+  /** Leaders who have defeated an act boss this week. */
+  leaders: HeroId[];
+  /** Acts whose chest has paid its Opals this week. */
+  chests: number[];
+}
+
+export const GOALS: readonly GoalDef[] = [
+  { id: 'battles', title: 'Win 3 battles', period: 'daily', opals: 40, target: 3, progress: (r) => r.battles },
+  { id: 'boss', title: 'Defeat an act boss', period: 'daily', opals: 40, target: 1, progress: (r) => r.bosses },
+  { id: 'leaders', title: 'Defeat an act boss with 3 different leaders', period: 'weekly', opals: 160, target: 3, progress: (r) => r.leaders.length }
+];
+
+const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function weekKey(d: Date) {
+  // Calendar arithmetic, so a clock change never moves the week.
+  return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
+}
+
+export const emptyGoals = (): GoalRecord => ({ day: '', week: '', battles: 0, bosses: 0, leaders: [], chests: [] });
+
+/** The record as it stands now, with a finished day or week cleared. */
+export function currentGoals(record: GoalRecord, now: Date): GoalRecord {
+  const day = dateKey(now);
+  const week = weekKey(now);
+  return {
+    day, week,
+    battles: record.day === day ? record.battles : 0,
+    bosses: record.day === day ? record.bosses : 0,
+    leaders: record.week === week ? [...record.leaders] : [],
+    chests: record.week === week ? [...record.chests] : []
+  };
+}
+
+export interface GoalProgress {
+  id: GoalId;
+  title: string;
+  period: 'daily' | 'weekly';
+  opals: number;
+  progress: number;
+  target: number;
+}
+
+export function goalProgress(record: GoalRecord, now: Date): GoalProgress[] {
+  const current = currentGoals(record, now);
+  return GOALS.map(({ id, title, period, opals, target, progress }) => (
+    { id, title, period, opals, target, progress: Math.min(target, progress(current)) }
+  ));
+}
+
+/** Adds a finished run. Returns the new record, the Opals it earned and the goals it completed. */
+export function recordRun(
+  record: GoalRecord,
+  run: { battlesWon: number; bossesDefeated: readonly number[]; leader: HeroId | null },
+  now: Date
+): { record: GoalRecord; opals: number; completed: GoalId[] } {
+  const next = currentGoals(record, now);
+  const before = GOALS.map((g) => g.progress(next) >= g.target);
+  let opals = 0;
+  next.battles += run.battlesWon;
+  next.bosses += run.bossesDefeated.length;
+  if (run.leader && run.bossesDefeated.length && !next.leaders.includes(run.leader)) next.leaders.push(run.leader);
+  for (const act of run.bossesDefeated) {
+    if (next.chests.includes(act)) continue;
+    next.chests.push(act);
+    opals += CHEST_OPALS[act - 1] ?? 0;
+  }
+  const completed = GOALS.filter((g, i) => !before[i] && g.progress(next) >= g.target);
+  for (const g of completed) opals += g.opals;
+  return { record: next, opals, completed: completed.map((g) => g.id) };
+}
+
+const count = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0);
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? [...new Set(value)] : []);
+
+/** Reads a stored record, dropping anything unusable. */
+export function readGoals(raw: unknown): GoalRecord {
+  if (!raw || typeof raw !== 'object') return emptyGoals();
+  const r = raw as Record<string, unknown>;
+  return {
+    day: typeof r.day === 'string' ? r.day : '',
+    week: typeof r.week === 'string' ? r.week : '',
+    battles: count(r.battles),
+    bosses: count(r.bosses),
+    leaders: list(r.leaders).filter((id): id is HeroId => (ROSTER as readonly unknown[]).includes(id)),
+    chests: list(r.chests).filter((act): act is number => act === 1 || act === 2 || act === 3)
+  };
+}

@@ -9,7 +9,7 @@ import type { AbilityKind, RewardId } from './types';
 
 /** What the scripted player does at a Camp. It never retreats. */
 export type CampChoice = 'brazier' | 'rations';
-export type PolicyName = 'greedy' | 'basic';
+export type PolicyName = 'greedy' | 'basic' | 'tactical';
 
 /** Roads the scripted player prefers, best first: pushing on while healthy, resting when hurt. */
 const ROUTE_PRIORITY: Record<'strong' | 'healthy' | 'hurt', RouteKind[]> = {
@@ -100,6 +100,48 @@ function chooseTarget(engine: CombatEngine) {
   if (weakest && weakest.id !== engine.selectedTargetId) engine.tapUnit(weakest.id);
 }
 
+/**
+ * A careful player: weighs every ready ability and target by its preview. Kills count most, then
+ * damage, then the Health, Block and Sanity it saves where the party is short of them.
+ */
+function chooseTactically(engine: CombatEngine) {
+  const hero = engine.activeHero;
+  if (!hero) return;
+  let best = { score: -Infinity, kind: 'basic' as AbilityKind, target: null as string | null };
+  for (const ability of hero.abilities) {
+    if (ability.kind === 'skill' && hero.skillCooldown > 0) continue;
+    if (ability.kind === 'ultimate' && hero.ultimateCooldown > 0) continue;
+    engine.selectAbility(ability.kind, false);
+    const pool = ability.targetScope === 'singleEnemy' ? engine.enemies : ability.targetScope === 'singleAlly' ? engine.heroes : [];
+    const targets = pool.filter((u) => u.currentHP > 0).map((u) => u.id);
+    for (const target of targets.length ? targets : [null]) {
+      if (target && engine.selectedTargetId !== target) engine.tapUnit(target);
+      let score = ability.effects.some((e) => e.type === 'riposte') ? 2 : 0;
+      for (const [id, p] of engine.targetPreviews) {
+        const unit = engine.unitById(id)!;
+        if (!unit.isHero) {
+          const dealt = Math.min(unit.currentHP, p.predictedDamage - p.blockSpent);
+          // Damage over time keeps working. Finishing a wounded enemy denies its turns.
+          const lasting = ability.effects.some((e) => e.type === 'damage' && ['burn', 'poison', 'bleed'].includes(e.damageType));
+          score += dealt * (lasting && dealt < unit.currentHP ? 1.8 : 1) + p.blockSpent * 0.5;
+          score += dealt >= unit.currentHP ? 5 : (dealt / unit.currentHP) * 2;
+          continue;
+        }
+        const missing = 1 - unit.currentHP / unit.maxHP;
+        score += p.predictedHeal * (0.5 + missing) + p.predictedShield * (0.3 + missing * 0.5) - p.selfCost * (0.5 + missing);
+        if (p.restoresSanity) score += unit.sanity <= 2 ? 4 : unit.sanity < 6 ? 2 : 0.5;
+      }
+      for (const e of ability.effects) {
+        if (e.type !== 'armor' && e.type !== 'forge' && e.type !== 'thorns') continue;
+        score += e.amount * (e.type === 'forge' ? 0.8 : 0.5) * (e.target === 'self' ? 1 : engine.heroes.filter((h) => h.currentHP > 0).length);
+      }
+      if (score > best.score) best = { score, kind: ability.kind, target };
+    }
+  }
+  engine.selectAbility(best.kind, false);
+  if (best.target && engine.selectedTargetId !== best.target) engine.tapUnit(best.target);
+}
+
 export async function simulateRun(seed: number, options: SimOptions): Promise<RunResult> {
   const policy = options.policy ?? 'greedy';
   const maxDecisions = options.maxDecisions ?? 2000;
@@ -143,7 +185,9 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     if (engine.screen === 'recruit') {
       screens += 1;
       if (firstBattleRounds === 0) firstBattleRounds = engine.roundNumber;
-      engine.chooseHero(engine.heroOffers[0]);
+      // A fixed first pick would give each leader a different, equally fixed party.
+      const pick = policy === 'tactical' ? (seed * 7 + engine.act * 3 + engine.heroes.length) % engine.heroOffers.length : 0;
+      engine.chooseHero(engine.heroOffers[pick]);
       engine.continueFromHero();
       continue;
     }
@@ -190,8 +234,11 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     }
     if (!engine.isPlayerTurn) continue;
     decisions += 1;
-    engine.selectAbility(chooseKind(engine, policy), false);
-    chooseTarget(engine);
+    if (policy === 'tactical') chooseTactically(engine);
+    else {
+      engine.selectAbility(chooseKind(engine, policy), false);
+      chooseTarget(engine);
+    }
     await engine.confirmSelectedAbility();
   }
 

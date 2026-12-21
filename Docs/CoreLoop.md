@@ -57,9 +57,14 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 - **Retreat** from any Camp. Keep all XP, equipment and materials earned so far.
 - **Defeat** keeps the same rewards.
-- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including Opals and rare equipment.
+- **Abandoning** a saved run counts as a retreat and keeps the same rewards.
+- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. A chest's materials and XP come every time and its Opals [once a week](#opals-and-earning).
 
 A player should weigh entering Act 3 with two injured heroes against the chest they could miss. They should never lose progress they have earned.
+
+### Leaving and returning
+
+A descent lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves at every stop and after every choice. The title and Hub offer **Continue** while a run is saved. Closing the game during a battle restarts that battle with the same rolls, so leaving never rerolls a pack, an offer or a hit. Only one run is saved at a time.
 
 ## The roster
 
@@ -105,9 +110,19 @@ Pulls that do not give a hero give upgrade materials. Whether heroes have rarity
 
 ### Opals and earning
 
-Opals, the premium currency, can be earned by playing. Earning is limited by time, such as daily and weekly goals, first clears and act boss chests, and cannot be farmed indefinitely. **Runs are never locked behind stamina.** A player can always start a run for XP and equipment.
+Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked behind stamina.** A player can always start a run for XP and equipment.
 
-A free player should be able to recruit most new heroes but not every one. A starting target is about 75 pulls of earned currency for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
+| Source | Opals | How often |
+| --- | --- | --- |
+| Win 3 battles | 40 | Daily |
+| Defeat an act boss | 40 | Daily |
+| Defeat an act boss with 3 different leaders | 160 | Weekly |
+| Act boss chests | 40, 80 and 160 by act | Once each per week |
+| First clear of an act | 40 | Once |
+
+A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Banner tab lists the goals beside the pull they pay for, and a result names any goal the run completed.
+
+A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
 ### Purchases
 
@@ -138,7 +153,7 @@ These answer the first round of open questions. Revisit them in playtests.
 
 - **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. Pulls that miss a hero give upgrade materials. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
 - **Past limited heroes join the standard banner** about six months after their own banner ends.
-- **Every hero has a leader trait,** shown when choosing a leader. It shapes the run without adding power, such as tilting recruit offers or the curios on offer.
+- **Every hero has a leader trait,** shown when choosing a leader beside their Health and one line on what they do. It shapes the run without adding power, such as tilting recruit offers or the curios on offer.
 - **A run offers four to six curios.** Each elite guarantees one, the second act boss offers one and some events trade for one. Curios are not tied to heroes at first.
 - **No Merchant and no gold during a run** at launch. Recovery comes from spoils and Camps.
 - **Retreat from any Camp,** whether it falls between acts or along a route.
@@ -146,4 +161,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act descent alongside a local Hub saved in `localStorage`. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from act boss chests. Every hero carries a leader trait that shapes forks, curios or spoils, plus kit-changing milestones at Level 3, Level 5 and Rank 2 alongside flat signature weapon tiers and shared charms. Runs draw from six Pick-3 events and thirteen curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to the Hub. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act descent alongside a local Hub. The run in progress and the Hub share one save in `localStorage`. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks, curios or spoils, plus kit-changing milestones at Level 3, Level 5 and Rank 2 alongside flat signature weapon tiers and shared charms. Runs draw from six Pick-3 events and thirteen curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to the Hub. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

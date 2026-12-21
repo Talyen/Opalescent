@@ -1809,6 +1809,25 @@ button:focus-visible {
   transition: width .2s var(--ease);
 }
 
+/* What the shown offer would change. Takes no room, so the strip stays put as choices change. */
+.shrine-hero .after {
+  width: 0;
+  height: 0;
+  margin-top: -6px;
+  transform: translateY(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 6px var(--ink-deep);
+}
+.shrine-hero .after i { font-style: normal; display: flex; align-items: center; gap: 3px; }
+.shrine-hero .after .health { color: var(--ally-hi); }
+.shrine-hero .after .sanity { color: var(--kw-sanity); }
+
 .shrine-hero .condition {
   position: absolute;
   top: calc(100% + 12px);
@@ -1941,6 +1960,7 @@ button:focus-visible {
 /* Pick 3 uses a fixed hit area while only the card face lifts. */
 .shrine-cap {
   --spacing: 300px;
+  --detail-top: 492px;
   top: 50%;
   left: 50%;
   translate: -50% -50%;
@@ -1967,10 +1987,11 @@ button:focus-visible {
   gap: 20px;
 }
 
-.shrine-cap[data-many="five"] { --spacing: 184px; }
+/* Smaller cards end higher, so their longer details can too. */
+.shrine-cap[data-many="five"] { --spacing: 184px; --detail-top: 442px; }
 .shrine-cap[data-many="five"] .offer-face,
 .shrine-cap[data-many="five"] .offer-face-out { width: 164px; }
-.shrine-cap[data-many="wide"] { --spacing: 140px; }
+.shrine-cap[data-many="wide"] { --spacing: 140px; --detail-top: 400px; }
 .shrine-cap[data-many="wide"] .offer-row { gap: 12px; }
 .shrine-cap[data-many="wide"] .offer-face,
 .shrine-cap[data-many="wide"] .offer-face-out { width: 128px; }
@@ -2128,8 +2149,10 @@ button:focus-visible {
 
 .shrine-cap .detail {
   position: absolute;
-  top: 492px;
-  left: calc(50% + var(--slot) * var(--spacing));
+  top: var(--detail-top);
+  /* Follow the card, but stay inside the window. */
+  --reach: max(0px, 50vw / var(--pick-scale) - 231px);
+  left: clamp(50% - var(--reach), 50% + var(--slot) * var(--spacing), 50% + var(--reach));
   translate: -50% 0;
   width: max-content;
   max-width: 430px;
@@ -2446,6 +2469,9 @@ button:focus-visible {
   .shrine .z { zoom: 1; }
   .shrine-party { top: 8px; gap: 14px; }
   .shrine-hero { position: static; gap: 4px; }
+  /* The heading sits close below the strip, so the change lies over the portrait's lower edge. */
+  .shrine-hero .after { margin-top: -4px; transform: translateY(-12px); justify-content: flex-end; font-size: 13px; line-height: 1.05; }
+  .shrine-hero .after i { padding: 0 4px; background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }
   .shrine-hero img { width: 42px; height: 42px; }
   .shrine-hero .bar { width: 56px; height: 7px; }
   .shrine-party .path-marks { gap: 4px; }
@@ -2476,6 +2502,10 @@ button:focus-visible {
     line-height: 1.1;
   }
   .offer-row { gap: 12px; }
+  /* Every leader stays on screen, whatever the size of the roster. */
+  .shrine-cap[data-many="five"] { --spacing: calc(var(--usable) / 5); }
+  .shrine-cap[data-many="wide"] { --spacing: calc(var(--usable) / 8); }
+  .shrine-cap:is([data-many="five"], [data-many="wide"]) :is(.offer-face, .offer-face-out) { width: min(100%, 31dvh); }
   .offer, .offer-out, .offer-result { width: calc(var(--spacing) - 12px); }
   .offer-face, .offer-face-out { width: min(100%, 31dvh); }
   .offer-seal svg { width: 51%; height: auto; }
@@ -2599,6 +2629,8 @@ button:focus-visible {
   color: var(--text);
   font-size: 16px;
 }
+.result-spoils .goal-done { display: flex; align-items: center; gap: 5px; }
+.result-spoils .goal-done svg { color: var(--ally-hi); }
 .result-spoils strong {
   color: var(--gold-pale);
   font-weight: 600;
@@ -2834,6 +2866,16 @@ button:focus-visible {
 .hub-banner-switch { display: flex; gap: 8px; }
 .hub-banner-hero.featured .hero-frame { width: 100%; height: 320px; }
 .hub-banner-actions .btn { height: 46px; padding: 0 28px; font-size: 18px; }
+
+.hub-goals { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.hub-goals ul { margin: 0 0 4px; padding: 0; list-style: none; }
+.hub-goals li { display: grid; grid-template-columns: 1fr 52px 52px; align-items: center; padding: 3px 0; font-size: 15px; color: var(--text); }
+.hub-goals li > :not(:first-child) { text-align: right; }
+.hub-goals .hub-goal-count { color: var(--text-muted); }
+.hub-goals strong { color: var(--gold-light); font-weight: 600; }
+.hub-goals li.on { color: var(--text-muted); }
+.hub-goals li.on strong { color: var(--text-muted); }
+.hub-goals li.on .hub-goal-count { color: var(--ally-hi); }
 
 .hub-milestones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .hub-milestone {

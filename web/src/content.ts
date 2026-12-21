@@ -38,8 +38,8 @@ export function makeAllHeroes(): Combatant[] {
     },
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
-    maxHP: 12,
-    currentHP: 12,
+    maxHP: 13,
+    currentHP: 13,
     shield: 0,
     speed: 126,
     status: emptyStatus(),
@@ -197,13 +197,13 @@ export function makeAllHeroes(): Combatant[] {
         id: 'bodyguard_basic',
         name: 'Rebuke',
         kind: 'basic',
-        description: 'Deal 2 Stun damage\nGain 1 Armor',
+        description: 'Deal 3 Stun damage\nGain 1 Armor',
         cardArt: 'assets/cards/card_bodyguard_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'pommelRebuke',
         accentHex: 0xf2e6c8,
         effects: [
-          { type: 'damage', amount: 2, damageType: 'stun' },
+          { type: 'damage', amount: 3, damageType: 'stun' },
           { type: 'armor', amount: 1, target: 'self' }
         ]
       },
@@ -258,8 +258,8 @@ export function makeAllHeroes(): Combatant[] {
     },
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
-    maxHP: 13,
-    currentHP: 13,
+    maxHP: 14,
+    currentHP: 14,
     shield: 0,
     speed: 112,
     status: emptyStatus(),
@@ -639,6 +639,18 @@ export const ROSTER = [
 export type HeroId = (typeof ROSTER)[number];
 
 /** Five heroes unlocked on a new account, enough for a leader and two full recruit offers. */
+/** What each hero does for a party, for choosing between them before reading a kit. */
+export const HERO_ROLES: Record<HeroId, string> = {
+  hero_duelist: 'Counters attacks and spreads Bleed',
+  hero_crimson: 'Pays Health to spread Bleed, then Leeches',
+  hero_bodyguard: 'Builds Stun on enemies and gains Armor',
+  hero_flora: 'Spreads Burn and restores Sanity',
+  hero_melanthe: 'Freezes every enemy behind Block',
+  hero_ysabel: 'Spreads Poison and grants Thorns',
+  hero_sevra: 'Hits hard and grants Forge and Block',
+  hero_ondine: 'Restores Health and Sanity'
+};
+
 export const STARTER_ROSTER: readonly HeroId[] = [
   'hero_duelist',
   'hero_crimson',

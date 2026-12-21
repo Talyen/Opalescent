@@ -1,4 +1,4 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic] [--choice brazier|rations] [--leader hero_duelist] [--all]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all]
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
 import { type CampChoice, type PolicyName, simulateRun, summarize } from '../src/sim';
@@ -14,7 +14,7 @@ const { values } = parseArgs({
   }
 });
 
-const POLICIES: readonly PolicyName[] = ['greedy', 'basic'];
+const POLICIES: readonly PolicyName[] = ['greedy', 'basic', 'tactical'];
 const CHOICES: readonly CampChoice[] = ['brazier', 'rations'];
 
 function fail(message: string): never {
@@ -26,7 +26,7 @@ const runs = Number(values.runs);
 const firstSeed = Number(values.seed);
 if (!Number.isInteger(runs) || runs < 1) fail(`--runs must be a whole number of at least 1, not "${values.runs}".`);
 if (!Number.isInteger(firstSeed) || firstSeed < 0) fail(`--seed must be a whole number, not "${values.seed}".`);
-if (!POLICIES.includes(values.policy as PolicyName)) fail(`--policy must be ${POLICIES.join(' or ')}, not "${values.policy}".`);
+if (!POLICIES.includes(values.policy as PolicyName)) fail(`--policy must be ${POLICIES.join(', ')}, not "${values.policy}".`);
 if (values.choice !== undefined && !CHOICES.includes(values.choice as CampChoice)) {
   fail(`--choice must be ${CHOICES.join(' or ')}, not "${values.choice}".`);
 }
