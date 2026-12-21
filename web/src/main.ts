@@ -21,7 +21,7 @@ import { bindKeyboard } from './ui/keyboard';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, loadSave, persistSave, type RunSpoilsSummary } from './progression';
-import { createEventScreen, isPickScreen } from './ui/screens/event';
+import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime } from './runReport';
 import { renderResult } from './ui/screens/result';
@@ -178,6 +178,7 @@ async function bootstrap() {
         titleScreen.stop();
         screens.innerHTML = '';
         battleHud.reset();
+        void prepareChoiceArt();
       }
       battleHud.render();
       saveRun();

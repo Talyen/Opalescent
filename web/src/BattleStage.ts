@@ -1,9 +1,10 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { formationFor, slotX, stageSlot } from './staging';
 import { sound } from './audio';
-import { CombatantActor, type VFXSpriteParticle } from './CombatantActor';
+import { approach, CombatantActor, STRIKE_IMPACT, type VFXSpriteParticle } from './CombatantActor';
+import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
-import { loadMotion, motionClips, type MotionSet } from './motion';
+import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, FloatingTextSpec, VFXStyle } from './types';
@@ -27,6 +28,23 @@ interface ScheduledBeat {
   remaining: number;
   run: () => void;
 }
+
+function floatingLabel(text: string, fill: number, isLarge: boolean) {
+  return new Text({
+    text,
+    style: new TextStyle({
+      fontFamily: 'EB Garamond Variable, Georgia, serif',
+      fontSize: isLarge ? 54 : text.length > 4 ? 24 : 38,
+      fontWeight: '700',
+      fill,
+      stroke: { color: 0x0b0806, width: 4, join: 'round' },
+      dropShadow: { color: 0x000000, alpha: 0.9, blur: 8, distance: 2 }
+    })
+  });
+}
+
+/** A camera shake settles over this long, in seconds. */
+const SHAKE_FADE = 0.2;
 
 export class BattleStage {
   private app = new Application();
@@ -56,7 +74,6 @@ export class BattleStage {
   private ambientTimer = 0;
   private shakeTime = 0;
   private shakeIntensity = 0;
-  private hitStopTimer = 0;
   private punchTime = 0;
   private punchY = 0;
   private punchZoom = 1;
@@ -236,8 +253,11 @@ export class BattleStage {
     // to eliminate downscale aliasing and subpixel shimmering during movement.
     for (const p of assetPaths) this.prepareTexture(Assets.get<Texture>(p));
 
+    MotionWindow.upload = (source) => this.app.renderer.texture.initSource(source);
     this.vfxTextures = buildStylisedVFXTextures();
     for (const texture of Object.values(this.vfxTextures)) this.app.renderer.texture.initSource(texture.source);
+
+    this.warmEffects();
 
     this.unitLayer.sortableChildren = true;
     this.arenaLayer.addChild(this.unitLayer, this.fxLayer);
@@ -263,6 +283,25 @@ export class BattleStage {
       const dt = Math.min(0.05, ticker.deltaMS / 1000);
       this.tick(dt);
     });
+  }
+
+  /** Draws one of every effect off screen, so the first hit does not wait for the GPU to compile them. */
+  private warmEffects() {
+    const scene = new Container();
+    const sample = new Sprite(this.vfxTextures.slash);
+    sample.filters = [createCharacterGIFilter()];
+    const shadow = new Sprite(this.vfxTextures.contactShadow);
+    shadow.filters = [createGroundedShadowFilter()];
+    scene.addChild(sample, shadow, new Graphics().poly([0, 0, 40, 8, 20, 30]).fill({ color: 0xffffff, alpha: 0.9 }));
+    for (const texture of Object.values(this.vfxTextures)) {
+      const sprite = new Sprite(texture);
+      sprite.blendMode = 'add';
+      scene.addChild(sprite);
+    }
+    scene.addChild(floatingLabel('0123456789', 0xffffff, false), floatingLabel('8', 0xffffff, true));
+    this.app.stage.addChild(scene);
+    this.app.render();
+    scene.destroy({ children: true });
   }
 
   setPaused(paused: boolean) {
@@ -338,12 +377,10 @@ export class BattleStage {
 
   private clearTransientEffects() {
     this.scheduledBeats = [];
-    this.hitStopTimer = 0;
     this.shakeTime = 0;
     this.punchTime = 0;
     for (const actor of this.actors.values()) {
       actor.resetMotion();
-      actor.lungeX = 0;
       actor.recoilX = 0;
       actor.hitFlash = 0;
       actor.supportFlash = 0;
@@ -440,6 +477,7 @@ export class BattleStage {
       const isPrimaryEnemy = unit.id === primaryEnemyId && this.engine.isPlayerTurn;
       const readyKind: AbilityKind | null =
         isActive && unit.isHero && this.engine.isPlayerTurn ? (selectedAbility?.kind ?? null) : null;
+      if (readyKind) actor.prepareAttack();
       const readyAccent = selectedAbility?.accentHex ?? 0xffe485;
 
       actor.setInteractiveCursor(!this.engine.inEnemySequence && (this.engine.isPlayerTurn || unit.isHero));
@@ -475,22 +513,21 @@ export class BattleStage {
 
   /**
    * Where a combatant is on screen, in CSS pixels, for the DOM HUD:
-   * feet position, head height and current scale (follows the live camera).
+   * feet position, head height and scale of its resting slot.
    */
   unitAnchor(id: string, spanPx = 0): { x: number; y: number; headY: number; artTop: number; scale: number; fg: boolean } | null {
     const actor = this.actors.get(id);
     if (!actor || actor.root.destroyed) return null;
-    const feet = actor.root.toGlobal({ x: 0, y: 0 });
-    const head = actor.root.toGlobal({ x: 0, y: (actor.isHero ? 0 : actor.sprite.y) - actor.baseHeight * 0.92 });
-    // Top of the actual artwork across the columns a HUD element would cover (spanPx wide, centred on the unit).
-    let artTop = head.y;
-    if (actor.mask) {
-      const half = Math.max(1, spanPx / 2);
-      const l = actor.sprite.toLocal({ x: feet.x - half, y: feet.y });
-      const r = actor.sprite.toLocal({ x: feet.x + half, y: feet.y });
-      artTop = actor.sprite.toGlobal({ x: 0, y: actor.mask.topBetween(l.x, r.x) }).y;
-    }
-    return { x: feet.x, y: feet.y, headY: head.y, artTop, scale: actor.targetScale, fg: actor.isForeground };
+    // Read the resting pose and layout, never the live figure or camera, so the HUD holds still.
+    const { x: left, y: top } = this.arenaLayer.position;
+    const y = top + actor.targetY * this.arenaScale;
+    return {
+      x: left + actor.targetX * this.arenaScale,
+      y,
+      headY: y + actor.restHead * this.arenaScale,
+      artTop: y + actor.restTop(Math.max(2, spanPx) / this.arenaScale) * this.arenaScale,
+      scale: actor.targetScale, fg: actor.isForeground
+    };
   }
 
   private scheduleBeat(delaySec: number, run: () => void, ready?: () => boolean) {
@@ -512,19 +549,10 @@ export class BattleStage {
 
     const impact = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId, ev.basicAccent !== undefined);
     const animated = impact !== null;
-    if (!animated && ev.vfx !== 'riposte') actor.lungeX = -32 * dir;
-
-    this.scheduleBeat(0.105, () => {
-      if (animated || ev.vfx === 'riposte' || !this.actors.has(ev.actorId)) return;
-      if (isSupport) {
-        actor.lungeX = 18 * dir;
-      } else {
-        actor.lungeX = 28 * dir;
-      }
-    });
+    if (!animated && ev.vfx !== 'riposte') actor.strike((isSupport ? 16 : 54) * dir);
 
     // Trigger on the displayed pose, with a deadline in case decoding stalls.
-    this.scheduleBeat(impact ? impact.deadline : 0.235, () => {
+    this.scheduleBeat(impact ? impact.deadline : STRIKE_IMPACT, () => {
       sound.playAttackSFX(ev.vfx, ev.isUltimate);
       if (impact?.origin && firstTarget && ev.basicAccent !== undefined) {
         const scale = actor.baseSpriteScale * actor.currentScale;
@@ -534,8 +562,6 @@ export class BattleStage {
       this.spawnStylisedVFX(ev.vfx, ev.targetIds, ev.isUltimate, ev.basicAccent);
       this.shakeIntensity = ev.screenShake;
       this.shakeTime = ev.isUltimate ? 0.34 : 0.22;
-      // The authored extension already holds briefly at impact.
-      if (!animated) this.hitStopTimer = ev.isUltimate ? 0.08 : 0.055;
 
       if (firstTarget && !isSupport) {
         this.punchTime = ev.isUltimate ? 0.36 : 0.22;
@@ -564,11 +590,6 @@ export class BattleStage {
         this.phaseFlash.alpha = 0.55;
       }
     }, impact?.ready);
-
-    this.scheduleBeat(ev.isUltimate ? 0.425 : 0.355, () => {
-      if (!this.actors.has(ev.actorId)) return;
-      actor.lungeX = 0;
-    });
   }
 
   /** Damage over time, Thorns and skipped turns: numbers and a flinch, with nobody performing. */
@@ -729,18 +750,7 @@ export class BattleStage {
     const actor = this.actors.get(targetId);
     const anchor = this.unitAnchor(targetId, 118);
     if (!actor || !anchor) return;
-    const isWord = label.length > 4;
-    const txt = new Text({
-      text: label,
-      style: new TextStyle({
-        fontFamily: 'EB Garamond Variable, Georgia, serif',
-        fontSize: isLarge ? 54 : isWord ? 24 : 38,
-        fontWeight: '700',
-        fill: colorHex,
-        stroke: { color: 0x0b0806, width: 4, join: 'round' },
-        dropShadow: { color: 0x000000, alpha: 0.9, blur: 8, distance: 2 }
-      })
-    });
+    const txt = floatingLabel(label, colorHex, !!isLarge);
     txt.anchor.set(0.5);
     // Numbers rise from just over the struck unit's head, clear of the hit effect on its body,
     // and stack when several land on one unit at once.
@@ -763,12 +773,6 @@ export class BattleStage {
       }
     }
 
-    if (this.hitStopTimer > 0) {
-      this.hitStopTimer -= dt;
-      return;
-    }
-
-
     for (const actor of this.actors.values()) {
       actor.update(dt, this.vfxTextures, this.particles, this.fxLayer);
     }
@@ -777,7 +781,7 @@ export class BattleStage {
       this.phaseFlash.alpha = Math.max(0, this.phaseFlash.alpha - dt * 0.9);
     }
 
-    const camLerp = Math.min(1, dt * 7);
+    const camLerp = approach(7, dt);
     // Keep the camera still during selection and turn changes. Punch only on impact.
     const goalY = this.punchTime > 0 ? this.punchY : 0;
     const goalScale = this.punchTime > 0 ? this.punchZoom : 1;
@@ -790,8 +794,11 @@ export class BattleStage {
     let sy = 0;
     if (this.shakeTime > 0) {
       this.shakeTime -= dt;
-      sx = (Math.random() - 0.5) * 2 * Math.min(this.shakeIntensity, 8 * this.arenaScale);
-      sy = (Math.random() - 0.5) * 1.2 * this.shakeIntensity;
+      // A decaying wave reads the same at 60 and 240 fps. Random offsets each frame would only jitter faster.
+      const fade = Math.max(0, this.shakeTime) / SHAKE_FADE;
+      const swing = Math.min(1, fade);
+      sx = Math.sin(this.shakeTime * 96) * swing * Math.min(this.shakeIntensity, 8 * this.arenaScale);
+      sy = Math.sin(this.shakeTime * 127 + 1) * swing * 0.6 * this.shakeIntensity;
     }
     this.world.position.set(this.viewW / 2 + sx, this.viewH / 2 + this.camY + sy);
     this.world.scale.set(this.camScale);

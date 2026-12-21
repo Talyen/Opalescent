@@ -45,7 +45,12 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
   let lastEventId = -1;
   /** A hovered combatant (on stage or on the turn ribbon) shows its bar while hovered. */
   let peeked: string | null = null;
-  const uiScale = () => parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
+  let scale = 0;
+  const uiScale = () => {
+    scale ||= parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
+    return scale;
+  };
+  window.addEventListener('resize', () => { scale = 0; });
 
   function render() {
     const player = engine.screen === 'battle' && engine.isPlayerTurn && !modalOpen();
@@ -195,18 +200,22 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       // Keep a bar for a combatant at the frame's edge fully on screen.
       const half = 76 * s;
       const x = Math.min(window.innerWidth - half, Math.max(half, p.x));
+      const y = Math.max(62 * s, p.artTop - 20 * s);
+      // Combatants rest in place, so most frames have nothing to move.
+      const at = `${x},${y},${s},${window.innerWidth}`;
+      if (a.dataset.at === at) continue;
+      a.dataset.at = at;
       a.style.left = `${x}px`;
       // Center the tooltip on the row, leaving space for its full width at either edge.
       const inset = 168 * s;
       const center = Math.min(window.innerWidth - inset, Math.max(inset, x));
       a.style.setProperty('--tip-offset', `${(center - x) / s}px`);
-      const y = Math.max(62 * s, p.artTop - 20 * s);
       a.style.top = `${y}px`;
       a.classList.toggle('tip-below', y < 218 * s);
     }
   }
 
-  // Bars follow actors through attacks and recoil.
+  // Actors and the layout can settle after a bar is drawn.
   const loop = () => {
     if (engine.screen === 'battle' && layer.childElementCount) place();
     requestAnimationFrame(loop);

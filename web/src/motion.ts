@@ -100,13 +100,21 @@ function decodeStrip(bitmap: ImageBitmap, clip: Clip) {
   };
 }
 
-/** One displayed strip and one lookahead per actor, shared by body and shadow. */
+/** Strips decoded ahead of the drawing on show. An action moves too fast to wait for each in turn. */
+const AHEAD = { idle: 1, action: 4 };
+/** Decodes under way at once for one actor. */
+const DECODES = 3;
+
+/** The displayed strip, those just ahead and the opening of the next attack. Shared by body and shadow. */
 export class MotionWindow {
   private pages = new Map<string, ReturnType<typeof decodeStrip>>();
   private current?: string;
-  private pending?: string;
-  private wanted?: string;
+  private readonly pending = new Set<string>();
+  private ahead: string[] = [];
+  private primed: string[] = [];
   failed = false;
+  /** Sends a decoded strip to the GPU before it is needed. Set by the stage. */
+  static upload?: (source: ImageSource) => void;
 
   constructor(readonly set: MotionSet) {
     if (set.opening) {
@@ -115,22 +123,51 @@ export class MotionWindow {
     }
   }
 
-  private request(path: string | undefined, clip: Clip) {
-    this.wanted = path;
-    for (const [key, page] of this.pages) {
-      if (key === this.current || key === path) continue;
-      this.pages.delete(key);
+  private wants(path: string) {
+    return path === this.current || this.ahead.includes(path) || this.primed.includes(path);
+  }
+
+  private clipOf(path: string) {
+    return Object.values(this.set.clips).find(clip => clip?.paths.includes(path));
+  }
+
+  /** Drops strips no longer needed, then decodes the nearest missing ones. */
+  private fill() {
+    for (const [path, page] of this.pages) {
+      if (this.wants(path)) continue;
+      this.pages.delete(path);
       page.destroy();
     }
-    if (!path || this.pending || this.pages.has(path) || this.failed) return;
-    this.pending = path;
-    void createImageBitmap(this.set.strips.get(path)!).then(bitmap => {
-      if (this.wanted !== path) bitmap.close();
-      else this.pages.set(path, decodeStrip(bitmap, clip));
-    }).catch(error => {
-      this.failed = true;
-      console.warn('Using static character art', error);
-    }).finally(() => { this.pending = undefined; });
+    for (const path of [...this.ahead, ...this.primed]) {
+      if (this.failed || this.pending.size >= DECODES) return;
+      if (this.pages.has(path) || this.pending.has(path)) continue;
+      const clip = this.clipOf(path)!;
+      this.pending.add(path);
+      void createImageBitmap(this.set.strips.get(path)!).then(bitmap => {
+        if (!this.wants(path)) {
+          bitmap.close();
+          return;
+        }
+        const page = decodeStrip(bitmap, clip);
+        this.pages.set(path, page);
+        MotionWindow.upload?.(page.frames[0].source as ImageSource);
+      }).catch(error => {
+        this.failed = true;
+        console.warn('Using static character art', error);
+      }).finally(() => {
+        this.pending.delete(path);
+        this.fill();
+      });
+    }
+  }
+
+  /** Keeps the strips from a drawing onward decoded, ready for an attack to begin there. */
+  prime(name: Motion, from = 0) {
+    const clip = this.set.clips[name];
+    if (!clip) return;
+    const first = Math.floor(from / clip.cells);
+    this.primed = clip.paths.slice(first, first + AHEAD.action - 1);
+    this.fill();
   }
 
   frame(name: Motion, index: number, reverse = false) {
@@ -138,15 +175,24 @@ export class MotionWindow {
     if (!clip) return null;
     const strip = Math.floor(index / clip.cells);
     const path = clip.paths[strip];
-    const page = this.pages.get(path);
-    if (!page) {
-      this.request(path, clip);
-      return null;
-    }
-    this.current = path;
-    const next = clip.paths[strip + (reverse ? -1 : 1)] ?? (name === 'idle' ? clip.paths[0] : undefined);
-    this.request(next, clip);
-    return page.frames[index % clip.cells];
+    const ready = this.pages.has(path);
+    // Hold the drawing on show until its replacement has decoded.
+    if (ready) this.current = path;
+    const count = name === 'idle' ? AHEAD.idle : AHEAD.action;
+    const following = Array.from({ length: count }, (_, i) => strip + (reverse ? -1 - i : 1 + i))
+      .map(i => clip.paths[name === 'idle' ? i % clip.paths.length : i])
+      .filter(p => p !== undefined);
+    this.ahead = ready ? following : [path, ...following.slice(0, -1)];
+    // The attack is under way, so its opening no longer needs holding.
+    if (name !== 'idle' && name !== 'riposte') this.primed = [];
+    this.fill();
+    return this.pages.get(path)?.frames[index % clip.cells] ?? null;
+  }
+
+  /** A decoded drawing, without moving the window. */
+  peek(name: Motion, index: number) {
+    const clip = this.set.clips[name];
+    return clip ? this.pages.get(clip.paths[Math.floor(index / clip.cells)])?.frames[index % clip.cells] ?? null : null;
   }
 
   get decodedStripCount() {
@@ -154,7 +200,9 @@ export class MotionWindow {
   }
 
   clear() {
-    this.wanted = this.current = undefined;
+    this.current = undefined;
+    this.ahead = [];
+    this.primed = [];
     for (const page of this.pages.values()) page.destroy();
     this.pages.clear();
   }

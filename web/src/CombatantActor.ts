@@ -1,6 +1,6 @@
 import { heroMeasurements } from './heroScale';
 import { CENTRE_GAP, MIDLINE } from './staging';
-import { Container, type Filter, Graphics, MeshPlane, Sprite, type Texture } from 'pixi.js';
+import { Container, type Filter, Graphics, MeshPlane, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
 import { getEffectiveSanityTier, SANITY_DIRE, SANITY_LUCID, SANITY_MAX } from './engine';
 import { castProfile, contactPoints, FOOTING, type Footing, type LandscapeLight, type Pose, projectShadow } from './grounding';
@@ -29,6 +29,29 @@ export interface VFXSpriteParticle {
   orientToVelocity?: boolean;
 }
 
+/** Beats of a strike by a combatant without its own attack animation, in seconds. */
+const WINDUP = 0.13;
+/** The blow lands here. Effects, sound and recoil share this beat. */
+export const STRIKE_IMPACT = 0.235;
+const HOLD = 0.06;
+const RECOVERY = 0.34;
+
+const easeOut = (t: number) => 1 - (1 - t) ** 2;
+const easeIn = (t: number) => t * t * t;
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
+/** Moves a value toward its goal at the same speed on every display, whatever its refresh rate. */
+export const approach = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+
+/** Reach of a strike over time: -1 is fully drawn back and 1 is full extension. */
+export function strikeReach(t: number): number {
+  if (t <= 0) return 0;
+  if (t < WINDUP) return -0.34 * easeOut(t / WINDUP);
+  if (t < STRIKE_IMPACT) return -0.34 + 1.34 * easeIn((t - WINDUP) / (STRIKE_IMPACT - WINDUP));
+  if (t < STRIKE_IMPACT + HOLD) return 1;
+  const back = (t - STRIKE_IMPACT - HOLD) / RECOVERY;
+  return back >= 1 ? 0 : 1 - easeInOut(back);
+}
+
 export class CombatantActor {
   readonly id: string;
   readonly isHero: boolean;
@@ -53,6 +76,11 @@ export class CombatantActor {
   private waitingFrame: number | null = null;
   readonly shadowFilter: Filter;
   readonly sprite: Sprite;
+  /** Holds the drawing on show and, during a fast action, the next one fading in over it. */
+  private readonly art = new Container();
+  private readonly nextSprite: Sprite;
+  /** Taps and the health bar follow the still artwork, so neither moves with the animation. */
+  private readonly hit = new Container();
   readonly giFilter: Filter;
   readonly sanityHalo = new Graphics();
   private readonly feet = new Container();
@@ -60,16 +88,17 @@ export class CombatantActor {
   private readonly body = new Container();
 
   readonly baseSpriteScale: number;
-  /** Opacity map of the artwork (hit-testing and health-bar placement). */
-  mask: AlphaMask | null = null;
+  /** Opacity map of the still artwork (hit-testing and health-bar placement). */
+  readonly mask: AlphaMask | null;
 
   targetX = 0;
   targetY = 0;
   targetScale = 1;
   currentScale = 1;
-  private offsetX = 0;
+  private recoilOffset = 0;
+  private strikeTime = -1;
+  private strikeDistance = 0;
 
-  lungeX = 0;
   recoilX = 0;
   hitFlash = 0;
   supportFlash = 0;
@@ -160,27 +189,37 @@ export class CombatantActor {
     this.sprite.anchor.set(0.5, 1.0);
     this.sprite.position.set(0, 0);
     this.sprite.scale.set(this.baseSpriteScale);
+    this.sprite.eventMode = 'none';
+    this.nextSprite = new Sprite(tex);
+    this.nextSprite.anchor.set(0.5, 1.0);
+    // Inside the filter, adding two drawings weighted to one gives an exact blend.
+    this.nextSprite.blendMode = 'add';
+    this.nextSprite.visible = false;
+    this.nextSprite.eventMode = 'none';
+    this.art.addChild(this.sprite, this.nextSprite);
     this.giFilter = createCharacterGIFilter();
     this.setLandscapeLight(light);
-    this.sprite.filters = [this.giFilter];
-    this.sprite.eventMode = 'static';
-    this.sprite.cursor = 'pointer';
+    this.art.filters = [this.giFilter];
+    this.hit.scale.set(this.baseSpriteScale);
+    this.hit.position.copyFrom(this.sprite.position);
+    this.hit.eventMode = 'static';
+    this.hit.cursor = 'pointer';
     // Only the painted artwork is tappable: taps on transparent areas fall through to whoever is behind.
     this.mask = alphaMaskFor(tex);
-    if (this.mask) this.sprite.hitArea = this.mask;
+    this.hit.hitArea = this.mask ?? new Rectangle(-tex.width / 2, -tex.height, tex.width, tex.height);
 
-    this.sprite.on('pointerover', () => {
+    this.hit.on('pointerover', () => {
       this.isHovered = true;
       this.hoverHoldTimer = 0.24;
       onHoverChange(this.id, true);
     });
-    this.sprite.on('pointerout', () => {
+    this.hit.on('pointerout', () => {
       this.isHovered = false;
       onHoverChange(this.id, false);
     });
 
     let didHold = false;
-    this.sprite.on('pointerdown', (ev) => {
+    this.hit.on('pointerdown', (ev) => {
       if (ev.button === 2) {
         onRightClick(this.id);
         return;
@@ -206,7 +245,7 @@ export class CombatantActor {
         onHoldEnd(this.id);
       }
     };
-    this.sprite.on('pointerup', (ev) => {
+    this.hit.on('pointerup', (ev) => {
       if (ev.button === 2) return;
       const held = didHold;
       clearHold();
@@ -215,15 +254,15 @@ export class CombatantActor {
         onTap(this.id);
       }
     });
-    this.sprite.on('pointerupoutside', clearHold);
-    this.sprite.on('pointercancel', clearHold);
+    this.hit.on('pointerupoutside', clearHold);
+    this.hit.on('pointercancel', clearHold);
 
-    this.body.addChild(this.sprite);
+    this.body.addChild(this.art, this.hit);
     this.root.addChild(this.body);
   }
 
   setInteractiveCursor(interactive: boolean) {
-    this.sprite.cursor = interactive ? 'pointer' : 'default';
+    this.hit.cursor = interactive ? 'pointer' : 'default';
   }
 
   setLandscapeLight(light: LandscapeLight) {
@@ -278,6 +317,7 @@ export class CombatantActor {
     if (!clip) return null;
     this.startMotion(action);
     this.counter = counter && action === 'lunge' && !!this.playback.set.clips.riposte;
+    if (this.counter) this.playback.prime('lunge', 18);
     this.advanceMotion(0, this.playback);
     const impact = clip.impact ?? 0;
     return {
@@ -298,17 +338,54 @@ export class CombatantActor {
   }
 
   resetMotion() {
+    this.strikeTime = -1;
+    this.showBlend(null, 0);
     if (!this.playback) return;
     this.startMotion('idle');
     this.showFrame(this.staticArt);
     this.playback.clear();
   }
 
+  /** Decodes the opening of an attack before it is chosen, so it starts on the press. */
+  prepareAttack() {
+    const clips = this.playback?.set.clips;
+    if (clips?.basic) this.playback!.prime('basic');
+    else if (clips?.lunge) this.playback!.prime('lunge');
+  }
+
+  /** A blow from a combatant without its own attack animation: draw back, strike, hold, return. */
+  strike(distance: number) {
+    this.strikeTime = 0;
+    this.strikeDistance = distance;
+  }
+
+  /** Where the resting artwork begins above the feet, in stage units, across a span centred on the unit. */
+  restTop(span: number) {
+    const half = span / 2 / (this.baseSpriteScale * this.targetScale);
+    const top = this.mask?.topBetween(-half, half);
+    const local = top === undefined ? this.restHead / this.targetScale : this.hit.y + top * this.baseSpriteScale;
+    return local * this.targetScale;
+  }
+
+  get restHead() {
+    return ((this.isHero ? 0 : this.hit.y) - this.baseHeight * 0.92) * this.targetScale;
+  }
+
+  /** Fades the next drawing in, for clips drawn at fewer frames than the display shows. */
+  private showBlend(next: Texture | null, amount: number) {
+    this.nextSprite.visible = !!next;
+    this.sprite.alpha = next ? 1 - amount : 1;
+    if (!next) return;
+    this.nextSprite.texture = next;
+    this.nextSprite.alpha = amount;
+    this.nextSprite.position.copyFrom(this.sprite.position);
+    this.nextSprite.scale.copyFrom(this.sprite.scale);
+    this.nextSprite.tint = this.sprite.tint;
+  }
+
   private showFrame(texture: Texture, pose?: Pose) {
     this.sprite.texture = texture;
     this.cast.texture = texture;
-    this.mask = alphaMaskFor(texture);
-    this.sprite.hitArea = this.mask;
     if (this.pose !== pose) {
       this.pose = pose;
       this.updateGrounding();
@@ -332,11 +409,19 @@ export class CombatantActor {
     // Hold the final Riposte silhouette until the engine consumes the stance.
     // If decoding takes longer than a strip, chasing the clock would discard
     // every bitmap before display. Finish one request, then catch up to time.
-    const next = Math.min(clip.cells * clip.paths.length - 1, Math.round(this.motionTime * clip.fps));
+    const last = clip.cells * clip.paths.length - 1;
+    const blended = this.motion === 'basic';
+    const at = this.motionTime * clip.fps;
+    const next = Math.min(last, blended ? Math.floor(at) : Math.round(at));
     // Preserve the contact drawing even when a slow render skips past it.
     const hit = this.motion === 'basic' ? clip.impact : undefined;
     const index = this.waitingFrame ?? (hit !== undefined && this.motionFrame < hit && next > hit ? hit : next);
-    if (index === this.motionFrame) return;
+    if (index === this.motionFrame) {
+      const following = blended && index === next && index < last ? window.peek(this.motion, index + 1) : null;
+      this.showBlend(following, at - index);
+      return;
+    }
+    this.showBlend(null, 0);
     // Unwind the guard into the matching wide stance instead of snapping
     // straight to the windup or replaying the opening step from idle.
     const reverse = this.counter && index < 18;
@@ -386,7 +471,7 @@ export class CombatantActor {
     if (unit.currentHP <= 0) {
       this.isDead = true;
       this.isHovered = false;
-      this.sprite.eventMode = 'none';
+      this.hit.eventMode = 'none';
       if (this.holdTimer !== null) {
         window.clearTimeout(this.holdTimer);
         this.holdTimer = null;
@@ -437,7 +522,7 @@ export class CombatantActor {
 
   update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
     const spill = this.isActive && !this.isDead ? 0.5 : 0;
-    this.turnLight.alpha += (spill - this.turnLight.alpha) * Math.min(1, dt * 9);
+    this.turnLight.alpha += (spill - this.turnLight.alpha) * approach(9, dt);
     if (this.isDead) {
       if (this.root.alpha <= 0 && this.sprite.texture !== this.staticArt) this.resetMotion();
       if (this.root.alpha > 0) {
@@ -446,10 +531,17 @@ export class CombatantActor {
       return;
     }
 
-    const lerp = Math.min(1, dt * 8.0);
-    this.offsetX += (this.lungeX + this.recoilX - this.offsetX) * lerp;
+    this.recoilOffset += (this.recoilX - this.recoilOffset) * approach(12, dt);
+    let reach = 0;
+    if (this.strikeTime >= 0) {
+      this.strikeTime += dt;
+      reach = strikeReach(this.strikeTime);
+      if (this.strikeTime > STRIKE_IMPACT + HOLD + RECOVERY) this.strikeTime = -1;
+    }
+    // Lean from the feet, so the blow carries weight without lifting the figure off its shadow.
+    this.body.rotation = reach * Math.sign(this.strikeDistance) * 0.07;
     const halfWidth = this.staticArt.width * this.baseSpriteScale * this.currentScale / 2;
-    const x = this.targetX + this.offsetX;
+    const x = this.targetX + this.recoilOffset + reach * this.strikeDistance;
     // A wide flank can already occupy the gap. Limit its lunge without moving its resting slot.
     const clearance = Math.min(halfWidth + CENTRE_GAP, Math.abs(this.targetX - MIDLINE));
     this.root.x = this.isHero ? Math.min(x, MIDLINE - clearance) : Math.max(x, MIDLINE + clearance);
@@ -462,11 +554,11 @@ export class CombatantActor {
     const effectiveHover = this.isHovered || this.hoverHoldTimer > 0;
     const hoverTarget = effectiveHover ? 1 : 0;
     const hoverRate = effectiveHover ? 10 : 6;
-    this.hoverBlend += (hoverTarget - this.hoverBlend) * Math.min(1, dt * hoverRate);
+    this.hoverBlend += (hoverTarget - this.hoverBlend) * approach(hoverRate, dt);
 
-    this.pressBlend += ((this.isPressed ? 1 : 0) - this.pressBlend) * Math.min(1, dt * 16);
+    this.pressBlend += ((this.isPressed ? 1 : 0) - this.pressBlend) * approach(16, dt);
     if (this.tapPulse > 0) this.tapPulse = Math.max(0, this.tapPulse - dt * 7.5);
-    const bodyScale = 1 - this.pressBlend * 0.018 + Math.sin(this.tapPulse * Math.PI) * 0.022;
+    const bodyScale = 1 - this.pressBlend * 0.018 + Math.sin(this.tapPulse * Math.PI) * 0.022 + Math.max(0, reach) * 0.05;
     this.body.scale.set(bodyScale);
 
     const goalSpot = Math.max(
@@ -475,7 +567,7 @@ export class CombatantActor {
       0.44 * this.hoverBlend,
       this.targetSpotlight + 0.28 * this.tapPulse
     );
-    this.currentSpotlight += (goalSpot - this.currentSpotlight) * Math.min(1, dt * 10);
+    this.currentSpotlight += (goalSpot - this.currentSpotlight) * approach(10, dt);
 
     if (this.playback?.failed && this.sprite.texture !== this.staticArt) this.resetMotion();
     if (this.playback && !this.playback.failed) this.advanceMotion(dt, this.playback);

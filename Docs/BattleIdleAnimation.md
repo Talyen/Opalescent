@@ -105,7 +105,7 @@ These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688
 
 ## 6. Six simultaneous animations
 
-[Playback](../web/src/motion.ts) fetches compressed strips when an animated combatant first enters battle and decodes a moving window of two strips per actor, up to four frames. Each actor has at most one pending decode. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
+[Playback](../web/src/motion.ts) fetches compressed strips when an animated combatant first enters battle and decodes a moving window per actor: two strips while idle, and up to four ahead during an attack. The acting hero's attack opens already decoded, so it starts on the press. Each strip reaches the GPU as soon as it decodes. An actor runs at most three decodes at once. Eviction destroys Pixi textures and their source, then closes the bitmap. A late frame holds the previous drawing. Keep the requested frame until it decodes, then catch up to the playback clock. Starting another motion cancels the wait so an old frame cannot replace a new pose. A failed load or decode falls back to the static sprite.
 
 | Scenario | Decoded RGBA per copy of the texture data |
 | --- | ---: |
@@ -121,3 +121,12 @@ Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 39
 For a full roster, preload only participants, prioritize the next action and stagger background idle decoding. Profile frame drops, warm-device performance, GPU allocation and sustained memory on physical phones and tablets. If needed, export smaller rear-row strips and reduce rear-row frame rate first. For full-screen Ultimates, use one reusable opaque video overlay, pause the covered battlefield, then release the video and resume on completion, skip or error. Keep the existing static cut-in as fallback. This overlay is planned work.
 
 Run `npm run check` and `npm run e2e` in `web/`. Verify a loop, target changes, a stance held through another hero's turn, automatic response, return to control and restart.
+
+## Smooth motion
+
+- **Between drawings.** Basic attacks are drawn at 32 fps. The stage fades each drawing into the next inside the character filter, so faster displays show in-between frames. Clips drawn at 60 fps and idles play as drawn.
+- **Combatants without an attack clip** draw back, strike, hold and return along one eased curve in `strikeReach`. Lean and a slight push toward the target carry the blow when the centre gap leaves no room to slide.
+- **Never freeze the stage.** A pause that stops every idle reads as dropped frames. Hold only the attacker at contact.
+- **Refresh rate.** Nothing caps the frame rate. Drive movement by elapsed time with `approach`, never by a fixed share per frame, and never pick random offsets each frame.
+- **Fixed HUD.** Health bars, status icons and tap areas follow the still artwork in its resting slot. They never follow a drawing, a strike or the camera.
+- **Check it** with `npm run build`, then `npm run frames`. It plays a scripted battle and names every late frame. `--uncapped` turns off vsync. Expect no gap above 25 ms while fighting or idling at 60 Hz.

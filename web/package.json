@@ -13,6 +13,7 @@
     "dev:lan": "vite --port 5173 --host",
     "lint": "biome lint --error-on-warnings",
     "lint:fix": "biome lint --write",
+    "frames": "tsx scripts/frame-check.ts",
     "sim": "tsx scripts/balance-sim.ts",
     "check": "npm run lint && npm test && npm run build"
   },

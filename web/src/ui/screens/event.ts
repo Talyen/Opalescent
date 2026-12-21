@@ -74,6 +74,25 @@ const RECRUIT: EventDefinition = {
 
 export const offerArt = (id: RouteKind | CampChoice | RewardId) => `assets/cards/offer_${id}.webp`;
 
+/** Held so the browser keeps them decoded. */
+const ready = new Map<string, HTMLImageElement>();
+
+/** Decodes the paintings that can follow a battle while it is still being fought, so the next screen opens at once. */
+export async function prepareChoiceArt() {
+  const paths = [
+    'assets/bg/bg_shrine.webp',
+    ...(['battle', 'elite', 'event', 'camp', 'salts', 'dressing', 'tonic', 'brazier', 'rations', 'retreat'] as const).map(offerArt)
+  ];
+  for (const path of paths) {
+    if (ready.has(path)) continue;
+    const image = new Image();
+    ready.set(path, image);
+    image.src = path;
+    // One at a time, so the battle never shares a frame with several decodes.
+    await image.decode().catch(() => ready.delete(path));
+  }
+}
+
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
   battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act’s enemies\nSpoils restore the party' },
   elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity, down to 1' },
