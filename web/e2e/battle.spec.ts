@@ -1,4 +1,5 @@
 import { expect, open, state, test, unitPoint, waitForPlayerTurn } from './fixtures';
+import { type KeywordId, KEYWORDS } from '../src/keywords';
 
 test.beforeEach(async ({ page }) => {
   await open(page, '?battle=1&seed=42');
@@ -119,7 +120,7 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   await keyword.hover();
   await expect(enemyDialog.getByRole('tooltip')).toBeVisible();
   await keyword.focus();
-  await expect(enemyDialog.getByRole('tooltip')).toContainText(await keyword.innerText());
+  await expect(enemyDialog.getByRole('tooltip')).toHaveText(KEYWORDS[(await keyword.innerText()).toLowerCase() as KeywordId].description);
   // Tapping outside the Profile closes it.
   await page.mouse.click(8, 360);
   await expect(enemyDialog).toBeHidden();
