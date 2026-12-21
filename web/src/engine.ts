@@ -149,7 +149,7 @@ export interface ActPlan {
 export const ACTS: readonly ActPlan[] = [
   { pool: 'vigil', forks: 4, health: 0 },
   { pool: 'hunt', forks: 5, health: 2 },
-  { pool: 'procession', forks: 6, health: 11 }
+  { pool: 'procession', forks: 6, health: 6 }
 ];
 export const FINAL_ACT = ACTS.length;
 

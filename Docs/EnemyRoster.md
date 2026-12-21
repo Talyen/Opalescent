@@ -22,7 +22,7 @@ Each act ends with its own boss, at the front between its attendants:
 | --- | --- | --- |
 | I | The Last Champion | Red Duelist or Veiled Bowman |
 | II | The Hollow Witness | Long Reach |
-| III | The Weeping Seraph | One Ember Bearer |
+| III | The Weeping Seraph | Ember Bearer |
 
 The Fallen Seraph is a separate elite.
 

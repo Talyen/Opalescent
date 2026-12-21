@@ -758,17 +758,11 @@ export function makeEncounter(id: EncounterId, roll: number, elite = false, part
 
 /**
  * An act boss at the front with its attendants. Two heroes meet one attendant and a full party two.
- * The Weeping Seraph, who ends the run, always brings one Ember Bearer.
  */
 export function makeActBoss(act: number, partySize = 3, roll = 0): Combatant[] {
   const { boss, attendants } = ACT_BOSSES[Math.min(act, ACT_BOSSES.length) - 1];
-  if (boss === 'seraph') return makeBossEncounter();
   const attendant = attendants[Math.floor(roll * attendants.length)];
   return partySize <= 2
     ? [makeEnemy(attendant, 0), makeEnemy(boss, 1)]
     : [makeEnemy(attendant, 0), makeEnemy(boss, 1), makeEnemy(attendant, 2)];
-}
-
-export function makeBossEncounter(): Combatant[] {
-  return [makeEnemy('seraph', 1), makeEnemy('bearer', 0)];
 }

@@ -1,10 +1,11 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeActBoss, makeAllHeroes, makeBossEncounter, makeEnemy, makeEncounter } from './content';
+import { makeActBoss, makeAllHeroes, makeEnemy, makeEncounter } from './content';
 import basics from './basicMotion.json';
 import enemyIdles from './enemyMotion.json';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
+import { ACTS, FINAL_ACT } from './engine';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
@@ -56,7 +57,15 @@ describe('roster content', () => {
       expect(bosses[0].bossPhase?.status).toBeTruthy();
     }
     expect(makeActBoss(1, 2).map((e) => e.slotIndex)).toEqual([0, 1]);
-    expect(makeActBoss(3)).toEqual(makeBossEncounter());
+  });
+
+  it('ends the run on the largest fight: the final boss and its attendants have more Health than any Act III Elite', () => {
+    const health = (pack: { maxHP: number }[]) => pack.reduce((sum, e) => sum + e.maxHP, 0);
+    const final = health(makeActBoss(FINAL_ACT));
+    for (let i = 0; i < PACKS.procession.length; i++) {
+      const elite = makeEncounter('procession', (i + 0.5) / PACKS.procession.length, true, 3, ACTS[FINAL_ACT - 1].health);
+      expect(health(elite), elite.map((e) => e.name).join(', ')).toBeLessThan(final);
+    }
   });
 
   it('gives only heroes an Ultimate and keeps combatant IDs unique', () => {

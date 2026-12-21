@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeAllHeroes, makeBossEncounter, makeEncounter, makeEnemy, makeStartingParty } from './content';
+import { makeActBoss, makeAllHeroes, makeEncounter, makeEnemy, makeStartingParty } from './content';
 import { HERO_BODY_HEIGHT, heroMeasurements } from './heroScale';
 import { formationFor, stageSlot } from './staging';
 
@@ -16,8 +16,8 @@ describe('fixed battle formation', () => {
     }
   });
 
-  it('keeps each centre up front, including the boss with one attendant', () => {
-    for (const team of [makeStartingParty(), makeEncounter('vigil', 0.5), makeBossEncounter()]) {
+  it('keeps each centre up front, including the boss between its attendants', () => {
+    for (const team of [makeStartingParty(), makeEncounter('vigil', 0.5), makeActBoss(3)]) {
       const formation = formationFor(team, () => 1);
       const slots = team.map(unit => stageSlot(unit, 1, formation));
       const fronts = slots.filter(slot => slot.front);
@@ -25,7 +25,7 @@ describe('fixed battle formation', () => {
       expect(team[slots.indexOf(fronts[0])].slotIndex).toBe(1);
       for (const slot of slots.filter(slot => !slot.front)) expect(slot.y).toBeLessThan(fronts[0].y);
     }
-    expect(makeBossEncounter()[0].slotIndex).toBe(1);
+    expect(makeActBoss(3).find((e) => e.isBoss)!.slotIndex).toBe(1);
   });
 
   it('keeps the Last Champion in front with room below his low guard', () => {
