@@ -18,12 +18,12 @@ These enemies also ask for a specific answer:
 
 | Enemy | Habit | Answer |
 | --- | --- | --- |
-| Rime Wolf | Hunts the hero with the least Health. Snap builds Freeze and Frostbite inflicts Bleed. | Keep Health even or kill it first. |
+| Rime Wolf | Hunts the hero with the least Health. Snap inflicts Bleed and Frostbite builds Freeze. | Keep Health even or kill it first. |
 | White Hart | Hunts the hero with the least Sanity. Rime grants every enemy 2 Block and deals Freeze damage to every hero. | Focus it before Rime stacks Block. |
 | Ember Bearer | Scatter deals Burn damage to every hero. | Defeat the attendants early to limit party damage. |
 | Last Champion | The first act boss. At 52% Health it swears its Last Oath: it gains 2 Armor, readies Sentence and reduces its cooldown to 2 turns. | Break its Armor with Bleed and Burn, which ignore it. |
 | Hollow Witness | The second act boss. At 52% Health All Eyes Open: it readies Inquest and reduces its cooldown to 2 turns. | Keep Sanity high before the second phase. |
-| Weeping Seraph | The final boss. At 52% Health it gains 3 Armor, readies Judgment and reduces its cooldown to 2 turns. | Save Bleed and Stun for phase two. |
+| Weeping Seraph | The final boss. Its Holy blows ignore Armor. At 52% Health it gains 3 Armor, readies Judgment and reduces its cooldown to 2 turns. | Save Bleed and Stun for phase two. |
 
 Each boss stands at the front, larger than an elite. The phase banner names it as its battle begins, before the first turn, and names its second phase when it comes. The second phase also shows in its statuses (`bossPhase` in `web/src/enemies.ts`).
 
@@ -31,13 +31,13 @@ Each boss stands at the front, larger than an elite. The phase banner names it a
 
 Before Resolve, a hero is Lucid at 6–10 Sanity and Frayed below 6. Frayed heroes deal 1 more damage with Tithe and restore 1 Sanity on a successful Riposte. Interpose and Kindle restore 1 extra Sanity to Frayed recipients. Rally steadies Frayed heroes by 1, extending to everyone with Iron Banner. Hex, Inquest and Lull drain more from Frayed heroes.
 
-When a hero falls, each survivor loses 1 Sanity. A prevented death costs nothing. When a boss falls, each living hero restores 2 Sanity, even if attendants remain. Finish the exchange including counters and Mourning Veil before checking anyone still at 0.
+When a hero falls, each survivor loses 1 Sanity, or restores 3 with the Mourning Veil. A prevented death costs nothing. When a boss falls, each living hero restores 2 Sanity, even if attendants remain. Finish the exchange including counters before checking anyone still at 0.
 
 At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3 in 10, or 1 in 2 with Medal of Valor) restores 6 Sanity from zero and grants a random Virtue. A Virtue lasts until another check replaces it. Failure leaves Sanity at 0 and grants a random Affliction. Either outcome replaces the Frayed or Lucid state. Spotlight the hero during the 1.95-second verdict. A gold sunburst opens around the animal painting for a Virtue. Red fractures close in for an Affliction. Reduced motion keeps the illustration and caption still. Profile pairs the same painting with the rule and remaining Sanity.
 
 | Virtue | Effect |
 | --- | --- |
-| Stalwart | Deals 1 more damage. |
+| Valiant | Deals 1 more damage. |
 | Vigilant | Gains 2 Block after Block decay at turn start. |
 | Inspiring | Restores 1 Sanity to the eligible ally with the least at turn start. |
 | Focused | Ultimate charges twice as fast. |
@@ -74,31 +74,33 @@ Keep the Duelist quick with a retort, Crimson formal and transactional, the Body
 **The prototype plays the run from the [core loop](CoreLoop.md)** with the heroes the player owns: five starters and three more to recruit. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
 
 1. **Leader.** Every owned hero is offered. The leader stands at the front of the formation and fights the opening skirmish alone.
-2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health with the party's Whetstone already applied, and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
+2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
 3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 2 extra Health per pack enemy. Act III draws from the procession pool and offers six, with 6 extra Health per pack enemy. An act draws every pack in its pool once before any returns and never the same one twice in a row. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
 4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles. An act offers at most one Camp and at most one Elite road in Act I and two in Acts II and III, which keeps a run to about four to six curios. An Event road appears only when an event is worth meeting. A Camp or an Event is never offered straight after another, so an act cannot be walked past without a fight. Only Elite roads cost Sanity. Show the cost before commitment. Each living hero loses 1 Sanity, down to 1. A hero already at 0 stays there.
 5. **Enemies.** The party is never outnumbered: a battle fields at most one enemy per living hero and never more than three, keeping a boss first, then the middle of the line. A pack fields one enemy per hero: one minion, with 3 less Health, for the leader alone, two minions for two heroes, and the elite flanked by two minions for three. An Elite road brings the pack's elite even before the party is complete, and adds 3 Health to every enemy. The Last Champion ends Act I with Red Duelists or Veiled Bowmen, the Hollow Witness ends Act II with Long Reaches and the Weeping Seraph ends the run with Ember Bearers. Act bosses bring one attendant for two heroes and two for three. Pack and road draws share their own seeded stream.
 6. **After a battle.** A regular battle offers the three recovery spoils. An Elite and the second act boss offer three curios the party does not hold. The final boss ends the run in Victory.
 
-Health and Sanity carry from stop to stop. At the start of round 5 and each later round, every living hero loses 1 Sanity. Show the loss over each affected hero and resolve any checks before the first turn. The Still Hourglass delays the first loss to round 7.
+Health and Sanity carry from stop to stop. At the start of round 5 and each later round, every living hero loses 1 Sanity. Show the loss over each affected hero and resolve any checks before the first turn. The Slow Hourglass delays the first loss to round 7.
+
+An effect should make sense from its name and artwork: a player who sees the picture should be able to guess the kind of thing it does. Keep to one vocabulary. Fire comforts or burns. Salt protects the mind. Mirrors turn things back. Moonlight calms. Thorns answer pain. Physical strain costs Health, while grief, fear and sacrilege cost Sanity. If an effect needs explaining, change the effect or the name.
 
 Field Dressing heals living heroes by 3 and revives fallen heroes at 5 Health. Smelling Salts restore 4 Sanity and clear Afflictions. Restorative Tonic restores 2 Health and 2 Sanity to living heroes. The following curios last the run.
 
 | Curio | Effect | What it asks of the party |
 | --- | --- | --- |
-| Whetstone | Basics deal 1 more damage | Lean on Basics while Skills cool. |
+| Whetstone | Basics ignore Block and Armor | Send Basics at guarded enemies and save Skills for the rest. |
 | Bulwark Charm | Hero Block no longer halves | Stack Block from Riposte and Interpose across rounds. |
-| Iron Rose | Frayed heroes start battle with 1 Forge | Keep a hero Frayed for a stronger opening. |
+| Iron Rose | When a hero’s Thorns strike, they gain 1 Forge | Let a Physical or Stun attacker take the hits. |
 | Vigil Bell | When a hero becomes Afflicted, each other living hero gains 3 Block | Shield the party during a crisis. |
 | Medal of Valor | Resolve succeeds half the time instead of 3 in 10 | Risk a Resolve check to save a recovery choice. |
-| Mourning Veil | On Kill: Every hero restores 1 Sanity | Kill to steady nerves instead of waiting for the Brazier. |
+| Mourning Veil | When a hero falls, others restore 3 Sanity instead of losing 1 | Press on after a loss instead of unraveling. |
 | Thornwreath | Thorns strike in full but lose only 1 stack | Build Thorns with Interpose, then let them answer hit after hit. |
 | Bloodletter's Hook | Physical damage can cause Bleed (20%) | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
 | Saint's Knucklebone | Each battle, revive the first fallen hero at 1 Health | One risky turn per battle is covered. "Revived" rises over the hero. |
-| Still Hourglass | Sanity loss from long battles starts in round 7 instead of 5 | Take more time to defend in longer battles. |
-| Cinder Lens | Hero Burn, Poison and Bleed hits add 1 more stack | Favor attacks that inflict lasting damage. |
-| Mirror Shard | Battle Start: Every hero restores 1 Sanity | Enter fights to recover nerve. |
-| Warden’s Seal | Battle Start: Every hero gains 1 Armor | Save defensive abilities for later turns. |
+| Slow Hourglass | Sanity loss from long battles starts in round 7 instead of 5 | Take more time to defend in longer battles. |
+| Cinder Lens | Hitting the same enemy twice in a row adds 2 Burn | Focus the whole party on one enemy. Hitting several at once breaks the focus. |
+| Mirror Shard | When an enemy drains Sanity, it takes that much Holy damage | Let a steady hero face the enemies that drain. |
+| Warden’s Seal | Enemies can be Stunned or Frozen again after 1 turn, not 3 | Keep building Stun on the same enemy. |
 
 Curio text is short. A trigger opens the line, followed by a colon: `On Kill:` or `Battle Start:`. `formatLines` sets the trigger in pale gold. Effects that always apply need no trigger. Every living hero is implied, so write "Every hero", not "Every living hero".
 
@@ -116,12 +118,12 @@ An event offers one choice with a cost beside **Leave It Be**, which changes not
 
 | Event | Choice | Effect | Action |
 | --- | --- | --- | --- |
-| The Reliquary | Shatter the Reliquary | Take the Crown of Gilded Thorns: every hero gains 1 Forge at each battle start and Ultimates start 1 turn closer to ready. Living heroes lose 2 Sanity, down to 1. No longer drawn once the Crown is held. | Shatter |
-| The Still Font | Drink from the Font | Living heroes restore 4 Sanity, or 5 if Frayed. Each living hero loses 2 Health, down to 1. Drawn only when a living hero would restore at least 3. | Drink |
-| The Ash Hearth | Warm by the Ash | Living heroes restore 4 Health and lose 2 Sanity, down to 1. | Warm |
-| The Cracked Bell | Ring the Bell | Take the Salt Ward for 2 Block at battle start. Frayed heroes restore 1 Sanity. Living heroes lose 2 Health, down to 1. | Ring |
-| The Mirror Altar | Gaze into Glass | Living heroes restore 3 Sanity and recover from Afflictions. The healthiest hero loses 2 Health, down to 1. | Gaze |
-| The Iron Cairn | Take the Vow | Take the Cinder Lens. Living heroes lose 2 Sanity, down to 1. | Vow |
+| The Reliquary | Shatter the Reliquary | Take the Crown of Gilded Thorns: every hero gains 2 Thorns at each battle start, and when a hero’s Thorns strike, their Ultimate charges 1 turn. Living heroes lose 2 Sanity, down to 1. No longer drawn once the Crown is held. | Shatter |
+| The Still Font | Give Blood to the Font | Living heroes restore 4 Sanity, or 5 if Frayed. Each living hero loses 2 Health, down to 1. Drawn only when a living hero would restore at least 3. | Offer |
+| The Ash Hearth | Burn a Keepsake for Warmth | Living heroes restore 4 Health and lose 2 Sanity, down to 1. | Burn |
+| The Cracked Bell | Ring the Bell | Take the Salt Ward: every hero gains 2 Block at each battle start, and Block also absorbs Sanity drain, including the strain of long battles. Living heroes lose 2 Health, down to 1. | Ring |
+| The Mirror Altar | Trade a Reflection | Living heroes restore 3 Sanity and recover from Afflictions. The healthiest hero loses 2 Health, down to 1. | Trade |
+| The Iron Cairn | Rob the Cairn | Take the Cinder Lens. Living heroes lose 2 Sanity, down to 1. | Rob |
 
 ### Personal encounters and party crises
 
@@ -131,11 +133,11 @@ Visit each event at most once per descent, including events declined. A personal
 | --- | --- |
 | The Apprentice’s Challenge | The Duelist lets her apprentice draw first blood for 2 Health. She restores 4 Sanity and each living ally restores 1. |
 | The Red Ledger | Crimson pays 3 Health to restore 4 Health to each living ally. |
-| The Barricaded Door | Bodyguard loses 3 Sanity to restore 4 Sanity to each living ally. |
+| The Barricaded Door | Bodyguard loses 3 Health to restore 4 Sanity to each living ally. |
 | The Unfinished Wake | Flora pays 2 Health to cure the least steady living Afflicted hero and restore 3 Sanity to them. |
 | The Rope Above the Ice | Each survivor loses 1 Sanity. Melanthe guides the hero missing the most Health across to restore 6 Health. |
 | The Wedding Orchard | Ysabel loses 3 Sanity to restore 3 Health to each survivor. |
-| The Missing Company | Sevra pays 2 Health to restore 3 Sanity to each survivor. |
+| The Missing Company | Sevra loses 2 Sanity to restore 3 Sanity to each other living hero. |
 | The Ferryman’s Toll | Ondine loses 3 Sanity to revive a fallen ally at 5 Health. With no fallen ally she can restore 5 Health and 2 Sanity to the ally with the least Health. |
 | The Last Keepsake | The healthiest survivor pays 4 Health to revive a fallen hero at 4 Health. Both kinds of revival clear the previous Resolve outcome and give at least 4 Sanity. |
 | The Whispering Glass | The steadiest other survivor loses 3 Sanity to cure the least steady living Afflicted hero and restore 2 Sanity to them. |
@@ -188,7 +190,7 @@ Display the hero’s current damage before defenses in Profile and ability toolt
 
 ### Small numbers
 
-Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, act bosses 22 and 30, and the final boss 40. Sanity runs from 0 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Stalwart or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. A curio may roll a stated chance, such as 20%, only for something the preview does not promise, like an added status. The damage the preview shows never depends on a roll. Rations Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
+Every number starts low so a player can do the arithmetic at a glance. Ability amounts stay between 1 and 4. Normal combatants have about 10 to 16 Health, act bosses 22 and 30, and the final boss 40. Sanity runs from 0 to 10. Hero damage is flat, with no variance and no Attack stat: an ability deals its number, plus Forge for Physical and Stun, plus 1 while Valiant or Wrathful. Express new bonuses as flat additions or keyword stacks rather than percentages, which round away at this scale. A curio may roll a stated chance, such as 20%, only for something the preview does not promise, like an added status. The damage the preview shows never depends on a roll. Rations Health restoration and the boss's phase threshold remain ratios because they apply to whole Health pools.
 
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:

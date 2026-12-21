@@ -176,7 +176,7 @@ export function makeAllHeroes(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_bodyguard.webp',
     leaderTrait: {
       id: 'watchmans_pace',
-      name: 'Watchman’s Pace',
+      name: 'Night Watch',
       description: 'Camps appear more often on forks'
     },
     slotIndex: 2,
@@ -211,7 +211,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'bodyguard_skill',
         name: 'Interpose',
         kind: 'skill',
-        description: 'Gain 3 Block and 2 Thorns\nRestore 1 Sanity to a hero, or 2 if Frayed',
+        description: 'A hero gains 3 Block and restores 1 Sanity, or 2 if Frayed\nGain 2 Thorns',
         cardArt: 'assets/cards/card_bodyguard_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -219,9 +219,9 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'swornWard',
         accentHex: 0x6ed6d0,
         effects: [
-          { type: 'shield', amount: 3, target: 'self' },
-          { type: 'thorns', amount: 2, target: 'self' },
-          { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 }
+          { type: 'shield', amount: 3, target: 'targets' },
+          { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 },
+          { type: 'thorns', amount: 2, target: 'self' }
         ]
       },
       {
@@ -253,13 +253,13 @@ export function makeAllHeroes(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_flora.webp',
     leaderTrait: {
       id: 'last_vigil',
-      name: 'Last Vigil',
+      name: 'Guiding Flame',
       description: 'Events and Camps appear more often on forks'
     },
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
-    maxHP: 14,
-    currentHP: 14,
+    maxHP: 15,
+    currentHP: 15,
     shield: 0,
     speed: 112,
     status: emptyStatus(),
@@ -285,7 +285,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'flora_skill',
         name: 'Kindle',
         kind: 'skill',
-        description: 'Gain 2 Block\nEvery hero restores 1 Sanity, or 2 if Frayed',
+        description: 'Restore 2 Health\nEvery hero restores 1 Sanity, or 2 if Frayed',
         cardArt: 'assets/cards/card_flora_skill.webp',
         targetScope: 'allAllies',
         cooldownTurns: 3,
@@ -293,7 +293,7 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'prismaticMantle',
         accentHex: 0xffc872,
         effects: [
-          { type: 'shield', amount: 2, target: 'self' },
+          { type: 'heal', amount: 2, target: 'self' },
           { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 }
         ]
       },
@@ -326,7 +326,7 @@ export function makeAllHeroes(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_melanthe.webp',
     leaderTrait: {
       id: 'cold_trail',
-      name: 'Cold Trail',
+      name: 'Winter Stores',
       description: 'Elites offer defensive curios more often'
     },
     slotIndex: 0,
@@ -400,7 +400,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'bitter_harvest',
       name: 'Bitter Harvest',
-      description: 'Elites offer Thorns and Poison curios more often'
+      description: 'Elites offer Thorns curios more often'
     },
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
@@ -493,13 +493,13 @@ export function makeAllHeroes(): Combatant[] {
         id: 'sevra_basic',
         name: 'Pommel',
         kind: 'basic',
-        description: 'Deal 3 Physical damage\nGain 1 Forge',
+        description: 'Deal 2 Stun damage\nGain 1 Forge',
         cardArt: 'assets/cards/card_sevra_basic.webp',
         targetScope: 'singleEnemy',
         vfx: 'pommelRebuke',
         accentHex: 0xd97c4a,
         effects: [
-          { type: 'damage', amount: 3, damageType: 'physical' },
+          { type: 'damage', amount: 2, damageType: 'stun' },
           { type: 'forge', amount: 1, target: 'self' }
         ]
       },
@@ -549,7 +549,7 @@ export function makeAllHeroes(): Combatant[] {
     ultimateArtPath: 'assets/bg/ult_ondine.webp',
     leaderTrait: {
       id: 'moonlit_road',
-      name: 'Moonlit Road',
+      name: 'Moonlit Mind',
       description: 'Elites offer Sanity and Resolve curios more often'
     },
     slotIndex: 0,
@@ -643,11 +643,11 @@ export type HeroId = (typeof ROSTER)[number];
 export const HERO_ROLES: Record<HeroId, string> = {
   hero_duelist: 'Counters attacks and spreads Bleed',
   hero_crimson: 'Pays Health to spread Bleed, then Leeches',
-  hero_bodyguard: 'Builds Stun on enemies and gains Armor',
+  hero_bodyguard: 'Stuns enemies and shields other heroes',
   hero_flora: 'Spreads Burn and restores Sanity',
   hero_melanthe: 'Freezes all enemies and grants Block',
   hero_ysabel: 'Spreads Poison and grants Thorns',
-  hero_sevra: 'Hits hard and grants Forge and Block',
+  hero_sevra: 'Stuns enemies and grants Forge and Block',
   hero_ondine: 'Restores Health and Sanity'
 };
 

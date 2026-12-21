@@ -4,6 +4,7 @@ import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINA
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 import { type HeroId, makeEncounter, makeHero, ROSTER } from './content';
 import { runRng } from './rng';
+import { planStory } from './stories';
 import { statuses } from './ui/combatantInfo';
 
 // Math.random is pinned to 0.5: the Bodyguard draws "strike" aggro, Resolve checks fail, and
@@ -117,7 +118,7 @@ describe('stat helpers', () => {
     expect(getEffectiveSanityTier(duelist)).toBe('afflicted');
   });
 
-  it('adds 1 damage while Stalwart or Wrathful, and Forge only to Physical and Stun', () => {
+  it('adds 1 damage while Valiant or Wrathful, and Forge only to Physical and Stun', () => {
     const duelist = setup().heroes[0];
     expect(outgoingDamage(duelist, 2, 'physical')).toBe(2);
     duelist.sanity = 1;
@@ -474,20 +475,19 @@ describe('targeting', () => {
 });
 
 describe('hero abilities', () => {
-  it('matches Lunge preview and result, and adds the Crown\'s Forge to both', async () => {
+  it('matches Lunge preview and result, and passes Block and Armor with the Whetstone', async () => {
     for (const curio of [false, true]) {
       const engine = setup();
-      if (curio) {
-        engine.curios = [{ id: 'crown_gilded_thorns', name: 'Crown', description: '' }];
-        goTo(engine, 'battle');
-      }
+      if (curio) engine.curios.push(REWARDS.find((r) => r.id === 'whetstone')!.curio!);
       const wolf = engine.enemies[0];
-      const expected = curio ? 3 : 2;
-      expect(engine.targetPreviews.get(wolf.id)?.predictedDamage).toBe(expected);
+      wolf.shield = 1;
+      wolf.status.armor = 1;
+      const dealt = curio ? 2 : 0;
+      expect(engine.targetPreviews.get(wolf.id)).toMatchObject({ predictedDamage: curio ? 2 : 1, blockSpent: curio ? 0 : 1 });
 
       await castThen(engine, 'hero_crimson');
-      expect(wolf.maxHP - wolf.currentHP).toBe(expected);
-      expect(engine.latestAnimationEvent?.floatingTexts[0]).toMatchObject({ text: `${expected}`, isLarge: false });
+      expect(wolf.maxHP - wolf.currentHP).toBe(dealt);
+      expect(wolf.shield).toBe(curio ? 1 : 0);
     }
   });
 
@@ -554,8 +554,8 @@ describe('hero abilities', () => {
     expect(wolf.maxHP - wolf.currentHP).toBe(5);
     expect(wolf.status.bleed).toBe(0);
     expect(hart.currentHP).toBe(0);
-    // The Wolf's opening Snap still lands; the Hart never acts.
-    expect(totalHP(engine.heroes)).toBe(heroHP - 1);
+    // The Wolf's opening Snap lands and its Bleed ticks once; the Hart never acts.
+    expect(totalHP(engine.heroes)).toBe(heroHP - 2);
     expect(engine.activeHero?.id).toBe('hero_crimson');
   });
 
@@ -808,14 +808,17 @@ describe('enemy turns', () => {
     await castThen(engine, bodyguard.id);
     engine.selectAbility('skill', false);
     engine.tapUnit(crimson.id);
-    expect(engine.targetPreviews.get(bodyguard.id)?.predictedShield).toBe(3);
-    expect(engine.targetPreviews.get(crimson.id)?.restoresSanity).toBe(true);
+    expect(engine.targetPreviews.get(bodyguard.id)?.predictedShield).toBe(0);
+    expect(engine.targetPreviews.get(crimson.id)).toMatchObject({ predictedShield: 3, restoresSanity: true });
 
+    // The Bodyguard already holds Block, so the blow costs no Health.
+    bodyguard.shield = 3;
     forceBasic(wolf, 2);
     const wolfHP = wolf.currentHP;
     await castThen(engine, wolf.id, 'hero_duelist');
 
     expect(crimson.sanity).toBe(10);
+    expect(crimson.shield).toBe(3);
     // Block absorbs the blow; Thorns still fire, spending every stack.
     expect(bodyguard.currentHP).toBe(bodyguard.maxHP);
     expect(bodyguard.shield).toBe(1);
@@ -868,7 +871,7 @@ describe('resolve', () => {
     expect(engine.stats).toMatchObject({ resolveChecks: 1, afflictions: 1, virtues: 0 });
   });
 
-  it('steadies a hero on a passed check: Stalwart and 6 Sanity', async () => {
+  it('steadies a hero on a passed check: Valiant and 6 Sanity', async () => {
     const engine = setup();
     vi.mocked(Math.random).mockReturnValue(0.1);
     const hart = unit(engine, 'enemy_hart');
@@ -968,7 +971,7 @@ describe('events', () => {
     return engine;
   }
 
-  it('grants the Crown at the reliquary: 1 Forge and sooner ultimates, but never below 1', () => {
+  it('grants the Crown at the reliquary: 2 Thorns to every hero as each battle begins', () => {
     const engine = atEvent('reliquary');
     engine.heroes[2].sanity = 2;
     engine.chooseEvent('shatter');
@@ -979,8 +982,15 @@ describe('events', () => {
     expect(engine.screen).toBe('route');
     takeRoad(engine);
     expect(engine.screen).toBe('battle');
-    expect(engine.heroes.map((h) => h.ultimateCooldown)).toEqual([1, 2, 2]);
-    for (const h of engine.heroes) expect(h.status.forge).toBe(1);
+    expect(engine.heroes.map((h) => h.ultimateCooldown)).toEqual([2, 3, 3]);
+    for (const h of engine.heroes) expect(h.status).toMatchObject({ thorns: 2, forge: 0 });
+  });
+
+  it('makes one hero pay for the others at the Barricaded Door and the Missing Company', () => {
+    const party = (['hero_bodyguard', 'hero_sevra', 'hero_flora'] as const).map((id, i) => Object.assign(makeHero(id, i), { sanity: 5 }));
+    const paid = (id: 'gate' | 'roll') => planStory(id, party, 10).map((c) => [c.hero.id, c.health - c.hero.currentHP, c.sanity - 5]);
+    expect(paid('gate')).toEqual([['hero_bodyguard', -3, 0], ['hero_sevra', 0, 4], ['hero_flora', 0, 4]]);
+    expect(paid('roll')).toEqual([['hero_sevra', 0, -2], ['hero_bodyguard', 0, 3], ['hero_flora', 0, 3]]);
   });
 
   it('never raises a hero\'s Sanity at the reliquary', () => {
@@ -1204,22 +1214,6 @@ describe('the run', () => {
     expect(engine.rewardOffers.every((id) => REWARDS.find((r) => r.id === id)?.curio)).toBe(true);
     expect(engine.rewardOffers).not.toContain('whetstone');
   });
-
-  it('sharpens a recruit\'s Basic when the party holds the Whetstone', () => {
-    const engine = new CombatEngine();
-    engine.startNewRun();
-    engine.chooseHero('hero_duelist');
-    engine.curios.push(REWARDS.find((r) => r.id === 'whetstone')!.curio!);
-    internals(engine).showReward('reward');
-    (engine as unknown as { showRecruit(): void }).showRecruit();
-    const recruitId = engine.heroOffers[0];
-    const baseDmg = makeHero(recruitId, 0).abilities[0].effects[0];
-    engine.chooseHero(recruitId);
-    const sharpened = engine.heroes.find((h) => h.id === recruitId)!.abilities[0];
-    if (baseDmg.type === 'damage') {
-      expect(sharpened.description).toContain(`Deal ${baseDmg.amount + 1}`);
-    }
-  });
 });
 
 describe('Riposte', () => {
@@ -1394,8 +1388,6 @@ describe('spoils and curios', () => {
     engine.chooseReward('tonic');
     expect(engine.heroes[0].sanity).toBe(3);
     expect(engine.curios.map((r) => r.id)).toEqual(['whetstone']);
-    const lunge = engine.heroes[0].abilities[0];
-    expect(lunge.description).toBe('Deal 3 Physical damage');
 
     openReward(engine, 'curio');
     expect(engine.rewardOffers).not.toContain('whetstone');
@@ -1451,18 +1443,97 @@ describe('curios from spoils', () => {
     for (const id of ids) engine.curios.push(REWARDS.find((r) => r.id === id)!.curio!);
   };
 
-  it('steadies the party when an enemy falls, and previews it', async () => {
+  it('turns grief for a fallen hero into 3 Sanity with the Mourning Veil', async () => {
+    for (const [veiled, sanity] of [[false, 4], [true, 8]] as const) {
+      const engine = setup();
+      if (veiled) grant(engine, 'veil');
+      const wolf = unit(engine, 'enemy_wolf');
+      forceBasic(wolf, 2, { targeting: 'weakest' });
+      engine.heroes[0].currentHP = 1;
+      for (const h of engine.heroes) h.sanity = 5;
+      await castThen(engine, wolf.id, 'hero_bodyguard');
+      expect(engine.heroes[0].currentHP).toBe(0);
+      expect(engine.heroes.slice(1).map((h) => h.sanity)).toEqual([sanity, sanity]);
+    }
+  });
+
+  it('absorbs Sanity drain with Block under the Salt Ward', async () => {
+    for (const [warded, sanity, block] of [[false, 7, 2], [true, 9, 0]] as const) {
+      const engine = setup();
+      if (warded) engine.curios.push({ id: 'salt_ward', name: 'Salt Ward', description: '' });
+      const wolf = unit(engine, 'enemy_wolf');
+      forceBasic(wolf, 1, { area: true, drain: 3 });
+      const crimson = unit(engine, 'hero_crimson');
+      Object.assign(crimson, { sanity: 10, shield: 3 });
+      await castThen(engine, wolf.id, 'hero_bodyguard');
+      // The hit takes 1 Block and leaves 2 for the drain.
+      expect(crimson).toMatchObject({ sanity, shield: block });
+    }
+  });
+
+  it('reflects only the Sanity an enemy drained with the Mirror Shard', async () => {
     const engine = setup();
-    grant(engine, 'veil');
-    const target = unit(engine, engine.selectedTargetId!);
-    target.currentHP = 1;
-    target.shield = 0;
-    for (const h of engine.heroes) h.sanity = 5;
-    engine.selectAbility('basic', false);
-    expect(engine.targetPreviews.get('hero_bodyguard')?.restoresSanity).toBe(true);
+    grant(engine, 'mirror_shard');
+    const wolf = unit(engine, 'enemy_wolf');
+    wolf.status.armor = 5;
+    forceBasic(wolf, 1, { area: true, drain: 2 });
+    engine.heroes[0].sanity = 1;
+    const [, crimson, guard] = engine.heroes;
+    crimson.sanity = guard.sanity = 10;
+    const hp = wolf.currentHP;
+    await castThen(engine, wolf.id, 'hero_bodyguard');
+    // 1 from the Duelist, who had no more to lose, then 2 from each other hero. Holy passes Armor.
+    expect([crimson.sanity, guard.sanity]).toEqual([8, 8]);
+    expect(hp - wolf.currentHP).toBe(5);
+  });
+
+  it('adds 2 Burn for striking one enemy twice in a row with the Cinder Lens', async () => {
+    const engine = setup();
+    grant(engine, 'cinder_lens');
+    freezeEnemies(engine);
+    const [wolf, hart] = engine.enemies;
+    for (const e of engine.enemies) e.currentHP = e.maxHP = 60;
     await castThen(engine, 'hero_crimson');
-    expect(target.currentHP).toBe(0);
-    expect(engine.heroes.map((h) => h.sanity)).toEqual([6, 6, 6]);
+    expect(wolf.status.burn).toBe(0);
+    // Looking at the hit again and again must not move the focus.
+    for (let i = 0; i < 3; i++) void engine.targetPreviews;
+    await castThen(engine, 'hero_bodyguard');
+    expect(wolf.status.burn).toBe(2);
+    engine.tapUnit(hart.id);
+    await castThen(engine);
+    expect(hart.status.burn).toBe(0);
+  });
+
+  it('cuts enemy immunity to 1 turn with the Warden\'s Seal, never a hero\'s', async () => {
+    const engine = setup();
+    grant(engine, 'warden_seal');
+    const wolf = engine.enemies[0];
+    wolf.status.stunBuildup = 50;
+    const crimson = unit(engine, 'hero_crimson');
+    crimson.status.freezeBuildup = 50;
+    const land = (engine as unknown as { hit(ctx: unknown, target: Combatant, raw: number, type: string): number }).hit.bind(engine);
+    const ctx = { heroes: engine.heroes, enemies: engine.enemies, floats: [], damageDealt: 0, bossPhaseShift: false };
+    land(ctx, wolf, 1, 'stun');
+    land(ctx, crimson, 1, 'freeze');
+    expect(wolf.status).toMatchObject({ skipTurns: 1, ccImmunityTurns: 1 });
+    expect(crimson.status).toMatchObject({ skipTurns: 1, ccImmunityTurns: 3 });
+  });
+
+  it('answers each Thorns strike with Iron Rose Forge and a Crown charge', async () => {
+    const engine = setup();
+    grant(engine, 'iron_rose');
+    engine.curios.push({ id: 'crown_gilded_thorns', name: 'Crown', description: '' });
+    const wolf = unit(engine, 'enemy_wolf');
+    forceBasic(wolf, 1, { area: true });
+    const [duelist, crimson, guard] = engine.heroes;
+    crimson.status.thorns = 1;
+    guard.status.thorns = 1;
+    // A Despairing hero's Ultimate never charges.
+    Object.assign(guard, { resolveState: 'afflicted', affliction: 'despairing', sanity: 1 });
+    for (const h of engine.heroes) h.ultimateCooldown = 3;
+    await castThen(engine, wolf.id);
+    expect([duelist, crimson, guard].map((h) => h.status.forge)).toEqual([0, 1, 1]);
+    expect([crimson, guard].map((h) => h.ultimateCooldown)).toEqual([2, 3]);
   });
 
   it('lets Thorns strike in full but lose only 1 stack with the Thornwreath', async () => {
@@ -1519,7 +1590,7 @@ describe('curios from spoils', () => {
     expect(crimson.currentHP).toBe(0);
   });
 
-  it('delays the first Sanity loss to round seven with the Still Hourglass', async () => {
+  it('delays the first Sanity loss to round seven with the Slow Hourglass', async () => {
     const engine = setup();
     grant(engine, 'hourglass');
     freezeEnemies(engine);
@@ -1678,12 +1749,9 @@ describe('Sanity under pressure', () => {
     expect(crimson.sanity).toBe(7);
   });
 
-  it('grants Iron Rose only to Frayed heroes and restores nerve on a parry', async () => {
+  it('restores nerve on a Frayed parry', async () => {
     const engine = setup();
-    engine.curios.push(REWARDS.find((r) => r.id === 'iron_rose')!.curio!);
     engine.heroes[0].sanity = 5;
-    goTo(engine, 'battle');
-    expect(engine.heroes.map((h) => h.status.forge)).toEqual([1, 0, 0]);
     forceBasic(engine.enemies[0], 2);
     engine.selectAbility('skill', false);
     await castThen(engine, engine.enemies[0].id, engine.heroes[1].id);
@@ -1692,9 +1760,8 @@ describe('Sanity under pressure', () => {
 });
 
 describe('Sanity on enemy encounters', () => {
-  it('previews and grants relief for killing a boss alongside Mourning Veil', async () => {
+  it('previews and grants relief for killing a boss', async () => {
     const engine = await setupBoss();
-    engine.curios.push(REWARDS.find((r) => r.id === 'veil')!.curio!);
     const boss = engine.enemies.find((e) => e.isBoss)!;
     boss.currentHP = 1;
     boss.shield = 0;
@@ -1704,7 +1771,7 @@ describe('Sanity on enemy encounters', () => {
     expect(engine.targetPreviews.get(hero.id)?.restoresSanity).toBe(true);
     expect(hero.sanity).toBe(4);
     await castThen(engine, engine.heroes[1].id);
-    expect(hero.sanity).toBe(7);
+    expect(hero.sanity).toBe(6);
   });
 
   it('uses the tier before an attack to decide extra drain for each recipient', async () => {
@@ -1785,11 +1852,11 @@ describe('leader traits', () => {
     expect(events('hero_crimson')).toBeGreaterThan(events('hero_duelist') + 15);
   });
 
-  it('offers Ysabel more Thorns and Poison curios', () => {
+  it('offers Ysabel more Thorns curios', () => {
     const favored = (id: HeroId) => count((seed) => {
       const engine = led(seed, id);
       engine.jumpTo('curio');
-      return engine.rewardOffers.some((offer) => offer === 'thornwreath' || offer === 'cinder_lens');
+      return engine.rewardOffers.some((offer) => offer === 'thornwreath' || offer === 'iron_rose');
     });
     expect(favored('hero_ysabel')).toBeGreaterThan(favored('hero_bodyguard') + 15);
   });

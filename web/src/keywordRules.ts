@@ -90,12 +90,12 @@ export interface HitResult {
 /**
  * Resolves one landed (not Dodged) attack packet against Block, then Armor.
  * Armor reduces Physical and Stun damage by 1 per stack and loses 1 when the
- * target takes Health damage.
+ * target takes Health damage. A piercing packet passes both and spends no Block.
  */
-export function resolveHit(raw: number, type: DamageType, block: number, armor: number): HitResult {
-  const absorbed = Math.min(block, raw);
+export function resolveHit(raw: number, type: DamageType, block: number, armor: number, pierce = false): HitResult {
+  const absorbed = pierce ? 0 : Math.min(block, raw);
   let rest = raw - absorbed;
-  if (type === 'physical' || type === 'stun') rest = Math.max(0, rest - armor);
+  if (!pierce && (type === 'physical' || type === 'stun')) rest = Math.max(0, rest - armor);
   return {
     healthDamage: rest,
     blockLeft: block - absorbed,
@@ -112,6 +112,8 @@ export const triggerThorns = (thorns: number): { natureDamage: number; remaining
 // ---------- Crowd control (Freeze → Frozen, Stun → Stunned) ----------
 
 export const CC_IMMUNITY_TURNS = 3;
+/** What the Warden's Seal cuts an enemy's immunity to. */
+export const SEALED_IMMUNITY_TURNS = 1;
 
 /**
  * Buildup needed to trigger: half the hero's maximum Health, or half the
@@ -131,13 +133,14 @@ export function addCrowdControl<S extends CrowdControlState>(
   stacks: S,
   kind: 'freeze' | 'stun',
   amount: number,
-  threshold: number
+  threshold: number,
+  immunity = CC_IMMUNITY_TURNS
 ): { stacks: S; triggered: boolean } {
   if (stacks.ccImmunityTurns > 0 || stacks.skipTurns > 0) return { stacks, triggered: false };
   const key = kind === 'freeze' ? 'freezeBuildup' : 'stunBuildup';
   const buildup = stacks[key] + amount;
   if (buildup < threshold) return { stacks: { ...stacks, [key]: buildup }, triggered: false };
-  return { stacks: { ...stacks, [key]: 0, skipTurns: 1, ccImmunityTurns: CC_IMMUNITY_TURNS }, triggered: true };
+  return { stacks: { ...stacks, [key]: 0, skipTurns: 1, ccImmunityTurns: immunity }, triggered: true };
 }
 
 // ---------- Healing ----------

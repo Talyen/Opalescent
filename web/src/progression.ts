@@ -7,7 +7,7 @@ import { emptyGoals, FIRST_CLEAR_OPALS, type GoalId, type GoalRecord, readGoals,
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import type { Rng } from './rng';
-import type { Combatant } from './types';
+import type { BattleStartBonus, Combatant } from './types';
 
 export const SAVE_KEY = 'opalescent_save_v1';
 export const MAX_HERO_LEVEL = 5;
@@ -29,7 +29,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
   hero_duelist: [
     {
       gate: 'Lv 3',
-      name: 'Swift Lunge',
+      name: 'Guarded Lunge',
       detail: 'Lunge also grants 1 Block',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'duelist_basic');
@@ -75,7 +75,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
     },
     {
       gate: 'Lv 5',
-      name: 'Blood Pact',
+      name: 'Lesser Tithe',
       detail: 'Tithe costs 1 Health instead of 2',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'crimson_skill');
@@ -111,17 +111,17 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
     {
       gate: 'Lv 5',
       name: 'Unbroken Ward',
-      detail: 'Interpose restores 2 Sanity',
+      detail: 'Interpose grants 4 Block',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'bodyguard_skill');
         if (!a) return;
-        a.effects = a.effects.map((e) => (e.type === 'sanity' ? { ...e, amount: 2 } : e));
-        a.description = 'Gain 3 Block and 2 Thorns\nRestore 2 Sanity to a hero, or 3 if Frayed';
+        a.effects = a.effects.map((e) => (e.type === 'shield' ? { ...e, amount: 4 } : e));
+        a.description = 'A hero gains 4 Block and restores 1 Sanity, or 2 if Frayed\nGain 2 Thorns';
       }
     },
     {
       gate: 'Rank 2',
-      name: 'Watchfire',
+      name: 'Wall of Blades',
       detail: 'Aegis grants 1 Forge to every hero',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'bodyguard_ult');
@@ -146,12 +146,12 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
     {
       gate: 'Lv 5',
       name: 'Bright Vigil',
-      detail: 'Kindle grants 2 Block to every hero',
+      detail: 'Kindle restores 2 Health to every hero',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'flora_skill');
         if (!a) return;
-        a.effects = a.effects.map((e) => (e.type === 'shield' ? { ...e, target: 'targets' } : e));
-        a.description = 'Every hero gains 2 Block\nEvery hero restores 1 Sanity, or 2 if Frayed';
+        a.effects = a.effects.map((e) => (e.type === 'heal' ? { ...e, target: 'targets' } : e));
+        a.description = 'Every hero restores 2 Health\nEvery hero restores 1 Sanity, or 2 if Frayed';
       }
     },
     {
@@ -169,7 +169,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
   hero_melanthe: [
     {
       gate: 'Lv 3',
-      name: 'Rime Edge',
+      name: 'Rime Shell',
       detail: 'Hoarfrost also grants 1 Block',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'melanthe_basic');
@@ -191,7 +191,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
     },
     {
       gate: 'Rank 2',
-      name: 'Pale Solstice',
+      name: 'Quiet Snowfall',
       detail: 'Winterfall restores 1 Sanity to every hero',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'melanthe_ult');
@@ -227,25 +227,25 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
     {
       gate: 'Rank 2',
       name: 'Bitter Bloom',
-      detail: 'Blight also grants 1 Forge',
+      detail: 'Blight also grants 1 Thorns to every hero',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'ysabel_ult');
         if (!a) return;
-        a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'self' }];
-        a.description = 'Deal 2 Poison damage to all enemies\nTrigger all enemy Poison at once\nGain 1 Forge';
+        a.effects = [...a.effects, { type: 'thorns', amount: 1, target: 'side' }];
+        a.description = 'Deal 2 Poison damage to all enemies\nTrigger all enemy Poison at once\nEvery hero gains 1 Thorns';
       }
     }
   ],
   hero_sevra: [
     {
       gate: 'Lv 3',
-      name: 'Heavy Pommel',
+      name: 'Braced Stance',
       detail: 'Pommel also grants 1 Block',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'sevra_basic');
         if (!a) return;
         a.effects = [...a.effects, { type: 'shield', amount: 1, target: 'self' }];
-        a.description = 'Deal 3 Physical damage\nGain 1 Forge and 1 Block';
+        a.description = 'Deal 2 Stun damage\nGain 1 Forge and 1 Block';
       }
     },
     {
@@ -274,7 +274,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
   hero_ondine: [
     {
       gate: 'Lv 3',
-      name: 'Silver Arc',
+      name: 'Moonlit Guard',
       detail: 'Crescent also grants 1 Block',
       apply: (hero) => {
         const a = hero.abilities.find((x) => x.id === 'ondine_basic');
@@ -336,10 +336,26 @@ export function rankGrowth(id: HeroId): Growth[] {
   ];
 }
 
-export const WEAPON_GROWTH: readonly Growth[] = [
+type WeaponStep = readonly [detail: string, bonus: Partial<BattleStartBonus>];
+const BLOCK: WeaponStep = ['Gain 1 Block', { block: 1 }];
+const ARMOR: WeaponStep = ['Gain 1 Armor', { armor: 1 }];
+const FORGE: WeaponStep = ['Gain 1 Forge', { forge: 1 }];
+
+/** What each signature weapon adds at Battle Start on tiers 2 and 3. Each answers to what the weapon is. */
+const WEAPON_STEPS: Record<HeroId, readonly [WeaponStep, WeaponStep]> = {
+  hero_duelist: [BLOCK, FORGE],
+  hero_crimson: [['Restore 1 Health', { heal: 1 }], ['Restore 1 more Health', { heal: 1 }]],
+  hero_bodyguard: [BLOCK, ARMOR],
+  hero_flora: [['Restore 1 Sanity', { sanity: 1 }], ['Other heroes restore 1 Sanity', { othersSanity: 1 }]],
+  hero_melanthe: [BLOCK, ARMOR],
+  hero_ysabel: [['Gain 1 Thorns', { thorns: 1 }], ['Gain 1 more Thorns', { thorns: 1 }]],
+  hero_sevra: [ARMOR, FORGE],
+  hero_ondine: [['Restore 1 Sanity', { sanity: 1 }], ['Restore 1 Health', { heal: 1 }]]
+};
+
+export const weaponGrowth = (id: HeroId): Growth[] => [
   { at: 1, detail: 'Health +1' },
-  { at: 2, detail: 'Battle Start: Gain 1 Block' },
-  { at: 3, detail: 'Battle Start: Gain 1 Armor' }
+  ...WEAPON_STEPS[id].map(([detail], i) => ({ at: i + 2, detail: `Battle Start: ${detail}` }))
 ];
 
 export type CharmId = 'iron_talisman' | 'glass_bead' | 'whet_pin' | 'briar_ring' | 'silver_locket';
@@ -348,19 +364,19 @@ export interface CharmDef {
   id: CharmId;
   name: string;
   detail: string;
-  maxHP?: number;
   block?: number;
   armor?: number;
   forge?: number;
   thorns?: number;
+  sanity?: number;
 }
 
 export const CHARMS: readonly CharmDef[] = [
-  { id: 'glass_bead', name: 'Glass Bead', detail: 'Battle Start: Gain 2 Block', block: 2 },
+  { id: 'glass_bead', name: 'Warding Bead', detail: 'Battle Start: Gain 2 Block', block: 2 },
   { id: 'iron_talisman', name: 'Iron Talisman', detail: 'Battle Start: Gain 1 Armor', armor: 1 },
   { id: 'whet_pin', name: 'Whet Pin', detail: 'Battle Start: Gain 1 Forge', forge: 1 },
   { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns', thorns: 2 },
-  { id: 'silver_locket', name: 'Silver Locket', detail: 'Max Health +1', maxHP: 1 }
+  { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity', sanity: 1 }
 ];
 
 export const charmById = (id: CharmId) => CHARMS.find((c) => c.id === id);
@@ -530,12 +546,17 @@ export function heroBonuses(save: SaveState, id: HeroId) {
   const rank = heroRank(save, id);
   const charmId = save.equippedCharms[id];
   const charm = charmId ? charmById(charmId) : undefined;
+  const steps = WEAPON_STEPS[id].slice(0, Math.max(0, w - 1));
+  const weapon = (key: keyof BattleStartBonus) => steps.reduce((sum, [, bonus]) => sum + (bonus[key] ?? 0), 0);
   return {
-    maxHP: (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0) + (w >= 1 ? 1 : 0) + (rank >= 3 ? 1 : 0) + (charm?.maxHP ?? 0),
-    block: (w >= 2 ? 1 : 0) + (rank >= 4 ? 1 : 0) + (charm?.block ?? 0),
-    armor: (w >= 3 ? 1 : 0) + (charm?.armor ?? 0),
-    forge: charm?.forge ?? 0,
-    thorns: charm?.thorns ?? 0
+    maxHP: (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0) + (w >= 1 ? 1 : 0) + (rank >= 3 ? 1 : 0),
+    block: weapon('block') + (rank >= 4 ? 1 : 0) + (charm?.block ?? 0),
+    armor: weapon('armor') + (charm?.armor ?? 0),
+    forge: weapon('forge') + (charm?.forge ?? 0),
+    thorns: weapon('thorns') + (charm?.thorns ?? 0),
+    heal: weapon('heal'),
+    sanity: weapon('sanity') + (charm?.sanity ?? 0),
+    othersSanity: weapon('othersSanity')
   };
 }
 
@@ -549,17 +570,10 @@ export function milestoneUnlocked(save: SaveState, id: HeroId, gate: HeroMilesto
 export function applyHeroProgression(save: SaveState, hero: Combatant) {
   const id = hero.id as HeroId;
   if (!save.ownedHeroes.includes(id)) return;
-  const b = heroBonuses(save, id);
-  if (b.maxHP > 0) {
-    hero.maxHP += b.maxHP;
-    hero.currentHP += b.maxHP;
-  }
-  hero.battleStartBonus = {
-    block: b.block,
-    armor: b.armor,
-    forge: b.forge,
-    thorns: b.thorns
-  };
+  const { maxHP, ...battleStart } = heroBonuses(save, id);
+  hero.maxHP += maxHP;
+  hero.currentHP += maxHP;
+  hero.battleStartBonus = battleStart;
   for (const m of HERO_MILESTONES[id] ?? []) {
     if (milestoneUnlocked(save, id, m.gate)) m.apply(hero);
   }

@@ -14,7 +14,7 @@ interface Outcome<Id> {
 
 export const VIRTUES: readonly Outcome<VirtueId>[] = [
   {
-    id: 'stalwart', name: 'Stalwart',
+    id: 'stalwart', name: 'Valiant',
     subtitle: 'A steady hand finds the killing stroke.',
     desc: 'Deal 1 more damage'
   },
@@ -59,7 +59,7 @@ export const AFFLICTIONS: readonly Outcome<AfflictionId>[] = [
   {
     id: 'haunted',
     name: 'Haunted',
-    subtitle: 'Old wounds open anew.',
+    subtitle: 'The dead keep taking their due.',
     desc: 'Lose 1 Health at turn start, but never fall'
   },
   {

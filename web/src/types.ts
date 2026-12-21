@@ -100,6 +100,18 @@ export interface Ability {
   effects: AbilityEffect[];
 }
 
+/** Applied to a hero as each battle begins. Runs saved before Health and Sanity joined lack them. */
+export interface BattleStartBonus {
+  block: number;
+  armor: number;
+  forge: number;
+  thorns: number;
+  heal?: number;
+  sanity?: number;
+  /** Sanity every other living hero restores. */
+  othersSanity?: number;
+}
+
 export interface LeaderTrait {
   id: string;
   name: string;
@@ -116,7 +128,7 @@ export interface Combatant {
   ultimateArtPath?: string;
   leaderTrait?: LeaderTrait;
   /** Flat permanent bonuses from hero level, signature weapon and equipped charm. */
-  battleStartBonus?: { block: number; armor: number; forge: number; thorns: number };
+  battleStartBonus?: BattleStartBonus;
   slotIndex: number;
   baseHeight: number;
 
@@ -154,12 +166,12 @@ export interface Combatant {
  * recharges it 1 turn sooner. The banner announces the change as it happens.
  */
 export interface BossPhase {
-  /** Banner heading, such as Choir Unbound. */
+  /** Banner heading, such as Choir Ascendant. */
   title: string;
   subtitle: string;
   /** Banner line as the boss battle begins. */
   arrival: string;
-  /** The status the boss carries afterwards, such as Unbound. */
+  /** The status the boss carries afterwards, such as Gilded. */
   status: string;
   armor: number;
 }

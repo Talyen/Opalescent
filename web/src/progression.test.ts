@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeHero } from './content';
+import { type HeroId, makeHero, ROSTER } from './content';
 import { CombatEngine } from './engine';
 import {
   applyHeroProgression,
@@ -17,6 +17,7 @@ import {
   pullStandardBanner,
   rankGrowth,
   upgradeWeapon,
+  weaponGrowth,
   weaponTier
 } from './progression';
 
@@ -35,7 +36,36 @@ describe('progression', () => {
     const baseHp = hero.maxHP;
     applyHeroProgression(save, hero);
     expect(hero.maxHP).toBe(baseHp + 2); // +1 from lv2, +1 from weapon tier 1
-    expect(hero.battleStartBonus?.block).toBe(2); // Glass Bead
+    expect(hero.battleStartBonus?.block).toBe(2); // Warding Bead
+  });
+
+  it('gives each signature weapon its own Battle Start', () => {
+    const party = (...ids: HeroId[]) => {
+      const save = defaultSave();
+      save.ownedHeroes = [...ROSTER];
+      const engine = new CombatEngine();
+      engine.startWithParty('camp', 1, (heroes) => {
+        heroes.splice(0, 3, ...ids.map((id, i) => {
+          save.weaponTiers[id] = 3;
+          const hero = makeHero(id, i);
+          applyHeroProgression(save, hero);
+          return Object.assign(hero, { sanity: 5, currentHP: 5 });
+        }));
+      });
+      engine.jumpTo('battle');
+      return engine.heroes;
+    };
+    const [flora, crimson, ysabel] = party('hero_flora', 'hero_crimson', 'hero_ysabel');
+    // Flora's light reaches everyone; Crimson's chalice heals her alone.
+    expect([flora, crimson, ysabel].map((h) => h.sanity)).toEqual([6, 6, 6]);
+    expect([flora, crimson, ysabel].map((h) => h.currentHP)).toEqual([5, 7, 5]);
+    expect(ysabel.status.thorns).toBe(2);
+    const [duelist, sevra, ondine] = party('hero_duelist', 'hero_sevra', 'hero_ondine');
+    expect(duelist.battleStartBonus?.block).toBe(1);
+    expect(duelist.status.forge).toBe(1);
+    expect(sevra.status).toMatchObject({ armor: 1, forge: 1 });
+    expect([ondine.sanity, ondine.currentHP]).toEqual([6, 6]);
+    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2, 3]);
   });
 
   it('unlocks kit-changing milestones at Lv 3, Lv 5 and Rank 2 without breaking period-free copy', () => {

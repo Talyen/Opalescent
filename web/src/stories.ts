@@ -25,15 +25,15 @@ export const STORIES = {
   gate: {
     hero: 'hero_bodyguard', heading: 'The Barricaded Door', title: 'Hold the Door for the Children',
     cta: 'Hold', result: 'The Last Child Slips Through',
-    rule: 'Bodyguard loses 3 Sanity\nOther heroes restore 4 Sanity'
+    rule: 'Bodyguard loses 3 Health\nOther heroes restore 4 Sanity'
   },
   vigil: {
-    hero: 'hero_flora', heading: 'The Unfinished Wake', title: 'Sing the Dead to Rest',
+    hero: 'hero_flora', heading: 'The Unfinished Wake', title: 'Sing Until Her Voice Breaks',
     cta: 'Sing', result: 'The Last Voice Fades',
     rule: 'Flora loses 2 Health\nAn Afflicted hero is cured and restores 3 Sanity'
   },
   crossing: {
-    hero: 'hero_melanthe', heading: 'The Rope Above the Ice', title: 'Take the Short Way Across',
+    hero: 'hero_melanthe', heading: 'The Rope Above the Ice', title: 'Carry the Wounded Across to Shelter',
     cta: 'Cross', result: 'The Rope Holds',
     rule: 'Every hero loses 1 Sanity\nThe most wounded hero restores 6 Health'
   },
@@ -45,7 +45,7 @@ export const STORIES = {
   roll: {
     hero: 'hero_sevra', heading: 'The Missing Company', title: 'Read Every Name Aloud',
     cta: 'Muster', result: 'None Forgotten',
-    rule: 'Sevra loses 2 Health\nEvery hero restores 3 Sanity'
+    rule: 'Sevra loses 2 Sanity\nOther heroes restore 3 Sanity'
   },
   ferryman: {
     hero: 'hero_ondine', heading: 'The Ferryman’s Toll', title: 'Trade a Memory of Home',
@@ -105,8 +105,8 @@ export function planStory(id: StoryId, heroes: Combatant[], maxSanity: number): 
       for (const h of others) change(h, 4, 0);
       break;
     case 'gate':
-      if (!speaker || !cost(speaker, 0, 3) || !others.some(h => h.sanity <= 6)) return [];
-      change(speaker, 0, -3);
+      if (!speaker || !cost(speaker, 3, 0) || !others.some(h => h.sanity <= 6)) return [];
+      change(speaker, -3, 0);
       for (const h of others) change(h, 0, 4);
       break;
     case 'vigil':
@@ -125,8 +125,9 @@ export function planStory(id: StoryId, heroes: Combatant[], maxSanity: number): 
       for (const h of living) change(h, 3, h === speaker ? -3 : 0);
       break;
     case 'roll':
-      if (!speaker || !cost(speaker, 2, 0) || !living.some(h => h.sanity <= 6)) return [];
-      for (const h of living) change(h, h === speaker ? -2 : 0, 3);
+      if (!speaker || !cost(speaker, 0, 2) || !others.some(h => h.sanity <= 6)) return [];
+      change(speaker, 0, -2);
+      for (const h of others) change(h, 0, 3);
       break;
     case 'ferryman': {
       if (!speaker || !cost(speaker, 0, 3)) return [];

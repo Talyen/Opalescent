@@ -83,7 +83,7 @@ No hero is ever lost permanently. A new account starts with about five heroes, e
 
 ### Equipment
 
-- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design.
+- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Tier 1 adds Health. Tiers 2 and 3 each add a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. Edit them in `WEAPON_STEPS` in `progression.ts`.
 - **Shared slots**, such as a charm, drop from runs.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 

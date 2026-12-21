@@ -15,7 +15,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await expect(health).toHaveText(String(before + 1));
   await expect(page.locator('.hub-track li.on')).toHaveCount(1);
   await page.locator('[data-section="skills"]').click();
-  await expect(page.locator('.hub-trait')).toContainText('Last Vigil');
+  await expect(page.locator('.hub-trait')).toContainText('Guiding Flame');
   await expect(page.locator('.hub-hero[data-hero="hero_flora"]')).toContainText('Lv 2');
 
   // Open Banner tab, pull once on Limited Banner, then switch to Standard Banner.
@@ -32,7 +32,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await page.locator('#h-descend').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.locator('.offer[data-id="hero_flora"]').click();
-  await expect(page.locator('#offer-detail')).toContainText('Last Vigil');
+  await expect(page.locator('#offer-detail')).toContainText('Guiding Flame');
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Flora Leads');
   await page.locator('#s-go').click();

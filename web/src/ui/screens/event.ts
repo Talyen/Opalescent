@@ -205,7 +205,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   font: {
     heading: 'The Still Font',
     offer: (engine) => ({
-      id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
+      id: 'drink', icon: 'drop', title: 'Give Blood to the Font', cta: 'Offer',
       detail: `Heroes restore ${FONT_SANITY} Sanity, or ${FONT_SANITY + 1} if Frayed\nHeroes lose ${FONT_COST} Health`,
       outcome: engine ? recoveryOutcome(engine, 'drink') ?? 'Nothing changes' : undefined
     })
@@ -213,7 +213,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   hearth: {
     heading: 'The Ash Hearth',
     offer: (engine) => ({
-      id: 'warm', icon: 'campfire', title: 'Warm by the Ash', cta: 'Warm',
+      id: 'warm', icon: 'campfire', title: 'Burn a Keepsake for Warmth', cta: 'Burn',
       detail: `Heroes restore ${HEARTH_HEAL} Health\nHeroes lose 2 Sanity`,
       outcome: engine ? recoveryOutcome(engine, 'warm') ?? 'Nothing changes' : undefined
     })
@@ -222,7 +222,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Cracked Bell',
     offer: () => ({
       id: 'ring', icon: 'shieldChevron', title: 'Ring the Bell', cta: 'Ring',
-      detail: `${SALT_WARD_DESCRIPTION}\nFrayed heroes restore 1 Sanity\nHeroes lose ${BELL_COST} Health`
+      detail: `${SALT_WARD_DESCRIPTION}\nHeroes lose ${BELL_COST} Health`
     })
   },
   altar: {
@@ -230,7 +230,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     offer: (engine) => {
       const bearer = engine && healthiestHero(engine.heroes);
       return {
-        id: 'gaze', icon: 'eye', title: 'Gaze into Glass', cta: 'Gaze',
+        id: 'gaze', icon: 'eye', title: 'Trade a Reflection', cta: 'Trade',
         detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health`,
         outcome: engine ? recoveryOutcome(engine, 'gaze') ?? 'Nothing changes' : undefined
       };
@@ -239,7 +239,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   cairn: {
     heading: 'The Iron Cairn',
     offer: () => ({
-      id: 'vow', icon: 'fire', title: 'Take the Vow', cta: 'Vow',
+      id: 'vow', icon: 'fire', title: 'Rob the Cairn', cta: 'Rob',
       detail: `${CINDER_LENS_DESCRIPTION}\nHeroes lose 2 Sanity`
     })
   }

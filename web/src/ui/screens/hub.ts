@@ -10,7 +10,7 @@ import {
   applyHeroProgression, canLevel, canUpgradeWeapon, CHARMS, type CharmId, equipCharm, type Growth, HERO_MILESTONES,
   heroLevel, heroRank, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, milestoneUnlocked, PITY_LIMIT, PULL_COST, type PullResult, pullChance, pullLimitedBanner,
-  pullStandardBanner, rankGrowth, type SaveState, SIGNATURE_WEAPONS, upgradeWeapon, WEAPON_COSTS, WEAPON_GROWTH, weaponTier
+  pullStandardBanner, rankGrowth, type SaveState, SIGNATURE_WEAPONS, upgradeWeapon, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
 import { playIdle } from '../artwork';
 import { formatLines } from '../dom';
@@ -106,7 +106,9 @@ export function createHubScreen(
     const next = preview(selectedHero, { heroLevels: { ...save.heroLevels, [selectedHero]: Math.min(MAX_HERO_LEVEL, lv + 1) } });
     const grows = owns(selectedHero) && next.maxHP > now.maxHP;
     const start = now.battleStartBonus;
-    const gains = start ? (['block', 'armor', 'forge', 'thorns'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
+    const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
+    if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
+    if (start?.heal) gains.push(`Restore ${start.heal} Health`);
     return `${heading('Level', `${lv} / ${MAX_HERO_LEVEL}`, lv, MAX_HERO_LEVEL)}
       <dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}${grows ? `<em>${next.maxHP}</em>` : ''}</dd></div>
@@ -121,7 +123,7 @@ export function createHubScreen(
     const tier = weaponTier(save, selectedHero);
     return `${heading(SIGNATURE_WEAPONS[selectedHero], `${tier} / ${MAX_WEAPON_TIER}`, tier, MAX_WEAPON_TIER)}
       <div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/></div>
-      ${track(WEAPON_GROWTH, tier, 'Tier')}
+      ${track(weaponGrowth(selectedHero), tier, 'Tier')}
       ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'materials', tier >= MAX_WEAPON_TIER)}`;
   }
 

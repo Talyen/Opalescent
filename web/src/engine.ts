@@ -4,10 +4,11 @@ import {
   emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
 } from './content';
 import { PACKS } from './enemies';
-import { EVENT_CURIOS, REWARDS, rewardById } from './rewards';
+import { currentCurio, EVENT_CURIOS, REWARDS, rewardById } from './rewards';
 import { AFFLICTIONS, COWER_CHANCE, RESOLVE_MS, VIRTUES } from './afflictions';
 import {
-  addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
+  addCrowdControl, CC_IMMUNITY_TURNS, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit,
+  SEALED_IMMUNITY_TURNS, tickDot
 } from './keywordRules';
 import { type Rng, type SeededRng, seededRng } from './rng';
 import { type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
@@ -82,22 +83,12 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
   if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
   if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY + (isFrayed(h) ? 1 : 0));
-  if (offer === 'ring' && isFrayed(h)) return h.sanity + 1;
   if (offer === 'gaze') return Math.min(SANITY_MAX, h.sanity + ALTAR_SANITY);
   if (offer === 'tonic') return Math.min(SANITY_MAX, h.sanity + 2);
   if (offer === 'elite') return Math.min(h.sanity, Math.max(1, h.sanity - 1));
   // Down to 1, but never up: an Afflicted hero already at 0 stays there.
   if (offer === 'shatter' || offer === 'warm' || offer === 'vow') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
-}
-
-/** The Whetstone: a hero's Basic deals 1 more damage, and says so. */
-function sharpen(h: Combatant) {
-  const basic = h.abilities.find((a) => a.kind === 'basic');
-  const dmg = basic?.effects.find((e) => e.type === 'damage');
-  if (!basic || !dmg || dmg.type !== 'damage') return;
-  dmg.amount += 1;
-  basic.description = basic.description.replace(/Deal \d+/, `Deal ${dmg.amount}`);
 }
 
 /** The living hero with the most Health pays at the Mirror Altar. The first in the party wins a tie. */
@@ -134,6 +125,10 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
   return h.currentHP;
 }
 
+/** Sanity each hero restores per fallen hero under the Mourning Veil. */
+const VEIL_SANITY = 3;
+/** Burn the Cinder Lens adds when a hero strikes the enemy struck last. */
+const LENS_BURN = 2;
 /** Chance the Bloodletter's Hook adds Bleed to a hero's Physical hit. */
 const HOOK_BLEED_CHANCE = 0.2;
 /** Chance an enemy uses a ready Skill instead of its Basic. */
@@ -193,7 +188,7 @@ export const hasVirtue = (h: Combatant, id: NonNullable<Combatant['virtue']>) =>
 /** Recovery can quiet symptoms without curing the Affliction. */
 export const hasAffliction = (c: Combatant, id: NonNullable<Combatant['affliction']>) => c.resolveState === 'afflicted' && c.affliction === id && c.sanity < AFFLICTION_RELIEF;
 
-/** Flat damage a hero adds to every damaging effect: +1 while Stalwart or Wrathful. */
+/** Flat damage a hero adds to every damaging effect: +1 while Valiant or Wrathful. */
 export function resolveBonus(c: Combatant): number {
   return c.isHero && (hasVirtue(c, 'stalwart') || hasAffliction(c, 'wrathful')) ? 1 : 0;
 }
@@ -303,6 +298,8 @@ export class CombatEngine {
   eventId: EventId = 'reliquary';
   /** Saint's Knucklebone: whether it has spared a hero this battle. */
   private knuckleboneSpent = false;
+  /** The enemy the last hero attack struck alone, for the Cinder Lens. */
+  private lensFocus: string | null = null;
 
   heroes: Combatant[] = [];
   enemies: Combatant[] = [];
@@ -556,11 +553,8 @@ export class CombatEngine {
   private resetBattleCooldowns() {
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
-    const wardenSeal = this.hasCurio('warden_seal');
-    const mirrorShard = this.hasCurio('mirror_shard');
-    const ironRose = this.hasCurio('iron_rose');
-    const curioReduction = crown ? 1 : 0;
     this.knuckleboneSpent = false;
+    this.lensFocus = null;
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
@@ -569,16 +563,21 @@ export class CombatEngine {
       // Statuses never carry between battles. Curios and permanent equipment apply Battle Start stacks here.
       h.status = {
         ...emptyStatus(),
-        forge: (crown ? 1 : 0) + (ironRose && isFrayed(h) ? 1 : 0) + (bonus?.forge ?? 0),
-        armor: (wardenSeal ? 1 : 0) + (bonus?.armor ?? 0),
-        thorns: bonus?.thorns ?? 0
+        forge: bonus?.forge ?? 0,
+        armor: bonus?.armor ?? 0,
+        thorns: (crown ? 2 : 0) + (bonus?.thorns ?? 0)
       };
       h.shield = h.currentHP > 0 ? (saltWard ? 2 : 0) + (bonus?.block ?? 0) : 0;
-      if (mirrorShard && h.currentHP > 0) h.sanity = Math.min(SANITY_MAX, h.sanity + 1);
+      if (h.currentHP > 0) {
+        const given = hasAffliction(h, 'paranoid') ? 0 : this.heroes
+          .filter((ally) => ally !== h && ally.currentHP > 0)
+          .reduce((sum, ally) => sum + (ally.battleStartBonus?.othersSanity ?? 0), 0);
+        h.currentHP = Math.min(h.maxHP, h.currentHP + (bonus?.heal ?? 0));
+        h.sanity = Math.min(SANITY_MAX, h.sanity + (bonus?.sanity ?? 0) + given);
+      }
       h.skillCooldown = skill?.initialCooldown ?? 0;
-      const initCd = ult?.initialCooldown ?? 2;
-      // Never usable immediately on turn 1 (minimum initial cooldown of 1 even with curio)
-      h.ultimateCooldown = Math.max(1, initCd - curioReduction);
+      // Never usable immediately on turn 1
+      h.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
     }
   }
 
@@ -683,7 +682,7 @@ export class CombatEngine {
     this.forksTaken = saved.forksTaken;
     this.visited = new Set(saved.visited);
     this.packsMet = saved.packsMet;
-    this.curios = saved.curios;
+    this.curios = saved.curios.map(currentCurio);
     this.heroes = saved.heroes;
     this.stats = saved.stats;
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
@@ -908,8 +907,6 @@ export class CombatEngine {
     if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
     const hero = makeHero(id, slots[this.heroes.length]);
     this.heroModifier?.(hero);
-    // A recruit joins with the party's Whetstone already on their Basic.
-    if (this.hasCurio('whetstone')) sharpen(hero);
     this.heroes = [...this.heroes, hero].sort((a, b) => a.slotIndex - b.slotIndex);
     this.speech = null;
     this.takenOffer = id;
@@ -1012,8 +1009,8 @@ export class CombatEngine {
   private favoredCurios(): ReadonlySet<RewardId> {
     if (this.leaderId === 'hero_duelist') return new Set<RewardId>(['whetstone', 'hook', 'thornwreath', 'cinder_lens']);
     if (this.leaderId === 'hero_melanthe') return new Set<RewardId>(['bulwark', 'thornwreath', 'knucklebone', 'veil', 'warden_seal']);
-    if (this.leaderId === 'hero_ysabel') return new Set<RewardId>(['thornwreath', 'cinder_lens']);
-    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['medal', 'hourglass', 'veil', 'mirror_shard', 'iron_rose', 'vigil_bell']);
+    if (this.leaderId === 'hero_ysabel') return new Set<RewardId>(['thornwreath', 'iron_rose']);
+    if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['medal', 'hourglass', 'veil', 'mirror_shard', 'vigil_bell']);
     return new Set();
   }
 
@@ -1048,9 +1045,6 @@ export class CombatEngine {
     const def = rewardById(id);
     const living = this.heroes.filter((h) => h.currentHP > 0);
     switch (id) {
-      case 'whetstone':
-        for (const h of this.heroes) sharpen(h);
-        break;
       case 'salts':
         for (const h of living) {
           h.sanity = sanityAfterOffer(h, id);
@@ -1155,7 +1149,7 @@ export class CombatEngine {
         h.currentHP = healthAfterOffer(h, choice);
         h.sanity = sanityAfterOffer(h, choice);
       }
-      this.choiceResult = 'The Font Drunk';
+      this.choiceResult = 'The Font Accepts';
     } else if (choice === 'warm') {
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
@@ -1163,7 +1157,7 @@ export class CombatEngine {
           h.sanity = sanityAfterOffer(h, choice);
         }
       }
-      this.choiceResult = 'Warmed by the Ash';
+      this.choiceResult = 'The Keepsake Burns';
     } else if (choice === 'ring') {
       for (const h of this.heroes) {
         if (h.currentHP <= 0) continue;
@@ -1181,7 +1175,7 @@ export class CombatEngine {
           if (h.resolveState === 'afflicted') this.recover(h);
         }
       }
-      this.choiceResult = 'The Glass Cleared';
+      this.choiceResult = 'A Reflection Given';
     } else if (choice === 'vow') {
       for (const h of this.heroes) h.sanity = sanityAfterOffer(h, choice);
       this.curios.push({ ...EVENT_CURIOS.cairn });
@@ -1368,6 +1362,21 @@ export class CombatEngine {
     ctx.floats.push({ targetId: h.id, text: `−${loss} Sanity`, sanity: true, colorHex: sanityColor, isLarge: false });
   }
 
+  /** The Salt Ward: Block absorbs Sanity drain. Returns what gets through. */
+  private wardSanity(h: Combatant, drain: number): number {
+    if (h.currentHP <= 0 || !this.hasCurio('salt_ward')) return drain;
+    const absorbed = Math.min(h.shield, drain);
+    h.shield -= absorbed;
+    return drain - absorbed;
+  }
+
+  /** Each fall costs the others 1 Sanity, on top of any drain. The Mourning Veil turns that grief into 3 Sanity. */
+  private grieve(ctx: Resolution, h: Combatant, fallen: number, drain = 0) {
+    const veiled = this.hasCurio('mourning_veil');
+    this.strain(ctx, h, drain + (veiled ? 0 : fallen));
+    if (veiled && fallen) this.restoreSanity(ctx, h, fallen * VEIL_SANITY);
+  }
+
   private restoreSanity(ctx: Resolution, h: Combatant, amount: number) {
     if (h.currentHP <= 0) return;
     const gain = Math.min(SANITY_MAX - h.sanity, amount);
@@ -1456,7 +1465,7 @@ export class CombatEngine {
         const strained = this.heroes.filter((h) => h.currentHP > 0 && h.sanity > 0);
         if (strained.length) {
           const ctx = this.liveResolution();
-          for (const h of strained) this.strain(ctx, h, 1);
+          for (const h of strained) this.strain(ctx, h, this.wardSanity(h, 1));
           // No impact targets or camera shake for mental fatigue.
           if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen))) return;
           this.isBusy = true;
@@ -1545,7 +1554,7 @@ export class CombatEngine {
     }
     if (unit.isHero && unit.currentHP <= 0) {
       this.react('fallen', ctx.heroes);
-      for (const ally of ctx.heroes) this.strain(ctx, ally, 1);
+      for (const ally of ctx.heroes) this.grieve(ctx, ally, 1);
     }
     if (unit.isHero && unit.currentHP > 0) {
       if (hasVirtue(unit, 'vigilant')) unit.shield += 2;
@@ -1694,19 +1703,18 @@ export class CombatEngine {
    * Bleed, Burn or Poison stacks of the same amount, or Stun and Freeze buildup.
    * Returns the Health damage dealt.
    */
-  private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType): number {
+  private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType, pierce = false): number {
     if (target.currentHP <= 0 || raw <= 0) return 0;
-    const res = resolveHit(raw, type, target.shield, target.status.armor);
+    const res = resolveHit(raw, type, target.shield, target.status.armor, pierce);
     target.shield = res.blockLeft;
     target.status.armor = res.armorLeft;
     const hpBefore = target.currentHP;
     const dealt = this.dealDirect(ctx, target, res.healthDamage, type);
     if (dealt > 0 && target.currentHP > 0) {
-      if (isDot(type)) {
-        const bonus = !target.isHero && this.hasCurio('cinder_lens') ? 1 : 0;
-        target.status[type] += dealt + bonus;
-      } else if (type === 'stun' || type === 'freeze') {
-        const cc = addCrowdControl(target.status, type, dealt, ccThreshold(target.isHero, target.maxHP, hpBefore));
+      if (isDot(type)) target.status[type] += dealt;
+      else if (type === 'stun' || type === 'freeze') {
+        const immunity = !target.isHero && this.hasCurio('warden_seal') ? SEALED_IMMUNITY_TURNS : CC_IMMUNITY_TURNS;
+        const cc = addCrowdControl(target.status, type, dealt, ccThreshold(target.isHero, target.maxHP, hpBefore), immunity);
         target.status = cc.stacks;
         if (cc.triggered) {
           target.skipCause = type;
@@ -1738,7 +1746,8 @@ export class CombatEngine {
       });
     }
     if (spared) ctx.floats.push({ targetId: target.id, text: 'Revived', colorHex: pixi('floatHeal'), isLarge: false });
-    if (!target.isHero && target.currentHP <= 0) this.onEnemyFalls(ctx, target.isBoss);
+    // A boss's fall steadies everyone, in previews too, even while its attendants fight on.
+    if (target.isBoss && target.currentHP <= 0) for (const h of ctx.heroes) this.restoreSanity(ctx, h, 2);
     if (!target.isHero) {
       ctx.damageDealt += dealt;
       if (target.isBoss && !target.bossPhaseTwo && target.currentHP > 0 && target.currentHP / target.maxHP <= 0.52) {
@@ -1762,11 +1771,14 @@ export class CombatEngine {
     target.status.bleed += dealt;
   }
 
-  /** Relief on a kill applies in previews too, including a boss slain before its attendants. */
-  private onEnemyFalls(ctx: Resolution, boss: boolean) {
-    const gain = (boss ? 2 : 0) + (this.hasCurio('mourning_veil') ? 1 : 0);
-    if (!gain) return;
-    for (const h of ctx.heroes) this.restoreSanity(ctx, h, gain);
+  /**
+   * The Cinder Lens: striking one enemy twice in a row focuses the light on it. An attack that
+   * strikes several enemies breaks the focus. Previews read the focus but never move it.
+   */
+  private focusLens(ctx: Resolution, struck: Combatant[]) {
+    const only = struck.length === 1 ? struck[0] : null;
+    if (only && only.currentHP > 0 && only.id === this.lensFocus && this.hasCurio('cinder_lens')) only.status.burn += LENS_BURN;
+    if (ctx.enemies === this.enemies) this.lensFocus = only?.id ?? null;
   }
 
   private heal(ctx: Resolution, h: Combatant, amount: number) {
@@ -1793,12 +1805,16 @@ export class CombatEngine {
           let primaryDealt = 0;
           let totalDealt = 0;
           const raw = outgoingDamage(hero, eff.amount, eff.damageType, eff.frayedDamage);
-          for (const e of enemyTargets()) {
-            const d = this.hit(ctx, e, raw, eff.damageType);
+          const struck = enemyTargets();
+          // The Whetstone: a Basic passes Block and Armor.
+          const pierce = ability.kind === 'basic' && this.hasCurio('whetstone');
+          for (const e of struck) {
+            const d = this.hit(ctx, e, raw, eff.damageType, pierce);
             this.rollHookBleed(ctx, e, d, eff.damageType);
             totalDealt += d;
             if (e.id === primary || targetIds.length === 1) primaryDealt += d;
           }
+          this.focusLens(ctx, struck);
           if (eff.leech) this.heal(ctx, hero, leechHeal(primaryDealt));
           if (eff.partyLeech) for (const h of living()) this.heal(ctx, h, leechHeal(totalDealt));
           break;
@@ -1875,6 +1891,7 @@ export class CombatEngine {
     const ctx = this.liveResolution();
     const struck: Combatant[] = [];
     let counterDamage = 0;
+    let drained = 0;
     if (parry && dmgEff?.type === 'damage') {
       targets = [parry];
       counterDamage = dmgEff.amount;
@@ -1889,7 +1906,9 @@ export class CombatEngine {
       if (fallen) this.react('fallen', aliveHeroes);
       for (const h of aliveHeroes) {
         const drain = (dmgEff.sanityDrain ?? 0) + (isFrayed(h) ? dmgEff.frayedDrain ?? 0 : 0);
-        this.strain(ctx, h, fallen + (struck.includes(h) ? drain : 0));
+        const unwarded = struck.includes(h) ? this.wardSanity(h, drain) : 0;
+        if (h.currentHP > 0) drained += Math.min(h.sanity, unwarded);
+        this.grieve(ctx, h, fallen, unwarded);
       }
     }
     // Effects that land on the enemy's own side.
@@ -1943,16 +1962,22 @@ export class CombatEngine {
 
     // Thorns: each struck hero spends every stack on the attacker, even if Block absorbed the hit.
     const thorns = struck.filter((h) => h.status.thorns > 0);
-    if (thorns.length > 0 && enemy.currentHP > 0) {
+    // The Mirror Shard turns drained Sanity back on the enemy as Holy damage.
+    const reflected = this.hasCurio('mirror_shard') ? drained : 0;
+    if ((thorns.length > 0 || reflected > 0) && enemy.currentHP > 0) {
       const reaction = this.liveResolution();
       for (const h of thorns) {
         const spent = h.status.thorns;
         // The Thornwreath: Thorns strike in full but lose only 1 stack.
         h.status.thorns = this.hasCurio('thornwreath') ? spent - 1 : 0;
         this.hit(reaction, enemy, spent, 'nature');
+        if (this.hasCurio('iron_rose')) h.status.forge += 1;
+        // The Crown hastens an Ultimate, but a Despairing hero's never charges.
+        if (this.hasCurio('crown_gilded_thorns') && h.ultimateCooldown > 0 && !hasAffliction(h, 'despairing')) h.ultimateCooldown -= 1;
       }
+      this.hit(reaction, enemy, reflected, 'holy');
       this.activeActionTargetIds = [enemy.id];
-      if (!(await this.playReaction(reaction, enemy.id, [enemy.id], 'swornWard', gen))) return;
+      if (!(await this.playReaction(reaction, enemy.id, [enemy.id], thorns.length ? 'swornWard' : 'seraphJudgement', gen))) return;
       this.isBusy = true;
     }
 

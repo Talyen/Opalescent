@@ -36,8 +36,8 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   wolf: {
     name: 'Rime Wolf', title: 'Winter Hunt', height: 155, hp: 12, speed: 112, targeting: 'weakest', accent: 0x94c8eb,
-    basic: { name: 'Snap', damage: 1, type: 'freeze' },
-    skill: { name: 'Frostbite', damage: 2, type: 'bleed', drain: 1, cooldown: 2, opening: 2 }
+    basic: { name: 'Snap', damage: 1, type: 'bleed' },
+    skill: { name: 'Frostbite', damage: 2, type: 'freeze', drain: 1, cooldown: 2, opening: 2 }
   },
   boar: {
     name: 'Cinder Boar', title: 'Ashwood', height: 260, hp: 16, speed: 96, targeting: 'guarded', accent: 0xff903a,
@@ -56,7 +56,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   champion: {
     name: 'The Last Champion', title: 'Silent Court', height: 306, hp: 22, speed: 99, targeting: 'guarded', accent: 0xc04449,
-    basic: { name: 'Cleave', damage: 3, type: 'physical', armor: 1 },
+    basic: { name: 'Hew', damage: 3, type: 'physical', armor: 1 },
     skill: { name: 'Sentence', damage: 4, type: 'stun', drain: 1, cooldown: 3, opening: 1 },
     phase: { arrival: 'The last knight of the Silent Court bars the road.', title: 'Last Oath', subtitle: 'He plants his blade and will not yield.', status: 'Oathbound', armor: 2 }
   },
@@ -67,8 +67,8 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   duelist: {
     name: 'Red Duelist', title: 'Silent Court', height: 258, hp: 10, speed: 114, targeting: 'frayed', accent: 0xe94f65,
-    basic: { name: 'Feint', damage: 2, type: 'physical', drain: 2 },
-    skill: { name: 'Flèche', damage: 3, type: 'bleed', block: 2, cooldown: 3, opening: 1 }
+    basic: { name: 'Feint', damage: 2, type: 'physical', drain: 2, block: 1 },
+    skill: { name: 'Flèche', damage: 3, type: 'bleed', cooldown: 3, opening: 1 }
   },
   witch: {
     name: 'Blackthorn Witch', title: 'Mistress of Briars', height: 311, hp: 16, speed: 101, targeting: 'frayed', accent: 0xc9a4ff,
@@ -133,14 +133,14 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   bearer: {
     name: 'Ember Bearer', title: 'Last Light of the Choir', height: 264, hp: 13, speed: 102, targeting: 'guarded', accent: 0xff9636,
-    basic: { name: 'Scald', damage: 3, type: 'physical', drain: 1 },
+    basic: { name: 'Scald', damage: 2, type: 'burn', drain: 1 },
     skill: { name: 'Scatter', damage: 2, type: 'burn', area: true, cooldown: 3 }
   },
   seraph: {
     name: 'The Weeping Seraph', title: 'Fallen Gilded Choir', height: 365, hp: 40, speed: 110, targeting: 'guarded', accent: 0xffd166,
-    basic: { name: 'Smite', damage: 4, type: 'physical', drain: 1, vfx: 'dreadMist' },
-    skill: { name: 'Judgment', damage: 2, type: 'physical', drain: 2, area: true, opening: 1, cooldown: 3, vfx: 'seraphJudgement' },
-    phase: { arrival: 'The Gilded Choir weeps above the procession.', title: 'Choir Unbound', subtitle: 'The choir rises to a deafening pitch.', status: 'Unbound', armor: 3 }
+    basic: { name: 'Smite', damage: 4, type: 'holy', drain: 1, vfx: 'dreadMist' },
+    skill: { name: 'Judgment', damage: 2, type: 'holy', drain: 2, area: true, opening: 1, cooldown: 3, vfx: 'seraphJudgement' },
+    phase: { arrival: 'The Gilded Choir weeps above the procession.', title: 'Choir Ascendant', subtitle: 'Gold closes over every crack.', status: 'Gilded', armor: 3 }
   }
 };
 

@@ -6,7 +6,7 @@ import { type CombatEngine, SANITY_LUCID } from '../engine';
 import { cap, el } from './dom';
 
 const MINOR_WORDS = new Set(['of', 'the', 'a', 'an', 'and', 'in']);
-/** Banner titles are names, such as The Last Champion or Choir Unbound: capitalize each word but the minor ones. */
+/** Banner titles are names, such as The Last Champion or Choir Ascendant: capitalize each word but the minor ones. */
 const titleCase = (text: string) =>
   text.toLowerCase().split(' ').map((w, i) => (i > 0 && MINOR_WORDS.has(w) ? w : cap(w))).join(' ');
 

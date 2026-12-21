@@ -17,23 +17,23 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity**. The sha
 | Holy | `#fde68a` | Holy damage type. | Live in enemy kits only, such as Scourge and Moonfall. |
 | Nature | `#059669` | Nature damage type. | Live: Thorns deal Nature damage, as do enemy attacks such as Hex and Flutter. |
 | Health | `#f87171` | Health keeps you alive. | Live: `currentHP` and `maxHP`. Tithe pays Health. |
-| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it, as do several enemy abilities; the White Hart's Rime and the Veil Weaver's Cocoon shield every enemy. Heroes enter the boss with 2. With the Bulwark Charm, hero Block no longer halves. |
+| Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it, as do several enemy abilities; the White Hart's Rime and the Veil Weaver's Cocoon shield every enemy. Heroes enter the boss with 2. With the Salt Ward, hero Block also absorbs Sanity drain. With the Bulwark Charm, hero Block no longer halves. |
 | Leech | `#d1888e` | Restores half the damage dealt as Health. | Live: half the Health damage dealt, rounded. Siphon heals Crimson; Communion heals every living hero from all of its damage. |
 | Dodge | `#bef264` | 5% base chance to avoid each attack damage packet before Block and Armor, preventing its damage and status effects. Hero Dodge is capped at 75%. Damage over time, status-only effects and triggered damage can't be Dodged. Stunned or Frozen targets can't Dodge. | Stub: `dodgeChance`. No base Dodge is rolled yet. |
 | Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Live: `status.armor` through `resolveHit`. Rebuke and Aegis grant it, as do several enemy abilities; the Seraph gains 3 when unbound. |
-| Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Live: `status.forge`. The Crown of Gilded Thorns grants every hero 1 at the start of each battle. |
-| Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it. With the Thornwreath, Thorns strike in full but lose only 1 stack. |
+| Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Live: `status.forge`. Pommel and Rally grant it. With the Iron Rose, a hero gains 1 when their Thorns strike. |
+| Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it, and the Crown of Gilded Thorns gives every hero 2 at the start of each battle. With the Thornwreath, Thorns strike in full but lose only 1 stack. |
 | Burn | `#fb923c` | Deals damage, then halves. | Live in enemy kits only, such as the Ember Bearer's Scatter. |
 | Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Live in enemy kits only: Pierce and Venom. |
-| Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it, and enemy attacks such as Frostbite Bleed heroes. Sever detonates it. The Bloodletter's Hook gives a hero's Physical hit a 20% chance to Bleed. |
-| Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Live in enemy kits only, such as Snap and Rime. |
+| Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it, and enemy attacks such as Snap Bleed heroes. Sever detonates it. The Bloodletter's Hook gives a hero's Physical hit a 20% chance to Bleed. |
+| Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Live in enemy kits only, such as Frostbite and Rime. |
 | Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Live: Rebuke deals Stun damage, as do enemy attacks such as Quake and Sentence. |
 | Archery | `#4d7c0f` | Ranged attacks with varied damage types. | Stub: `archeryDamageType`. |
 | Companion | `#78350f` | Summons an allied creature that acts alongside its summoner. | Stub: `CompanionStub` shape only. |
 | Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils: after the first and third battles, choose one of three from `rewards.ts`. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
-| Sanity | `#c8a2f7` | A hero's nerve. At zero, Resolve can grant a Virtue or Affliction. | Live: 0 to 10. Before Resolve, Lucid at 6 or more and Frayed below. A Virtue resets Sanity to 6 and is tested again at 0. An Affliction goes dormant at 4 or more. Living heroes lose 1 Sanity at the start of each round from round 5, or round 7 with the Still Hourglass. Both outcomes draw from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#1b-resolve-and-afflictions). The Mourning Veil restores 1 to every living hero when an enemy falls, and can lift a hero off 0 before their check. |
+| Sanity | `#c8a2f7` | A hero's nerve. At zero, Resolve can grant a Virtue or Affliction. | Live: 0 to 10. Before Resolve, Lucid at 6 or more and Frayed below. A Virtue resets Sanity to 6 and is tested again at 0. An Affliction goes dormant at 4 or more. Living heroes lose 1 Sanity at the start of each round from round 5, or round 7 with the Slow Hourglass. Both outcomes draw from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#1b-resolve-and-afflictions). The Mourning Veil restores 3 to every survivor when a hero falls, and can lift a hero off 0 before their check. |
 
 ## Rules in detail
 

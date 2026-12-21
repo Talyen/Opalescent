@@ -51,6 +51,15 @@ describe('saved runs', () => {
     expect(engine.heroes[0].sanity).toBe(sanity);
   });
 
+  it('describes a saved curio by its present rule', () => {
+    const engine = start();
+    const run = structuredClone(engine.checkpoint!);
+    run.curios = [{ id: 'still_hourglass', name: 'Still Hourglass', description: 'Old wording' }, { id: 'lost', name: 'Lost', description: '' }];
+    engine.resumeRun(run);
+    expect(engine.curios.map((c) => c.name)).toEqual(['Slow Hourglass', 'Lost']);
+    expect(engine.curios[0].description).not.toBe('Old wording');
+  });
+
   it('banks an abandoned run and forgets it', () => {
     const engine = start();
     engine.stats.battlesWon = 2;
