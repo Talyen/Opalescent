@@ -1,3 +1,4 @@
+import { MusicPlayer, type Track } from './music';
 import type { VFXStyle } from './types';
 
 const lengths = {
@@ -46,7 +47,9 @@ async function prepareCue(ctx: AudioContext, cue: Cue) {
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
-  private ambienceStarted = false;
+  private music: MusicPlayer | null = null;
+  private track: Track | null = null;
+  private unlocked = false;
   muted = false;
 
   private initialize() {
@@ -62,6 +65,12 @@ class SoundEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : 0.42;
       this.masterGain.connect(this.ctx.destination);
+      // A hidden page falls silent and picks the score up where it left off.
+      document.addEventListener('visibilitychange', () => {
+        if (!this.unlocked) return;
+        if (document.hidden) void this.ctx?.suspend().catch(() => {});
+        else void this.ctx?.resume().catch(() => {});
+      });
     }
   }
 
@@ -71,10 +80,9 @@ class SoundEngine {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    if (!this.ambienceStarted) {
-      this.ambienceStarted = true;
-      this.startCathedralAmbience();
-    }
+    this.unlocked = true;
+    if (this.masterGain) this.music ??= new MusicPlayer(this.ctx, this.masterGain);
+    if (this.track) this.music?.play(this.track);
   }
 
   toggleMute(): boolean {
@@ -85,27 +93,10 @@ class SoundEngine {
     return this.muted;
   }
 
-  private startCathedralAmbience() {
-    if (!this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-
-    // Deep, whisper-quiet gothic cathedral drone (D2 + A2)
-    const freqs = [73.42, 110.0];
-    for (const f of freqs) {
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const g = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = f;
-      filter.type = 'lowpass';
-      filter.frequency.value = 220;
-      g.gain.setValueAtTime(0.0, now);
-      g.gain.linearRampToValueAtTime(0.055, now + 2.2);
-      osc.connect(filter);
-      filter.connect(g);
-      g.connect(this.masterGain);
-      osc.start(now);
-    }
+  /** Changes the score. It waits for the first gesture, which is when browsers allow sound. */
+  setMusic(track: Track) {
+    this.track = track;
+    if (this.unlocked) this.music?.play(track);
   }
 
   private buffers = new Map<Cue, AudioBuffer>();

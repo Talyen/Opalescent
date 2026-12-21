@@ -8,9 +8,11 @@ import { el, holdable, ICON_MD } from './dom';
 import type { Modals } from './modals';
 import { createWorldBars } from './worldBars';
 
+type Part = { el: HTMLElement; render: (blocked: boolean, enemyProfile: boolean) => void; reset: () => void };
+
 export type BattleHud = ReturnType<typeof createBattleHud>;
 
-export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals) {
+export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals, lesson?: Part) {
   const { engine, stage, gate } = ctx;
   const modals = () => getModals();
 
@@ -27,6 +29,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const actionBar = createActionBar(ctx);
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
   layers.hud.append(rail, util, actionBar.el);
+  if (lesson) layers.hud.append(lesson.el);
 
   menuBtn.addEventListener('click', () => {
     sound.unlock();
@@ -182,6 +185,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     renderRail();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
     actionBar.arm(armed());
+    lesson?.render(modals().anyOpen, modals().profiled?.isHero === false);
     worldBars.trackAnimationEvent();
     worldBars.render();
   }
@@ -192,7 +196,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     pulseSelected: actionBar.pulseSelected,
     hideTip: actionBar.hideTip,
     /** Called when the battle screen is entered again. */
-    reset: actionBar.reset,
+    reset: () => { actionBar.reset(); lesson?.reset(); },
     /** Called when leaving battle. */
     clear: worldBars.clearFlash
   };

@@ -148,8 +148,8 @@ export interface ActPlan {
 
 export const ACTS: readonly ActPlan[] = [
   { pool: 'vigil', forks: 4, health: 0 },
-  { pool: 'hunt', forks: 5, health: 1 },
-  { pool: 'procession', forks: 6, health: 7 }
+  { pool: 'hunt', forks: 5, health: 2 },
+  { pool: 'procession', forks: 6, health: 11 }
 ];
 export const FINAL_ACT = ACTS.length;
 
@@ -225,6 +225,18 @@ interface Resolution {
   bossPhaseShift: boolean;
 }
 
+/** Deep copy of plain run data. Far cheaper than `structuredClone`, which dominated long simulations. */
+function copyPlain<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(copyPlain) as T;
+  if (value === null || typeof value !== 'object') return value;
+  const copy: Record<string, unknown> = {};
+  for (const key in value) copy[key] = copyPlain(value[key]);
+  return copy as T;
+}
+
+/** A combatant a preview may change. Resolving an ability never edits the abilities, so they are shared. */
+const sandboxed = (c: Combatant): Combatant => ({ ...c, status: { ...c.status } });
+
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export interface EngineOptions {
@@ -272,9 +284,9 @@ export class CombatEngine {
   path: RunStop[] = [];
   /** Forks taken in the current act. */
   forksTaken = 0;
-  /** The act's previous pack, so the next battle draws another. */
   private visited = new Set<EventId>();
-  private lastPack = '';
+  /** Packs met since the act's pool last refilled, oldest first, so a battle draws one not yet met. */
+  private packsMet: string[] = [];
   /** The offer taken on the current Pick 3 screen, once the choice is made. */
   takenOffer: Offering | null = null;
   /** The heading that replaces a Pick 3 screen's title once its choice is made. */
@@ -509,8 +521,8 @@ export class CombatEngine {
     if (!this.isPlayerTurn || !this.activeHero || !this.selectedAbility) return map;
     const ability = this.selectedAbility;
     const sandbox: Resolution = {
-      heroes: structuredClone(this.heroes),
-      enemies: structuredClone(this.enemies),
+      heroes: this.heroes.map(sandboxed),
+      enemies: this.enemies.map(sandboxed),
       floats: [],
       damageDealt: 0,
       bossPhaseShift: false
@@ -627,7 +639,7 @@ export class CombatEngine {
   /** Records everything a run carries between stops, with the step that comes next. */
   private mark(resume: Resume) {
     const position = (rng: Rng) => (rng as Partial<SeededRng>).position ?? null;
-    this.checkpoint = structuredClone({
+    this.checkpoint = copyPlain({
       version: RUN_VERSION,
       resume,
       act: this.act,
@@ -635,7 +647,7 @@ export class CombatEngine {
       path: this.path,
       forksTaken: this.forksTaken,
       visited: [...this.visited],
-      lastPack: this.lastPack,
+      packsMet: this.packsMet,
       curios: this.curios,
       heroes: this.heroes,
       stats: this.stats,
@@ -670,7 +682,7 @@ export class CombatEngine {
     this.path = saved.path;
     this.forksTaken = saved.forksTaken;
     this.visited = new Set(saved.visited);
-    this.lastPack = saved.lastPack;
+    this.packsMet = saved.packsMet;
     this.curios = saved.curios;
     this.heroes = saved.heroes;
     this.stats = saved.stats;
@@ -694,7 +706,7 @@ export class CombatEngine {
     this.path = [];
     this.forksTaken = 0;
     this.visited.clear();
-    this.lastPack = '';
+    this.packsMet = [];
     this.curios = [];
     this.takenOffer = null;
     this.choiceResult = null;
@@ -802,13 +814,14 @@ export class CombatEngine {
     await this.advanceToNextTurn(gen);
   }
 
-  /** A pack roll that never repeats the act's previous pack, when the pool has another. */
+  /** A pack roll that meets every pack in the act's pool before any returns, and never the same one twice running. */
   private nextPackRoll(pool: EncounterId): number {
-    const count = PACKS[pool].length;
-    let index = Math.floor(this.packRng() * count);
-    if (count > 1 && `${pool}:${index}` === this.lastPack) index = (index + 1) % count;
-    this.lastPack = `${pool}:${index}`;
-    return (index + 0.5) / count;
+    const packs = PACKS[pool].map((_, i) => `${pool}:${i}`);
+    if (packs.every((p) => this.packsMet.includes(p))) this.packsMet = this.packsMet.slice(-1);
+    const fresh = packs.filter((p) => !this.packsMet.includes(p));
+    const pack = fresh[Math.floor(this.packRng() * fresh.length)];
+    this.packsMet.push(pack);
+    return (packs.indexOf(pack) + 0.5) / packs.length;
   }
 
   /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
@@ -843,7 +856,7 @@ export class CombatEngine {
     if (stop.kind === 'camp' && this.path[this.path.length - 2]?.kind === 'boss') {
       this.act += 1;
       this.forksTaken = 0;
-      this.lastPack = '';
+      this.packsMet = [];
     }
     if (this.forksTaken < ACTS[this.act - 1].forks) {
       this.showRoute();
@@ -1388,7 +1401,7 @@ export class CombatEngine {
   }
 
   get fatigueRound() {
-    return this.hasCurio('still_hourglass') ? 6 : 4;
+    return this.hasCurio('still_hourglass') ? 7 : 5;
   }
 
   private async advanceToNextTurn(gen: number) {

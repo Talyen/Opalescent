@@ -55,6 +55,10 @@ At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3
 
 Affliction effects go dormant at 4 Sanity and return below 4. Reaching 0 again while Afflicted never rerolls the outcome. Smelling Salts, the Mirror Altar, revival or reaching 5 Sanity at the Brazier cure Afflictions. Add new Afflictions in `web/src/afflictions.ts` and enforce them in `engine.ts`.
 
+### How often Resolve is tested
+
+A break should be an event in a descent, not its weather. Aim for one or two checks in a run, with a careful player meeting an Affliction in about half to three quarters of runs. Keep the pressure in Skills, elites, falls and long battles, where the player can answer it, and out of minion Basics. Check these rates in the [simulator](Development.md#balance-changes) after changing any drain, and make up lost difficulty with enemy Health.
+
 ### Hero reactions
 
 A single line above a hero accompanies the first drop from Lucid to Frayed in battle. One living companion can speak on a fall, taking priority over incidental chatter. Each cue fires at most once per battle. Resolve has priority over both and uses its existing verdict subtitle for the hero’s response to that specific outcome. If their lines for that outcome are exhausted, use the original verdict description. Keep timing and controls unchanged.
@@ -65,16 +69,16 @@ Keep the Duelist quick with a retort, Crimson formal and transactional, the Body
 
 ## 1c. The run
 
-**The prototype plays the run from the [core loop](CoreLoop.md)** with the three heroes standing in for a roster. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
+**The prototype plays the run from the [core loop](CoreLoop.md)** with the heroes the player owns: five starters and three more to recruit. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
 
-1. **Leader.** All three heroes are offered. The leader stands at the front of the formation and fights the opening skirmish alone.
+1. **Leader.** Every owned hero is offered. The leader stands at the front of the formation and fights the opening skirmish alone.
 2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health with the party's Whetstone already applied, and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
-3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 1 extra Health per pack enemy. Act III draws from the procession pool and offers six, with 7 extra Health per pack enemy. No act draws the same pack twice in a row. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
+3. **Acts.** Act I draws from the vigil pool and offers four forks. Act II draws from the hunt pool and offers five, with 2 extra Health per pack enemy. Act III draws from the procession pool and offers six, with 11 extra Health per pack enemy. An act draws every pack in its pool once before any returns and never the same one twice in a row. After its forks each act ends with its boss. A Camp follows the first two bosses before the next act begins.
 4. **Forks.** Each fork offers two of Battle, Elite, Event and Camp, weighted toward battles. An act offers at most one Camp and at most one Elite road in Act I and two in Acts II and III, which keeps a run to about four to six curios. An Event road appears only when an event is worth meeting. A Camp or an Event is never offered straight after another, so an act cannot be walked past without a fight. Only Elite roads cost Sanity. Show the cost before commitment. Each living hero loses 1 Sanity, down to 1. A hero already at 0 stays there.
 5. **Enemies.** The party is never outnumbered: a battle fields at most one enemy per living hero and never more than three, keeping a boss first, then the middle of the line. A pack fields one enemy per hero: one minion, with 3 less Health, for the leader alone, two minions for two heroes, and the elite flanked by two minions for three. An Elite road brings the pack's elite even before the party is complete, and adds 3 Health to every enemy. The Last Champion ends Act I with Red Duelists or Veiled Bowmen, the Hollow Witness ends Act II with Long Reaches and the Weeping Seraph ends the run with one Ember Bearer. Act bosses bring one attendant for two heroes and two for three. Pack and road draws share their own seeded stream.
 6. **After a battle.** A regular battle offers the three recovery spoils. An Elite and the second act boss offer three curios the party does not hold. The final boss ends the run in Victory.
 
-Health and Sanity carry from stop to stop. At the start of round 4 and each later round, every living hero loses 1 Sanity. Show the loss over each affected hero and resolve any checks before the first turn. The Still Hourglass delays the first loss to round 6.
+Health and Sanity carry from stop to stop. At the start of round 5 and each later round, every living hero loses 1 Sanity. Show the loss over each affected hero and resolve any checks before the first turn. The Still Hourglass delays the first loss to round 7.
 
 Field Dressing heals living heroes by 3 and revives fallen heroes at 5 Health. Smelling Salts restore 4 Sanity and clear Afflictions. Restorative Tonic restores 2 Health and 2 Sanity to living heroes. The following curios last the run.
 
@@ -89,7 +93,7 @@ Field Dressing heals living heroes by 3 and revives fallen heroes at 5 Health. S
 | Thornwreath | Thorns strike in full but lose only 1 stack | Build Thorns with Interpose, then let them answer hit after hit. |
 | Bloodletter's Hook | Physical damage can cause Bleed (20%) | A hero's Physical hit that reaches Health may add Bleed equal to that damage, feeding Sever. The hit itself is unchanged, so the preview stays exact. |
 | Saint's Knucklebone | Each battle, revive the first fallen hero at 1 Health | One risky turn per battle is covered. "Revived" rises over the hero. |
-| Still Hourglass | Sanity loss from long battles starts in round 6 instead of 4 | Take more time to defend in longer battles. |
+| Still Hourglass | Sanity loss from long battles starts in round 7 instead of 5 | Take more time to defend in longer battles. |
 | Cinder Lens | Hero Burn, Poison and Bleed hits add 1 more stack | Favor attacks that inflict lasting damage. |
 | Mirror Shard | Battle Start: Every hero restores 1 Sanity | Enter fights to recover nerve. |
 | Warden’s Seal | Battle Start: Every hero gains 1 Armor | Save defensive abilities for later turns. |
@@ -238,6 +242,23 @@ Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and
 - Hovering another valid target previews the selected single-target ability on its bar without retargeting. Hovering a combatant that a tap would cast on lifts and brightens the selected medallion.
 - Cycling targets with the arrows, Tab, A or D hides the ability tooltip. Pressing the ability key brings it back.
 - Hovering a path mark names its stop (Skirmish, Battle, Elite, Event, Camp, Boss or Unknown) in the game's own tooltip.
+
+### First-run lessons
+
+A new player learns by playing the first battle. One short line appears beneath the turn ribbon on the first hero turn where it answers a question, then leaves when that turn is played. Never pause, dim or point at the screen, and never show two at once. Each lesson appears once per save and does not return.
+
+| Lesson | When | Line |
+| --- | --- | --- |
+| Cast | The first hero turn | Choose an ability, then press it again to use it |
+| Inspect | The next free turn, unless the player has already opened an enemy’s Profile | Right-click an enemy to learn what it can do (Hold on touch) |
+| Long battles | The round before the first Sanity loss | Every hero loses 1 Sanity each round from round 5 |
+| Resolve | The first turn with a Frayed hero | Names the hero and what happens at 0 Sanity |
+
+Lessons explain controls and rules, never what an enemy will do. Before adding one, try to make the existing cue clearer. Rules live in `web/src/lessons.ts`.
+
+### Music
+
+Music sets the place, not the odds. Each act has a theme that carries through its battles and choices. Only a boss interrupts it, and the Weeping Seraph has its own. The title, Hub, leader choice and results share the title theme. All six carry one motif: a fifth rising from D that leans on the flat sixth and falls. Never change music to signal an enemy’s move, a low roll or a coming check. Keep it beneath the effects. Mute silences both.
 
 ### Small screens and mixed input
 

@@ -195,7 +195,7 @@ describe('run flow', () => {
     expect(engine.activeHero?.id).toBe('hero_crimson');
   });
 
-  it('rebuilds the queue and drains Sanity only from round four onward', async () => {
+  it('rebuilds the queue and drains Sanity only from round five onward', async () => {
     const engine = setup();
     freezeEnemies(engine);
     const start = engine.heroes.map((h) => h.sanity);
@@ -204,6 +204,7 @@ describe('run flow', () => {
 
     expect(engine.roundNumber).toBe(2);
     expect(engine.stats.totalRounds).toBe(2);
+    await castThen(engine);
     await castThen(engine);
     expect(engine.heroes.map((h) => h.sanity)).toEqual(start);
     await castThen(engine);
@@ -1097,6 +1098,9 @@ describe('the run', () => {
       leads.push(engine.enemies.map((e) => e.name).join());
     }
     for (let i = 1; i < leads.length; i++) expect(leads[i]).not.toBe(leads[i - 1]);
+    // Every pack in the pool comes round once before any returns.
+    expect(new Set(leads.slice(0, 4)).size).toBe(4);
+    expect(new Set(leads.slice(4, 7)).size).toBe(3);
   });
 
   it('offers only events worth meeting, and the Still Font trades Health for Sanity', () => {
@@ -1514,16 +1518,16 @@ describe('curios from spoils', () => {
     expect(crimson.currentHP).toBe(0);
   });
 
-  it('delays the first Sanity loss to round six with the Still Hourglass', async () => {
+  it('delays the first Sanity loss to round seven with the Still Hourglass', async () => {
     const engine = setup();
     grant(engine, 'hourglass');
     freezeEnemies(engine);
     const sanity = [];
-    for (let round = 2; round <= 6; round++) {
+    for (let round = 2; round <= 7; round++) {
       await castThen(engine);
       sanity.push(engine.heroes[0].sanity);
     }
-    expect(sanity).toEqual([10, 10, 10, 10, 9]);
+    expect(sanity).toEqual([10, 10, 10, 10, 10, 9]);
   });
 
   it('checks Resolve as the round starts and applies the Medal of Valor', async () => {
@@ -1531,7 +1535,7 @@ describe('curios from spoils', () => {
     freezeEnemies(engine);
     grant(engine, 'medal');
     vi.mocked(Math.random).mockReturnValue(0.4);
-    engine.roundNumber = 3;
+    engine.roundNumber = 4;
     engine.heroes[0].sanity = 1;
     await castThen(engine);
     expect(engine.heroes[0]).toMatchObject({ sanity: 6, virtue: 'inspiring', resolveState: 'virtuous' });
@@ -1595,7 +1599,7 @@ describe('Sanity under pressure', () => {
     const [hero, ally] = engine.heroes;
     engine.curios.push(REWARDS.find((r) => r.id === 'vigil_bell')!.curio!);
     Object.assign(hero, { sanity: 1, resolveState: 'virtuous', virtue: 'stalwart' });
-    engine.roundNumber = 3;
+    engine.roundNumber = 4;
     await castThen(engine);
     expect(hero).toMatchObject({ sanity: 0, resolveState: 'afflicted', affliction: 'despairing', virtue: undefined });
     expect(ally.shield).toBe(3);
@@ -1729,7 +1733,7 @@ describe('spoken reactions', () => {
         expect(engine.activeResolveEvent.subtitle).toBe(`“${speech?.text}”`);
       }
     });
-    engine.roundNumber = 3;
+    engine.roundNumber = 4;
     hero.sanity = friend.sanity = 6;
     await castThen(engine);
     expect(engine.speech).toMatchObject({ hero: hero.id, cue: 'frayed' });

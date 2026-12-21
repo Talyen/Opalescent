@@ -57,7 +57,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   champion: {
     name: 'The Last Champion', title: 'Silent Court', height: 306, hp: 22, speed: 99, targeting: 'guarded', accent: 0xc04449,
     basic: { name: 'Cleave', damage: 3, type: 'physical', armor: 1 },
-    skill: { name: 'Sentence', damage: 4, type: 'stun', drain: 2, cooldown: 3, opening: 1 },
+    skill: { name: 'Sentence', damage: 4, type: 'stun', drain: 1, cooldown: 3, opening: 1 },
     phase: { arrival: 'The last knight of the Silent Court bars the road.', title: 'Last Oath', subtitle: 'He plants his blade and will not yield.', status: 'Oathbound', armor: 2 }
   },
   bowman: {
@@ -72,7 +72,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   witch: {
     name: 'Blackthorn Witch', title: 'Mistress of Briars', height: 311, hp: 16, speed: 101, targeting: 'frayed', accent: 0xc9a4ff,
-    basic: { name: 'Hex', damage: 2, type: 'nature', drain: 1, frayedDrain: 2 },
+    basic: { name: 'Hex', damage: 2, type: 'nature', drain: 1, frayedDrain: 1 },
     skill: { name: 'Briars', damage: 2, type: 'bleed', area: true, cooldown: 3 }
   },
   adder: {
@@ -82,7 +82,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   witness: {
     name: 'The Hollow Witness', title: 'Gallows Wood', height: 264, hp: 30, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
-    basic: { name: 'Stare', damage: 3, type: 'holy', drain: 2 },
+    basic: { name: 'Stare', damage: 3, type: 'holy', drain: 1 },
     skill: { name: 'Inquest', damage: 2, type: 'stun', area: true, drain: 1, frayedDrain: 1, cooldown: 3, opening: 1 },
     phase: { arrival: 'Something in the Gallows Wood has been watching.', title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0 }
   },
@@ -98,22 +98,22 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   palace_moth: {
     name: 'Palace Moth', title: 'Bridal Court', height: 184, hp: 10, speed: 107, targeting: 'frayed', accent: 0xda77ae,
-    basic: { name: 'Flutter', damage: 1, type: 'nature', drain: 1 },
+    basic: { name: 'Flutter', damage: 1, type: 'nature' },
     skill: { name: 'Eyespot', damage: 2, type: 'nature', area: true, drain: 1, cooldown: 3, opening: 1 }
   },
   revenant: {
     name: 'Moon Revenant', title: 'Moonless Court', height: 313, hp: 17, speed: 99, targeting: 'frayed', accent: 0xb9c6ff,
-    basic: { name: 'Chill', damage: 2, type: 'freeze', drain: 2 },
+    basic: { name: 'Chill', damage: 2, type: 'freeze', drain: 1 },
     skill: { name: 'Moonfall', drain: 1, damage: 2, type: 'holy', area: true, cooldown: 3 }
   },
   hollow_moon: {
     name: 'Hollow Moon', title: 'Moonless Court', height: 298, hp: 16, speed: 109, targeting: 'weakest', accent: 0xa4c3eb,
-    basic: { name: 'Reap', damage: 1, type: 'bleed', drain: 1 },
+    basic: { name: 'Reap', damage: 1, type: 'bleed' },
     skill: { name: 'Wane', damage: 2, type: 'freeze', area: true, drain: 1, cooldown: 3 }
   },
   veil_moth: {
     name: 'Veil Moth', title: 'Moonless Court', height: 193, hp: 10, speed: 108, targeting: 'frayed', accent: 0x9098db,
-    basic: { name: 'Hush', damage: 1, type: 'freeze', drain: 1 },
+    basic: { name: 'Hush', damage: 1, type: 'freeze' },
     skill: { name: 'Lull', damage: 3, type: 'freeze', drain: 1, frayedDrain: 1, cooldown: 3, opening: 1 }
   },
   fallen: {
@@ -124,7 +124,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   shade: {
     name: 'Funeral Shade', title: 'Dead Sun', height: 262, hp: 10, speed: 106, targeting: 'frayed', accent: 0xfad071,
     basic: { name: 'Mourn', damage: 1, type: 'holy', drain: 1 },
-    skill: { name: 'Shroud', damage: 2, type: 'holy', drain: 2, block: 2, cooldown: 3 }
+    skill: { name: 'Shroud', damage: 2, type: 'holy', drain: 1, block: 2, cooldown: 3 }
   },
   scarab: {
     name: 'Eclipse Scarab', title: 'Dead Sun', height: 179, hp: 10, speed: 109, targeting: 'guarded', accent: 0xeab352,
@@ -146,8 +146,8 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
 
 // Ordered for seeded replays. Each pair is [elite, repeated minion].
 export const PACKS = {
-  vigil: [['boar', 'coalhorn'], ['hart', 'wolf'], ['aurochs', 'coalhorn']],
-  hunt: [['witch', 'adder'], ['weaver', 'palace_moth']],
+  vigil: [['boar', 'coalhorn'], ['hart', 'wolf'], ['aurochs', 'adder']],
+  hunt: [['witch', 'adder'], ['weaver', 'palace_moth'], ['witch', 'reach'], ['weaver', 'scarab']],
   procession: [['revenant', 'veil_moth'], ['hollow_moon', 'veil_moth'], ['fallen', 'shade'], ['fallen', 'scarab']]
 } as const satisfies Record<EncounterId, readonly (readonly [string, string])[]>;
 

@@ -1,7 +1,11 @@
 // Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all]
+import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
 import { type CampChoice, type PolicyName, simulateRun, summarize } from '../src/sim';
+
+// One process at low priority, so a long benchmark leaves the machine usable.
+setPriority(constants.priority.PRIORITY_LOW);
 
 const { values } = parseArgs({
   options: {

@@ -8,10 +8,12 @@ import { createCollections } from './ui/screens/collections';
 import { sound } from './audio';
 import { BattleStage } from './BattleStage';
 import { CombatEngine, FINAL_ACT } from './engine';
+import { trackFor } from './music';
 import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
 import { runRng, seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
+import { createLessonLine } from './ui/lessonLine';
 import type { UiContext } from './ui/context';
 import { el } from './ui/dom';
 import { battleDelay, bindOrientation } from './ui/orientation';
@@ -109,7 +111,10 @@ async function bootstrap() {
 
   const ctx: UiContext = { engine, stage, root, gate: { suppressUntil: 0 } };
   let modals: Modals | null = null;
-  const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!);
+  // Debug entry points below play a throwaway party. They must not replace a real run or teach its first lessons.
+  const debugEntry = ['battle', 'boss', 'spoils', 'route', 'event', 'camp', 'shrine'].some((key) => params.get(key) === '1');
+  const lesson = debugEntry ? undefined : createLessonLine(ctx, save, () => persistSave(save));
+  const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!, lesson);
   modals = createModals(ctx, modalL, {
     onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); }
   });
@@ -142,8 +147,6 @@ async function bootstrap() {
   // ---------- Frame sync ----------
   let current: string | null = null;
   let lastScreen: string | null = null;
-  // Debug entry points below play a throwaway party. They must not replace a real run.
-  const debugEntry = ['battle', 'boss', 'spoils', 'route', 'event', 'camp', 'shrine'].some((key) => params.get(key) === '1');
   /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
   function saveRun() {
     if (debugEntry || ['title', 'hub', 'collections'].includes(engine.screen)) return;
@@ -152,6 +155,7 @@ async function bootstrap() {
     persistSave(save);
   }
   function renderUI() {
+    sound.setMusic(trackFor(engine));
     stage.sync();
     track(engine, stage.settledBackdrop);
     if (lastScreen === 'collections' && engine.screen !== 'collections') collections.stop();

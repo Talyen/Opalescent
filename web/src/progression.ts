@@ -1,5 +1,6 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
+import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
 import { emptyGoals, FIRST_CLEAR_OPALS, type GoalId, type GoalRecord, readGoals, recordRun } from './goals';
@@ -362,6 +363,8 @@ export interface SaveState {
   /** The run in progress, if any. */
   run: RunSnapshot | null;
   journal: Journal;
+  /** First-run lessons already shown. */
+  lessons: LessonId[];
 }
 
 export interface PullResult {
@@ -399,6 +402,7 @@ export function defaultSave(): SaveState {
     limitedGuaranteed: false,
     clearedActs: [],
     journal: emptyJournal(),
+    lessons: [],
     run: null,
     goals: emptyGoals(),
     runsCompleted: 0
@@ -419,6 +423,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof local
       ...base,
       ...parsed,
       journal: readJournal(parsed.journal),
+      lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
       run: readRun(parsed.run),
       goals: readGoals(parsed.goals),
       ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,

@@ -1,14 +1,16 @@
 # Enemy roster
 
-Each regular encounter draws one row from its pool. The elite holds the middle and two copies of the same minion flank it. The pairings below are working choices for the 21 Flow favorites. The Rune Aurochs shares Coalhorns with the Cinder Boar.
+Each regular encounter draws one row from its pool. The elite holds the middle and two copies of the same minion flank it. The pairings below are working choices for the 21 Flow favorites. Before the party is complete, regular battles field only the minions, so each Act I pack has its own. An act meets every pack in its pool once before any returns, and never the same one twice running.
 
 | Battle | Elite | Minion × 2 |
 | --- | --- | --- |
 | vigil | Cinder Boar | Coalhorn |
-| vigil | Rune Aurochs | Coalhorn |
+| vigil | Rune Aurochs | Forked Adder |
 | vigil | White Hart | Rime Wolf |
 | hunt | Blackthorn Witch | Forked Adder |
 | hunt | Veil Weaver | Palace Moth |
+| hunt | Blackthorn Witch | Long Reach |
+| hunt | Veil Weaver | Eclipse Scarab |
 | procession | Moon Revenant | Veil Moth |
 | procession | Hollow Moon | Veil Moth |
 | procession | Fallen Seraph | Funeral Shade |
@@ -26,6 +28,8 @@ The Fallen Seraph is a separate elite.
 
 ## Abilities
 
+Sanity loss belongs mostly to Skills and elites. A pack minion’s Basic drains nothing, except the Funeral Shade’s Mourn, and no Basic drains more than 1 except the Red Duelist’s Feint and Hex against a Frayed hero.
+
 Basics have no cooldown. The table shows the normal Skill cooldown in turns and each enemy's [targeting habit](CombatDesignPrinciples.md#1a-enemy-habits): **Guarded** favors the Bodyguard, **Weakest** hunts the least Health and **Frayed** the least Sanity. Judgment drops to two turns when the boss becomes Unbound. See [combat rules](CombatDesignPrinciples.md) for timing and [enemy data](../web/src/enemies.ts) for stats.
 
 | Enemy | Basic | Skill | Turns | Habit |
@@ -35,20 +39,20 @@ Basics have no cooldown. The table shows the normal Skill cooldown in turns and 
 | Cinder Boar | **Tusk**<br>Deal 2 Physical damage. Gain 1 Block. | **Stampede**<br>Deal 1 Burn damage to every hero. Gain 1 Armor. | 3 | Guarded |
 | Coalhorn | **Headbutt**<br>Deal 2 Stun damage. | **Brand**<br>Deal 2 Burn damage. | 3 | Guarded |
 | Rune Aurochs | **Trample**<br>Deal 3 Physical damage. | **Quake**<br>Deal 2 Stun damage to every hero. Gain 1 Armor. | 3 | Guarded |
-| The Last Champion | **Cleave**<br>Deal 3 Physical damage. Gain 1 Armor. | **Sentence**<br>Deal 4 Stun damage. Drain 2 Sanity. | 3 | Guarded |
+| The Last Champion | **Cleave**<br>Deal 3 Physical damage. Gain 1 Armor. | **Sentence**<br>Deal 4 Stun damage. Drain 1 Sanity. | 3 | Guarded |
 | Veiled Bowman | **Loose**<br>Deal 3 Physical damage. | **Volley**<br>Deal 2 Physical damage to every hero. Drain 1 Sanity from every hero. | 3 | Weakest |
 | Red Duelist | **Feint**<br>Deal 2 Physical damage. Drain 2 Sanity. | **Flèche**<br>Deal 3 Bleed damage. Gain 2 Block. | 3 | Frayed |
-| Blackthorn Witch | **Hex**<br>Deal 2 Nature damage. Drain 1 Sanity. Drain 2 more Sanity from Frayed heroes. | **Briars**<br>Deal 2 Bleed damage to every hero. | 3 | Frayed |
+| Blackthorn Witch | **Hex**<br>Deal 2 Nature damage. Drain 1 Sanity. Drain 1 more Sanity from Frayed heroes. | **Briars**<br>Deal 2 Bleed damage to every hero. | 3 | Frayed |
 | Forked Adder | **Fang**<br>Deal 1 Nature damage. | **Venom**<br>Deal 2 Poison damage. Gain 2 Block. | 2 | Weakest |
-| The Hollow Witness | **Stare**<br>Deal 3 Holy damage. Drain 2 Sanity. | **Inquest**<br>Deal 2 Stun damage to every hero. Drain 1 Sanity from every hero. Drain 1 more Sanity from Frayed heroes. | 3 | Frayed |
+| The Hollow Witness | **Stare**<br>Deal 3 Holy damage. Drain 1 Sanity. | **Inquest**<br>Deal 2 Stun damage to every hero. Drain 1 Sanity from every hero. Drain 1 more Sanity from Frayed heroes. | 3 | Frayed |
 | Long Reach | **Rake**<br>Deal 2 Bleed damage. | **Drag**<br>Deal 3 Physical damage. Drain 2 Sanity. | 3 | Weakest |
 | Veil Weaver | **Pierce**<br>Deal 1 Poison damage. | **Cocoon**<br>Deal 2 Stun damage. Every enemy gains 1 Block. | 3 | Weakest |
-| Palace Moth | **Flutter**<br>Deal 1 Nature damage. Drain 1 Sanity. | **Eyespot**<br>Deal 2 Nature damage to every hero. Drain 1 Sanity from every hero. | 3 | Frayed |
-| Moon Revenant | **Chill**<br>Deal 2 Freeze damage. Drain 2 Sanity. | **Moonfall**<br>Deal 2 Holy damage to every hero. Drain 1 Sanity from every hero. | 3 | Frayed |
-| Hollow Moon | **Reap**<br>Deal 1 Bleed damage. Drain 1 Sanity. | **Wane**<br>Deal 2 Freeze damage to every hero. Drain 1 Sanity from every hero. | 3 | Weakest |
-| Veil Moth | **Hush**<br>Deal 1 Freeze damage. Drain 1 Sanity. | **Lull**<br>Deal 3 Freeze damage. Drain 1 Sanity. Drain 1 more Sanity from Frayed heroes. | 3 | Frayed |
+| Palace Moth | **Flutter**<br>Deal 1 Nature damage. | **Eyespot**<br>Deal 2 Nature damage to every hero. Drain 1 Sanity from every hero. | 3 | Frayed |
+| Moon Revenant | **Chill**<br>Deal 2 Freeze damage. Drain 1 Sanity. | **Moonfall**<br>Deal 2 Holy damage to every hero. Drain 1 Sanity from every hero. | 3 | Frayed |
+| Hollow Moon | **Reap**<br>Deal 1 Bleed damage. | **Wane**<br>Deal 2 Freeze damage to every hero. Drain 1 Sanity from every hero. | 3 | Weakest |
+| Veil Moth | **Hush**<br>Deal 1 Freeze damage. | **Lull**<br>Deal 3 Freeze damage. Drain 1 Sanity. Drain 1 more Sanity from Frayed heroes. | 3 | Frayed |
 | Fallen Seraph | **Scourge**<br>Deal 3 Holy damage. | **Corona**<br>Deal 2 Burn damage to every hero. Gain 2 Block. | 3 | Guarded |
-| Funeral Shade | **Mourn**<br>Deal 1 Holy damage. Drain 1 Sanity. | **Shroud**<br>Deal 2 Holy damage. Drain 2 Sanity. Gain 2 Block. | 3 | Frayed |
+| Funeral Shade | **Mourn**<br>Deal 1 Holy damage. Drain 1 Sanity. | **Shroud**<br>Deal 2 Holy damage. Drain 1 Sanity. Gain 2 Block. | 3 | Frayed |
 | Eclipse Scarab | **Pinch**<br>Deal 1 Nature damage. Gain 1 Armor. | **Entomb**<br>Deal 2 Stun damage. Drain 1 Sanity. Gain 2 Armor. | 3 | Guarded |
 | Ember Bearer | **Scald**<br>Deal 3 Physical damage. Drain 1 Sanity. | **Scatter**<br>Deal 2 Burn damage to every hero. | 3 | Guarded |
 | The Weeping Seraph | **Smite**<br>Deal 4 Physical damage. Drain 1 Sanity. | **Judgment**<br>Deal 2 Physical damage to every hero. Drain 2 Sanity from every hero. | 3 | Guarded |

@@ -16,7 +16,7 @@ export interface RunSnapshot {
   path: RunStop[];
   forksTaken: number;
   visited: EventId[];
-  lastPack: string;
+  packsMet: string[];
   curios: Curio[];
   heroes: Combatant[];
   stats: RunStats;
@@ -33,5 +33,6 @@ export function readRun(raw: unknown): RunSnapshot | null {
   if (!lists.every(Array.isArray) || ![1, 2, 3].includes(run.act as number)) return null;
   const party = run.heroes as Combatant[];
   if (!party.length || !party.every((h) => (ROSTER as readonly string[]).includes(h?.id) && Array.isArray(h.abilities))) return null;
-  return run as RunSnapshot;
+  // Saves from before the pool was drawn without repeats simply start it full.
+  return { ...run, packsMet: Array.isArray(run.packsMet) ? run.packsMet : [] } as RunSnapshot;
 }

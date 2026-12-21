@@ -253,6 +253,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     closeProfile,
     openMenu,
     closeMenu,
+    /** The combatant whose Profile is open. */
+    get profiled() { return profileWrap ? engine.unitById(profileId) ?? null : null; },
     get profileOpen() { return profileWrap !== null; },
     get menuOpen() { return menuWrap !== null; },
     get anyOpen() { return profileWrap !== null || menuWrap !== null; },

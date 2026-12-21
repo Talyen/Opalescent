@@ -81,3 +81,16 @@ test('prepares reusable sounds and HUD art before the first input', async ({ pag
   await waitForPlayerTurn(page, 'hero_crimson');
   await expect(page.locator('html')).toHaveAttribute('data-cached-sound', 'yes');
 });
+
+test('the score waits for a gesture, then follows the run into its first act', async ({ page }) => {
+  const tracks: string[] = [];
+  page.on('request', (r) => { const m = r.url().match(/audio\/music\/(\w+)\.mp3/); if (m) tracks.push(m[1]); });
+  await open(page);
+  expect(tracks).toEqual([]);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => tracks).toEqual(['title']);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await waitForPlayerTurn(page, 'hero_duelist');
+  await expect.poll(() => tracks).toEqual(['title', 'act1']);
+});
