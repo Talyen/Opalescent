@@ -94,6 +94,18 @@ test('banner heroes animate in Collections and link to their weapon paintings', 
   }
 });
 
+test('an idle plays when its first frame is stamped before the art finished loading', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Browsers stamp a frame with the time it began, which can precede the code that asked for it.
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = draw => request(now => draw(now - 100));
+  });
+  await open(page);
+  await page.locator('#t-collections').click();
+  await page.locator('.tile').filter({ hasText: 'Duelist' }).click();
+  await expect(page.locator('.exhibit canvas')).toBeVisible();
+});
+
 test('full figures use the same body height even with overhead gear', async ({ page }) => {
   await open(page);
   await page.locator('#t-collections').click();

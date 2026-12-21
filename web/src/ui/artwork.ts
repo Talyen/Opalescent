@@ -18,9 +18,11 @@ export function playIdle(image: HTMLImageElement, path: string) {
     motion = new MotionWindow(set);
     motion.uploads = false;
     if (stopped) return motion.clear();
-    const start = performance.now();
+    // A frame's timestamp can precede this moment, so the clock starts with the first frame.
+    let start: number | undefined;
     function draw(now: number) {
       if (!motion || !idle || !context || stopped) return;
+      start ??= now;
       const index = Math.floor((now - start) * idle.fps / 1000) % (idle.cells * idle.paths.length);
       const texture = motion.frame('idle', index);
       if (motion.failed) {
