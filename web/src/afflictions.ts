@@ -16,7 +16,7 @@ export const VIRTUES: readonly Outcome<VirtueId>[] = [
   {
     id: 'stalwart', name: 'Stalwart',
     subtitle: 'A steady hand finds the killing stroke.',
-    desc: 'Deals 1 more damage'
+    desc: 'Deal 1 more damage'
   },
   {
     id: 'vigilant', name: 'Vigilant',
@@ -26,7 +26,7 @@ export const VIRTUES: readonly Outcome<VirtueId>[] = [
   {
     id: 'inspiring', name: 'Inspiring',
     subtitle: 'One voice steadies the others.',
-    desc: 'Each turn, restore 1 Sanity to the ally with the least'
+    desc: 'Each turn, the hero with the least Sanity restores 1'
   },
   {
     id: 'focused', name: 'Focused',
@@ -48,19 +48,19 @@ export const AFFLICTIONS: readonly Outcome<AfflictionId>[] = [
     id: 'terrified',
     name: 'Terrified',
     subtitle: 'Nerve gone, they shrink from every shadow.',
-    desc: 'Cowers 1 turn in 3'
+    desc: '1 in 3 chance to skip a turn'
   },
   {
     id: 'wrathful',
     name: 'Wrathful',
     subtitle: 'Rage spills out at friend and foe alike.',
-    desc: 'Deals 1 more damage\nOther heroes lose 1 Sanity each turn'
+    desc: 'Deal 1 more damage\nOther heroes lose 1 Sanity each turn'
   },
   {
     id: 'haunted',
     name: 'Haunted',
     subtitle: 'Old wounds open anew.',
-    desc: 'Lose 1 Health at turn start, down to 1'
+    desc: 'Lose 1 Health at turn start, but never fall'
   },
   {
     id: 'despairing',
@@ -72,19 +72,19 @@ export const AFFLICTIONS: readonly Outcome<AfflictionId>[] = [
     id: 'paranoid',
     name: 'Paranoid',
     subtitle: 'Every hand reaching out hides a knife.',
-    desc: 'Refuses Health, Block, Armor, Thorns and Sanity from other heroes'
+    desc: 'Refuses help from other heroes'
   },
   {
     id: 'distracted',
     name: 'Distracted',
     subtitle: 'The simplest drill slips from memory.',
-    desc: 'Skill cooldown only ticks on even rounds'
+    desc: 'Skill recharges half as fast'
   },
   {
     id: 'reckless',
     name: 'Reckless',
     subtitle: 'Guard dropped, blade swinging wild.',
-    desc: 'Single-target attacks hit a random enemy\nEnemy hits deal 1 more damage'
+    desc: 'Single attacks hit a random enemy\nTake 1 more damage from hits'
   }
 ];
 

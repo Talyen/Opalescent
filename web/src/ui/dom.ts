@@ -18,7 +18,6 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
-/** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and Battle Menu. */
 /** A curio's trigger opens its line, such as `On Kill:`. */
 const TRIGGER = /^(On Kill|Battle Start):/;
 
@@ -40,6 +39,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and Battle Menu. */
 export function formatLines(desc: string): string {
   return desc
     .split('\n')

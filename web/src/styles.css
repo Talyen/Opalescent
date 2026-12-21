@@ -721,7 +721,7 @@ button:focus-visible {
   bottom: calc(100% + 22px);
   width: max-content;
   min-width: 220px;
-  max-width: 390px;
+  max-width: 420px;
   transform-origin: 50% 100%;
   transform: translate(-50%, 6px) scale(0.97);
   padding: 18px 22px;
@@ -803,7 +803,8 @@ button:focus-visible {
 }
 
 .tip-line {
-  text-wrap: pretty;
+  /* Even lines: a tooltip never leaves one word alone on its last line. */
+  text-wrap: balance;
   font-family: var(--sans);
   font-size: var(--fs-xs);
   line-height: 1.4;
@@ -966,7 +967,7 @@ button:focus-visible {
   scale: 0.97;
   transform-origin: 50% 100%;
   width: max-content;
-  max-width: 320px;
+  max-width: 400px;
   white-space: pre-line;
   text-wrap: balance;
   padding: 9px 14px;
@@ -1844,6 +1845,7 @@ button:focus-visible {
 }
 .shrine-hero .after i { font-style: normal; display: flex; align-items: center; gap: 3px; }
 .shrine-hero .after .health { color: var(--ally-hi); }
+.shrine-hero .after .health.loss { color: var(--foe-bright); }
 .shrine-hero .after .sanity { color: var(--kw-sanity); }
 
 .shrine-hero .condition {
@@ -1997,6 +1999,18 @@ button:focus-visible {
   color: var(--gold-pale);
   text-shadow: 0 4px 16px rgba(0, 0, 0, .95);
 }
+
+/* A fork asks where to go next, so only this heading carries the road. */
+.road-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin: 0 0 32px;
+}
+.road-head h2 { margin: 0; }
+.road-head .act-numeral { display: none; }
+.road-head .path-marks { pointer-events: auto; }
 
 .offer-row {
   position: relative;
@@ -2383,24 +2397,17 @@ button:focus-visible {
   /* The route, party and decision share one centered column. Inspection uses
      the heading's space so the selected card and action never move. */
   .shrine-party {
-    top: calc(50% - 438px);
-    padding-top: 64px;
+    top: calc(50% - 410px);
     gap: 32px;
   }
-  .shrine-party .path-marks {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    translate: -50% 0;
-    gap: 28px;
-  }
-  .shrine-party .path-marks svg { width: 32px; height: 32px; }
   .shrine-hero img { width: 72px; height: 72px; }
   .shrine-hero .bar { width: 90px; height: 12px; }
   .shrine-party .condition { font-size: 24px; line-height: 1.1; }
   .shrine-party:has(button:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
   .shrine-cap { height: 940px; padding-top: 224px; }
   .shrine-cap h2 { margin-bottom: 58px; }
+  .road-head { margin-bottom: 58px; gap: 20px; }
+  .road-head h2 { margin: 0; }
   .shrine-cap .detail { top: 582px; }
   .shrine-cap .tip-line { font-size: 23px; line-height: 1.24; text-wrap: balance; }
   .offer-name { font-size: 32px; }
@@ -2493,7 +2500,9 @@ button:focus-visible {
   .shrine-hero .after i { padding: 0 4px; background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }
   .shrine-hero img { width: 42px; height: 42px; }
   .shrine-hero .bar { width: 56px; height: 7px; }
-  .shrine-party .path-marks { gap: 4px; }
+  .road-head { margin: 0 0 12px; gap: 14px; }
+  .road-head .path-marks { gap: 2px; }
+  .road-head .path-marks i { height: 28px; }
   .shrine-party .condition { font-size: 16px; }
   .shrine-party:has(button:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
   .shrine-party .shrine-hero .condition {
@@ -2520,6 +2529,7 @@ button:focus-visible {
     font-size: clamp(23px, 7.5dvh, 38px);
     line-height: 1.1;
   }
+  .road-head h2 { margin: 0; }
   .offer-row { gap: 12px; }
   /* Every leader stays on screen, whatever the size of the roster. */
   .shrine-cap[data-many="five"] { --spacing: calc(var(--usable) / 5); }
@@ -2564,7 +2574,6 @@ button:focus-visible {
   .card-tip .tip-line { font-size: 26px; }
   .card-tip h4 { font-size: 30px; }
   .shrine-party { gap: 8px; }
-  .shrine-party .path-marks { gap: 0; }
   .shrine-party .shrine-hero .condition { font-size: 14px; }
   .shrine-party .shrine-hero .condition > strong:first-child { font-size: 16px; }
 }

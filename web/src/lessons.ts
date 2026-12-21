@@ -38,6 +38,6 @@ export function lessonText(id: LessonId, at: Moment, touch: boolean): string {
     case 'cast': return 'Choose an ability, then press it again to use it';
     case 'inspect': return `${touch ? 'Hold' : 'Right-click'} an enemy to learn what it can do`;
     case 'fatigue': return `Every hero loses 1 Sanity each round from round ${at.fatigueRound}`;
-    case 'frayed': return `${shakenHero(at.heroes)?.name ?? 'A hero'} is losing their nerve\nAt 0 Sanity they gain a Virtue or an Affliction`;
+    case 'frayed': return `At 0 Sanity, ${shakenHero(at.heroes)?.name ?? 'a hero'} gains a Virtue or an Affliction`;
   }
 }

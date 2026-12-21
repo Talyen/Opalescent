@@ -100,13 +100,13 @@ describe('roster content', () => {
               break;
             }
             case 'detonate':
-              check(a, `Detonate all enemy ${KEYWORDS[eff.status].label}`);
+              check(a, `Trigger all enemy ${KEYWORDS[eff.status].label} at once`);
               break;
             case 'hpCost':
               check(a, `Pay ${eff.amount} Health`);
               break;
             case 'riposte':
-              check(a, 'Counter the next enemy attack as Bleed');
+              check(a, 'Parry the next attack and counter with Bleed');
               break;
             case 'shield':
               check(a, `${eff.amount} Block`);
@@ -246,7 +246,7 @@ describe('copy rules', () => {
 
   it('preserves the second effect when Tithe costs no Health', () => {
     const crimson = { ...heroes[1], currentHP: 1 };
-    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies\nDeal 1 more damage while Frayed');
+    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies\nFrayed: Deal 1 more damage');
   });
 
   it('uses no middle dots in source copy', () => {

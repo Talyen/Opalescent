@@ -2,6 +2,7 @@
 import { afflictionById, resolveArt, virtueById } from '../afflictions';
 import { AFFLICTION_RELIEF, getEffectiveSanityTier, hpCostOf, isFrayed, outgoingDamage } from '../engine';
 import type { IconName } from '../icons';
+import { ccThreshold } from '../keywordRules';
 import { KEYWORDS } from '../keywords';
 import type { Ability, AbilityKind, Combatant } from '../types';
 import { PALETTE } from '../palette';
@@ -18,37 +19,41 @@ const STACKS: Array<{ key: 'armor' | 'forge' | 'thorns' | 'bleed' | 'burn' | 'po
   { key: 'poison', icon: 'flask' }
 ];
 
+/** A hero's threshold never moves, so it can be exact. An enemy's follows its Health. */
+const buildupText = (u: Combatant, key: 'stun' | 'freeze') =>
+  u.isHero ? `Skip a turn at ${ccThreshold(true, u.maxHP, 0)}` : `Skip a turn once ${KEYWORDS[key].label} reaches half Health`;
+
 /** Active statuses only. */
 export function statuses(u: Combatant): Status[] {
   const out: Status[] = [];
-  if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Negates the next enemy attack\nCounters with Bleed' });
+  if (u.riposte) out.push({ icon: 'swords', color: PALETTE.goldLight, name: 'Riposte', desc: 'Parries the next attack and counters with Bleed' });
   if (u.shield > 0) out.push({ icon: 'shield', color: KEYWORDS.block.color, name: 'Block', desc: KEYWORDS.block.description, count: u.shield });
   for (const { key, icon } of STACKS) {
     const n = u.status[key];
-    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn, then clear Bleed` : KEYWORDS[key].description, count: n });
+    if (n > 0) out.push({ icon, color: KEYWORDS[key].color, name: KEYWORDS[key].label, desc: key === 'bleed' ? `Lose ${n} Health next turn` : KEYWORDS[key].description, count: n });
   }
   if (u.status.skipTurns > 0) {
     out.push(u.skipCause === 'freeze'
-      ? { icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Frozen', desc: 'Skips next turn' }
-      : { icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips next turn' });
+      ? { icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Frozen', desc: 'Skips the next turn' }
+      : { icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stunned', desc: 'Skips the next turn' });
   } else {
-    if (u.status.stunBuildup > 0) out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stun', desc: KEYWORDS.stun.description, count: u.status.stunBuildup });
-    if (u.status.freezeBuildup > 0) out.push({ icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Freeze', desc: KEYWORDS.freeze.description, count: u.status.freezeBuildup });
+    if (u.status.stunBuildup > 0) out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stun', desc: buildupText(u, 'stun'), count: u.status.stunBuildup });
+    if (u.status.freezeBuildup > 0) out.push({ icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Freeze', desc: buildupText(u, 'freeze'), count: u.status.freezeBuildup });
   }
   if (u.isHero) {
     const tier = getEffectiveSanityTier(u);
     if (tier === 'afflicted' && u.affliction) {
       const a = afflictionById(u.affliction);
       const quiet = u.sanity >= AFFLICTION_RELIEF;
-      const state = quiet ? `Dormant until below ${AFFLICTION_RELIEF} Sanity` : `Dormant at ${AFFLICTION_RELIEF} Sanity or more`;
+      const state = quiet ? `dormant until below ${AFFLICTION_RELIEF}` : `dormant at ${AFFLICTION_RELIEF}`;
       out.push({
         icon: 'skull', art: resolveArt(a.id), color: quiet ? PALETTE.textMuted : PALETTE.foeBright,
-        name: a.name, desc: `${u.sanity} Sanity\n${state}\n${a.desc}`
+        name: a.name, desc: `${a.desc}\n${u.sanity} Sanity, ${state}`
       });
     } else if (tier === 'virtuous' && u.virtue) {
       const v = virtueById(u.virtue);
-      out.push({ icon: 'crown', art: resolveArt(v.id), color: PALETTE.goldLight, name: v.name, desc: `${v.desc}\n${u.sanity} Sanity left\nTest Resolve again at 0` });
-    } else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left\nTest Resolve at 0` });
+      out.push({ icon: 'crown', art: resolveArt(v.id), color: PALETTE.goldLight, name: v.name, desc: `${v.desc}\n${u.sanity} Sanity left before Resolve` });
+    } else if (tier === 'frayed') out.push({ icon: 'brain', color: KEYWORDS.sanity.color, name: 'Frayed', desc: `${u.sanity} Sanity left before Resolve` });
   }
   if (u.isBoss && u.bossPhaseTwo && u.bossPhase) {
     out.push({ icon: 'zap', color: PALETTE.boss, name: u.bossPhase.status, desc: `${u.abilities[1].name} recharges 1 turn sooner` });
@@ -69,7 +74,7 @@ export function abilityText(unit: Combatant, ability: Ability): string {
     if (effect.type === 'damage') {
       const damage = outgoingDamage(unit, effect.amount, effect.damageType, effect.frayedDamage);
       if (effect.frayedDamage && isFrayed(unit)) {
-        text = text.replace(`Deal ${effect.frayedDamage} more damage while Frayed`, `Includes ${effect.frayedDamage} extra damage from Frayed`);
+        text = text.replace(`Frayed: Deal ${effect.frayedDamage} more damage`, `Includes ${effect.frayedDamage} more from Frayed`);
       }
       text = text.replace(`Deal ${effect.amount} `, `Deal ${damage} `);
     } else if (effect.type === 'hpCost') {

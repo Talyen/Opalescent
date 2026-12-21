@@ -40,7 +40,10 @@ Some uncertainty belongs to the game. The player can inspect enemy abilities and
 
 **Use no periods in tooltip descriptions.** Give each sentence or separate effect its own line. Write the line breaks as `\n` in the source so they survive changes in screen width. Let long lines wrap naturally.
 
-Lead with the action, cost or trigger. Keep amounts, targets, timing and exceptions that affect the decision. Omit words the heading already supplies. Use the same copy in Profile, the Battle Menu and event outcomes.
+Lead with the action, cost or trigger. Keep amounts, targets, timing and exceptions that affect the decision. Omit words the heading already supplies.
+
+Keep a tooltip to three lines or fewer at 1280×720, never with one word left alone on its last line. Say **heroes**, not “living heroes”: only a line about the fallen needs to tell them apart. Skip “up to” and “down to 1”, because the party strip shows the exact result on each hero. Open a condition with its keyword, such as `Frayed: Deal 1 more damage`. Use the same copy in Profile, the Battle Menu and event outcomes.
+
 
 For example, Block needs two lines.
 

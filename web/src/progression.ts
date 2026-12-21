@@ -45,7 +45,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'duelist_skill');
         if (!a) return;
         a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'self' }];
-        a.description = 'Gain 2 Block and 1 Forge\nCounter the next enemy attack as Bleed\nIf Frayed, restore 1 Sanity on parry';
+        a.description = 'Gain 2 Block and 1 Forge\nParry the next attack and counter with Bleed\nFrayed: Restore 1 Sanity on parry';
       }
     },
     {
@@ -56,7 +56,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'duelist_ult');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'damage' ? { ...e, amount: e.amount + 1 } : e));
-        a.description = 'Deal 3 Bleed damage to all enemies\nDetonate all enemy Bleed';
+        a.description = 'Deal 3 Bleed damage to all enemies\nTrigger all enemy Bleed at once';
       }
     }
   ],
@@ -69,7 +69,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'crimson_basic');
         if (!a) return;
         a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'self' }];
-        a.description = 'Deal 3 Physical damage\nLeech and restore 1 Sanity';
+        a.description = 'Deal 3 Physical damage\nLeech\nRestore 1 Sanity';
       }
     },
     {
@@ -80,7 +80,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'crimson_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'hpCost' ? { ...e, amount: 1 } : e));
-        a.description = 'Pay 1 Health\nDeal 2 Bleed damage to all enemies\nDeal 1 more damage while Frayed';
+        a.description = 'Pay 1 Health\nDeal 2 Bleed damage to all enemies\nFrayed: Deal 1 more damage';
       }
     },
     {
@@ -115,7 +115,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'bodyguard_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'sanity' ? { ...e, amount: 2 } : e));
-        a.description = 'Gain 3 Block and 2 Thorns\nRestore 2 Sanity to a hero\nRestore 1 more Sanity if Frayed';
+        a.description = 'Gain 3 Block and 2 Thorns\nRestore 2 Sanity to a hero, or 3 if Frayed';
       }
     },
     {
@@ -150,7 +150,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'flora_skill');
         if (!a) return;
         a.effects = a.effects.map((e) => (e.type === 'shield' ? { ...e, target: 'targets' } : e));
-        a.description = 'Every hero gains 2 Block and 1 Sanity\nFrayed heroes restore 1 more Sanity';
+        a.description = 'Every hero gains 2 Block\nEvery hero restores 1 Sanity, or 2 if Frayed';
       }
     },
     {
@@ -161,7 +161,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'flora_ult');
         if (!a) return;
         a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'side' }];
-        a.description = 'Deal 2 Burn damage to all enemies\nDetonate all enemy Burn\nEvery hero restores 1 Sanity';
+        a.description = 'Deal 2 Burn damage to all enemies\nTrigger all enemy Burn at once\nEvery hero restores 1 Sanity';
       }
     }
   ],
@@ -231,7 +231,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'ysabel_ult');
         if (!a) return;
         a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'self' }];
-        a.description = 'Deal 2 Poison damage to all enemies\nDetonate all enemy Poison and gain 1 Forge';
+        a.description = 'Deal 2 Poison damage to all enemies\nTrigger all enemy Poison at once\nGain 1 Forge';
       }
     }
   ],
@@ -266,7 +266,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'sevra_ult');
         if (!a) return;
         a.effects = [...a.effects, { type: 'forge', amount: 1, target: 'side' }];
-        a.description = 'Deal 3 Stun damage to all enemies\nGain 2 Armor and every hero gains 1 Forge';
+        a.description = 'Deal 3 Stun damage to all enemies\nGain 2 Armor\nEvery hero gains 1 Forge';
       }
     }
   ],
@@ -290,7 +290,7 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
         const a = hero.abilities.find((x) => x.id === 'ondine_skill');
         if (!a) return;
         a.effects = [...a.effects, { type: 'sanity', amount: 1, target: 'targets' }];
-        a.description = 'Restore 3 Health and 1 Sanity to a hero\nGrant 2 Block';
+        a.description = 'A hero restores 3 Health and 1 Sanity\nThey also gain 2 Block';
       }
     },
     {

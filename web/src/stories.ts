@@ -15,52 +15,52 @@ export const STORIES = {
   challenge: {
     hero: 'hero_duelist', heading: 'The Apprentice’s Challenge', title: 'Let Her Apprentice Draw First Blood',
     cta: 'Yield', result: 'The Apprentice’s First Victory',
-    rule: 'Duelist pays 2 Health to restore 4 Sanity to herself and 1 to each living ally'
+    rule: 'Duelist loses 2 Health and restores 4 Sanity\nOther heroes restore 1 Sanity'
   },
   ledger: {
     hero: 'hero_crimson', heading: 'The Red Ledger', title: 'Buy Back the Debtors’ Names',
     cta: 'Pay', result: 'The Pages Burn',
-    rule: 'Crimson pays 3 Health to heal each living ally by 4 Health'
+    rule: 'Crimson loses 3 Health\nOther heroes restore 4 Health'
   },
   gate: {
     hero: 'hero_bodyguard', heading: 'The Barricaded Door', title: 'Hold the Door for the Children',
     cta: 'Hold', result: 'The Last Child Slips Through',
-    rule: 'Bodyguard loses 3 Sanity to restore 4 Sanity to each living ally'
+    rule: 'Bodyguard loses 3 Sanity\nOther heroes restore 4 Sanity'
   },
   vigil: {
     hero: 'hero_flora', heading: 'The Unfinished Wake', title: 'Sing the Dead to Rest',
     cta: 'Sing', result: 'The Last Voice Fades',
-    rule: 'Flora pays 2 Health to cure the living Afflicted hero with the least Sanity and restore 3 Sanity to them'
+    rule: 'Flora loses 2 Health\nAn Afflicted hero is cured and restores 3 Sanity'
   },
   crossing: {
     hero: 'hero_melanthe', heading: 'The Rope Above the Ice', title: 'Take the Short Way Across',
     cta: 'Cross', result: 'The Rope Holds',
-    rule: 'Living heroes lose 1 Sanity each to restore 6 Health to the survivor missing the most Health'
+    rule: 'Every hero loses 1 Sanity\nThe most wounded hero restores 6 Health'
   },
   orchard: {
     hero: 'hero_ysabel', heading: 'The Wedding Orchard', title: 'Harvest the Last Bitter Fruit',
     cta: 'Harvest', result: 'One Seed Saved',
-    rule: 'Ysabel loses 3 Sanity to restore 3 Health to each living hero'
+    rule: 'Ysabel loses 3 Sanity\nEvery hero restores 3 Health'
   },
   roll: {
     hero: 'hero_sevra', heading: 'The Missing Company', title: 'Read Every Name Aloud',
     cta: 'Muster', result: 'None Forgotten',
-    rule: 'Sevra pays 2 Health to restore 3 Sanity to each living hero'
+    rule: 'Sevra loses 2 Health\nEvery hero restores 3 Sanity'
   },
   ferryman: {
     hero: 'hero_ondine', heading: 'The Ferryman’s Toll', title: 'Trade a Memory of Home',
     cta: 'Trade', result: 'A Seat in the Boat',
-    rule: 'Ondine pays 3 Sanity for passage\nA fallen ally revives with 5 Health, at least 4 Sanity and no Virtue or Affliction\nIf everyone is alive, the ally with the least Health regains 5 Health and 2 Sanity'
+    rule: 'Ondine loses 3 Sanity\nA fallen hero revives at 5 Health\nIf none, the weakest restores 5 Health and 2 Sanity'
   },
   locket: {
     heading: 'The Last Keepsake', title: 'Give the Fallen a Name to Follow',
     cta: 'Call', result: 'A Heart Answers',
-    rule: 'The survivor with the most Health pays 4 Health\nA fallen hero revives with 4 Health, at least 4 Sanity and no Virtue or Affliction'
+    rule: 'The healthiest hero loses 4 Health\nA fallen hero revives at 4 Health'
   },
   confession: {
     heading: 'The Whispering Glass', title: 'Share the Burden',
     cta: 'Confess', result: 'A Secret Shared',
-    rule: 'The living Afflicted hero with the least Sanity is cured and regains 2 Sanity\nThe living ally with the most Sanity pays 3 Sanity'
+    rule: 'The hero with the most Sanity loses 3\nAn Afflicted hero is cured and restores 2 Sanity'
   }
 } satisfies Record<string, Story>;
 

@@ -4,7 +4,7 @@ test('choosing an offering at a Camp and pressing on reaches the next fork', asy
   await open(page, '?camp=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Living heroes restore 3 Sanity and 3 Health']);
+  await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Heroes restore 3 Health and 3 Sanity']);
 
   const rations = page.locator('.shrine .offer[data-id="rations"]');
   await rations.click();
@@ -48,7 +48,8 @@ test('claiming a curio keeps it for the run', async ({ page }) => {
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('curio'));
   await expect(page.locator('.shrine-cap h2')).toHaveText('Curio');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
-  await expect(page.locator('.path-marks i.here')).toHaveCount(1);
+  // The road belongs to forks alone.
+  await expect(page.locator('.path-marks')).toHaveCount(0);
   await expect(page.locator('#s-confirm')).toHaveText('Claim');
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.curios.length)).toBe(1);
@@ -169,7 +170,7 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await page.locator('[data-id="dressing"]').hover();
   await expect(page.locator('.detail .offer-name')).toHaveText('Field Dressing');
   await expect(page.locator('.offer .offer-name')).toHaveCount(0);
-  await expect(page.locator('.detail')).toContainText('All heroes have full Health');
+  await expect(page.locator('.detail')).toContainText('Health is full');
   await expect(page.locator('.offer.sel .offer-face')).toHaveCSS('filter', /grayscale/);
   await expect(page.locator('#s-confirm')).toBeDisabled();
   await page.keyboard.press('Enter');

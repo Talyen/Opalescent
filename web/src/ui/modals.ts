@@ -1,6 +1,6 @@
 // Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
 import { pathMarks } from './screens/event';
-import { KEYWORDS, extractKeywordIds } from '../keywords';
+import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
 import { enemySkillCooldown } from '../engine';
 import { HABIT } from '../content';
 import { sound } from '../audio';
@@ -93,7 +93,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         <div class="sub">${u.title}</div>
         <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
         <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
-        ${habit ? `<div class="habit">${habit}</div>` : ''}
+        ${habit ? `<div class="habit">${highlightKeywords(habit)}</div>` : ''}
       </div>
       <div class="profile-right">
         ${
@@ -101,7 +101,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
             ? `<div class="sec-title">Statuses</div><div class="st-grid">${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${s.art ? `<img src="${s.art}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${s.desc}</em></div></div>`
+                    `<div class="st-row">${s.art ? `<img src="${s.art}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${highlightKeywords(s.desc)}</em></div></div>`
                 )
                 .join('')}</div>`
             : ''
@@ -279,9 +279,9 @@ function bindEnemyKeywords(dialog: HTMLElement, fatigueRound: number) {
     word.tabIndex = 0;
     word.setAttribute('aria-describedby', tip.id);
     const show = () => {
-      tip.textContent = id === 'sanity'
-        ? `Lose 1 Sanity each round from round ${fatigueRound}\n${KEYWORDS.sanity.description}`
-        : KEYWORDS[id].description;
+      tip.innerHTML = highlightKeywords(id === 'sanity'
+        ? `${KEYWORDS.sanity.description}\nLose 1 each round from round ${fatigueRound}`
+        : KEYWORDS[id].description);
       const box = word.getBoundingClientRect();
       const { width, height } = tip.getBoundingClientRect();
       const scale = Number(getComputedStyle(dialog).getPropertyValue('--ui')) || 1;

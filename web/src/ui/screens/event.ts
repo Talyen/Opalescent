@@ -5,7 +5,7 @@ import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../
 import { sound } from '../../audio';
 import {
   ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
-  getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero, RECRUIT_HEAL,
+  getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
 import { HERO_ROLES, makeHero, type HeroId } from '../../content';
@@ -64,10 +64,8 @@ const RECRUIT: EventDefinition = {
   backdrop: null,
   heading: () => 'Recruit',
   continueLabel: 'Press On',
-  offers: (engine) => engine.heroOffers.map((id) => {
-    const offer = heroOffer(engine, id, 'Recruit');
-    return { ...offer, detail: `${offer.detail}\nThe party restores ${RECRUIT_HEAL} Health` };
-  }),
+  // Every recruit rests the party. The party strip previews it.
+  offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Recruit')),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };
@@ -94,10 +92,10 @@ export async function prepareChoiceArt() {
 }
 
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
-  battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act’s enemies\nSpoils restore the party' },
-  elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity, down to 1' },
+  battle: { icon: 'swords', title: 'Battle', detail: 'Fight a pack, then recover with its spoils' },
+  elite: { icon: 'flagBanner', title: 'Elite', detail: 'Fight a stronger pack for a curio\nHeroes lose 1 Sanity' },
   event: { icon: 'eye', title: 'Event', detail: 'A choice with a cost' },
-  camp: { icon: 'campfire', title: 'Camp', detail: 'Rest, or retreat from the run' }
+  camp: { icon: 'campfire', title: 'Camp', detail: 'Rest or retreat' }
 };
 
 const ROUTE: EventDefinition = {
@@ -143,8 +141,8 @@ const CAMP: EventDefinition = {
         unavailable: brazierFull,
         detail: brazierFull
           ? 'Health and Sanity are full'
-          : 'Living heroes restore 3 Sanity and 3 Health' +
-            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCure Afflictions at 5 Sanity or more' : ''),
+          : 'Heroes restore 3 Health and 3 Sanity' +
+            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCures Afflictions at 5 Sanity' : ''),
         outcome: recoveryOutcome(engine, 'brazier')
       },
       {
@@ -153,14 +151,14 @@ const CAMP: EventDefinition = {
         title: 'Share Rations',
         cta: fallenHero ? 'Revive' : 'Rest',
         unavailable: fullHealth,
-        detail: fullHealth ? 'All heroes have full Health' : fallenHero
-          ? 'Revive fallen heroes at 45% Health\nOther heroes restore 40% Health'
-          : 'Every hero restores 40% Health',
+        detail: fullHealth ? 'Health is full' : fallenHero
+          ? 'Heroes restore 40% Health\nFallen heroes revive at 45%'
+          : 'Heroes restore 40% Health',
         outcome: recoveryOutcome(engine, 'rations')
       },
       {
         id: 'retreat', art: offerArt('retreat'), icon: 'door', title: 'Retreat', cta: 'Retreat',
-        detail: 'End the run and return to the Hub\nKeep everything earned so far'
+        detail: 'End the run and keep what you earned'
       }
     ];
   },
@@ -201,14 +199,14 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Reliquary',
     offer: () => ({
       id: 'shatter', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
-      detail: `${CROWN_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
+      detail: `${CROWN_DESCRIPTION}\nHeroes lose 2 Sanity`
     })
   },
   font: {
     heading: 'The Still Font',
     offer: (engine) => ({
       id: 'drink', icon: 'drop', title: 'Drink from the Font', cta: 'Drink',
-      detail: `Living heroes restore up to ${FONT_SANITY} Sanity\nFrayed heroes restore 1 more Sanity\nLiving heroes lose ${FONT_COST} Health, down to 1`,
+      detail: `Heroes restore ${FONT_SANITY} Sanity, or ${FONT_SANITY + 1} if Frayed\nHeroes lose ${FONT_COST} Health`,
       outcome: engine ? recoveryOutcome(engine, 'drink') ?? 'Nothing changes' : undefined
     })
   },
@@ -216,7 +214,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Ash Hearth',
     offer: (engine) => ({
       id: 'warm', icon: 'campfire', title: 'Warm by the Ash', cta: 'Warm',
-      detail: `Living heroes restore up to ${HEARTH_HEAL} Health\nLiving heroes lose 2 Sanity, down to 1`,
+      detail: `Heroes restore ${HEARTH_HEAL} Health\nHeroes lose 2 Sanity`,
       outcome: engine ? recoveryOutcome(engine, 'warm') ?? 'Nothing changes' : undefined
     })
   },
@@ -224,7 +222,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Cracked Bell',
     offer: () => ({
       id: 'ring', icon: 'shieldChevron', title: 'Ring the Bell', cta: 'Ring',
-      detail: `${SALT_WARD_DESCRIPTION}\nFrayed heroes restore 1 Sanity\nLiving heroes lose ${BELL_COST} Health, down to 1`
+      detail: `${SALT_WARD_DESCRIPTION}\nFrayed heroes restore 1 Sanity\nHeroes lose ${BELL_COST} Health`
     })
   },
   altar: {
@@ -233,7 +231,7 @@ export const EVENTS: Record<EventId, Encounter> = {
       const bearer = engine && healthiestHero(engine.heroes);
       return {
         id: 'gaze', icon: 'eye', title: 'Gaze into Glass', cta: 'Gaze',
-        detail: `Living heroes restore up to ${ALTAR_SANITY} Sanity\nLiving heroes lose their Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health, down to 1`,
+        detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health`,
         outcome: engine ? recoveryOutcome(engine, 'gaze') ?? 'Nothing changes' : undefined
       };
     }
@@ -242,7 +240,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Iron Cairn',
     offer: () => ({
       id: 'vow', icon: 'fire', title: 'Take the Vow', cta: 'Vow',
-      detail: `${CINDER_LENS_DESCRIPTION}\nLiving heroes lose 2 Sanity, down to 1`
+      detail: `${CINDER_LENS_DESCRIPTION}\nHeroes lose 2 Sanity`
     })
   }
 };
@@ -288,7 +286,7 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
     if (id === 'tonic') {
       outcome = recoveryOutcome(engine, id);
       unavailable = !outcome;
-      if (unavailable) detail = 'Living heroes have full Health and Sanity';
+      if (unavailable) detail = 'Health and Sanity are full';
     }
     if (id === 'dressing' || id === 'salts') {
       const healing = id === 'dressing';
@@ -300,11 +298,11 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
         return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}`] : [];
       });
       unavailable = !gains.length;
-      if (unavailable) detail = healing ? 'All heroes have full Health' : 'Living heroes have full Sanity';
-      else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Every hero restores up to 3 Health';
+      if (unavailable) detail = healing ? 'Health is full' : 'Sanity is full';
+      else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Heroes restore 3 Health';
       else if (!healing) {
-        detail = 'Living heroes restore up to 4 Sanity';
-        if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nAfflicted heroes recover';
+        detail = 'Heroes restore 4 Sanity';
+        if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nCure Afflictions';
       }
       outcome = gains.join('\n') || detail;
     }
@@ -400,7 +398,6 @@ function partyStrip(engine: CombatEngine): string {
         </button>`;
       })
       .join('')}
-    ${pathMarks(engine)}
   </div>`;
 }
 
@@ -479,7 +476,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : offer.changes?.find(c => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id);
       const { health } = after;
       const steps = [
-        health !== h.currentHP ? `<i class="health">${h.currentHP} → ${health}</i>` : '',
+        health !== h.currentHP ? `<i class="health ${health < h.currentHP ? 'loss' : ''}">${h.currentHP} → ${health}</i>` : '',
         after.sanity !== h.sanity ? `<i class="sanity">${iconSvg('brain', { size: 13 })}${h.sanity} → ${after.sanity}</i>` : ''
       ];
       portrait.querySelector('.after')!.innerHTML = steps.join('');
@@ -537,7 +534,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="dark"></div>
       ${partyStrip(engine)}
       <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
-        <h2>${result ?? event.heading(engine)}</h2>${quote}
+        ${engine.screen === 'route' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}

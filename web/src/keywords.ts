@@ -50,56 +50,56 @@ const row = (description: string, color: string, shine: [string, string], pillBg
 });
 
 const ROWS: Record<KeywordId, Row> = {
-  physical: row('Armor reduces Physical damage', '#cbd5e1', ['#cbd5e1', '#64748b']),
-  health: row('At 0 Health, the combatant falls', '#f87171', ['#f87171', '#b91c1c']),
+  physical: row('Reduced by Armor', '#cbd5e1', ['#cbd5e1', '#64748b']),
+  health: row('At 0, the combatant falls', '#f87171', ['#f87171', '#b91c1c']),
   block: row('Absorbs damage\nHalves each turn', '#7dd3fc', ['#7dd3fc', '#0ea5e9']),
   dodge: row(
-    '5% base chance to avoid a hit and its effects before Block and Armor\nHero Dodge caps at 75%\nCannot avoid damage over time, triggered damage or status-only effects',
+    '5% chance to avoid a hit and its effects\nCaps at 75% for heroes',
     '#bef264',
     ['#bef264', '#65a30d']
   ),
   armor: row(
-    'Each stack reduces Physical and Stun damage by 1\nLose 1 Armor when damaged',
+    'Each stack reduces Physical and Stun damage by 1\nLose 1 when damaged',
     '#9ca3af',
     ['#9ca3af', '#4b5563']
   ),
   forge: row('Each stack adds 1 Physical and Stun damage', '#fdba74', ['#fdba74', '#ea580c']),
   burn: row(
-    'Burn deals damage at turn start, then halves',
+    'Deals damage at turn start, then halves',
     '#fb923c',
     ['#fb923c', '#ea580c']
   ),
   freeze: row(
-    'Skip a turn when Freeze reaches half the hero’s max Health or half the enemy’s Health before the hit',
+    'Skip a turn once Freeze reaches half your Health',
     '#67e8f9',
     ['#67e8f9', '#06b6d4']
   ),
-  holy: row('Holy damage ignores Armor', '#fde68a', ['#fde68a', '#d97706']),
+  holy: row('Ignores Armor', '#fde68a', ['#fde68a', '#d97706']),
   poison: row(
-    'Poison deals damage at turn start\nThen lose 20% of stacks, at least 1',
+    'Deals damage at turn start, then fades by 20%',
     '#15803d',
     ['#15803d', '#14532d']
   ),
   bleed: row(
-    'Bleed deals damage at turn start, then clears',
+    'Deals damage at turn start, then clears',
     '#dc2626',
     ['#dc2626', '#7f1d1d']
   ),
   stun: row(
-    'Skip a turn when Stun reaches half the hero’s max Health or half the enemy’s Health before the hit',
+    'Skip a turn once Stun reaches half your Health',
     '#fcd34d',
     ['#fcd34d', '#d97706']
   ),
-  nature: row('Nature damage ignores Armor', '#059669', ['#059669', '#064e3b']),
+  nature: row('Ignores Armor', '#059669', ['#059669', '#064e3b']),
   archery: row('Ranged attacks with varied damage types', '#4d7c0f', ['#4d7c0f', '#1a2e05']),
   companion: row('Summon a creature that acts alongside you', '#78350f', ['#78350f', '#451a03']),
   leech: row('Restore half the damage dealt as Health', '#d1888e', ['#d1888e', '#4c0519']),
-  wish: row('Choose 1 reward, usually from 3', '#f0abfc', ['#f0abfc', '#c026d3']),
+  wish: row('Choose a reward', '#f0abfc', ['#f0abfc', '#c026d3']),
   consume: row('Cannot be used again this battle', '#a78bfa', ['#a78bfa', '#6d28d9']),
   gold: row('Spend on goods and services', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),
-  thorns: row('On hit, spend all Thorns to deal that much Nature damage back', '#059669', ['#059669', '#064e3b']),
+  thorns: row('When hit, spend all Thorns to deal that much Nature damage', '#059669', ['#059669', '#064e3b']),
   sanity: row(
-    'Below 6 Sanity, become Frayed\nAt 0, test Resolve for a Virtue or Affliction',
+    'Below 6, a hero is Frayed\nAt 0, Resolve brings a Virtue or an Affliction',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
   )
@@ -133,7 +133,8 @@ const KEYWORD_WORDS: Record<KeywordId, readonly string[]> = {
   nature: ['Nature'],
   archery: ['Archery'],
   thorns: ['Thorns', 'Thorn'],
-  sanity: ['Sanity']
+  // States and outcomes of losing Sanity share its color.
+  sanity: ['Sanity', 'Frayed', 'Resolve', 'Virtue', 'Virtues', 'Affliction', 'Afflictions', 'Afflicted']
 };
 
 const aliasToId = new Map<string, KeywordId>(

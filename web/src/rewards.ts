@@ -27,20 +27,20 @@ export const CINDER_LENS_DESCRIPTION = 'Hero Burn, Poison and Bleed hits add 1 m
 export const REWARDS: readonly RewardDef[] = [
   curioReward('whetstone', 'Whetstone', 'whetstone', 'Basics deal 1 more damage'),
   curioReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Hero Block no longer halves'),
-  curioReward('medal', 'Medal of Valor', 'valor_medal', 'Resolve succeeds half the time instead of 3 in 10'),
+  curioReward('medal', 'Medal of Valor', 'valor_medal', 'Resolve succeeds 50% of the time, up from 30%'),
   curioReward('veil', 'Mourning Veil', 'mourning_veil', 'On Kill: Every hero restores 1 Sanity'),
-  curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns strike in full but lose only 1 stack'),
-  curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical damage can cause Bleed (20%)'),
-  curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'Each battle, revive the first fallen hero at 1 Health'),
-  curioReward('hourglass', 'Still Hourglass', 'still_hourglass', 'Sanity loss from long battles starts in round 7 instead of 5'),
+  curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns lose only 1 stack when they strike'),
+  curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical hits have a 20% chance to cause Bleed'),
+  curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'The first hero to fall each battle revives at 1 Health'),
+  curioReward('hourglass', 'Still Hourglass', 'still_hourglass', 'Long battles drain Sanity from round 7, not 5'),
   curioReward('cinder_lens', 'Cinder Lens', 'cinder_lens', CINDER_LENS_DESCRIPTION),
   curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'Battle Start: Every hero restores 1 Sanity'),
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Battle Start: Every hero gains 1 Armor'),
   curioReward('iron_rose', 'Iron Rose', 'iron_rose', 'Battle Start: Frayed heroes gain 1 Forge'),
   curioReward('vigil_bell', 'Vigil Bell', 'vigil_bell', 'When a hero becomes Afflicted, other heroes gain 3 Block'),
-  { id: 'salts', title: 'Smelling Salts', detail: 'Every hero restores 4 Sanity\nAfflicted heroes recover' },
-  { id: 'dressing', title: 'Field Dressing', detail: 'Living heroes restore up to 3 Health\nRevive fallen heroes at 5 Health' },
-  { id: 'tonic', title: 'Restorative Tonic', detail: 'Living heroes restore up to 2 Health and 2 Sanity' }
+  { id: 'salts', title: 'Smelling Salts', detail: 'Heroes restore 4 Sanity\nCure Afflictions' },
+  { id: 'dressing', title: 'Field Dressing', detail: 'Heroes restore 3 Health\nFallen heroes revive at 5' },
+  { id: 'tonic', title: 'Restorative Tonic', detail: 'Heroes restore 2 Health and 2 Sanity' }
 ];
 
 export const rewardById = (id: RewardId) => REWARDS.find((r) => r.id === id)!;

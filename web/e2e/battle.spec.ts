@@ -220,7 +220,7 @@ test('ability tips use actual Forge damage and the Health floor', async ({ page 
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('2');
-  await expect(page.locator('.card-tip .tip-line')).toHaveText(['Pay 1 Health', 'Deal 2 Bleed damage to all enemies', 'Deal 1 more damage while Frayed']);
+  await expect(page.locator('.card-tip .tip-line')).toHaveText(['Pay 1 Health', 'Deal 2 Bleed damage to all enemies', 'Frayed: Deal 1 more damage']);
 });
 
 test('fully blocked hits spare Health and status icons disclose effects on inspection', async ({ page }) => {
@@ -239,7 +239,7 @@ test('fully blocked hits spare Health and status icons disclose effects on inspe
   const bleed = page.getByRole('button', { name: 'Bleed 3' });
   const block = page.getByRole('button', { name: 'Block 20' });
   await bleed.hover();
-  await expect(bleed.getByRole('tooltip')).toContainText('Lose 3 Health next turn, then clear Bleed');
+  await expect(bleed.getByRole('tooltip')).toContainText('Lose 3 Health next turn');
   await block.hover();
   await expect(bleed.locator('.status-tip')).toBeHidden();
   await expect(block.getByRole('tooltip')).toHaveText('Block 20Absorbs damage\nHalves each turn');
