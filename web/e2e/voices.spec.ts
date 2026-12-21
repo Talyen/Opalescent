@@ -29,7 +29,7 @@ test('Resolve speaks in the hero’s own words in the verdict', async ({ page })
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].sanity = 1;
-    engine.roundNumber = 3;
+    engine.roundNumber = 4; // The next round is the first to cost Sanity.
     engine.turnQueue = [];
   });
   await page.keyboard.press('Enter');
