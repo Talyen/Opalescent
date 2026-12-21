@@ -3,6 +3,8 @@ import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
+import { runReport } from '../../runReport';
+import { copyText } from '../dom';
 import { charmById, type RunSpoilsSummary } from '../../progression';
 import { pathMarks } from './event';
 
@@ -41,6 +43,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       <div class="actions">
         <button type="button" class="btn" id="r-go">Descend Again</button>
         <button type="button" class="btn btn-quiet" id="r-hub">Hub</button>
+        <button type="button" class="btn btn-quiet" id="r-report" aria-live="polite">Copy Report</button>
       </div>
     </div>
   </div>`;
@@ -51,5 +54,12 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   host.querySelector('#r-hub')?.addEventListener('click', () => {
     sound.playConfirm();
     engine.openHub();
+  });
+  // Taken now, since the engine moves on to the next run.
+  const report = runReport(engine, __BUILD__);
+  const copy = host.querySelector<HTMLButtonElement>('#r-report')!;
+  copy.addEventListener('click', async () => {
+    sound.playTargetTick();
+    copy.textContent = (await copyText(report)) ? 'Copied' : 'Copy Failed';
   });
 }

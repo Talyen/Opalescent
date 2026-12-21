@@ -23,6 +23,7 @@ import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, loadSave, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
+import { addPlayTime } from './runReport';
 import { renderResult } from './ui/screens/result';
 import { createTitleScreen } from './ui/screens/title';
 
@@ -147,14 +148,19 @@ async function bootstrap() {
   // ---------- Frame sync ----------
   let current: string | null = null;
   let lastScreen: string | null = null;
+  const isRunScreen = (screen: string) => !['title', 'hub', 'collections'].includes(screen);
   /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
   function saveRun() {
-    if (debugEntry || ['title', 'hub', 'collections'].includes(engine.screen)) return;
+    if (debugEntry || !isRunScreen(engine.screen)) return;
     if (save.run === engine.checkpoint) return;
     save.run = engine.checkpoint;
     persistSave(save);
   }
+  let lastTick = performance.now();
   function renderUI() {
+    const now = performance.now();
+    if (isRunScreen(engine.screen)) addPlayTime(engine, now - lastTick);
+    lastTick = now;
     sound.setMusic(trackFor(engine));
     stage.sync();
     track(engine, stage.settledBackdrop);

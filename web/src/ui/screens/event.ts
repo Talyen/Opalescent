@@ -47,7 +47,7 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string, showTrait = fa
   const trait = showTrait && hero.leaderTrait ? `\n${hero.leaderTrait.name}: ${hero.leaderTrait.description}` : '';
   return {
     id, icon: 'swords', title: hero.name, cta, art: hero.spritePath,
-    detail: `${HERO_ROLES[id]}\nHealth ${hero.maxHP}${trait}`
+    detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health${trait}`
   };
 }
 
@@ -76,7 +76,7 @@ export const offerArt = (id: RouteKind | CampChoice | RewardId) => `assets/cards
 
 const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
   battle: { icon: 'swords', title: 'Battle', detail: 'A pack of the act’s enemies\nSpoils restore the party' },
-  elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity on the way, down to 1' },
+  elite: { icon: 'flagBanner', title: 'Elite', detail: 'A stronger pack\nClaim a curio\nLiving heroes lose 1 Sanity, down to 1' },
   event: { icon: 'eye', title: 'Event', detail: 'A choice with a cost' },
   camp: { icon: 'campfire', title: 'Camp', detail: 'Rest, or retreat from the run' }
 };

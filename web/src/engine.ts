@@ -787,6 +787,7 @@ export class CombatEngine {
       : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
     // Never outnumbered: no more enemies than living heroes, and never more than three.
     this.enemies = fieldEnemies(enemies, this.heroes.filter((h) => h.currentHP > 0).length, MAX_ENEMIES);
+    this.currentStop.foes = this.enemies.map((e) => e.name);
     this.roundNumber = 1;
     this.stats.totalRounds += 1;
     this.resetBattleCooldowns();
@@ -822,6 +823,18 @@ export class CombatEngine {
     const pack = fresh[Math.floor(this.packRng() * fresh.length)];
     this.packsMet.push(pack);
     return (packs.indexOf(pack) + 0.5) / packs.length;
+  }
+
+  /** Notes how a battle went on its stop, for the run report. */
+  private recordBattle() {
+    const stop = this.currentStop;
+    stop.rounds = this.roundNumber;
+    stop.fallen = this.heroes.filter((h) => h.currentHP <= 0).map((h) => h.name);
+  }
+
+  private recordChoice(took: string) {
+    const stop = this.currentStop;
+    stop.took = [...(stop.took ?? []), took];
   }
 
   /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
@@ -901,6 +914,7 @@ export class CombatEngine {
     this.speech = null;
     this.takenOffer = id;
     this.choiceResult = this.screen === 'leader' ? `${hero.name} Leads` : `${hero.name} Joins`;
+    if (this.screen === 'recruit') this.recordChoice(this.choiceResult);
     // A choice made is kept: resuming moves on instead of offering it again.
     this.mark(this.screen === 'leader' ? { stop: 'skirmish' } : 'proceed');
     this.emit();
@@ -929,6 +943,8 @@ export class CombatEngine {
       w.camp = 2;
     } else if (this.leaderId === 'hero_bodyguard') {
       w.camp = 2.5;
+    } else if (this.leaderId === 'hero_crimson') {
+      w.event = 3.5;
     } else if (this.leaderId === 'hero_sevra') {
       w.elite = 3;
     }
@@ -996,6 +1012,7 @@ export class CombatEngine {
   private favoredCurios(): ReadonlySet<RewardId> {
     if (this.leaderId === 'hero_duelist') return new Set<RewardId>(['whetstone', 'hook', 'thornwreath', 'cinder_lens']);
     if (this.leaderId === 'hero_melanthe') return new Set<RewardId>(['bulwark', 'thornwreath', 'knucklebone', 'veil', 'warden_seal']);
+    if (this.leaderId === 'hero_ysabel') return new Set<RewardId>(['thornwreath', 'cinder_lens']);
     if (this.leaderId === 'hero_ondine') return new Set<RewardId>(['medal', 'hourglass', 'veil', 'mirror_shard', 'iron_rose', 'vigil_bell']);
     return new Set();
   }
@@ -1003,12 +1020,7 @@ export class CombatEngine {
   /** Spoils restore the party. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
   private drawRewardOffers(curios: boolean): RewardId[] {
     const pool = REWARDS.filter((r) => (curios ? !!r.curio && !this.hasCurio(r.curio.id) : !r.curio)).map((r) => r.id);
-    if (!curios) {
-      // Crimson's Blood Price and Ysabel's Bitter Harvest pin their favored spoil first.
-      if (this.leaderId === 'hero_crimson' && pool.includes('salts')) return ['salts', ...pool.filter((id) => id !== 'salts')];
-      if (this.leaderId === 'hero_ysabel' && pool.includes('dressing')) return ['dressing', ...pool.filter((id) => id !== 'dressing')];
-      return pool;
-    }
+    if (!curios) return pool;
     const favored = this.favoredCurios();
     const picks: RewardId[] = [];
     while (picks.length < 3 && pool.length > 0) {
@@ -1064,6 +1076,7 @@ export class CombatEngine {
     }
     if (def.curio) this.curios.push(def.curio);
     this.choiceResult = def.curio ? def.title : 'Spoils Taken';
+    this.recordChoice(def.title);
     this.mark('proceed');
     this.emit();
   }
@@ -1118,6 +1131,7 @@ export class CombatEngine {
       }
       this.takenOffer = choice;
       this.choiceResult = storyFor(choice).result;
+      this.recordChoice(this.choiceResult);
       this.mark('proceed');
       this.emit();
       return;
@@ -1175,6 +1189,7 @@ export class CombatEngine {
     } else {
       this.choiceResult = 'Passed By';
     }
+    this.recordChoice(this.choiceResult);
     this.mark('proceed');
     this.emit();
   }
@@ -1217,6 +1232,7 @@ export class CombatEngine {
       }
       this.choiceResult = revived ? 'Fallen Heroes Revived' : 'Rations Shared';
     }
+    this.recordChoice(this.choiceResult);
     this.mark('proceed');
     this.emit();
   }
@@ -1413,6 +1429,7 @@ export class CombatEngine {
       if (!(await this.wait(1000, gen))) return;
       this.isBusy = false;
       this.stats.battlesWon += 1;
+      this.recordBattle();
       this.afterBattle();
       return;
     }
@@ -1423,6 +1440,7 @@ export class CombatEngine {
       if (!(await this.wait(900, gen))) return;
       this.isBusy = false;
       this.checkpoint = null;
+      this.recordBattle();
       this.screen = 'defeat';
       this.emit();
       return;

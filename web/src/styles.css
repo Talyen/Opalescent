@@ -2169,11 +2169,11 @@ button:focus-visible {
   position: absolute;
   top: var(--detail-top);
   /* Follow the card, but stay inside the window. */
-  --reach: max(0px, 50vw / var(--pick-scale) - 231px);
+  --reach: max(0px, 50vw / var(--pick-scale) - 266px);
   left: clamp(50% - var(--reach), 50% + var(--slot) * var(--spacing), 50% + var(--reach));
   translate: -50% 0;
   width: max-content;
-  max-width: 430px;
+  max-width: 500px;
   padding: 10px 18px;
   background: linear-gradient(180deg, var(--ink-3), var(--ink));
   border: 1px solid var(--gold-mid);
@@ -2849,7 +2849,7 @@ button:focus-visible {
   background: var(--ink);
   border: 1px solid var(--hairline);
 }
-.hub-kit strong { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 17px; color: var(--gold-pale); font-weight: 500; }
+.hub-kit > strong { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 17px; color: var(--gold-pale); font-weight: 500; }
 .hub-kit-desc { font-size: 13px; line-height: 1.35; color: var(--text); }
 
 .hub-banner {

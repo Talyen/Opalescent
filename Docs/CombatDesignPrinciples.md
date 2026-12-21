@@ -148,7 +148,7 @@ Use the same interaction for the leader, recruits, forks, spoils, curios, events
 
 ### Run results
 
-The Victory and Defeat screens tell the run with the same marks instead of totals: every stop passed is gold, and the stop where the party fell is marked in red. Defeat shows the darkened landscape of the battle that was lost. Victory and Defeat sit bottom left, where the title does, clear of the art. Enter or Space presses Begin on the title and Descend Again on a result.
+The Victory and Defeat screens tell the run with the same marks instead of totals: every stop passed is gold, and the stop where the party fell is marked in red. Defeat shows the darkened landscape of the battle that was lost. Victory and Defeat sit bottom left, where the title does, clear of the art. Enter or Space presses Begin on the title and Descend Again on a result. Copy Report puts a plain-text account of the run on the clipboard for playtesters: party, curios, every stop with its enemies and rounds, Resolve checks, play time and build. Nothing is sent anywhere.
 
 ## 2. HUD Information Architecture
 Give each player question one home on screen. Limit persistent controls to the turn ribbon, the player-turn action bar and the top-right Battle Menu glyph. Sound lives in the Battle Menu and on `M`, never as its own button.

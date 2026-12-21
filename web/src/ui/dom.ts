@@ -22,6 +22,24 @@ export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Ma
 /** A curio's trigger opens its line, such as `On Kill:`. */
 const TRIGGER = /^(On Kill|Battle Start):/;
 
+/** Copies text. Pages served over plain HTTP have no clipboard API, so fall back to a selection. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    area.remove();
+    return copied;
+  }
+}
+
 export function formatLines(desc: string): string {
   return desc
     .split('\n')

@@ -2,7 +2,8 @@ import { REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
-import { makeEncounter, makeHero } from './content';
+import { type HeroId, makeEncounter, makeHero, ROSTER } from './content';
+import { runRng } from './rng';
 import { statuses } from './ui/combatantInfo';
 
 // Math.random is pinned to 0.5: the Bodyguard draws "strike" aggro, Resolve checks fail, and
@@ -1029,7 +1030,7 @@ describe('the run', () => {
     expect(engine.choiceResult).toBe('Crimson Leads');
     engine.continueFromHero();
     expect(engine.screen).toBe('battle');
-    expect(engine.currentStop).toEqual({ kind: 'skirmish', act: 1 });
+    expect(engine.currentStop).toMatchObject({ kind: 'skirmish', act: 1 });
     expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([['hero_crimson', 1]]);
     expect(engine.enemies).toHaveLength(1);
     expect(engine.enemies[0].slotIndex).toBe(1);
@@ -1761,5 +1762,35 @@ describe('spoken reactions', () => {
     expect(engine.speech?.hero).not.toBe(engine.heroes[1].id);
     engine.startNewRun();
     expect(engine.speech).toBeNull();
+  });
+});
+
+describe('leader traits', () => {
+  const led = (seed: number, id: HeroId) => {
+    const engine = new CombatEngine({ ...runRng(seed), delay: () => new Promise(() => {}) });
+    engine.ownedRoster = [...ROSTER];
+    engine.startNewRun();
+    engine.chooseHero(id);
+    engine.continueFromHero();
+    return engine;
+  };
+  const count = (hit: (seed: number) => boolean) => Array.from({ length: 200 }, (_, i) => i + 1).filter(hit).length;
+
+  it('leads Crimson past more events', () => {
+    const events = (id: HeroId) => count((seed) => {
+      const engine = led(seed, id);
+      engine.jumpTo('route');
+      return engine.routeOffers.includes('event');
+    });
+    expect(events('hero_crimson')).toBeGreaterThan(events('hero_duelist') + 15);
+  });
+
+  it('offers Ysabel more Thorns and Poison curios', () => {
+    const favored = (id: HeroId) => count((seed) => {
+      const engine = led(seed, id);
+      engine.jumpTo('curio');
+      return engine.rewardOffers.some((offer) => offer === 'thornwreath' || offer === 'cinder_lens');
+    });
+    expect(favored('hero_ysabel')).toBeGreaterThan(favored('hero_bodyguard') + 15);
   });
 });

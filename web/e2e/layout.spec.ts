@@ -113,3 +113,24 @@ test('changing sound with M cancels a pending abandon like the sound button', as
   await page.keyboard.press('m');
   await expect(page.locator('#m-abandon')).toHaveText('Abandon Run');
 });
+
+test('every choice keeps its tooltip clear of the action button', async ({ page }) => {
+  for (const query of ['?route=1&seed=1', '?route=1&seed=2', '?route=1&seed=3', '?event=1', '?camp=1', '?spoils=1']) {
+    await open(page, query);
+    for (const card of await page.locator('.offer').all()) {
+      await card.hover();
+      const gap = () => page.evaluate(() => document.querySelector('#s-confirm')!.getBoundingClientRect().top -
+        document.querySelector('#offer-detail')!.getBoundingClientRect().bottom);
+      await expect.poll(gap, query).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+
+test('a finished run copies its report', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, '?camp=1');
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.chooseCamp('retreat'));
+  await page.locator('#r-report').click();
+  await expect(page.locator('#r-report')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Opalescent: Retreat in Act I');
+});

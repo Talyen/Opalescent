@@ -236,6 +236,12 @@ export type StopKind = 'skirmish' | 'battle' | 'elite' | 'event' | 'camp' | 'bos
 export interface RunStop {
   kind: StopKind;
   act: number;
+  /** Kept for the run report. Saves from before it simply lack them. */
+  foes?: string[];
+  rounds?: number;
+  fallen?: string[];
+  /** What the player chose here, in order: a recruit, a spoil, an event's outcome. */
+  took?: string[];
 }
 
 /** Short choices with risk, drawn at an event stop. */
@@ -273,4 +279,6 @@ export interface RunStats {
   resolveChecks: number;
   virtues: number;
   afflictions: number;
+  /** Time spent playing, without long pauses. Missing from older saves. */
+  playedMs?: number;
 }

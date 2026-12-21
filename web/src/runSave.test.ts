@@ -37,7 +37,7 @@ describe('saved runs', () => {
     expect(later.screen).toBe('battle');
     expect(later.enemies).toEqual(opening);
     expect(later.heroes[0].currentHP).toBe(later.heroes[0].maxHP);
-    expect(later.path).toEqual([{ kind: 'skirmish', act: 1 }]);
+    expect(later.path).toMatchObject([{ kind: 'skirmish', act: 1 }]);
   });
 
   it('keeps a choice once it is made', () => {

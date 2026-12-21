@@ -29,7 +29,12 @@ test('a run survives a reload, and can be continued or abandoned from the title'
   await expect(page.locator('#t-abandon')).toHaveText('Abandon this run?');
   await page.locator('#t-abandon').click();
   await expect(page.locator('.result-center > b')).toHaveText('Retreat');
-  await page.waitForLoadState('networkidle');
+  // The page was idle before this screen, so wait for its artwork rather than the network.
+  await page.evaluate(async () => {
+    const art = new Image();
+    art.src = 'assets/bg/bg_shrine.webp';
+    await art.decode();
+  });
   await page.reload();
   await expect(page.locator('#t-go')).toHaveText('Begin');
 });

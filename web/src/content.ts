@@ -107,7 +107,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'blood_price',
       name: 'Blood Price',
-      description: 'Spoils always include Smelling Salts'
+      description: 'Events appear more often on forks'
     },
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
@@ -400,7 +400,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'bitter_harvest',
       name: 'Bitter Harvest',
-      description: 'Spoils always include Field Dressing'
+      description: 'Elites offer Thorns and Poison curios more often'
     },
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
@@ -645,7 +645,7 @@ export const HERO_ROLES: Record<HeroId, string> = {
   hero_crimson: 'Pays Health to spread Bleed, then Leeches',
   hero_bodyguard: 'Builds Stun on enemies and gains Armor',
   hero_flora: 'Spreads Burn and restores Sanity',
-  hero_melanthe: 'Freezes every enemy behind Block',
+  hero_melanthe: 'Freezes all enemies and grants Block',
   hero_ysabel: 'Spreads Poison and grants Thorns',
   hero_sevra: 'Hits hard and grants Forge and Block',
   hero_ondine: 'Restores Health and Sanity'
