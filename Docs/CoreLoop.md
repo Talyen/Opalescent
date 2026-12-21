@@ -78,6 +78,7 @@ No hero is ever lost permanently. A new account starts with about five heroes, e
 
 - Level milestones unlock kit changes, such as a second effect on a Skill or a new passive.
 - Stat growth comes in rare, single-point steps, such as 1 more Health.
+- Every level gives something: 1 Health at Levels 2 and 4, and a stronger Basic and Skill at Levels 3 and 5.
 - A fully leveled hero should feel more capable and more flexible, not several times stronger.
 
 ### Equipment
@@ -86,7 +87,14 @@ No hero is ever lost permanently. A new account starts with about five heroes, e
 - **Shared slots**, such as a charm, drop from runs.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
-Duplicate heroes raise a hero's rank, which unlocks small kit variations rather than large stat gains.
+Duplicate heroes raise a hero's rank, up to 5, which gives small variations rather than large stat gains. Every rank gives something, so no duplicate is wasted.
+
+| Rank | Gives |
+| --- | --- |
+| 2 | A stronger Ultimate, different for each hero |
+| 3 | 1 Health |
+| 4 | Battle Start: Gain 1 Block |
+| 5 | The Ultimate starts 1 turn closer to ready |
 
 ## Gacha
 
@@ -136,7 +144,17 @@ Every hero can be earned without paying.
 
 ## Hub
 
-The hub combines menus with illustrated scenes and backgrounds. It is not a world to walk around. It holds the roster, equipment, banners and a descent screen where the player chooses a leader. Keep the [interface principles](InterfaceDesign.md) here too. The roster and gear screens answer the questions behind choosing a leader and preparing for a descent.
+The hub combines menus with illustrated scenes and backgrounds. It is not a world to walk around. It holds the roster, equipment, banners and a descent screen where the player chooses a leader. Keep the [interface principles](InterfaceDesign.md) here too. The roster answers the questions behind choosing a leader and preparing for a descent.
+
+### The roster screen
+
+It follows the character screen players know from other hero collectors.
+
+- **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
+- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in gold and the next one outlined, so the player sees what an upgrade gives before paying. Level shows the change to Health.
+- **One action per tab,** beside what the player has and what it costs. A hero not yet recruited shows the same tabs, and the action leads to the Banner.
+- **An amber dot** marks a hero or tab with an upgrade the player can afford now. Never use it for anything else.
+- Up and down change hero. Left and right change tab. Everything fits without scrolling at 1280×720.
 
 ## Collections
 
@@ -161,4 +179,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act descent alongside a local Hub. The run in progress and the Hub share one save in `localStorage`. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2 alongside flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to the Hub. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act descent alongside a local Hub. The run in progress and the Hub share one save in `localStorage`. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2, small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to the Hub. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

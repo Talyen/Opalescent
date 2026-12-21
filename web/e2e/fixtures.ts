@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Page, type Request } from '@playwright/test';
 import type { CombatEngine } from '../src/engine';
 import type { BattleStage } from '../src/BattleStage';
 
@@ -20,7 +20,9 @@ export const test = base.extend<{ problems: string[] }>({
       const local = (url: string) => url.startsWith(baseURL!);
       page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
-      page.on('requestfailed', (r) => { if (local(r.url())) problems.push(`failed: ${r.url()}`); });
+      // Leaving a page cancels art still arriving. That is not a broken file.
+      const cancelled = (r: Request) => r.failure()?.errorText === 'net::ERR_ABORTED';
+      page.on('requestfailed', (r) => { if (local(r.url()) && !cancelled(r)) problems.push(`failed: ${r.url()}`); });
       page.on('response', (r) => { if (local(r.url()) && r.status() >= 400) problems.push(`${r.status()}: ${r.url()}`); });
       await use(problems);
       expect(problems).toEqual([]);

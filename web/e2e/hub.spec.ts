@@ -9,19 +9,24 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   // Select Flora and level her up with starting XP.
   await page.locator('.hub-hero[data-hero="hero_flora"]').click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Flora');
-  await expect(page.locator('.hub-trait')).toContainText('Last Vigil');
+  const health = page.locator('.hub-stats dd').first();
+  const before = await health.evaluate((el) => Number(el.firstChild!.textContent));
   await page.locator('#h-level').click();
+  await expect(health).toHaveText(String(before + 1));
+  await expect(page.locator('.hub-track li.on')).toHaveCount(1);
+  await page.locator('[data-section="skills"]').click();
+  await expect(page.locator('.hub-trait')).toContainText('Last Vigil');
   await expect(page.locator('.hub-hero[data-hero="hero_flora"]')).toContainText('Lv 2');
 
   // Open Banner tab, pull once on Limited Banner, then switch to Standard Banner.
   await page.locator('.hub-tab[data-tab="banner"]').click();
-  await expect(page.locator('.hub-banner-info h3')).toContainText('Limited Banner');
+  await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
   await expect(page.locator('.hub-goals li')).toHaveCount(4);
   await expect(page.locator('.hub-goals')).toContainText('Win 3 battles');
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
   await page.locator('[data-banner="standard"]').click();
-  await expect(page.locator('.hub-banner-info h3')).toHaveText('Standard Banner');
+  await expect(page.locator('.hub-banner-info h3')).toHaveText('Every Hero');
 
   // Descend from Hub and choose Flora as leader.
   await page.locator('#h-descend').click();
@@ -33,6 +38,32 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page, 'hero_flora');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_flora']);
+});
+
+test('the roster fits every hero, moves by arrow keys and sends a locked hero to the Banner', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-hub').click();
+  for (const hero of await page.locator('.hub-hero').all()) {
+    await hero.click();
+    for (const section of ['level', 'weapon', 'charm', 'skills', 'rank']) {
+      await page.locator(`[data-section="${section}"]`).click();
+      const spill = await page.locator('.hub-panel').evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(spill, section).toBeLessThanOrEqual(1);
+    }
+  }
+  // Ondine is last and not yet recruited. Down wraps to the first hero, left moves to the section before.
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Ondine');
+  await page.locator('#h-recruit').click();
+  await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
+  await page.locator('.hub-tab[data-tab="roster"]').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
+  // Rank is last, so right wraps to Level and twice more reaches Charm.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await page.locator('[data-charm="glass_bead"]').click();
+  await expect(page.locator('[data-charm="glass_bead"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-section="level"]').click();
+  await expect(page.locator('.hub-stats')).toContainText('2 Block');
 });
 
 test('a finished run pays its goals once and names them on the result', async ({ page }) => {

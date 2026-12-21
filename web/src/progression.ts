@@ -12,6 +12,7 @@ import type { Combatant } from './types';
 export const SAVE_KEY = 'opalescent_save_v1';
 export const MAX_HERO_LEVEL = 5;
 export const MAX_WEAPON_TIER = 3;
+export const MAX_HERO_RANK = 5;
 export const PULL_COST = 80;
 export const PITY_LIMIT = 50;
 export const SOFT_PITY_START = 35;
@@ -307,6 +308,40 @@ export const HERO_MILESTONES: Record<HeroId, readonly HeroMilestone[]> = {
   ]
 };
 
+/** What each level and rank gives, in order. Every step gives something, so no copy or level is wasted. */
+export interface Growth {
+  at: number;
+  name?: string;
+  detail: string;
+}
+
+export function levelGrowth(id: HeroId): Growth[] {
+  const kit = (gate: HeroMilestone['gate']) => HERO_MILESTONES[id].find((m) => m.gate === gate)!;
+  const [basic, skill] = [kit('Lv 3'), kit('Lv 5')];
+  return [
+    { at: 2, detail: 'Health +1' },
+    { at: 3, name: basic.name, detail: basic.detail },
+    { at: 4, detail: 'Health +1' },
+    { at: 5, name: skill.name, detail: skill.detail }
+  ];
+}
+
+export function rankGrowth(id: HeroId): Growth[] {
+  const kit = HERO_MILESTONES[id].find((m) => m.gate === 'Rank 2')!;
+  return [
+    { at: 2, name: kit.name, detail: kit.detail },
+    { at: 3, detail: 'Health +1' },
+    { at: 4, detail: 'Battle Start: Gain 1 Block' },
+    { at: 5, detail: 'Ultimate starts 1 turn closer to ready' }
+  ];
+}
+
+export const WEAPON_GROWTH: readonly Growth[] = [
+  { at: 1, detail: 'Health +1' },
+  { at: 2, detail: 'Battle Start: Gain 1 Block' },
+  { at: 3, detail: 'Battle Start: Gain 1 Armor' }
+];
+
 export type CharmId = 'iron_talisman' | 'glass_bead' | 'whet_pin' | 'briar_ring' | 'silver_locket';
 
 export interface CharmDef {
@@ -458,6 +493,11 @@ export function levelUpHero(save: SaveState, id: HeroId): boolean {
   return true;
 }
 
+export const canLevel = (save: SaveState, id: HeroId) =>
+  save.ownedHeroes.includes(id) && heroLevel(save, id) < MAX_HERO_LEVEL && save.xp >= LEVEL_COSTS[heroLevel(save, id)];
+export const canUpgradeWeapon = (save: SaveState, id: HeroId) =>
+  save.ownedHeroes.includes(id) && weaponTier(save, id) < MAX_WEAPON_TIER && save.materials >= WEAPON_COSTS[weaponTier(save, id)];
+
 export function upgradeWeapon(save: SaveState, id: HeroId): boolean {
   const tier = weaponTier(save, id);
   if (tier >= MAX_WEAPON_TIER || !save.ownedHeroes.includes(id)) return false;
@@ -487,11 +527,12 @@ export function equipCharm(save: SaveState, id: HeroId, charm: CharmId | null): 
 export function heroBonuses(save: SaveState, id: HeroId) {
   const lv = heroLevel(save, id);
   const w = weaponTier(save, id);
+  const rank = heroRank(save, id);
   const charmId = save.equippedCharms[id];
   const charm = charmId ? charmById(charmId) : undefined;
   return {
-    maxHP: (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0) + (w >= 1 ? 1 : 0) + (charm?.maxHP ?? 0),
-    block: (w >= 2 ? 1 : 0) + (charm?.block ?? 0),
+    maxHP: (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0) + (w >= 1 ? 1 : 0) + (rank >= 3 ? 1 : 0) + (charm?.maxHP ?? 0),
+    block: (w >= 2 ? 1 : 0) + (rank >= 4 ? 1 : 0) + (charm?.block ?? 0),
     armor: (w >= 3 ? 1 : 0) + (charm?.armor ?? 0),
     forge: charm?.forge ?? 0,
     thorns: charm?.thorns ?? 0
@@ -522,6 +563,8 @@ export function applyHeroProgression(save: SaveState, hero: Combatant) {
   for (const m of HERO_MILESTONES[id] ?? []) {
     if (milestoneUnlocked(save, id, m.gate)) m.apply(hero);
   }
+  const ult = hero.abilities.find((a) => a.kind === 'ultimate');
+  if (ult && heroRank(save, id) >= 5) ult.initialCooldown = Math.max(1, (ult.initialCooldown ?? 2) - 1);
 }
 
 /** Pull chance on the Standard Banner: 2% base, rising sharply from pull 35, guaranteed at 50. */
@@ -540,7 +583,7 @@ function grantPulledHero(
 ): PullResult {
   const duplicate = save.ownedHeroes.includes(heroId);
   if (duplicate) {
-    save.heroRanks[heroId] = Math.min(5, heroRank(save, heroId) + 1);
+    save.heroRanks[heroId] = Math.min(MAX_HERO_RANK, heroRank(save, heroId) + 1);
     save.materials += 4;
     return { banner, heroId, featured, duplicate: true, materials: 4, pity: 0 };
   }

@@ -8,12 +8,14 @@ import {
   equipCharm,
   heroLevel,
   LIMITED_FEATURED_HERO,
+  levelGrowth,
   levelUpHero,
   PITY_LIMIT,
   PULL_COST,
   pullChance,
   pullLimitedBanner,
   pullStandardBanner,
+  rankGrowth,
   upgradeWeapon,
   weaponTier
 } from './progression';
@@ -51,6 +53,22 @@ describe('progression', () => {
     expect(skill.effects.some((e) => e.type === 'forge' && e.amount === 1)).toBe(true);
     expect(ult.effects.find((e) => e.type === 'damage')).toMatchObject({ amount: 3 });
     for (const a of hero.abilities) expect(a.description).not.toContain('.');
+  });
+
+  it('gives every rank a flat, small reward', () => {
+    const save = defaultSave();
+    const at = (rank: number) => {
+      save.heroRanks.hero_crimson = rank;
+      const hero = makeHero('hero_crimson', 1);
+      applyHeroProgression(save, hero);
+      return { health: hero.maxHP, block: hero.battleStartBonus?.block, charge: hero.abilities[2].initialCooldown };
+    };
+    const base = at(2);
+    expect(at(3)).toEqual({ ...base, health: base.health + 1 });
+    expect(at(4)).toEqual({ ...base, health: base.health + 1, block: 1 });
+    expect(at(5)).toEqual({ health: base.health + 1, block: 1, charge: base.charge! - 1 });
+    expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
+    expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
   });
 
   it('guarantees a hero on pull 50 and awards materials on misses', () => {

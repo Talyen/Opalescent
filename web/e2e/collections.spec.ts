@@ -35,7 +35,7 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.locator('[data-action=hub]').click();
-  await expect(page.locator('.hub-hero.sel')).toContainText('Duelist');
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
 });
 
 test('discoveries persist through reload, with scrollable artwork on short screens', async ({ page }) => {

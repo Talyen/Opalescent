@@ -1,43 +1,40 @@
-// Hub: between-run roster, flat upgrades, kit milestones, shared charms and banners.
+// Hub: the roster, where one hero fills the screen beside what they can still gain, and the banners.
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
-import { type HeroId, makeHero, ROSTER } from '../../content';
+import { HERO_ROLES, type HeroId, makeHero, ROSTER } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { CHEST_OPALS, currentGoals, goalProgress } from '../../goals';
-import { iconSvg } from '../../icons';
+import { type IconName, iconSvg } from '../../icons';
+import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression,
-  CHARMS,
-  type CharmId,
-  equipCharm,
-  HERO_MILESTONES,
-  heroBonuses,
-  heroLevel,
-  heroRank,
-  LEVEL_COSTS,
-  LIMITED_FEATURED_HERO,
-  levelUpHero,
-  MAX_HERO_LEVEL,
-  MAX_WEAPON_TIER,
-  milestoneUnlocked,
-  PITY_LIMIT,
-  PULL_COST,
-  type PullResult,
-  pullChance,
-  pullLimitedBanner,
-  pullStandardBanner,
-  type SaveState,
-  SIGNATURE_WEAPONS,
-  upgradeWeapon,
-  WEAPON_COSTS,
-  weaponTier
+  applyHeroProgression, canLevel, canUpgradeWeapon, CHARMS, type CharmId, equipCharm, type Growth, HERO_MILESTONES,
+  heroLevel, heroRank, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
+  MAX_WEAPON_TIER, milestoneUnlocked, PITY_LIMIT, PULL_COST, type PullResult, pullChance, pullLimitedBanner,
+  pullStandardBanner, rankGrowth, type SaveState, SIGNATURE_WEAPONS, upgradeWeapon, WEAPON_COSTS, WEAPON_GROWTH, weaponTier
 } from '../../progression';
+import { playIdle } from '../artwork';
 import { formatLines } from '../dom';
 
 const DONE = `<span role="img" aria-label="Done">${iconSvg('check')}</span>`;
 
 type HubTab = 'roster' | 'banner';
 type BannerKind = 'limited' | 'standard';
+type Section = 'level' | 'weapon' | 'charm' | 'skills' | 'rank';
+type Resource = 'xp' | 'materials' | 'opals';
+
+const RESOURCES: Record<Resource, { name: string; icon: IconName }> = {
+  xp: { name: 'XP', icon: 'book' },
+  materials: { name: 'Materials', icon: 'hammer' },
+  opals: { name: 'Opals', icon: 'sparkles' }
+};
+
+const SECTIONS: readonly { id: Section; name: string; icon: IconName }[] = [
+  { id: 'level', name: 'Level', icon: 'arrowUp' },
+  { id: 'weapon', name: 'Weapon', icon: 'swords' },
+  { id: 'charm', name: 'Charm', icon: 'medal' },
+  { id: 'skills', name: 'Skills', icon: 'zap' },
+  { id: 'rank', name: 'Rank', icon: 'crown' }
+];
 
 export function createHubScreen(
   engine: CombatEngine,
@@ -49,121 +46,235 @@ export function createHubScreen(
   let bannerKind: BannerKind = 'limited';
   let selectedHero: HeroId = save.ownedHeroes[0] ?? 'hero_duelist';
   let lastPull: PullResult | null = null;
+  let section: Section = 'level';
+  let stopIdle: (() => void) | undefined;
 
-  function bonusSummary(id: HeroId): string {
-    const b = heroBonuses(save, id);
-    const parts: string[] = [];
-    if (b.maxHP) parts.push(`Health +${b.maxHP}`);
-    if (b.block) parts.push(`Battle Start: ${b.block} Block`);
-    if (b.armor) parts.push(`Battle Start: ${b.armor} Armor`);
-    if (b.forge) parts.push(`Battle Start: ${b.forge} Forge`);
-    if (b.thorns) parts.push(`Battle Start: ${b.thorns} Thorns`);
-    return parts.length ? parts.join('\n') : 'No permanent bonuses yet';
+  const owns = (id: HeroId) => save.ownedHeroes.includes(id);
+  const canGrow = (id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id);
+
+  /** The hero as they would enter a descent now, or after the shown upgrade. */
+  function preview(id: HeroId, change?: Partial<Pick<SaveState, 'heroLevels' | 'weaponTiers'>>) {
+    const hero = makeHero(id, 0);
+    applyHeroProgression({ ...save, ...change }, hero);
+    return hero;
+  }
+
+  function renderRail(): string {
+    return ROSTER.map((id) => {
+      const { name, portraitPath } = makeHero(id, 0);
+      const owned = owns(id);
+      const sel = id === selectedHero;
+      return `<button type="button" class="hub-hero${sel ? ' sel' : ''}${owned ? '' : ' locked'}" data-hero="${id}" aria-pressed="${sel}" aria-label="${name}${owned ? '' : ', not recruited'}">
+        <img src="${portraitPath}" alt="" draggable="false"/>
+        <span class="hub-badge">${owned ? `Lv ${heroLevel(save, id)}` : iconSvg('lock', { size: 18 })}</span>
+        ${canGrow(id) ? '<i class="hub-dot" role="img" aria-label="Upgrade ready"></i>' : ''}
+      </button>`;
+    }).join('');
+  }
+
+  /** Every step a hero can still climb, with those already taken lit. */
+  function track(steps: readonly Growth[], reached: number, label: string): string {
+    return `<ol class="hub-track">${steps.map(({ at, name, detail }) => `<li class="${at <= reached ? 'on' : at === reached + 1 ? 'next' : ''}">
+      <b aria-label="${label} ${at}${at <= reached ? ', reached' : ''}">${at}</b>
+      <div>${name ? `<strong>${name}</strong>` : ''}${formatLines(detail)}</div>
+    </li>`).join('')}</ol>`;
+  }
+
+  function pips(reached: number, total: number) {
+    return `<span class="hub-pips" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < reached ? 'on' : ''}"></i>`).join('')}</span>`;
+  }
+
+  function heading(title: string, count: string, reached: number, total: number) {
+    return `<header class="hub-panel-hd"><h4>${title}</h4><span>${count}</span>${pips(reached, total)}</header>`;
+  }
+
+  /** The panel's one action. A hero not yet recruited points to the Banner instead. */
+  function action(id: string, label: string, cost: number, resource: Resource, maxed: boolean): string {
+    if (!owns(selectedHero)) return `<footer><button type="button" class="btn" id="h-recruit">Recruit</button></footer>`;
+    if (maxed) return '<footer><span class="hub-max">Complete</span></footer>';
+    const short = save[resource] < cost;
+    return `<footer>
+      <span class="hub-cost${short ? ' short' : ''}">${iconSvg(RESOURCES[resource].icon, { size: 22 })}${save[resource]} / ${cost} ${RESOURCES[resource].name}</span>
+      <button type="button" class="btn" id="${id}" ${short ? 'disabled' : ''}>${label}</button>
+    </footer>`;
+  }
+
+  function levelPanel(): string {
+    const lv = heroLevel(save, selectedHero);
+    const maxed = lv >= MAX_HERO_LEVEL;
+    const now = preview(selectedHero);
+    const next = preview(selectedHero, { heroLevels: { ...save.heroLevels, [selectedHero]: Math.min(MAX_HERO_LEVEL, lv + 1) } });
+    const grows = owns(selectedHero) && next.maxHP > now.maxHP;
+    const start = now.battleStartBonus;
+    const gains = start ? (['block', 'armor', 'forge', 'thorns'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
+    return `${heading('Level', `${lv} / ${MAX_HERO_LEVEL}`, lv, MAX_HERO_LEVEL)}
+      <dl class="hub-stats">
+        <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}${grows ? `<em>${next.maxHP}</em>` : ''}</dd></div>
+        <div><dt>Speed</dt><dd>${now.speed}</dd></div>
+        ${gains.length ? `<div><dt>Battle Start</dt><dd>${highlightKeywords(gains.join(', '))}</dd></div>` : ''}
+      </dl>
+      ${track(levelGrowth(selectedHero), lv, 'Level')}
+      ${action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'xp', maxed)}`;
+  }
+
+  function weaponPanel(): string {
+    const tier = weaponTier(save, selectedHero);
+    return `${heading(SIGNATURE_WEAPONS[selectedHero], `${tier} / ${MAX_WEAPON_TIER}`, tier, MAX_WEAPON_TIER)}
+      <div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/></div>
+      ${track(WEAPON_GROWTH, tier, 'Tier')}
+      ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'materials', tier >= MAX_WEAPON_TIER)}`;
+  }
+
+  function charmPanel(): string {
+    const worn = save.equippedCharms[selectedHero];
+    const rows = CHARMS.map(({ id, name, detail }) => {
+      const owned = save.ownedCharms.includes(id);
+      const holder = ROSTER.find((h) => h !== selectedHero && save.equippedCharms[h] === id);
+      const wearer = holder && makeHero(holder, 0);
+      return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && owns(selectedHero) ? '' : 'disabled'}>
+        <img class="${owned ? '' : 'grayscale'}" src="assets/cards/${id}.webp" alt="" draggable="false"/>
+        <span><strong>${name}</strong>${owned ? formatLines(detail) : '<div class="tip-line">Found in descents</div>'}</span>
+        ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
+      </button>`;
+    }).join('');
+    return `<header class="hub-panel-hd"><h4>Charm</h4></header><div class="hub-charms">${rows}</div>
+      ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
+  }
+
+  function skillsPanel(): string {
+    const hero = preview(selectedHero);
+    const gates = { basic: 'Lv 3', skill: 'Lv 5', ultimate: 'Rank 2' } as const;
+    return `<header class="hub-panel-hd"><h4>Skills</h4></header>
+      <div class="hub-skills">${hero.abilities.map((a) => {
+        const upgrade = HERO_MILESTONES[selectedHero].find((m) => m.gate === gates[a.kind])!;
+        const locked = !milestoneUnlocked(save, selectedHero, upgrade.gate);
+        return `<article>
+          <img src="${a.cardArt}" alt="" draggable="false"/>
+          <div><strong>${a.name}</strong>${formatLines(a.description)}
+            ${locked ? `<div class="hub-later"><b>${upgrade.gate}</b><span>${highlightKeywords(upgrade.detail)}</span></div>` : ''}</div>
+        </article>`;
+      }).join('')}</div>
+      ${hero.leaderTrait ? `<div class="hub-trait"><strong>Leader: ${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
+  }
+
+  function rankPanel(): string {
+    const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
+    return `${heading('Rank', `${rank} / ${MAX_HERO_RANK}`, rank, MAX_HERO_RANK)}
+      ${track(rankGrowth(selectedHero), rank, 'Rank')}
+      <p class="hub-note">Recruiting ${makeHero(selectedHero, 0).name} again raises Rank by 1</p>
+      ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
+  }
+
+  const PANELS: Record<Section, () => string> = {
+    level: levelPanel, weapon: weaponPanel, charm: charmPanel, skills: skillsPanel, rank: rankPanel
+  };
+
+  function renderSections(): string {
+    const ready: Partial<Record<Section, boolean>> = {
+      level: canLevel(save, selectedHero), weapon: canUpgradeWeapon(save, selectedHero)
+    };
+    return SECTIONS.map(({ id, icon, name }) => `<button type="button" data-section="${id}" aria-pressed="${id === section}" class="${id === section ? 'on' : ''}">
+      ${iconSvg(icon, { size: 22 })}${name}${ready[id] ? '<i class="hub-dot" role="img" aria-label="Upgrade ready"></i>' : ''}</button>`).join('');
   }
 
   function renderRoster(): string {
-    const cards = ROSTER.map((id) => {
-      const hero = makeHero(id, 0);
-      const owned = save.ownedHeroes.includes(id);
-      const lv = heroLevel(save, id);
-      const sel = id === selectedHero;
-      return `<button type="button" class="hub-hero${sel ? ' sel' : ''}${owned ? '' : ' locked'}" data-hero="${id}" aria-pressed="${sel}">
-        <img src="${hero.portraitPath}" alt="${hero.name}"/>
-        <span class="hub-hero-meta">
-          <strong>${hero.name}</strong>
-          <span>${owned ? `Lv ${lv}` : 'Locked'}</span>
-        </span>
-      </button>`;
-    }).join('');
-
     const hero = makeHero(selectedHero, 0);
-    const owned = save.ownedHeroes.includes(selectedHero);
-    if (owned) applyHeroProgression(save, hero);
-    const lv = heroLevel(save, selectedHero);
-    const wTier = weaponTier(save, selectedHero);
-    const rank = heroRank(save, selectedHero);
-    const lvCost = lv < MAX_HERO_LEVEL ? LEVEL_COSTS[lv] : 0;
-    const wCost = wTier < MAX_WEAPON_TIER ? WEAPON_COSTS[wTier] : 0;
-    const equipped = save.equippedCharms[selectedHero] ?? '';
-
-    const charmButtons = [
-      `<button type="button" class="hub-chip${equipped === '' ? ' sel' : ''}" data-charm="">None</button>`,
-      ...save.ownedCharms.map((cid) => {
-        const c = CHARMS.find((x) => x.id === cid)!;
-        return `<button type="button" class="hub-chip${equipped === cid ? ' sel' : ''}" data-charm="${cid}" title="${c.detail}">${c.name}</button>`;
-      })
-    ].join('');
-
-    const milestones = (HERO_MILESTONES[selectedHero] ?? [])
-      .map((m) => {
-        const unlocked = milestoneUnlocked(save, selectedHero, m.gate);
-        return `<div class="hub-milestone${unlocked ? ' on' : ''}">
-          <span class="hub-ms-gate">${m.gate}</span>
-          <strong>${m.name}</strong>
-          <span>${m.detail}</span>
-        </div>`;
-      })
-      .join('');
-
-    const kits = hero.abilities
-      .map((a) => `<div class="hub-kit"><strong>${a.name}</strong><div class="hub-kit-desc">${formatLines(a.description)}</div></div>`)
-      .join('');
-
-    const upgradeControls = owned
-      ? `<div class="hub-actions-grid">
-          <div class="hub-upgrade">
-            <div>
-              <strong>Level ${lv} / ${MAX_HERO_LEVEL}</strong>
-              <span class="hub-sub">Rank ${rank}</span>
-            </div>
-            <button type="button" class="btn hub-btn" id="h-level" ${lv >= MAX_HERO_LEVEL || save.xp < lvCost ? 'disabled' : ''}>
-              ${lv >= MAX_HERO_LEVEL ? 'Max Level' : `Level Up (${lvCost} XP)`}
-            </button>
-          </div>
-          <div class="hub-upgrade">
-            <div>
-              <strong>${SIGNATURE_WEAPONS[selectedHero]}</strong>
-              <span class="hub-sub">Tier ${wTier} / ${MAX_WEAPON_TIER}</span>
-            </div>
-            <button type="button" class="btn hub-btn" id="h-weapon" ${wTier >= MAX_WEAPON_TIER || save.materials < wCost ? 'disabled' : ''}>
-              ${wTier >= MAX_WEAPON_TIER ? 'Max Tier' : `Upgrade (${wCost} Mat)`}
-            </button>
-          </div>
+    const accent = `#${hero.abilities[0].accentHex.toString(16).padStart(6, '0')}`;
+    return `<div class="hub-roster" style="--accent:${accent}">
+      <nav class="hub-rail" aria-label="Heroes">${renderRail()}</nav>
+      <div class="hub-stage${owns(selectedHero) ? '' : ' locked'}">
+        <div class="hub-detail-title">
+          <h3>${hero.name}</h3>
+          <p>${hero.title}</p>
+          <p class="hub-role">${highlightKeywords(HERO_ROLES[selectedHero])}</p>
         </div>
-        <div class="hub-block">
-          <span class="hub-label">Shared Charm</span>
-          <div class="hub-chips">${charmButtons}</div>
-        </div>
-        <div class="hub-block">
-          <span class="hub-label">Kit Milestones</span>
-          <div class="hub-milestones">${milestones}</div>
-        </div>
-        <div class="hub-block">
-          <span class="hub-label">Permanent Bonuses</span>
-          <div class="hub-bonus">${formatLines(bonusSummary(selectedHero))}</div>
-        </div>`
-      : `<div class="hub-locked-note">Recruit ${hero.name} from the Banner using Opals earned from goals and act boss chests</div>
-        <div class="hub-block">
-          <span class="hub-label">Kit Milestones</span>
-          <div class="hub-milestones">${milestones}</div>
-        </div>`;
-
-    return `<div class="hub-roster">
-      <div class="hub-grid">${cards}</div>
-      <div class="hub-detail">
-        <div class="hub-detail-head">
-          <div class="hub-figure">${heroFigure(hero.spritePath, hero.name)}</div>
-          <div class="hub-detail-title">
-            <h3>${hero.name}</h3>
-            <p class="hub-sub">${hero.title}</p>
-            ${hero.leaderTrait ? `<div class="hub-trait"><strong>${hero.leaderTrait.name}</strong><span>${hero.leaderTrait.description}</span></div>` : ''}
-          </div>
-        </div>
-        ${upgradeControls}
-        <div class="hub-kits">${kits}</div>
+        <div class="hub-figure">${heroFigure(hero.spritePath, hero.name)}</div>
+      </div>
+      <div class="hub-side">
+        <nav class="hub-sections" aria-label="${hero.name}">${renderSections()}</nav>
+        <section class="hub-panel" aria-live="polite">${PANELS[section]()}</section>
       </div>
     </div>`;
   }
+
+  function renderResources(): string {
+    return (Object.keys(RESOURCES) as Resource[]).map((key) =>
+      `<span aria-label="${save[key]} ${RESOURCES[key].name}">${iconSvg(RESOURCES[key].icon, { size: 22 })}<strong>${save[key]}</strong><small>${RESOURCES[key].name}</small></span>`).join('');
+  }
+
+  /** Redraws everything around the figure, so the hero keeps moving through tabs and upgrades. */
+  function refresh() {
+    host.querySelector('.hub-rail')!.innerHTML = renderRail();
+    host.querySelector('.hub-sections')!.innerHTML = renderSections();
+    host.querySelector('.hub-panel')!.innerHTML = PANELS[section]();
+    host.querySelector('.hub-resources')!.innerHTML = renderResources();
+    bindRoster();
+  }
+
+  function grow(upgraded: boolean) {
+    if (!upgraded) return;
+    sound.playConfirm();
+    onSaveChanged();
+    refresh();
+    const stage = host.querySelector<HTMLElement>('.hub-stage')!;
+    stage.classList.remove('grew');
+    void stage.offsetWidth;
+    stage.classList.add('grew');
+    host.querySelector<HTMLButtonElement>('.hub-panel footer .btn:not(:disabled)')?.focus({ preventScroll: true });
+  }
+
+  function chooseHero(id: HeroId) {
+    if (id === selectedHero) return;
+    sound.playTargetTick();
+    selectedHero = id;
+    render();
+    host.querySelector<HTMLButtonElement>('.hub-hero.sel')?.focus({ preventScroll: true });
+  }
+
+  function chooseSection(id: Section) {
+    sound.playTargetTick();
+    section = id;
+    refresh();
+    host.querySelector<HTMLButtonElement>('.hub-sections .on')?.focus({ preventScroll: true });
+  }
+
+  function bindRoster() {
+    host.querySelectorAll<HTMLButtonElement>('.hub-hero').forEach((btn) => {
+      btn.addEventListener('click', () => chooseHero(btn.dataset.hero as HeroId));
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-section]').forEach((btn) => {
+      btn.addEventListener('click', () => chooseSection(btn.dataset.section as Section));
+    });
+    host.querySelector('#h-level')?.addEventListener('click', () => grow(levelUpHero(save, selectedHero)));
+    host.querySelector('#h-weapon')?.addEventListener('click', () => grow(upgradeWeapon(save, selectedHero)));
+    host.querySelector('#h-recruit')?.addEventListener('click', () => {
+      sound.playConfirm();
+      tab = 'banner';
+      bannerKind = selectedHero === LIMITED_FEATURED_HERO ? 'limited' : 'standard';
+      render();
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-charm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.charm as CharmId;
+        // Pressing the worn charm takes it off.
+        grow(equipCharm(save, selectedHero, save.equippedCharms[selectedHero] === id ? null : id));
+        host.querySelector<HTMLButtonElement>(`[data-charm="${id}"]`)?.focus({ preventScroll: true });
+      });
+    });
+  }
+
+  // Up and down change hero; left and right change what is shown about them.
+  window.addEventListener('keydown', (e) => {
+    if (engine.screen !== 'hub' || tab !== 'roster' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const turn = <T,>(list: readonly T[], at: T, by: number) => list[(list.indexOf(at) + by + list.length) % list.length];
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') chooseHero(turn(ROSTER, selectedHero, e.key === 'ArrowUp' ? -1 : 1));
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') chooseSection(turn(SECTIONS.map((s) => s.id), section, e.key === 'ArrowLeft' ? -1 : 1));
+    else return;
+    e.preventDefault();
+  });
+  engine.subscribe(() => {
+    if (engine.screen !== 'hub') stopIdle?.();
+  });
 
   /** How Opals are earned: goals with what is left to do, and the chests still holding Opals this week. */
   function renderGoals(): string {
@@ -199,7 +310,7 @@ export function createHubScreen(
     const featured = makeHero(LIMITED_FEATURED_HERO, 0);
     const unowned = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
     const showcase = isLimited
-      ? `<div class="hub-banner-hero featured">${heroFigure(featured.spritePath, featured.name)}<span>${featured.name} — ${featured.title}</span></div>`
+      ? `<div class="hub-banner-hero featured">${heroFigure(featured.spritePath, featured.name)}</div>`
       : (unowned.length ? unowned : ROSTER.slice(0, 3))
           .slice(0, 3)
           .map((id) => {
@@ -217,14 +328,13 @@ export function createHubScreen(
           <img src="${h.portraitPath}" alt="${h.name}"/>
           <div>
             <strong>${h.name} ${lastPull.duplicate ? `Rank ${heroRank(save, lastPull.heroId)}` : 'Recruited'}</strong>
-            <span>${lastPull.duplicate ? `Duplicate bonus: +${lastPull.materials} Materials` : `${h.title} joined your roster`}</span>
+            <span>${lastPull.duplicate ? `+${lastPull.materials} Materials` : `${h.title} joined your roster`}</span>
           </div>
         </div>`;
       } else {
         outcomeHtml = `<div class="hub-pull-result">
           <div>
-            <strong>Upgrade Materials</strong>
-            <span>+${lastPull.materials} Materials</span>
+            <strong>+${lastPull.materials} Materials</strong>
           </div>
         </div>`;
       }
@@ -233,20 +343,19 @@ export function createHubScreen(
       <div class="hub-banner-art">${showcase}</div>
       <div class="hub-banner-info">
         <div class="hub-banner-switch">
-          <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited">Limited — ${featured.name}</button>
+          <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited">Limited</button>
           <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard">Standard</button>
         </div>
-        <h3>${isLimited ? `Limited Banner: ${featured.name}` : 'Standard Banner'}</h3>
+        <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
         <p class="hub-sub">${
           isLimited
-            ? `50/50 for ${featured.name}, guaranteed within 100 pulls — misses grant 3 Materials`
-            : 'Every hero shares one rarity — misses grant 3 Upgrade Materials'
+            ? save.limitedGuaranteed ? `The next hero is ${featured.name}` : `The next hero is ${featured.name} 50% of the time. If not, the one after is`
+            : 'Heroes you have not recruited come first'
         }</p>
         <div class="hub-rates">
-          <span>Hero Rate: <strong>${rate}%</strong></span>
-          <span>Limited Pity: <strong>${save.limitedPity} / ${PITY_LIMIT}</strong></span>
-          <span>Standard Pity: <strong>${save.pity} / ${PITY_LIMIT}</strong></span>
-          ${isLimited ? `<span>Next Hero: <strong>${save.limitedGuaranteed ? `${featured.name} Guaranteed` : '50/50 Featured'}</strong></span>` : ''}
+          <span>Hero rate <strong>${rate}%</strong></span>
+          <span>Limited pity <strong>${save.limitedPity} / ${PITY_LIMIT}</strong></span>
+          <span>Standard pity <strong>${save.pity} / ${PITY_LIMIT}</strong></span>
         </div>
         <div class="hub-banner-actions">
           <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''}>Pull (${PULL_COST} Opals)</button>
@@ -258,20 +367,18 @@ export function createHubScreen(
   }
 
   function render() {
+    stopIdle?.();
+    stopIdle = undefined;
     host.innerHTML = `<div class="screen hub">
       <div class="key" style="background-image:url(assets/bg/bg_shrine.webp)"></div>
       <div class="dark"></div>
-      <div class="hub-shell z">
+      <div class="hub-shell z" data-tab="${tab}">
         <header class="hub-top">
           <div class="hub-nav">
-            <button type="button" class="hub-tab${tab === 'roster' ? ' on' : ''}" data-tab="roster">Roster (${save.ownedHeroes.length}/${ROSTER.length})</button>
+            <button type="button" class="hub-tab${tab === 'roster' ? ' on' : ''}" data-tab="roster">Roster</button>
             <button type="button" class="hub-tab${tab === 'banner' ? ' on' : ''}" data-tab="banner">Banner</button>
           </div>
-          <div class="hub-resources">
-            <span><strong>${save.xp}</strong> XP</span>
-            <span><strong>${save.materials}</strong> Mat</span>
-            <span><strong>${save.opals}</strong> Opals</span>
-          </div>
+          <div class="hub-resources">${renderResources()}</div>
           <div class="hub-top-cta">
             <button type="button" class="btn hub-btn" id="h-title">Title</button>
             <button type="button" class="btn" id="h-descend">${save.run ? 'Continue' : 'Descend'}</button>
@@ -306,37 +413,11 @@ export function createHubScreen(
       if (save.run) engine.resumeRun(save.run);
       else engine.startNewRun();
     });
-    host.querySelectorAll<HTMLButtonElement>('.hub-hero').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        sound.playTargetTick();
-        selectedHero = btn.dataset.hero as HeroId;
-        render();
-      });
-    });
-    host.querySelector('#h-level')?.addEventListener('click', () => {
-      if (levelUpHero(save, selectedHero)) {
-        sound.playConfirm();
-        onSaveChanged();
-        render();
-      }
-    });
-    host.querySelector('#h-weapon')?.addEventListener('click', () => {
-      if (upgradeWeapon(save, selectedHero)) {
-        sound.playConfirm();
-        onSaveChanged();
-        render();
-      }
-    });
-    host.querySelectorAll<HTMLButtonElement>('.hub-chip[data-charm]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cid = (btn.dataset.charm || null) as CharmId | null;
-        if (equipCharm(save, selectedHero, cid)) {
-          sound.playTargetTick();
-          onSaveChanged();
-          render();
-        }
-      });
-    });
+    bindRoster();
+    const figure = host.querySelector<HTMLImageElement>('.hub-stage .hero-frame img');
+    if (figure && owns(selectedHero) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stopIdle = playIdle(figure, makeHero(selectedHero, 0).spritePath);
+    }
     host.querySelector('#h-pull')?.addEventListener('click', () => {
       const res = bannerKind === 'limited' ? pullLimitedBanner(save) : pullStandardBanner(save);
       if (res) {

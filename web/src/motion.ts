@@ -113,6 +113,8 @@ export class MotionWindow {
   private ahead: string[] = [];
   private primed: string[] = [];
   failed = false;
+  /** Off where a 2D canvas draws the strips instead of the stage. */
+  uploads = true;
   /** Sends a decoded strip to the GPU before it is needed. Set by the stage. */
   static upload?: (source: ImageSource) => void;
 
@@ -150,7 +152,7 @@ export class MotionWindow {
         }
         const page = decodeStrip(bitmap, clip);
         this.pages.set(path, page);
-        MotionWindow.upload?.(page.frames[0].source as ImageSource);
+        if (this.uploads) MotionWindow.upload?.(page.frames[0].source as ImageSource);
       }).catch(error => {
         this.failed = true;
         console.warn('Using static character art', error);

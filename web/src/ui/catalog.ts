@@ -4,7 +4,7 @@ import { type Journal, shrine } from '../discoveries';
 import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
 import { ACTS } from '../engine';
 import type { IconName } from '../icons';
-import { CHARMS, HERO_MILESTONES, SIGNATURE_WEAPONS } from '../progression';
+import { CHARMS, HERO_MILESTONES, SIGNATURE_WEAPONS, WEAPON_GROWTH } from '../progression';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
 import type { Combatant, EventId } from '../types';
 import { cap } from './dom';
@@ -71,7 +71,7 @@ export function catalog(journal: Journal) {
     if (hero) {
       const weapon = add(`weapon_${id}`, 'Equipment', SIGNATURE_WEAPONS[hero], `Signature weapon — ${name}`, source, id);
       weapon.art.push({ path: `assets/cards/${weapon.id}.webp`, name: weapon.name, owner: weapon.id });
-      weapon.details.push(['Tier 1', 'Health +1'], ['Tier 2', 'Battle Start: Gain 1 Block'], ['Tier 3', 'Battle Start: Gain 1 Armor']);
+      weapon.details.push(...WEAPON_GROWTH.map((g): [string, string] => [`Tier ${g.at}`, g.detail]));
       weapon.links.push(id);
       entry.links.push(weapon.id);
       for (const m of HERO_MILESTONES[hero]) {

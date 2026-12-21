@@ -16,6 +16,7 @@ export function playIdle(image: HTMLImageElement, path: string) {
   let motion: MotionWindow | undefined;
   void loadMotion({ idle }).then(set => {
     motion = new MotionWindow(set);
+    motion.uploads = false;
     if (stopped) return motion.clear();
     const start = performance.now();
     function draw(now: number) {
