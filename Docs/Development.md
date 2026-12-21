@@ -1,6 +1,6 @@
 # Developing Opalescent
 
-The game in `web/` uses strict TypeScript, PixiJS 8, DOM/CSS and Vite. Its npm package is `opalescent`. See [project instructions](../AGENTS.md) for verification and merge rules.
+The game in `web/` uses strict TypeScript, PixiJS 8, DOM/CSS and Vite. Its npm package is `opalescent`. See [project instructions](../AGENTS.md) for verification and delivery rules.
 
 ## Local setup
 
@@ -21,9 +21,20 @@ Keep `web/node_modules/` and `web/dist/` out of Git.
 
 The full suite runs on GitHub so it does not tie up a laptop. Locally, run lint, the type check and the tests you touched. `npm run check` and `npm run e2e` still work for reproducing a failure: add a file name or `--grep` to keep them short.
 
-- [CI](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`. One job runs lint, unit tests and the build. Three more share the browser tests. A failed browser job uploads its Playwright traces.
+- [CI](../.github/workflows/ci.yml) runs on every push to `main` and on any pull request. Nobody waits for it: the next task starts by checking the result. A newer push cancels an unfinished run. One job runs lint, unit tests and the build. Three more share the browser tests. Browser jobs upload Playwright traces for failed attempts. A browser test that fails once and then passes is reported as flaky without failing the run. Fix flaky tests before a release, which allows no retries.
 - [Balance](../.github/workflows/balance.yml) runs the simulator for every leader with both policies and puts the tables on the run’s summary page. Start it with `gh workflow run balance.yml --ref <branch> -f runs=500`.
 - Git LFS downloads are metered even though runners are free. The [setup step](../.github/actions/setup/action.yml) fetches only `web/public/`, never `RawAssets/`, and caches it. Tests must not read `RawAssets/`.
+
+## Releases
+
+`main` may break briefly between releases. A release may not.
+
+1. Set the new `version` with `npm version <x.y.z> --no-git-tag-version`, then commit and push it.
+2. Run `gh workflow run release.yml --ref main`. [Release](../.github/workflows/release.yml) runs the full CI suite without retries and the balance simulation, then uploads the production build as `opalescent-<commit>`. If anything fails, fix it on `main` and start again. Compare the balance tables with the [working targets](#balance-changes), since the workflow does not judge them.
+3. Download that build with `gh run download <run id>` and play it through, on every platform being shipped. Serve it from `web/` with `npx vite preview --outDir <folder>`.
+4. Tag the commit in the build’s name with `git tag -a v<x.y.z> <commit> -m "v<x.y.z>"` and push the tag. Ship that build, not a new one.
+
+To fix a shipped version while `main` holds unfinished work, branch from its tag, commit the fix there and run the workflow with `--ref <branch>`. Bring the fix back to `main` afterwards.
 
 ## Combat code
 
@@ -38,7 +49,7 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 
 ### Balance changes
 
-Compare 500 runs per leader **before and after** changing balance, with the [Balance workflow](#continuous-integration) on `main` and on the branch. Keep the seed, policy, leader and Camp choices identical. The simulator is headless and runs in one process at low priority. Run one at a time: starting a copy per leader saturates a laptop. Try ideas locally with `npm run sim -- --runs 100` and leave the final comparison to the workflow. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. Resolve, Afflicted and Virtue percentages count runs with at least one such result. A run can include both outcomes. Checks per run includes repeats and runs with zero checks. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic|tactical`, `--leader <hero_id>`, `--all` and `--choice brazier|rations` for Camps. Omit the choice to compare both. `greedy` uses the strongest ready ability and `tactical` weighs every ready ability and target by its preview, as a careful player would. Check both: a kit that only `greedy` plays badly is hard to use, not weak. `tactical` varies its recruits by seed. The others take the first offered. None of them retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It drinks from the Still Font at 65% party Health or more and takes the Iron Cairn’s vow when offered. It takes personal encounters and party crises when no Health payment leaves its payer below 4 Health. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
+Compare 500 runs per leader **before and after** changing balance, with the [Balance workflow](#continuous-integration) on `main` and on a temporary pushed branch that holds the change. Keep the seed, policy, leader and Camp choices identical. The simulator is headless and runs in one process at low priority. Run one at a time: starting a copy per leader saturates a laptop. Try ideas locally with `npm run sim -- --runs 100` and leave the final comparison to the workflow. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. Resolve, Afflicted and Virtue percentages count runs with at least one such result. A run can include both outcomes. Checks per run includes repeats and runs with zero checks. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic|tactical`, `--leader <hero_id>`, `--all` and `--choice brazier|rations` for Camps. Omit the choice to compare both. `greedy` uses the strongest ready ability and `tactical` weighs every ready ability and target by its preview, as a careful player would. Check both: a kit that only `greedy` plays badly is hard to use, not weak. `tactical` varies its recruits by seed. The others take the first offered. None of them retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It drinks from the Still Font at 65% party Health or more and takes the Iron Cairn’s vow when offered. It takes personal encounters and party crises when no Health payment leaves its payer below 4 Health. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
 
 **Working targets for the scripted player:** about 90% clear Act I, 55% Act II and 40% win, with winning runs taking 30 to 40 minutes. Each act should lose a similar share of the runs that reach it. `greedy` and `tactical` should sit either side of the win target. Aim for one or two Resolve checks in an average run, as [combat design](CombatDesignPrinciples.md#how-often-resolve-is-tested) asks. These are calibration points until people play the run, not balance goals.
 
@@ -81,7 +92,7 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. CI runs the suite. Play the change by hand as well.
 
-Run `CI=1 npm run e2e` to reproduce the hosted Playwright settings. Each CI job runs one Chrome worker at half pixel density to reduce software rendering load. The CSS viewports and pointer coordinates stay the same. Local runs use full density. Neither configuration retries failures.
+Run `CI=1 npm run e2e` to reproduce the hosted Playwright settings. Each CI job runs one Chrome worker at half pixel density to reduce software rendering load. The CSS viewports and pointer coordinates stay the same. Local runs use full density. Everyday CI retries a failed test once. Local runs and releases never retry.
 
 Check that turn and target changes leave every slot in place. Observe brief UI changes inside the page during the action. A browser round trip can outlast a turn, and the animation can keep playing after the engine returns control.
 

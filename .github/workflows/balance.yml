@@ -10,6 +10,14 @@ on:
       seed:
         description: First seed
         default: '1'
+  workflow_call:
+    inputs:
+      runs:
+        type: string
+        default: '500'
+      seed:
+        type: string
+        default: '1'
 
 permissions:
   contents: read

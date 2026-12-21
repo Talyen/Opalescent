@@ -1,0 +1,35 @@
+name: Release
+
+# Started by hand: gh workflow run release.yml --ref main
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+    with:
+      strict: true
+
+  balance:
+    uses: ./.github/workflows/balance.yml
+
+  build:
+    needs: [tests, balance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opalescent-${{ github.sha }}
+          path: web/dist/
+          if-no-files-found: error
+          retention-days: 90

@@ -26,10 +26,11 @@ Read the guides for the work you touch. Preserve existing design decisions unles
 
 ## Verify and deliver
 
-- Work on a short-lived branch. Match the surrounding style and stage only your task’s files. Leave unrelated work untouched.
-- Keep local checks light. While working, run `npm run lint`, `npx tsc --noEmit` and only the test files you touched, such as `npx vitest run src/goals.test.ts`. GitHub CI runs the full suite. Do not run all unit or browser tests locally unless CI is unavailable or the user asks.
+- Before starting, check the latest finished [CI](Docs/Development.md#continuous-integration) run on `main` with `gh run list --workflow ci.yml --branch main --limit 3`. If it failed for a real reason, fix that first. If a test failed for no reason in the code, treat the flaky test as the bug.
+- Work directly on `main`. Match the surrounding style and stage only your task’s files. Leave unrelated work untouched.
+- If another agent is already working in the checkout, use a worktree with a short-lived local branch instead. When done, rebase it onto `main`, rerun the local checks, then run `git merge --ff-only <branch>` in the main checkout. Push, then remove the worktree and branch.
+- Keep local checks light. Before pushing, run `npm run lint`, `npx tsc --noEmit` and only the test files you touched, such as `npx vitest run src/goals.test.ts`. GitHub CI runs the full suite. Do not run all unit or browser tests locally unless CI is unavailable or the user asks.
 - Play visible changes in a browser. Follow the [browser checks](Docs/Development.md#browser-checks) and report which checks ran and any gaps.
-- Commit on the branch, push it and open a pull request. Task branches and pull requests need no confirmation. [CI](Docs/Development.md#continuous-integration) checks lint, unit tests, the build and every browser test.
-- Merge only when every CI check has passed on the branch’s latest commit. Fast-forward with `git switch main && git merge --ff-only <branch> && git push origin main`, which also closes the pull request as merged. Then delete the branch locally and on `origin`. No confirmation is needed.
-- If CI fails, fix it on the branch and push again. If `main` has moved, rebase the branch, push with `--force-with-lease` and wait for CI again. From a worktree, run the merge in the main checkout and remove the worktree afterwards.
-- Never push commits straight to `main` that CI has not passed.
+- Commit and push to `main` without asking. If the push is rejected, run `git pull --rebase` and push again. Never force-push `main`. Do not wait for CI after pushing.
+- Open a pull request only when the user asks for one or wants to look at a large or risky change before it lands.
+- Release only when the user asks. Follow the [release steps](Docs/Development.md#releases), where every check must pass.

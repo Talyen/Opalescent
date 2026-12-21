@@ -4,12 +4,19 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The Release workflow runs the same jobs without retries.
+  workflow_call:
+    inputs:
+      strict:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Named after the calling workflow, so a push to main never cancels a release run.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -45,10 +52,14 @@ jobs:
       # playwright.config.ts uses the Chrome channel rather than bundled Chromium.
       - run: npx playwright install --with-deps chrome
       - run: npm run e2e -- --shard=${{ matrix.shard }}/3
+        env:
+          E2E_RETRIES: ${{ inputs.strict && '0' || '1' }}
 
       - uses: actions/upload-artifact@v4
-        if: failure()
+        # Flaky tests pass the run but still leave a trace.
+        if: ${{ !cancelled() }}
         with:
+          if-no-files-found: ignore
           name: playwright-traces-${{ matrix.shard }}
           path: web/test-results/
           retention-days: 7

@@ -8,6 +8,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Two simultaneous software-rendered Pixi stages can starve input and bitmap decoding.
   workers: process.env.CI ? 1 : undefined,
+  // Everyday CI allows one retry and reports the test as flaky. Releases and local runs allow none.
+  retries: Number(process.env.E2E_RETRIES ?? 0),
   reporter: process.env.CI ? 'github' : 'list',
   timeout: process.env.CI ? 60_000 : 30_000,
   expect: { timeout: 8_000 },
