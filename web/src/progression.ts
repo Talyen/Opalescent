@@ -3,6 +3,7 @@
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
 import type { CombatEngine } from './engine';
+import { type RunSnapshot, readRun } from './runSave';
 import type { Rng } from './rng';
 import type { Combatant } from './types';
 
@@ -356,6 +357,8 @@ export interface SaveState {
   limitedGuaranteed: boolean;
   clearedActs: number[];
   runsCompleted: number;
+  /** The run in progress, if any. */
+  run: RunSnapshot | null;
   journal: Journal;
 }
 
@@ -393,6 +396,7 @@ export function defaultSave(): SaveState {
     limitedGuaranteed: false,
     clearedActs: [],
     journal: emptyJournal(),
+    run: null,
     runsCompleted: 0
   };
 }
@@ -411,6 +415,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof local
       ...base,
       ...parsed,
       journal: readJournal(parsed.journal),
+      run: readRun(parsed.run),
       ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
       ownedCharms: Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms)] : base.ownedCharms,
       clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)] : []

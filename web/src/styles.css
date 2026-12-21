@@ -1356,13 +1356,13 @@ button:focus-visible {
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
-.menu-modal .btn.armed {
+:is(.menu-modal, .title-lockup) .btn.armed {
   color: var(--foe-soft);
   background: color-mix(in srgb, var(--foe-lo) 42%, var(--ink-2));
   animation: arm-nudge .28s var(--ease);
 }
 
-.menu-modal .btn.armed:hover {
+:is(.menu-modal, .title-lockup) .btn.armed:hover {
   background: color-mix(in srgb, var(--foe-lo) 58%, var(--ink-2));
 }
 
@@ -2542,7 +2542,7 @@ button:focus-visible {
   .profile .profile-left,
   .profile .profile-right,
   .menu-modal,
-  .menu-modal .btn.armed,
+  :is(.menu-modal, .title-lockup) .btn.armed,
   .resolve,
   .ult.leaving,
   .phase-veil.leaving,

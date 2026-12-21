@@ -10,8 +10,9 @@ test('scenery stays fixed through a turn and resize, then rolls again on a new r
   expect(await backdrop()).toBe('assets/bg/bg_ash_toll.webp');
 
   await page.keyboard.press('Escape');
-  await page.locator('#m-restart').click();
-  await page.locator('#m-restart').click();
+  await page.locator('#m-abandon').click();
+  await page.locator('#m-abandon').click();
+  await page.locator('#r-go').click();
   // A new run leads with the Duelist into a fresh battlefield.
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();

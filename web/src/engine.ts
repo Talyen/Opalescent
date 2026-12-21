@@ -9,7 +9,8 @@ import { AFFLICTIONS, COWER_CHANCE, RESOLVE_MS, VIRTUES } from './afflictions';
 import {
   addCrowdControl, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit, tickDot
 } from './keywordRules';
-import { type Rng, seededRng } from './rng';
+import { type Rng, type SeededRng, seededRng } from './rng';
+import { type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
 import { pixi } from './palette';
@@ -254,6 +255,8 @@ export class CombatEngine {
   ownedRoster: HeroId[] = [...STARTER_ROSTER];
   /** The chosen leader for the current run, whose leader trait shapes forks, curios and spoils. */
   leaderId: HeroId | null = null;
+  /** The latest point this run can resume from, or null outside a run. Saved by `main.ts`. */
+  checkpoint: RunSnapshot | null = null;
   /** Optional hook applied to each hero entering the run (used by Hub permanent upgrades & gear). */
   heroModifier?: (hero: Combatant) => void;
   /** Stops reached this run, in order. The last is the current stop. */
@@ -610,7 +613,66 @@ export class CombatEngine {
     }
   }
 
+  // ---------- Saving and resuming ----------
+
+  /** Records everything a run carries between stops, with the step that comes next. */
+  private mark(resume: Resume) {
+    const position = (rng: Rng) => (rng as Partial<SeededRng>).position ?? null;
+    this.checkpoint = structuredClone({
+      version: RUN_VERSION,
+      resume,
+      act: this.act,
+      leaderId: this.leaderId,
+      path: this.path,
+      forksTaken: this.forksTaken,
+      visited: [...this.visited],
+      lastPack: this.lastPack,
+      curios: this.curios,
+      heroes: this.heroes,
+      stats: this.stats,
+      rng: position(this.rng),
+      packRng: position(this.packRng)
+    });
+  }
+
+  /** Restores a saved run and replays the step it was saved before. The same dice fall the same way. */
+  resumeRun(run: RunSnapshot) {
+    const saved = this.restore(run);
+    const { resume } = saved;
+    if (resume === 'proceed') this.proceed();
+    else if (resume === 'won') this.afterBattle();
+    else this.enterStop(resume.stop);
+  }
+
+  /** Ends the current run, or a saved one, where it stands. It keeps what it has earned, as a Retreat does. */
+  abandonRun(run?: RunSnapshot) {
+    if (run) this.restore(run);
+    this.clearScreen();
+    this.checkpoint = null;
+    this.screen = 'retreat';
+    this.emit();
+  }
+
+  private restore(run: RunSnapshot): RunSnapshot {
+    const saved = structuredClone(run);
+    this.resetRun();
+    this.act = saved.act;
+    this.leaderId = saved.leaderId;
+    this.path = saved.path;
+    this.forksTaken = saved.forksTaken;
+    this.visited = new Set(saved.visited);
+    this.lastPack = saved.lastPack;
+    this.curios = saved.curios;
+    this.heroes = saved.heroes;
+    this.stats = saved.stats;
+    if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
+    if (saved.packRng !== null && 'position' in this.packRng) (this.packRng as SeededRng).position = saved.packRng;
+    this.checkpoint = run;
+    return saved;
+  }
+
   private resetRun() {
+    this.checkpoint = null;
     this.voices.reset();
     this.lastSpeaker = '';
     this.speech = null;
@@ -679,6 +741,7 @@ export class CombatEngine {
   /** Arrives at a stop of the current act. */
   private enterStop(kind: StopKind) {
     this.clearScreen();
+    this.mark({ stop: kind });
     this.path.push({ kind, act: this.act });
     if (kind === 'event') {
       this.eventId = this.drawEvent();
@@ -741,10 +804,12 @@ export class CombatEngine {
 
   /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
   private afterBattle() {
+    this.mark('won');
     const kind = this.currentStop.kind;
     if (kind === 'boss') {
       if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
       if (this.act === FINAL_ACT) {
+        this.checkpoint = null;
         this.screen = 'victory';
         this.react('boss', this.heroes);
         this.emit();
@@ -760,6 +825,7 @@ export class CombatEngine {
 
   /** Moves on from a resolved stop: to the Camp after an act boss, the next fork, or the act boss. */
   private proceed() {
+    this.mark('proceed');
     const stop = this.currentStop;
     if (stop.kind === 'boss') {
       this.enterStop('camp');
@@ -813,6 +879,8 @@ export class CombatEngine {
     this.speech = null;
     this.takenOffer = id;
     this.choiceResult = this.screen === 'leader' ? `${hero.name} Leads` : `${hero.name} Joins`;
+    // A choice made is kept: resuming moves on instead of offering it again.
+    this.mark(this.screen === 'leader' ? { stop: 'skirmish' } : 'proceed');
     this.emit();
   }
 
@@ -970,6 +1038,7 @@ export class CombatEngine {
     }
     if (def.curio) this.curios.push(def.curio);
     this.choiceResult = def.curio ? def.title : 'Spoils Taken';
+    this.mark('proceed');
     this.emit();
   }
 
@@ -1023,6 +1092,7 @@ export class CombatEngine {
       }
       this.takenOffer = choice;
       this.choiceResult = storyFor(choice).result;
+      this.mark('proceed');
       this.emit();
       return;
     }
@@ -1079,6 +1149,7 @@ export class CombatEngine {
     } else {
       this.choiceResult = 'Passed By';
     }
+    this.mark('proceed');
     this.emit();
   }
 
@@ -1094,9 +1165,7 @@ export class CombatEngine {
     this.speech = null;
     this.takenOffer = choice;
     if (choice === 'retreat') {
-      this.clearScreen();
-      this.screen = 'retreat';
-      this.emit();
+      this.abandonRun();
       return;
     }
     if (choice === 'brazier') {
@@ -1122,6 +1191,7 @@ export class CombatEngine {
       }
       this.choiceResult = revived ? 'Fallen Heroes Revived' : 'Rations Shared';
     }
+    this.mark('proceed');
     this.emit();
   }
 
@@ -1322,6 +1392,7 @@ export class CombatEngine {
       this.emit();
       if (!(await this.wait(900, gen))) return;
       this.isBusy = false;
+      this.checkpoint = null;
       this.screen = 'defeat';
       this.emit();
       return;

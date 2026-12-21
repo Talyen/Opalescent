@@ -105,11 +105,11 @@ test('a mouse choice clears the previous keyboard highlight', async ({ page }) =
   await expect(page.locator('.offer:not(.sel):focus-visible')).toHaveCount(0);
 });
 
-test('changing sound with M cancels a pending restart like the sound button', async ({ page }) => {
+test('changing sound with M cancels a pending abandon like the sound button', async ({ page }) => {
   await open(page, '?battle=1');
   await page.keyboard.press('Escape');
-  await page.locator('#m-restart').click();
-  await expect(page.locator('#m-restart')).toHaveText('Abandon this run?');
+  await page.locator('#m-abandon').click();
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon this run?');
   await page.keyboard.press('m');
-  await expect(page.locator('#m-restart')).toHaveText('Restart Run');
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon Run');
 });

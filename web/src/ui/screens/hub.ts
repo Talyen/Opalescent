@@ -240,7 +240,7 @@ export function createHubScreen(
           </div>
           <div class="hub-top-cta">
             <button type="button" class="btn hub-btn" id="h-title">Title</button>
-            <button type="button" class="btn" id="h-descend">Descend</button>
+            <button type="button" class="btn" id="h-descend">${save.run ? 'Continue' : 'Descend'}</button>
           </div>
         </header>
         <div class="hub-body">
@@ -269,7 +269,8 @@ export function createHubScreen(
     });
     host.querySelector('#h-descend')?.addEventListener('click', () => {
       sound.playConfirm();
-      engine.startNewRun();
+      if (save.run) engine.resumeRun(save.run);
+      else engine.startNewRun();
     });
     host.querySelectorAll<HTMLButtonElement>('.hub-hero').forEach((btn) => {
       btn.addEventListener('click', () => {

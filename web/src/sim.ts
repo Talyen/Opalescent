@@ -4,6 +4,7 @@ import { type HeroId, ROSTER } from './content';
 import { CombatEngine, FINAL_ACT, type RouteKind, SANITY_MAX } from './engine';
 import { isStory, planStory } from './stories';
 import { runRng } from './rng';
+import { readRun } from './runSave';
 import type { AbilityKind, RewardId } from './types';
 
 /** What the scripted player does at a Camp. It never retreats. */
@@ -69,6 +70,8 @@ export interface SimOptions {
   /** The hero who leads the run. Defaults to the first in the roster. */
   leader?: HeroId;
   policy?: PolicyName;
+  /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
+  reload?: boolean;
   /** Safety cap on player decisions before a run counts as stalled. */
   maxDecisions?: number;
 }
@@ -102,14 +105,18 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
   const maxDecisions = options.maxDecisions ?? 2000;
   let waitedMs = 0;
   let screens = 0;
-  const engine = new CombatEngine({
-    ...runRng(seed),
-    delay: (ms) => {
-      waitedMs += ms;
-      return instant();
-    }
-  });
-  engine.ownedRoster = [...ROSTER];
+  const makeEngine = (from: number) => {
+    const fresh = new CombatEngine({
+      ...runRng(from),
+      delay: (ms) => {
+        waitedMs += ms;
+        return instant();
+      }
+    });
+    fresh.ownedRoster = [...ROSTER];
+    return fresh;
+  };
+  let engine = makeEngine(seed);
   engine.startNewRun();
   engine.chooseHero(options.leader ?? ROSTER[0]);
   engine.continueFromHero();
@@ -118,7 +125,16 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
   let decisions = 0;
   let outcome: RunResult['outcome'] = 'stalled';
 
+  let resumed: CombatEngine['checkpoint'] = null;
   while (decisions < maxDecisions) {
+    if (options.reload && engine.checkpoint && engine.checkpoint !== resumed) {
+      const run = readRun(JSON.parse(JSON.stringify(engine.checkpoint)));
+      if (!run) throw new Error('The saved run did not load');
+      engine.returnToTitle();
+      engine = makeEngine(seed + 1);
+      engine.resumeRun(run);
+      resumed = engine.checkpoint;
+    }
     await flush();
     if (engine.screen === 'victory' || engine.screen === 'defeat') {
       outcome = engine.screen;

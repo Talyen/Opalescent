@@ -191,7 +191,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       ${curios.map((r) => `<div class="menu-curio">${iconSvg(CURIO_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="curio-copy">${formatLines(r.description)}</div></div></div>`).join('')}
       <div class="menu-actions">
         <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
-        <button type="button" class="btn" id="m-restart">Restart Run</button>
+        <button type="button" class="btn" id="m-abandon">Abandon Run</button>
         <button type="button" class="btn" id="m-title">Return to Title</button>
       </div>
     </section>`;
@@ -227,8 +227,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
         act();
       });
     };
-    ending('#m-restart', () => engine.startNewRun());
-    ending('#m-title', () => engine.returnToTitle());
+    ending('#m-abandon', () => engine.abandonRun());
+    // The run is saved, so leaving for the title needs no question.
+    menuWrap.querySelector('#m-title')!.addEventListener('click', () => {
+      sound.playConfirm();
+      closeMenu();
+      engine.returnToTitle();
+    });
     hooks.onLayoutChange();
   }
 

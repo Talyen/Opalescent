@@ -2,6 +2,7 @@
 import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
+import type { SaveState } from '../../progression';
 
 const TITLE_KEYS = [
   'assets/bg/ult_crimson.webp',
@@ -11,11 +12,12 @@ const TITLE_KEYS = [
   'assets/bg/ult_melanthe.webp'
 ];
 
-export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
+export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState) {
   let keyIdx = 0;
   let keyTimer = 0;
 
   function render() {
+    const { run } = save;
     host.innerHTML = `<div class="screen title">
       <div class="key a on"></div>
       <div class="key b"></div>
@@ -23,7 +25,8 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       <div class="title-lockup z">
         <h1>Opalescent</h1>
         <div class="actions">
-          <button type="button" class="btn" id="t-go">Begin</button>
+          <button type="button" class="btn" id="t-go">${run ? 'Continue' : 'Begin'}</button>
+          ${run ? '<button type="button" class="btn btn-quiet" id="t-abandon">Abandon Run</button>' : ''}
           <button type="button" class="btn btn-quiet" id="t-hub">Hub</button>
           <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
         </div>
@@ -48,7 +51,26 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement) {
       enterLandscape();
       sound.unlock();
       sound.playConfirm();
-      engine.startNewRun();
+      if (run) engine.resumeRun(run);
+      else engine.startNewRun();
+    });
+    // Asks once in place, like the Battle Menu.
+    const abandon = host.querySelector<HTMLButtonElement>('#t-abandon');
+    abandon?.addEventListener('click', () => {
+      sound.unlock();
+      if (!abandon.classList.contains('armed')) {
+        sound.playDeny();
+        abandon.classList.add('armed');
+        abandon.textContent = 'Abandon this run?';
+        return;
+      }
+      enterLandscape();
+      sound.playConfirm();
+      if (run) engine.abandonRun(run);
+    });
+    abandon?.addEventListener('blur', () => {
+      abandon.classList.remove('armed');
+      abandon.textContent = 'Abandon Run';
     });
     host.querySelector('#t-collections')!.addEventListener('click', () => {
       enterLandscape();

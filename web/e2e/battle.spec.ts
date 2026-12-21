@@ -126,28 +126,28 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   expect((await state(page)).player).toBe(true);
 });
 
-test('Escape opens the Battle Menu, and Restart Run asks once, then starts over at the leader', async ({ page }) => {
+test('Escape opens the Battle Menu, and Abandon Run asks once, then ends the run', async ({ page }) => {
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
 
   await page.keyboard.press('Escape');
-  await expect(page.locator('#m-restart')).toBeVisible();
+  await expect(page.locator('#m-abandon')).toBeVisible();
   await expect(page.locator('.action-bar')).toHaveClass(/\baway\b/);
   // Ability keys are ignored while the menu is open.
   await page.keyboard.press('Enter');
   expect((await state(page)).busy).toBe(false);
 
   // The first tap asks; the second ends the run.
-  await page.locator('#m-restart').click();
-  await expect(page.locator('#m-restart')).toHaveText('Abandon this run?');
+  await page.locator('#m-abandon').click();
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon this run?');
   expect((await state(page)).round).toBeGreaterThan(0);
-  await page.locator('#m-restart').click();
+  await page.locator('#m-abandon').click();
+  await expect(page.locator('.result-center > b')).toHaveText('Retreat');
+  expect((await state(page)).busy).toBe(false);
+  await page.locator('#r-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
-  const s = await state(page);
-  expect(s.screen).toBe('leader');
-  expect(s.busy).toBe(false);
-  expect(s.enemies).toEqual([]);
-  await expect(page.locator('#m-restart')).toBeHidden();
+  expect((await state(page)).enemies).toEqual([]);
+  await expect(page.locator('#m-abandon')).toBeHidden();
 });
 
 test('clearing the first encounter leads to spoils', async ({ page }) => {

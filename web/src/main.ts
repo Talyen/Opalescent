@@ -41,7 +41,8 @@ async function bootstrap() {
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
   const engine = new CombatEngine({
-    ...(seed === null ? {} : runRng(seed)),
+    // Always seeded, so a resumed run cannot reroll what it already met.
+    ...runRng(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]),
     delay: battleDelay,
     actionMs: duelistActionMs
   });
@@ -113,7 +114,7 @@ async function bootstrap() {
     onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); }
   });
   const renderOverlays = createOverlays(engine, stage, overlay);
-  const titleScreen = createTitleScreen(engine, screens);
+  const titleScreen = createTitleScreen(engine, screens, save);
   const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine);
   const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
@@ -141,6 +142,15 @@ async function bootstrap() {
   // ---------- Frame sync ----------
   let current: string | null = null;
   let lastScreen: string | null = null;
+  // Debug entry points below play a throwaway party. They must not replace a real run.
+  const debugEntry = ['battle', 'boss', 'spoils', 'route', 'event', 'camp', 'shrine'].some((key) => params.get(key) === '1');
+  /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
+  function saveRun() {
+    if (debugEntry || ['title', 'hub', 'collections'].includes(engine.screen)) return;
+    if (save.run === engine.checkpoint) return;
+    save.run = engine.checkpoint;
+    persistSave(save);
+  }
   function renderUI() {
     stage.sync();
     track(engine, stage.settledBackdrop);
@@ -160,6 +170,7 @@ async function bootstrap() {
         battleHud.reset();
       }
       battleHud.render();
+      saveRun();
       current = 'battle';
       return;
     }
@@ -188,6 +199,8 @@ async function bootstrap() {
         renderResult(engine, screens, wonBackdrop, lastSpoils);
       }
     }
+    // After banking, so a finished run and its rewards are stored together.
+    saveRun();
     current = sig;
   }
 
