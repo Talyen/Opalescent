@@ -88,6 +88,8 @@ test('narrow desktop HUD, edge ability tips and profiles stay reachable through 
     await expect(page.locator('.card-tip.on')).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('p');
     for (let i = 0; i < 6; i++) {
+      // The painting sets the width, so measure once it has arrived.
+      await page.locator('.profile-figure').evaluate((img: HTMLImageElement) => img.decode());
       await expect(page.locator('.profile')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('.profile-browse button').last()).toBeInViewport({ ratio: 1 });
       await page.keyboard.press('ArrowRight');

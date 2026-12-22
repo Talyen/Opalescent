@@ -1178,6 +1178,9 @@ button:focus-visible {
   to { opacity: 1; transform: none; }
 }
 
+/* A wide enemy shrinks to its column instead of pushing the arrows off a narrow screen. */
+.profile-left { min-width: 0; }
+
 .profile-figure {
   flex: 1;
   min-width: 0;
