@@ -26,6 +26,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
   function changeTarget(step: number) {
     // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
     hud.hideTip();
+    hud.takeOver();
     const prev = engine.selectedTargetId;
     engine.cycleTarget(step);
     if (engine.selectedTargetId !== prev) sound.playTargetTick();
@@ -65,6 +66,10 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       return;
     }
     if (modals.anyOpen) return;
+    if (action === 'auto') {
+      if (!e.repeat) hud.toggleAuto();
+      return;
+    }
     if (!engine.isPlayerTurn) return;
 
     if (action === 'profile' && engine.activeHero) {

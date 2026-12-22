@@ -8,7 +8,7 @@ import { type Direction, focusOn, moveFocus } from './focusNav';
 import type { Modals } from './modals';
 import { isPickScreen } from './screens/event';
 
-const BUTTONS = { confirm: 0, back: 1, inspect: 2, left: 4, right: 5, pause: 9 } as const;
+const BUTTONS = { confirm: 0, back: 1, inspect: 2, auto: 3, left: 4, right: 5, pause: 9 } as const;
 const STICK = 0.55;
 /** Holding a direction repeats it, slowly at first. */
 const REPEAT_AFTER = 380;
@@ -88,6 +88,7 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
       if (!inRun || dialogOpen() || modals.profileOpen) key('Escape');
     },
     [BUTTONS.inspect]: () => { if (!modals.anyOpen) key(settings.keys.profile); },
+    [BUTTONS.auto]: () => { if (!modals.anyOpen && engine.screen === 'battle') key(settings.keys.auto); },
     [BUTTONS.left]: () => shoulder(-1),
     [BUTTONS.right]: () => shoulder(1),
     [BUTTONS.pause]: () => {

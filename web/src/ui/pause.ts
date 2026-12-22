@@ -1,4 +1,4 @@
-// Everything that can hold the battle still: a phone turned upright and the pause menu.
+// Everything that can hold the battle still: a phone turned upright, the pause menu and another tab in front.
 const reasons = new Set<string>();
 const listeners = new Set<() => void>();
 

@@ -6,6 +6,8 @@ import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
 import { emptyGoals, FIRST_CLEAR_OPALS, type GoalId, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
+import { playedMinutes } from './runReport';
+import { isCurio } from './rewards';
 import type { Rng } from './rng';
 import type { BattleStartBonus, Combatant } from './types';
 
@@ -422,7 +424,23 @@ export interface SaveState {
   summons: SummonRecord[];
   /** A written account of the last finished run. */
   lastReport: string;
+  /** Finished runs, newest first. */
+  runs: RunRecord[];
 }
+
+export interface RunRecord {
+  at: number;
+  outcome: 'victory' | 'defeat' | 'retreat';
+  act: number;
+  /** The leader comes first. */
+  party: HeroId[];
+  curios: string[];
+  battles: number;
+  minutes: number;
+}
+
+/** How many finished runs the history keeps. */
+export const RUN_HISTORY = 50;
 
 export type BannerKind = 'standard' | 'limited';
 
@@ -472,6 +490,7 @@ export function defaultSave(): SaveState {
     lessons: [],
     summons: [],
     lastReport: '',
+    runs: [],
     run: null,
     goals: emptyGoals(),
     runsCompleted: 0
@@ -497,6 +516,17 @@ function readSummons(raw: unknown): SummonRecord[] {
     .slice(0, SUMMON_HISTORY);
 }
 
+function readRuns(raw: unknown): RunRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && ['victory', 'defeat', 'retreat'].includes(r.outcome) &&
+    [1, 2, 3].includes(r.act) && Array.isArray(r.party) && r.party.length > 0 && r.party.every(isHero))
+    .map((r) => ({
+      at: r.at, outcome: r.outcome, act: r.act, party: r.party, battles: amount(r.battles, 0), minutes: amount(r.minutes, 0),
+      curios: Array.isArray(r.curios) ? r.curios.filter((id: unknown) => typeof id === 'string' && isCurio(id)) : []
+    }))
+    .slice(0, RUN_HISTORY);
+}
+
 /** Fills in and checks stored progress, whatever version or file it came from. */
 function restoreSave(parsed: Partial<SaveState>): SaveState {
   const base = defaultSave();
@@ -517,6 +547,7 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     runsCompleted: amount(parsed.runsCompleted, 0),
     summons: readSummons(parsed.summons),
     lastReport: typeof parsed.lastReport === 'string' ? parsed.lastReport : '',
+    runs: readRuns(parsed.runs),
     journal: readJournal(parsed.journal),
     lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
     run: readRun(parsed.run),
@@ -779,5 +810,13 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   save.materials += materials;
   save.opals += opals;
   save.runsCompleted += 1;
+  const party = engine.heroes.map((h) => h.id as HeroId);
+  if (party.length) {
+    const leader = engine.leaderId ?? party[0];
+    save.runs = [{
+      at: now.getTime(), outcome, act: Math.min(3, engine.act), party: [leader, ...party.filter((id) => id !== leader)],
+      curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats)
+    }, ...save.runs].slice(0, RUN_HISTORY);
+  }
   return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound };
 }

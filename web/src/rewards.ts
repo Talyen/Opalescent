@@ -53,6 +53,14 @@ export const EVENT_CURIOS = {
   cairn: rewardById('cinder_lens').curio!
 } satisfies Partial<Record<EventId, Curio>>;
 
+export const isCurio = (id: string) => [...REWARDS.map((r) => r.curio), ...Object.values(EVENT_CURIOS)].some((c) => c?.id === id);
+
+/** The painting a curio was offered with. Event grants have paintings of their own. */
+export function curioArt(id: string): string {
+  const offer = REWARDS.find((r) => r.curio?.id === id);
+  return `assets/cards/${offer ? `offer_${offer.id}` : id}.webp`;
+}
+
 /** A saved curio with its present name and wording, so a run resumed after an update describes what the curio does now. */
 export const currentCurio = (saved: Curio): Curio =>
   [...REWARDS.map((r) => r.curio), ...Object.values(EVENT_CURIOS)].find((c) => c?.id === saved.id) ?? saved;

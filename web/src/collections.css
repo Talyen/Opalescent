@@ -240,3 +240,27 @@
 
 .collections .tile > code { position: static; display: block; }
 .collections .related code { display: none; }
+
+/* Finished runs: how each ended, who went and what they carried. */
+.runs { flex: 1; min-height: 0; margin: 0; padding: 0 6px 36px 0; list-style: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.runs > p { margin: 12vh 0; text-align: center; color: var(--text-muted); }
+.runs li { display: grid; grid-template-columns: 150px 206px minmax(0, 1fr) auto; align-items: center; gap: 24px; min-height: 92px; border-bottom: 1px solid var(--hairline); }
+.runs b { display: block; font: italic 500 32px/1.1 var(--serif); color: var(--text-muted); }
+.runs .victory b { color: var(--text-bright); }
+.runs img { object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
+.run-party, .run-curios { display: flex; gap: 8px; }
+.run-party img { width: 60px; height: 60px; object-position: 50% 14%; }
+.runs .defeat .run-party img { filter: saturate(.5) brightness(.75); }
+.run-curios { flex-wrap: wrap; }
+.run-curios img { width: 38px; height: 50px; }
+.run-when { text-align: right; }
+.run-when span { display: block; }
+@media (max-width: 980px), (max-height: 510px) {
+  .runs li { grid-template-columns: 96px 140px minmax(0, 1fr) auto; gap: 14px; min-height: 68px; }
+  .runs b { font-size: 24px; }
+  .run-party img { width: 42px; height: 42px; }
+  .run-curios img { width: 28px; height: 38px; }
+}
+@media (max-width: 600px) {
+  .runs li { grid-template-columns: 1fr auto; gap: 8px; padding: 12px 0; }
+}

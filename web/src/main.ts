@@ -120,7 +120,9 @@ async function bootstrap() {
   // Debug entry points below play a throwaway party. They must not replace a real run or teach its first lessons.
   const debugEntry = ['battle', 'boss', 'spoils', 'route', 'event', 'camp', 'shrine'].some((key) => params.get(key) === '1');
   const lesson = debugEntry ? undefined : createLessonLine(ctx, save, () => persistSave(save));
-  const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!, lesson);
+  const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!, lesson,
+    // Playing the first turn by hand comes first.
+    () => debugEntry || save.lessons.includes('cast'));
   const onLayoutChange = () => { if (engine.screen === 'battle') battleHud.render(); };
   bindDialogs(modalL, [screens], onLayoutChange);
   modals = createModals(ctx, modalL, save, { onLayoutChange });

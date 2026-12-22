@@ -125,3 +125,20 @@ test('full figures use the same body height even with overhead gear', async ({ p
   expect(Math.min(...heights)).toBeGreaterThan(0);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
 });
+
+test('a finished run joins Runs, which stays in view in a narrow window', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  await page.evaluate(() => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    engine.stats.battlesWon = 2;
+    engine.abandonRun();
+  });
+  await page.locator('#r-title').click();
+  await page.locator('#t-collections').click();
+  await page.setViewportSize({ width: 500, height: 900 });
+  const runs = page.getByRole('button', { name: 'Runs', exact: true });
+  await runs.click();
+  await expect(runs).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.runs li')).toHaveCount(1);
+  await expect(page.locator('.runs li')).toContainText('2 battles won');
+});

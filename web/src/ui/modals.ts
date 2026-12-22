@@ -1,10 +1,11 @@
 // Centered Combatant Profile modal and the pause menu. One open at a time.
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
-import { enemySkillCooldown } from '../engine';
 import { HABIT } from '../content';
 import { sound } from '../audio';
-import { type IconName, iconSvg } from '../icons';
+import { iconSvg } from '../icons';
+import { curioArt } from '../rewards';
+import { enemySkillCooldown, FINAL_ACT } from '../engine';
 import { abilityText, cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
@@ -13,21 +14,6 @@ import type { SaveState } from '../progression';
 import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
 import { setPaused } from './pause';
 import { openSettings } from './settingsSheet';
-
-/** Each curio carries the glyph of the offering it came from. */
-const CURIO_ICONS: Record<string, IconName> = {
-  whetstone: 'hammer',
-  bulwark_charm: 'shieldChevron',
-  valor_medal: 'medal',
-  iron_rose: 'flower',
-  vigil_bell: 'bell',
-  mourning_veil: 'moon',
-  thornwreath: 'leaf',
-  bloodletters_hook: 'knife',
-  saints_knucklebone: 'bone',
-  still_hourglass: 'hourglass',
-  crown_gilded_thorns: 'crown'
-};
 
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
@@ -168,19 +154,24 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
         menu = null;
         setPaused('menu', false);
       },
-      html: `<section class="menu-modal panel z">
-        ${pathMarks(engine)}
-        ${engine.curios.map((r) => `<div class="menu-curio">${iconSvg(CURIO_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="curio-copy">${formatLines(r.description)}</div></div></div>`).join('')}
-        <div class="menu-actions">
-          <button type="button" class="btn" id="m-resume" data-close data-autofocus>Resume</button>
-          <button type="button" class="btn" id="m-settings">Settings</button>
-          <button type="button" class="btn" id="m-help">How to Play</button>
-          <button type="button" class="btn" id="m-title">Main Menu</button>
-          ${started ? '<button type="button" class="btn danger" id="m-abandon">Abandon Run</button>' : ''}
+      html: `<section class="pause z">
+        <div class="pause-menu">
+          <h2>Act ${['I', 'II', 'III'][Math.min(engine.act, FINAL_ACT) - 1]}</h2>
+          ${pathMarks(engine)}
+          <div class="menu-actions">
+            <button type="button" id="m-resume" data-close data-autofocus>Resume</button>
+            <button type="button" id="m-settings">Settings</button>
+            <button type="button" id="m-help">How to Play</button>
+            <button type="button" id="m-title">Main Menu</button>
+            ${started ? '<button type="button" class="danger" id="m-abandon">Abandon Run</button>' : ''}
+          </div>
         </div>
+        ${engine.curios.length ? `<ul class="pause-curios" aria-label="Curios" data-scroll tabindex="0">${engine.curios.map((c) =>
+          `<li><img src="${curioArt(c.id)}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
       </section>`
     });
     const { wrap } = menu;
+    wrap.classList.add('pausing');
     const press = (id: string, act: (button: HTMLButtonElement) => void) => {
       const button = wrap.querySelector<HTMLButtonElement>(id);
       button?.addEventListener('click', () => act(button));

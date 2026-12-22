@@ -7,7 +7,7 @@ import { formatLines } from './dom';
 const TOPICS: readonly { title: string; text: string }[] = [
   { title: 'The Run', text: 'Choose a leader, then recruit two more heroes along the way\nClear three acts, each ending in a boss\nThe game saves at every stop, so you can leave at any time' },
   { title: 'Turns', text: 'Faster combatants act first\nPortraits at the top show who acts next' },
-  { title: 'Abilities', text: 'Choose an ability, then press it again to use it\nSkills and Ultimates recharge over your turns\nUltimates need time to charge before their first use' },
+  { title: 'Abilities', text: 'Choose an ability, then press it again to use it\nSkills and Ultimates recharge over your turns\nUltimates need time to charge before their first use\nAuto plays your turns until you choose for yourself' },
   { title: 'Enemies', text: 'Right-click an enemy, or hold on touch, to read its abilities and habits\nWhat it will do next is never shown' },
   { title: 'Sanity', text: `Heroes hold up to ${SANITY_MAX} Sanity and are Frayed below ${SANITY_LUCID}\nAt 0, Resolve brings a Virtue or an Affliction\nAn Affliction eases at ${AFFLICTION_RELIEF} Sanity` },
   { title: 'Long Battles', text: `Every hero loses 1 Sanity each round from round ${FATIGUE_ROUND}` },

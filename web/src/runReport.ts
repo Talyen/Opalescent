@@ -1,6 +1,6 @@
 // A plain-text account of a finished run for playtesters to copy. Nothing is sent anywhere.
 import type { CombatEngine } from './engine';
-import type { RunStop, StopKind } from './types';
+import type { RunStats, RunStop, StopKind } from './types';
 
 const ROMAN = ['I', 'II', 'III'];
 const OUTCOMES = { victory: 'Victory', defeat: 'Defeat', retreat: 'Retreat' } as const;
@@ -14,6 +14,9 @@ const IDLE_MS = 60_000;
 export function addPlayTime(engine: CombatEngine, elapsedMs: number) {
   engine.stats.playedMs = (engine.stats.playedMs ?? 0) + Math.min(Math.max(0, elapsedMs), IDLE_MS);
 }
+
+/** Whole minutes played, at least one. */
+export const playedMinutes = (stats: RunStats) => Math.max(1, Math.round((stats.playedMs ?? 0) / 60_000));
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -42,7 +45,7 @@ export function runReport(engine: CombatEngine, build: string): string {
   });
   return [
     `Opalescent: ${outcome} in Act ${ROMAN[engine.act - 1]}`,
-    `Time: ${stats.playedMs === undefined ? 'unknown' : plural(Math.max(1, Math.round(stats.playedMs / 60_000)), 'minute')}`,
+    `Time: ${stats.playedMs === undefined ? 'unknown' : plural(playedMinutes(stats), 'minute')}`,
     `Build: ${build}`,
     '',
     `Leader: ${leader?.name ?? 'none'}`,

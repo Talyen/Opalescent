@@ -19,6 +19,7 @@ import {
   pullStandardBanner,
   rankGrowth,
   readSave,
+  RUN_HISTORY,
   SUMMON_HISTORY,
   summon,
   upgradeWeapon,
@@ -177,6 +178,27 @@ describe('progression', () => {
     const again = bankRunRewards(save, engine, () => 0);
     expect(again.xp).toBe(summary.xp);
     expect(again.opals).toBe(0);
+  });
+
+  it('keeps the latest finished runs, leader first, and drops damaged ones', () => {
+    const save = defaultSave();
+    const engine = new CombatEngine();
+    engine.startWithParty('battle');
+    engine.leaderId = engine.heroes[1].id as HeroId;
+    engine.stats.battlesWon = 2;
+    engine.stats.playedMs = 11 * 60_000;
+    engine.screen = 'defeat';
+    bankRunRewards(save, engine, () => 0, new Date(5));
+    expect(save.runs[0]).toMatchObject({ at: 5, outcome: 'defeat', act: 1, battles: 2, minutes: 11 });
+    expect(save.runs[0].party[0]).toBe(engine.heroes[1].id);
+    expect(save.runs[0].party).toHaveLength(engine.heroes.length);
+    for (let i = 0; i < RUN_HISTORY; i++) bankRunRewards(save, engine, () => 0, new Date(10 + i));
+    expect(save.runs).toHaveLength(RUN_HISTORY);
+    expect(save.runs[0].at).toBe(9 + RUN_HISTORY);
+
+    const [good] = save.runs;
+    const runs = [null, { ...good, outcome: 'won' }, { ...good, party: ['hero_nobody'] }, { ...good, act: 9 }, { ...good, curios: ['nothing'] }];
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], runs } }))!.runs).toEqual([{ ...good, curios: [] }]);
   });
 });
 

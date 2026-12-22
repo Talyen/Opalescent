@@ -1,7 +1,10 @@
-// Battle HUD: turn ribbon, the top-right pause menu button,
+// Battle HUD: turn ribbon, Auto Battle and the pause menu button at the top right,
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
 import { reducedMotion } from '../settings';
 import { sound } from '../audio';
+import { chooseTactically } from '../autoplay';
+import type { AbilityKind } from '../types';
+import { battleDelay } from './orientation';
 import { iconSvg } from '../icons';
 import { createActionBar } from './actionBar';
 import type { UiContext } from './context';
@@ -13,7 +16,7 @@ type Part = { el: HTMLElement; render: (blocked: boolean, enemyProfile: boolean)
 
 export type BattleHud = ReturnType<typeof createBattleHud>;
 
-export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals, lesson?: Part) {
+export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals, lesson?: Part, autoReady: () => boolean = () => true) {
   const { engine, stage, gate } = ctx;
   const modals = () => getModals();
 
@@ -25,7 +28,11 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const util = el('div', 'util obj z');
   const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: ICON_MD }));
   menuBtn.setAttribute('aria-label', 'Pause');
-  util.append(menuBtn);
+  // Auto Battle plays each hero's turn until the player presses it again or chooses for themself.
+  const autoBtn = el('button', 'auto-btn', 'Auto');
+  autoBtn.type = 'button';
+  autoBtn.setAttribute('aria-label', 'Auto Battle');
+  util.append(autoBtn, menuBtn);
 
   const actionBar = createActionBar(ctx);
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
@@ -37,6 +44,54 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     sound.playModal();
     modals().openMenu();
   });
+
+  let auto = false;
+  let autoTurn = '';
+  let autoStep = 0;
+  const setAuto = (on: boolean) => {
+    auto = on && autoReady();
+    autoTurn = '';
+    autoStep += 1;
+    autoBtn.classList.toggle('on', auto);
+    autoBtn.setAttribute('aria-pressed', String(auto));
+  };
+  setAuto(false);
+  const toggleAuto = () => {
+    if (!autoReady()) return;
+    sound.unlock();
+    sound.playTargetTick();
+    actionBar.hideTip();
+    setAuto(!auto);
+    playAuto();
+  };
+  autoBtn.addEventListener('click', toggleAuto);
+  /** Choosing an ability or a target takes the turn back. */
+  const takeOver = () => { if (auto) setAuto(false); };
+  actionBar.el.addEventListener('pointerdown', takeOver, { capture: true });
+
+  /** One hero turn: choose, leave the choice on screen long enough to read, then cast. Runs once per turn. */
+  function playAuto() {
+    const turn = `${engine.roundNumber}:${engine.activeUnitId}`;
+    if (!auto || !engine.isPlayerTurn || modals().anyOpen || turn === autoTurn) return;
+    autoTurn = turn;
+    const step = ++autoStep;
+    const mine = () => {
+      if (step !== autoStep || !engine.isPlayerTurn || turn !== `${engine.roundNumber}:${engine.activeUnitId}`) return false;
+      // Closing a Profile renders again, which starts this turn over.
+      if (modals().anyOpen) { autoTurn = ''; return false; }
+      return true;
+    };
+    void (async () => {
+      await battleDelay(220);
+      if (!mine()) return;
+      chooseTactically(engine);
+      await battleDelay(520);
+      if (!mine()) return;
+      sound.playConfirm();
+      actionBar.pulseSelected();
+      void engine.confirmSelectedAbility();
+    })();
+  }
 
   // ---------- Stage hooks: tap heroes to inspect; hold or right-click enemies to inspect ----------
   const inspect = (id: string) => {
@@ -79,6 +134,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       if (u.isHero) { sound.playModal(); modals().openProfile(id); }
       return;
     }
+    if (!u.isHero) takeOver();
     const scope = a.targetScope;
     const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
     // Tapping a hero when not targeting allies immediately opens their Profile modal.
@@ -186,6 +242,8 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     renderRail();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
     actionBar.arm(armed());
+    autoBtn.hidden = !autoReady();
+    playAuto();
     lesson?.render(modals().anyOpen, modals().profiled?.isHero === false);
     worldBars.trackAnimationEvent();
     worldBars.render();
@@ -193,12 +251,18 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   return {
     render,
-    pressKey: actionBar.pressKey,
+    pressKey: (kind: AbilityKind) => { takeOver(); actionBar.pressKey(kind); },
+    toggleAuto,
+    takeOver,
     pulseSelected: actionBar.pulseSelected,
     hideTip: actionBar.hideTip,
     /** Called when the battle screen is entered again. */
-    reset: () => { actionBar.reset(); lesson?.reset(); },
+    reset: () => { actionBar.reset(); lesson?.reset(); autoTurn = ''; autoStep += 1; },
     /** Called when leaving battle. */
-    clear: worldBars.clearFlash
+    clear: () => {
+      worldBars.clearFlash();
+      // Auto lasts for the run it was started in.
+      if (['title', 'leader', 'victory', 'defeat', 'retreat'].includes(engine.screen)) setAuto(false);
+    }
   };
 }

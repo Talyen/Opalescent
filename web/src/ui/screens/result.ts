@@ -4,7 +4,8 @@ import type { CombatEngine } from '../../engine';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
 import { reducedMotion } from '../../settings';
-import type { HeroId } from '../../content';
+import { heroArt, type HeroId } from '../../content';
+import { playedMinutes } from '../../runReport';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
   canLevel, canUpgradeWeapon, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
@@ -15,12 +16,13 @@ const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<st
 
 const ROMAN = ['I', 'II', 'III'];
 
-/** Defeat falls on the landscape of the battle that was lost; Victory has its own art. Retreat leaves from the Camp. */
+/** Defeat falls on the landscape of the battle that was lost; Victory belongs to its leader. Retreat leaves from the Camp. */
 export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState,
   spoils: RunSpoilsSummary | null, showHero: (id: HeroId) => void) {
   const win = engine.screen === 'victory';
   const left = engine.screen === 'retreat';
-  const art = win ? 'assets/bg/ult_bodyguard.webp' : left ? 'assets/bg/bg_shrine.webp' : battleBackdrop;
+  const leader = engine.leaderId ?? (engine.heroes[0]?.id as HeroId | undefined);
+  const art = win && leader ? heroArt(leader) : left ? 'assets/bg/bg_shrine.webp' : battleBackdrop;
   const parts: string[] = [];
   if (spoils) {
     if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
@@ -54,11 +56,15 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     </button>`;
   }).join('')}</div>`;
 
-  host.innerHTML = `<div class="screen result">
+  const { battlesWon } = engine.stats;
+  const minutes = playedMinutes(engine.stats);
+  const summary = `${battlesWon} ${battlesWon === 1 ? 'battle' : 'battles'} won in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+
+  host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
     <div class="key" style="background-image:url(${art})"></div>
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
-      <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}</div>
+      <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml}
       ${spoilsHtml}

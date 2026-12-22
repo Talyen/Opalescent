@@ -256,3 +256,19 @@ test('fully blocked hits spare Health and status icons disclose effects on inspe
   await page.keyboard.press('2');
   await expect(page.locator('.wbar.ally .status-icon[aria-label^="Block "]')).toHaveCount(0);
 });
+
+test('Auto Battle plays turns by itself until the player chooses', async ({ page }) => {
+  const auto = page.getByRole('button', { name: 'Auto Battle' });
+  await page.keyboard.press('q');
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  // It plays past the enemies and into the next round without a key pressed.
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.roundNumber > 1, undefined, { timeout: 25_000 });
+  // The pause menu holds it.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#m-resume')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  await waitForPlayerTurn(page);
+  await page.keyboard.press('1');
+  await expect(auto).toHaveAttribute('aria-pressed', 'false');
+});

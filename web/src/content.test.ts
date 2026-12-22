@@ -7,7 +7,7 @@ import enemyIdles from './enemyMotion.json';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { ACTS, FINAL_ACT } from './engine';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
-import { CROWN_DESCRIPTION, REWARDS } from './rewards';
+import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
 import { offerArt } from './ui/screens/event';
 import { KEYWORDS } from './keywords';
@@ -185,6 +185,12 @@ describe('assets', () => {
     const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:animations|bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
     expect(referenced.length).toBeGreaterThan(0);
     for (const p of new Set(referenced)) expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
+  });
+
+  it('ships a painting for every curio', () => {
+    for (const curio of [...REWARDS.map((r) => r.curio), ...Object.values(EVENT_CURIOS)]) {
+      if (curio) expect(shippedAssets.has(curioArt(curio.id)), curio.id).toBe(true);
+    }
   });
 
   it('ships a short, grounded basic for every hero alongside the Duelist lunge', () => {

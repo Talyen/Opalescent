@@ -38,7 +38,7 @@ const FIXED_KEYS = [
 ] as const;
 const PAD = [
   ['Move or Change Target', 'D-Pad or Left Stick'], ['Confirm', 'A or Cross'], ['Go Back', 'B or Circle'],
-  ['Inspect Hero', 'X or Square'], ['Change Ability or Hero', 'L1 and R1'], ['Pause', 'Menu or Options']
+  ['Inspect Hero', 'X or Square'], ['Auto Battle', 'Y or Triangle'], ['Change Ability or Hero', 'L1 and R1'], ['Pause', 'Menu or Options']
 ] as const;
 const pairs = (list: readonly (readonly [string, string])[]) => list.map(([name, key]) => row(name, `<kbd>${key}</kbd>`)).join('');
 

@@ -3,7 +3,8 @@
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
-import { HERO_ROLES, type HeroId, makeHero, ROSTER } from '../../content';
+import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, ROSTER } from '../../content';
+import { ACT_BOSSES } from '../../enemies';
 import type { CombatEngine } from '../../engine';
 import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalProgress, goalProgress, resetsIn } from '../../goals';
 import { type IconName, iconSvg } from '../../icons';
@@ -16,7 +17,7 @@ import {
 import { playIdle } from '../artwork';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
-import { openHistory, openOdds, openResults } from '../summonSheets';
+import { openHistory, openOdds, openResults, reveal } from '../summonSheets';
 
 const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
 const ACTS = ['I', 'II', 'III'];
@@ -275,47 +276,51 @@ export function createHubScreen(
     tab = 'roster';
   });
 
-  /** How Opals are earned: goals that start over, chests that refill each week and each act's first clear. */
+  /** How Opals are earned: goals that start over, and act bosses whose chests refill each week. */
   function renderGoals(): string {
     const now = new Date();
     const goals = goalProgress(save.goals, now);
-    const { chests } = currentGoals(save.goals, now);
-    const line = (title: string, opals: number, progress: number, target: number) => {
+    const { chests, leaders } = currentGoals(save.goals, now);
+    const opals = (amount: number) => `<strong>${resourceIcon('opals', 20)}${amount}</strong>`;
+    const goal = ({ id, title, opals: pays, progress, target }: GoalProgress) => {
       const done = progress >= target;
-      return `<li${done ? ' class="on"' : ''}>
-        <span>${title}</span>
-        ${target > 1 && !done ? `<i class="goal-bar" style="--done:${(100 * progress) / target}%"></i>` : '<i></i>'}
-        <span class="hub-goal-count">${done ? DONE : `${progress} / ${target}`}</span>
-        <strong>${resourceIcon('opals', 20)}${opals}</strong>
-      </li>`;
+      // The leader goal shows who has already won. Other counts are pips, and a single step needs none.
+      const steps = id === 'leaders'
+        ? `<span class="goal-leaders" role="img" aria-label="${progress} of ${target}">${Array.from({ length: target }, (_, i) =>
+            leaders[i] ? `<img src="${makeHero(leaders[i], 0).portraitPath}" alt=""/>` : '<i></i>').join('')}</span>`
+        : target > 1 && !done ? pips(progress, target) : '';
+      return `<li${done ? ' class="on"' : ''}><span>${title}</span>${steps}${done ? DONE : opals(pays)}</li>`;
     };
-    const goalLine = (g: GoalProgress) => line(g.title, g.opals, g.progress, g.target);
-    const group = (title: string, note: string, rows: string[]) =>
-      `<section><header><h3>${title}</h3><span>${note}</span></header><ul>${rows.join('')}</ul></section>`;
+    const group = (title: string, period: 'daily' | 'weekly') => `<section>
+      <header><h3>${title}</h3><span>Starts over in ${resetsIn(period, now)}</span></header>
+      <ul>${goals.filter((g) => g.period === period).map(goal).join('')}</ul></section>`;
+    const bosses = ACT_BOSSES.map(({ boss }, i) => {
+      const act = i + 1;
+      const { id, name, portraitPath } = makeEnemy(boss, 0);
+      const taken = chests.includes(act);
+      const first = save.clearedActs.includes(act) ? 0 : FIRST_CLEAR_OPALS;
+      const met = save.journal.found.includes(id);
+      return `<li class="goal-boss${taken ? ' on' : ''}${met ? '' : ' unmet'}">
+        <img src="${portraitPath}" alt="${name}" draggable="false"/>
+        <b>Act ${ACTS[i]}</b>
+        ${taken ? DONE : opals(CHEST_OPALS[i])}
+        ${first ? `<small>${first} more the first time</small>` : ''}
+      </li>`;
+    }).join('');
     return `<div class="hub-goals">
-      ${group('Today', `Starts over in ${resetsIn('daily', now)}`, goals.filter((g) => g.period === 'daily').map(goalLine))}
-      ${group('This Week', `Starts over in ${resetsIn('weekly', now)}`, [
-        ...goals.filter((g) => g.period === 'weekly').map(goalLine),
-        ...CHEST_OPALS.map((opals, i) => line(`Open the Act ${ACTS[i]} boss chest`, opals, Number(chests.includes(i + 1)), 1))
-      ])}
-      ${group('First Clears', 'Once each', ACTS.map((act, i) => line(`Clear Act ${act}`, FIRST_CLEAR_OPALS, Number(save.clearedActs.includes(i + 1)), 1)))}
-      <p class="hub-note">Goals pay out when a run ends</p>
+      <div class="goal-lists">${group('Today', 'daily')}${group('This Week', 'weekly')}</div>
+      <section class="goal-bosses"><header><h3>Act Bosses</h3><span>Each pays once a week</span></header><ul>${bosses}</ul></section>
+      <p class="hub-note">Opals arrive when a run ends</p>
     </div>`;
   }
+
+  const missing = () => ROSTER.filter((id) => !save.ownedHeroes.includes(id));
+  /** The hero whose painting fills Summon: the featured one, or the first the player still lacks. */
+  const bannerHero = () => (bannerKind === 'limited' ? LIMITED_FEATURED_HERO : missing()[0] ?? ROSTER[0]);
 
   function renderBanner(): string {
     const isLimited = bannerKind === 'limited';
     const featured = makeHero(LIMITED_FEATURED_HERO, 0);
-    const unowned = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
-    const showcase = isLimited
-      ? `<div class="hub-banner-hero featured">${heroFigure(featured.spritePath, featured.name)}</div>`
-      : (unowned.length ? unowned : ROSTER.slice(0, 3))
-          .slice(0, 3)
-          .map((id) => {
-            const h = makeHero(id, 0);
-            return `<div class="hub-banner-hero">${heroFigure(h.spritePath, h.name)}<span>${h.name}</span></div>`;
-          })
-          .join('');
     const activePity = isLimited ? save.limitedPity : save.pity;
     const rate = Math.round(pullChance(activePity) * 100);
     const within = PITY_LIMIT - activePity;
@@ -335,7 +340,6 @@ export function createHubScreen(
       }
     }
     return `<div class="hub-banner">
-      <div class="hub-banner-art">${showcase}</div>
       <div class="hub-banner-info">
         <div class="hub-banner-switch">
           <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited">Featured</button>
@@ -347,6 +351,10 @@ export function createHubScreen(
             ? save.limitedGuaranteed ? `The next hero is ${featured.name}` : `Each hero has a 50% chance to be ${featured.name}. If not, the next one will be`
             : 'Heroes you do not have come first'
         }</p>
+        ${isLimited ? '' : `<div class="hub-missing">${missing().map((id) => {
+          const { name, portraitPath } = makeHero(id, 0);
+          return `<img src="${portraitPath}" alt="${name}" draggable="false"/>`;
+        }).join('')}</div>`}
         <div class="hub-rates">
           <span>Chance of a hero <strong>${rate}%</strong></span>
           <span>${within === 1 ? 'Guaranteed <strong>next summon</strong>' : `Guaranteed within <strong>${within} summons</strong>`}</span>
@@ -371,8 +379,8 @@ export function createHubScreen(
   function render() {
     stopIdle?.();
     stopIdle = undefined;
-    host.innerHTML = `<div class="screen hub">
-      <div class="key" style="background-image:url(assets/bg/bg_shrine.webp)"></div>
+    host.innerHTML = `<div class="screen hub" data-page="${tab}">
+      <div class="key" style="background-image:url(${tab === 'banner' ? heroArt(bannerHero()) : 'assets/bg/bg_shrine.webp'})"></div>
       <div class="dark"></div>
       <div class="hub-shell z" data-tab="${tab}">
         <header class="hub-top">
@@ -426,7 +434,7 @@ export function createHubScreen(
         onSaveChanged();
         render();
         host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`)?.focus({ preventScroll: true });
-        if (count > 1) openResults(save, results);
+        reveal(save, results, () => { if (count > 1) openResults(save, results); });
       });
     }
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);

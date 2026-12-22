@@ -141,6 +141,8 @@ html, body, #app {
 
 #app {
   position: relative;
+  /* Clip, not hidden: bringing a control into view must never scroll the whole game. */
+  overflow: clip;
   font-family: var(--serif);
   font-size: var(--fs-sm);
   color: var(--text);
@@ -152,9 +154,17 @@ html, body, #app {
   display: grid;
   place-items: center;
   background: var(--ink-page);
-  color: var(--gold-light);
-  font-size: var(--fs-md);
   animation: prepare-fade .45s ease-out .2s both;
+}
+/* The stone from the wordmark, with light crossing it while the game loads. */
+#preparing i {
+  width: 54px;
+  height: 76px;
+  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+  background: linear-gradient(112deg, transparent calc(var(--glance) - 22%), white var(--glance), transparent calc(var(--glance) + 10%)), var(--opal-cut);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #preparing i { animation: glance-once 1.5s ease-in-out infinite; }
 }
 @keyframes prepare-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -285,7 +295,7 @@ button:focus-visible {
     url('/assets/opal_fire.webp') center / 240px;
   mask-image: linear-gradient(112deg, transparent calc(var(--glance) - 26%), black calc(var(--glance) - 8%), black var(--glance), transparent calc(var(--glance) + 14%));
 }
-.btn:disabled::after, .menu-modal .btn::after { content: none; }
+.btn:disabled::after { content: none; }
 
 .btn:hover:not(:disabled) {
   --glance: var(--pointer, 50%);
@@ -474,6 +484,11 @@ button:focus-visible {
 .ubtn:active {
   transform: rotate(22deg) scale(0.94);
 }
+
+/* Auto Battle is a word beside the gear. On, it is opal like anything else chosen. */
+.auto-btn { min-width: 56px; min-height: 48px; padding: 0 8px; font: 500 var(--fs-md) var(--serif); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 10px var(--ink-deep), 0 0 18px var(--ink-deep); background: linear-gradient(var(--opal), var(--opal)) 50% calc(100% - 9px) / 0 2px no-repeat; transition: color .18s, background-size .24s var(--ease); }
+.auto-btn:hover { color: var(--text-bright); }
+.auto-btn.on { color: var(--text-bright); background: url('/assets/opal_rim.webp') 50% calc(100% - 8px) / calc(100% - 16px) 3px no-repeat; }
 
 /* ---------- Bottom-Center: Circular Gacha-Style Action Bar ---------- */
 .action-bar {
@@ -1114,7 +1129,7 @@ button:focus-visible {
 }
 
 .backdrop.closing .profile,
-.backdrop.closing :is(.menu-modal, .sheet) {
+.backdrop.closing .sheet {
   animation: modal-out .14s var(--ease) forwards;
 }
 
@@ -1333,108 +1348,45 @@ button:focus-visible {
   transition: opacity .12s var(--ease), translate .12s var(--ease), scale .12s var(--ease), visibility 0s linear 0s;
 }
 
-/* ---------- Lightweight pause menu Modal ---------- */
-.menu-modal {
-  position: relative;
-  width: 404px;
-  padding: 22px;
-  border-radius: var(--cut-lg); corner-shape: bevel;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  animation: modal-in .2s var(--ease) both;
+/* ---------- Pause ----------
+   Set like the title: large italics and plain words over the scene, with no box around them. */
+.backdrop.pausing {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink-deep) 94%, transparent), color-mix(in srgb, var(--ink-deep) 72%, transparent) 46%, color-mix(in srgb, var(--ink-deep) 66%, transparent) 60%, color-mix(in srgb, var(--ink-deep) 88%, transparent));
 }
+/* Between battles the choice steps out of the way and leaves the place itself. */
+#ui-layer .shrine > .z { transition: opacity .16s var(--ease); }
+#ui-layer:has(.backdrop.pausing:not(.closing)) .shrine > .z { opacity: 0; }
+.pause { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
+.pause > * { pointer-events: auto; }
+.pause-menu { position: absolute; left: min(82px, calc(6vw / var(--ui))); top: 50%; translate: 0 -50%; }
+.pause h2 { margin: 0; font: italic 500 96px/1 var(--serif); color: var(--text-bright); }
+.pause .path-marks { margin: 14px 0 26px -4px; }
+.pause .act-numeral { display: none; }
+.menu-actions { display: grid; justify-items: start; }
+.menu-actions button { position: relative; min-height: 54px; padding: 0 16px 0 0; font: 500 29px/1 var(--serif); color: var(--text-muted); transition: color .18s, translate .2s var(--ease); }
+/* The opal diamond is the cursor: it stands beside the word a press would choose. */
+.menu-actions button::before { content: ''; position: absolute; left: 1px; top: 50%; width: 11px; height: 11px; translate: 0 -50%; rotate: 45deg; background: var(--opal); opacity: 0; transition: opacity .18s; }
+.menu-actions button:is(:hover, :focus) { color: var(--text-bright); translate: 28px 0; outline: none; }
+.menu-actions button:is(:hover, :focus)::before { opacity: 1; left: -26px; }
+/* The pointer takes the cursor from whatever held focus. */
+.menu-actions:has(button:hover) button:focus:not(:hover) { color: var(--text-muted); translate: 0 0; }
+.menu-actions:has(button:hover) button:focus:not(:hover)::before { opacity: 0; }
+.menu-actions .danger { margin-top: 14px; color: color-mix(in srgb, var(--foe-soft) 78%, transparent); }
+.menu-actions .danger:is(:hover, :focus, .armed) { color: var(--foe-soft); }
+.menu-actions .danger::before { background: var(--foe-bright); }
+.menu-actions .armed { animation: arm-nudge .28s var(--ease); }
+@keyframes arm-nudge { 25% { margin-left: -4px; } 60% { margin-left: 3px; } }
 
-.menu-modal .menu-curio {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
+.pause-curios { position: absolute; right: min(82px, calc(6vw / var(--ui))); top: 50%; translate: 0 -50%; display: grid; gap: 18px; width: 390px; max-height: calc(100dvh / var(--ui) - 96px); margin: 0; padding: 3px; list-style: none; overflow-y: auto; scrollbar-width: thin; }
+.pause-curios li { display: grid; grid-template-columns: 72px 1fr; gap: 18px; align-items: center; }
+.pause-curios img { width: 72px; height: 92px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
+.pause-curios b { display: block; margin-bottom: 2px; font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
+.pause-curios .tip-line { font: var(--fs-sm)/1.25 var(--serif); color: var(--text); text-wrap: pretty; }
+@media (prefers-reduced-motion: no-preference) {
+  .pause-menu { animation: pause-in .26s var(--ease) both; }
+  .pause-curios li { animation: detail-rise .28s var(--ease) calc(60ms + var(--n, 0) * 40ms) both; }
 }
-
-.menu-modal .menu-curio svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.menu-modal .menu-curio b {
-  display: block;
-  font-size: var(--fs-md);
-  color: var(--text-bright);
-}
-
-.menu-modal .curio-copy {
-  margin: 2px 0 0;
-  font-style: italic;
-  font-size: var(--fs-sm);
-  line-height: 1.35;
-  color: var(--text-2);
-}
-
-.menu-modal .menu-curio + .menu-actions {
-  margin-top: 4px;
-}
-
-/* Actions read as a quiet list, like a sheet: rows divided by hairlines, no buttons within the panel. */
-.menu-modal .menu-actions {
-  display: flex;
-  flex-direction: column;
-  margin: -6px -22px -22px;
-}
-
-.menu-modal .btn {
-  width: 100%;
-  height: 60px;
-  border-top: 1px solid var(--hairline);
-  border-radius: 0;
-  font-size: var(--fs-md);
-  font-weight: 500;
-  color: var(--text);
-  background: none;
-  box-shadow: none;
-}
-
-.menu-modal .btn:hover:not(:disabled) {
-  color: var(--text-bright);
-  background: color-mix(in srgb, var(--opal-glow) 12%, var(--ink-3));
-  box-shadow: none;
-}
-
-.menu-modal .btn:active {
-  transform: none;
-  filter: none;
-  background: color-mix(in srgb, var(--opal-glow) 18%, var(--ink-2));
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
-}
-
-.menu-modal .btn.armed {
-  color: var(--foe-soft);
-  background: color-mix(in srgb, var(--foe-lo) 42%, var(--ink-2));
-  animation: arm-nudge .28s var(--ease);
-}
-
-.menu-modal .btn.armed:hover {
-  background: color-mix(in srgb, var(--foe-lo) 58%, var(--ink-2));
-}
-
-@keyframes arm-nudge {
-  25% { translate: -4px 0; }
-  60% { translate: 3px 0; }
-}
-
-.menu-modal .btn:last-child {
-  border-radius: 0 0 20px 20px;
-  corner-shape: bevel;
-}
-
-.menu-modal .menu-actions:first-child .btn:first-child {
-  border-top: 0;
-  border-radius: 20px 20px 0 0;
-  corner-shape: bevel;
-}
-
-.menu-modal .menu-actions:first-child {
-  margin-top: -22px;
-}
+@keyframes pause-in { from { opacity: 0; transform: translateX(-22px); } }
 
 .portrait-box {
   width: 74px;
@@ -2347,6 +2299,10 @@ button:focus-visible {
   background: linear-gradient(65deg, var(--ink-page), transparent 62%);
 }
 
+/* A victory's painting stands to the right, so the words never cross the leader's face. */
+.result.win .key { inset: 0 -17% 0 17%; filter: none; }
+.result.win .key::after { background: linear-gradient(90deg, var(--ink-page), color-mix(in srgb, var(--ink-page) 45%, transparent) 20%, transparent 46%), linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 60%, transparent), transparent 40%); }
+
 /* The result sits where the title does, bottom left, clear of the art. */
 .result-center {
   position: absolute;
@@ -2367,19 +2323,16 @@ button:focus-visible {
 }
 
 .result-path {
-  margin: 30px 0 32px;
+  margin: 26px 0 24px;
 }
 
 .result-path .path-marks {
   gap: 16px;
 }
+.result-path > span { display: block; margin-top: 14px; font-size: var(--fs-md); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
 
 .result-path .path-marks svg { width: 32px; height: 32px; }
 
-.menu-modal .path-marks {
-  justify-content: center;
-  margin-bottom: 10px;
-}
 
 .profile-browse {
   display: flex;
@@ -2426,18 +2379,19 @@ button:focus-visible {
   .title-lockup .actions { flex-wrap: wrap; justify-content: center; }
   .title-lockup h1 { font-size: 88px; }
 
-  .rail, .util, .action-bar, .menu-modal, .profile {
+  .rail, .util, .action-bar, .profile {
     zoom: var(--hand-scale);
   }
   .rail, .util { margin-top: env(safe-area-inset-top); }
   .rail { left: calc(50% - 28px); }
+  /* No room beside the ribbon, so Auto drops below the gear. */
+  .util { flex-direction: column-reverse; gap: 0; }
   .action-bar { bottom: calc(32px + env(safe-area-inset-bottom)); }
 
   /* Keep the text centered and move only the caret between the three slots. */
   .card-tip { left: 50%; width: 354px; }
   .card-tip::after { left: calc(50% + var(--anchor) - 180px); }
 
-  .menu-modal { max-height: 650px; overflow-y: auto; }
   .profile, .profile:has(.profile-ab:first-child) {
     width: 408px;
     max-height: calc(100dvh / var(--hand-scale) - 56px);
@@ -2544,11 +2498,6 @@ button:focus-visible {
   }
   :is(.title-lockup, .result-center) .btn-quiet { padding-inline: 24px; }
   .title-lockup .actions { margin-top: 24px; }
-  .menu-modal {
-    zoom: .84;
-    max-height: calc((100dvh - 32px) / .84);
-    overflow-y: auto;
-  }
   .profile, .profile:has(.profile-ab:first-child) {
     zoom: .78;
     width: min(900px, calc((100vw - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)) / .78));
@@ -2682,8 +2631,7 @@ button:focus-visible {
   .profile,
   .profile .profile-left,
   .profile .profile-right,
-  .menu-modal,
-  .menu-modal .btn.armed,
+  .menu-actions .armed,
   .resolve,
   .ult.leaving,
   .phase-veil.leaving,
@@ -3015,72 +2963,49 @@ button:focus-visible {
 
 .hub-sub { margin: 2px 0 0; font-size: 18px; color: var(--text-muted); }
 .hub-label { font-size: var(--fs-md); font-style: italic; color: var(--text-muted); }
-.hub-banner {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 24px;
-  width: min(1180px, 100% - 48px);
-  height: 100%;
-  margin-inline: auto;
-  align-items: center;
-  padding-bottom: 20px;
+/* Summon is the hero's painting, with the words set where the title sets its own. */
+.screen.hub[data-page="banner"] .dark {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 93%, transparent) 12%, color-mix(in srgb, var(--ink-page) 66%, transparent) 36%, transparent 62%),
+    linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 60%, transparent), transparent 40%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink-page) 70%, transparent), transparent 16%);
 }
-.hub-banner-art {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 16px;
-}
-.hub-banner-hero { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.hub-banner-hero .hero-frame { width: 112%; height: 420px; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .75)); }
-.hub-banner-hero span { font-family: var(--serif); font-size: 18px; color: var(--gold-pale); }
-
-.hub-banner-info {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px 28px;
-  border-radius: var(--cut-lg); corner-shape: bevel;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink-3) 92%, transparent), color-mix(in srgb, var(--ink) 96%, transparent));
-}
-.hub-banner-info h3 { margin: 0; font: italic 500 48px/1 var(--serif); color: var(--text-bright); }
-.hub-rates { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: var(--fs-xs); color: var(--text-muted); }
+.hub-banner { display: grid; place-items: end start; height: 100%; padding: 0 82px 52px; }
+.hub-banner-info { display: flex; flex-direction: column; gap: 12px; max-width: 540px; text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
+.hub-banner-info h3 { margin: 6px 0 2px -4px; font: italic 500 92px/1 var(--serif); color: var(--text-bright); text-shadow: 0 4px 24px var(--ink-deep); }
+.hub-banner .hub-sub { color: var(--text); text-wrap: balance; }
+.hub-missing { display: flex; gap: 10px; }
+.hub-missing img { width: 62px; height: 62px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
+.hub-rates { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: var(--fs-sm); color: var(--text); }
 .hub-rates strong { color: var(--gold-light); }
-.hub-banner-hero.featured .hero-frame { width: 100%; height: 560px; }
 .hub-banner-actions .btn { height: 50px; padding: 0 30px; }
 
-.hub-goals {
-  align-self: center;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 26px 48px;
-  width: min(1120px, 100% - 48px);
-  margin: 26px auto 0;
-  padding: 28px 34px;
-  border-radius: var(--cut-lg); corner-shape: bevel;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink-3) 92%, transparent), color-mix(in srgb, var(--ink) 96%, transparent));
-}
-.hub-goals section:nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
-.hub-goals header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
-.hub-goals h3 { margin: 0; font: italic 500 34px/1.1 var(--serif); color: var(--text-bright); }
-.hub-goals header span { font-size: var(--fs-xs); color: var(--text-muted); }
+/* Goals: what starts over on the left, the three bosses who hold the chests on the right. */
+.screen.hub[data-page="goals"] .dark { background: color-mix(in srgb, var(--ink-page) 80%, transparent); }
+.hub-goals { display: grid; grid-template-columns: 1fr 1.35fr; align-content: center; gap: 30px 72px; width: min(1116px, 100% - 48px); height: 100%; margin: 0 auto; padding-bottom: 40px; }
+.goal-lists { display: grid; align-content: space-between; gap: 30px; }
+.hub-goals header { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-bottom: 10px; }
+.hub-goals h3 { margin: 0; font: italic 500 44px/1.1 var(--serif); color: var(--text-bright); white-space: nowrap; }
+.hub-goals header span { font-size: var(--fs-sm); color: var(--text-muted); }
 .hub-goals ul { margin: 0; padding: 0; list-style: none; }
-.hub-goals li {
-  display: grid;
-  grid-template-columns: 1fr 72px 46px 62px;
-  gap: 10px;
-  align-items: center;
-  min-height: 52px;
-  border-top: 1px solid var(--hairline);
-  font-size: var(--fs-body);
-  color: var(--text);
-}
-.hub-goals li strong { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.hub-goals .hub-goal-count { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.goal-bar { height: 6px; border-radius: var(--cut-bar); corner-shape: bevel; background: linear-gradient(90deg, var(--amethyst) var(--done), var(--ink-deep) var(--done)); }
-.hub-goals li.on, .hub-goals li.on strong { color: var(--text-dim); }
-.hub-goals li.on svg { opacity: .6; }
-.hub-goals .goal-check svg { opacity: 1; color: var(--ally-hi); }
+.hub-goals strong { display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-bright); }
+.goal-lists li { display: flex; align-items: center; gap: 18px; min-height: 56px; font-size: var(--fs-md); color: var(--text); }
+.goal-lists li > span:first-child { flex: 1; text-wrap: balance; }
+.goal-lists li > :last-child { min-width: 62px; justify-content: flex-end; text-align: right; }
+.goal-lists .hub-pips { margin: 0; }
+.goal-leaders { display: flex; gap: 6px; }
+.goal-leaders > * { width: 42px; height: 42px; border-radius: var(--cut-sm); corner-shape: bevel; object-fit: cover; object-position: 50% 14%; }
+.goal-leaders i { border: 1.5px solid var(--text-dim); }
+.hub-goals li.on { color: var(--text-dim); }
+.hub-goals .goal-check { color: var(--ally-hi); }
+.goal-bosses ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.goal-boss { display: grid; justify-items: center; align-content: start; gap: 4px; font-size: var(--fs-md); }
+.goal-boss img { width: 100%; aspect-ratio: 3 / 4; margin-bottom: 8px; object-fit: cover; object-position: 50% 0; border-radius: var(--cut-md); corner-shape: bevel; box-shadow: var(--contour), 0 12px 24px rgba(0, 0, 0, .7); }
+.goal-boss b { font: 600 var(--fs-lg)/1.1 var(--serif); color: var(--text-bright); }
+.goal-boss.on img { filter: brightness(.5) saturate(.6); }
+/* As in Collections, a boss not yet met has no color. */
+.goal-boss.unmet img { filter: grayscale(1) brightness(.7); }
+.goal-boss small { font-size: var(--fs-xs); color: var(--text-muted); text-align: center; }
 .hub-goals .hub-note { grid-column: 1 / -1; }
 
 .hub-banner-actions { display: flex; gap: 26px; padding-top: 8px; }
@@ -3088,7 +3013,7 @@ button:focus-visible {
 .hub-banner-actions .hub-cost { margin: 0; }
 /* The result has its own place, so nothing moves when it lands. */
 .hub-outcome { min-height: 60px; display: flex; align-items: center; }
-.hub-links { display: flex; gap: 26px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.hub-links { display: flex; gap: 26px; }
 .hub-pull-result { display: flex; align-items: center; gap: 12px; }
 .hub-pull-result img { width: 56px; height: 56px; border-radius: var(--cut-sm); corner-shape: bevel; object-fit: cover; }
 .hub-pull-result strong { display: block; color: var(--gold-pale); font-size: var(--fs-md); font-weight: 600; }
@@ -3108,8 +3033,9 @@ button:focus-visible {
   .hub-top { flex-wrap: wrap; }
   .hub-roster { grid-template: minmax(0, 1fr) 640px / 112px minmax(0, 1fr); }
   .hub-side { grid-column: 1 / -1; }
-  .hub-banner { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
-  .hub-banner-art, .hub-banner-hero.featured, .hub-banner-hero.featured .hero-frame { min-height: 0; height: 100%; }
+  .screen.hub[data-page="banner"] .key { background-position: var(--focus, 74%) center; }
+  .screen.hub[data-page="banner"] .dark { background: linear-gradient(0deg, var(--ink-page) 34%, transparent 74%); }
+  .hub-banner { place-items: end center; padding-inline: 26px; }
 }
 
 /* Spoken reactions never take input or move the cards. */
@@ -3149,10 +3075,6 @@ button:focus-visible {
 .screen-menu { position: absolute; z-index: 3; top: calc(16px * var(--ui)); right: calc(16px * var(--ui) + env(safe-area-inset-right)); zoom: var(--ui); }
 .screen-back { position: absolute; z-index: 3; top: 14px; left: max(24px, env(safe-area-inset-left) / var(--ui)); zoom: var(--ui); }
 .backdrop.covered { visibility: hidden; }
-.menu-modal .btn:focus-visible, .pad .menu-modal .btn:focus { outline-offset: -5px; }
-/* Ending a run stands apart from the everyday choices above it. */
-.menu-modal .btn.danger:not(.armed) { color: var(--foe-soft); }
-.menu-modal .menu-actions .danger { margin-top: 10px; }
 
 .sheet {
   position: relative;
@@ -3273,11 +3195,47 @@ button:focus-visible {
   .sheet-nav button { padding: 0 6px; border-left: 0; border-bottom: 3px solid transparent; }
   .sheet-nav .on { border-bottom-color: var(--opal); }
   .sheet:not(.solo) > .sheet-body { padding-top: 24px; }
-  .hub-goals { grid-template-columns: 1fr; padding: 22px 26px; }
-  .hub-goals section:nth-child(2) { grid-area: auto; }
+  .hub-goals { grid-template-columns: 1fr; padding: 0 26px 26px; width: 100%; }
+  .pause { display: flex; flex-direction: column-reverse; gap: 56px; padding: 60px 40px 90px 60px; box-sizing: border-box; }
+  .pause-menu, .pause-curios { position: static; translate: none; }
+  .pause-menu { flex: none; }
+  .pause-curios { width: auto; min-height: 0; max-height: none; }
   .title-run { left: 0; right: 0; text-align: center; }
 }
 @media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 560px) {
   .title-run { top: calc(100% + 4px); }
   .result-party { margin-bottom: 14px; }
+}
+
+/* ---------- A hero answers ----------
+   A stone turns in the dark, then opens on the hero's painting. */
+.backdrop:has(.reveal) { background: var(--ink-deep); }
+/* Dark at once, so the result written behind it is never glimpsed first. */
+.backdrop:has(.reveal):not(.closing) { animation: none; }
+.reveal { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
+.reveal-stone, .reveal-art { position: absolute; inset: 0; }
+.reveal-stone { background: linear-gradient(112deg, transparent calc(var(--glance) - 12%), white var(--glance), transparent calc(var(--glance) + 6%)), var(--opal-cut); }
+.reveal-art { background: center / cover; }
+.reveal-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 90%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 62%, transparent), transparent 52%); }
+.reveal-words { position: absolute; left: min(82px, calc(6vw / var(--ui))); bottom: 76px; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
+.reveal h2 { margin: 0 0 0 -6px; font: italic 500 124px/1 var(--serif); color: var(--text-bright); text-shadow: 0 5px 30px var(--ink-deep); }
+.reveal p { margin: 4px 0 0; font-size: var(--fs-lg); color: var(--text); }
+.reveal .reveal-gain { display: flex; align-items: center; gap: 22px; margin: 12px 0 26px; color: var(--gold-light); font-weight: 600; }
+.reveal-gain span { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-stone { animation: stone 1.5s both, glance-once 1s .1s ease-in-out both; }
+  .reveal-art { animation: stone-open .7s .95s cubic-bezier(.6, 0, .2, 1) both; }
+  .reveal-words > * { animation: title-rise .5s var(--ease) 1.35s both; }
+  .reveal-words > :nth-child(2) { animation-delay: 1.45s; }
+  .reveal-words > :nth-child(n + 3) { animation-delay: 1.6s; }
+  .reveal .reveal-words > button.btn { animation: title-rise .5s var(--ease) 1.6s both; }
+}
+@keyframes stone {
+  0% { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%); animation-timing-function: var(--spring); }
+  34%, 56% { clip-path: polygon(50% calc(50% - 19vmin), calc(50% + 12vmin) calc(50% - 5vmin), 50% calc(50% + 19vmin), calc(50% - 12vmin) calc(50% - 5vmin)); animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+  100% { clip-path: polygon(50% -70%, 170% 45%, 50% 170%, -70% 45%); }
+}
+@keyframes stone-open {
+  from { clip-path: polygon(50% 45%, 50% 45%, 50% 45%, 50% 45%); }
+  to { clip-path: polygon(50% -70%, 170% 45%, 50% 170%, -70% 45%); }
 }

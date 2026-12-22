@@ -1,5 +1,9 @@
 import { expect, open, test, waitForPlayerTurn } from './fixtures';
 import { ROSTER } from '../src/content';
+import type { Page } from '@playwright/test';
+
+/** Fixes every summon roll: high misses, low brings a hero. */
+const rollSummons = (page: Page, roll: number) => page.evaluate((r) => { Math.random = () => r; }, roll);
 
 test('hub lets the player inspect roster, level up, pull on banner, and descend with a new hero', async ({ page }) => {
   await open(page);
@@ -22,6 +26,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   // Open Summon, summon once from Featured, then switch to Standard.
   await page.locator('.hub-tab[data-tab="banner"]').click();
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
+  await rollSummons(page, 0.99);
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
   await page.locator('[data-banner="standard"]').click();
@@ -79,9 +84,9 @@ test('a finished run pays its goals once and names them on the result', async ({
   await page.locator('.result-hero').first().click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
   await page.locator('.hub-tab[data-tab="goals"]').click();
-  // Both daily goals, the Act I chest and its first clear.
-  await expect(page.locator('.hub-goals li.on')).toHaveCount(4);
-  await expect(page.locator('.hub-goals li', { hasText: '3 different leaders' })).toContainText('1 / 3');
+  // Both daily goals and the Act I boss.
+  await expect(page.locator('.hub-goals li.on')).toHaveCount(3);
+  await expect(page.locator('.goal-leaders')).toHaveAttribute('aria-label', '1 of 3');
 });
 
 test('an offer previews the change on each hero it touches, and on no one else', async ({ page }) => {
@@ -102,6 +107,7 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await page.locator('#t-summon').click();
   const links = page.locator('.hub-links');
   const before = (await links.boundingBox())!.y;
+  await rollSummons(page, 0.99);
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
   expect((await links.boundingBox())!.y).toBeCloseTo(before, 0);
@@ -121,13 +127,31 @@ test('ten summons cost ten and show every result', async ({ page }) => {
   await open(page);
   await page.locator('#t-summon').click();
   await page.locator('[data-banner="standard"]').click();
+  // Only the guaranteed summon brings a hero, who is met before the full list.
+  await rollSummons(page, 0.99);
   await page.locator('#h-pull10').click();
+  await expect(page.locator('.reveal h2')).toBeVisible();
+  await page.keyboard.press('Enter');
   const results = page.getByRole('dialog', { name: 'Summoned' });
   await expect(results.locator('.summoned li')).toHaveCount(10);
-  expect(await results.locator('.summoned .hero').count()).toBeGreaterThanOrEqual(1);
+  await expect(results.locator('.summoned .hero')).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(results).toHaveCount(0);
   await expect(page.locator('.hub-banner-actions')).toContainText('100 / 80 Opals');
+});
+
+test('a hero who answers is met on their own painting, then waits in Heroes', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-summon').click();
+  await rollSummons(page, 0.001);
+  await page.locator('#h-pull').click();
+  const hero = page.getByRole('dialog', { name: 'Ondine' });
+  await expect(hero).toContainText('Joins You');
+  await expect(hero.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(hero).toHaveCount(0);
+  await page.locator('.hub-tab[data-tab="roster"]').click();
+  await expect(page.locator('.hub-hero[data-hero="hero_ondine"]')).toContainText('Lv 1');
 });
 
 for (const roster of [5, 8]) {
@@ -191,6 +215,7 @@ test('the main menu opens each page, marks what can be spent and comes back', as
   await expect(page.locator('#t-summon .hub-dot')).toBeVisible();
   await page.locator('#t-summon').click();
   await expect(page.locator('.hub-banner-info')).toContainText('160 / 80 Opals');
+  await rollSummons(page, 0.99);
   await page.locator('#h-pull').click();
   await page.locator('#h-pull').click();
   await expect(page.locator('#h-pull')).toBeDisabled();

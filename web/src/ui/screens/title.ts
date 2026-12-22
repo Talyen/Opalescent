@@ -5,18 +5,13 @@ import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
 import type { SaveState } from '../../progression';
 import type { RunSnapshot } from '../../runSave';
-import { makeHero } from '../../content';
+import { heroArt, type HeroId, makeHero } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 import { openSettings } from '../settingsSheet';
 
-const TITLE_KEYS = [
-  'assets/bg/ult_crimson.webp',
-  'assets/bg/ult_duelist.webp',
-  'assets/bg/ult_bodyguard.webp',
-  'assets/bg/ult_flora.webp',
-  'assets/bg/ult_melanthe.webp'
-];
+/** Crimson opens a new game. Every other hero follows once they belong to the player. */
+const FIRST: HeroId = 'hero_crimson';
 
 export interface MenuPages {
   open: (page: HubTab) => void;
@@ -36,6 +31,9 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
 
   function render() {
     const { run } = save;
+    // A saved run is shown by the hero who leads it.
+    const keys = (run?.leaderId ? [run.leaderId] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
+    keyIdx %= keys.length;
     const ready = pages.ready();
     host.innerHTML = `<div class="screen title">
       <div class="key a on"></div>
@@ -59,12 +57,12 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       host.querySelector<HTMLElement>('.key.b')!
     ];
     let activeLayer = 0;
-    layers[0].style.backgroundImage = `url(${TITLE_KEYS[keyIdx]})`;
+    layers[0].style.backgroundImage = `url(${keys[keyIdx]})`;
     clearInterval(keyTimer);
-    keyTimer = window.setInterval(() => {
-      keyIdx = (keyIdx + 1) % TITLE_KEYS.length;
+    if (keys.length > 1) keyTimer = window.setInterval(() => {
+      keyIdx = (keyIdx + 1) % keys.length;
       const nextLayer = 1 - activeLayer;
-      layers[nextLayer].style.backgroundImage = `url(${TITLE_KEYS[keyIdx]})`;
+      layers[nextLayer].style.backgroundImage = `url(${keys[keyIdx]})`;
       layers[nextLayer].classList.add('on');
       layers[activeLayer].classList.remove('on');
       activeLayer = nextLayer;

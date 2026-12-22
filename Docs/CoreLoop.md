@@ -114,6 +114,7 @@ There are no weapon banners or other banner types.
 - Pity and the guarantee carry between limited banners.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details states the exact odds, the average rate and every rule. History keeps the last 200 summons. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**.
+- **A summoned hero gets the whole screen.** An opal opens on their painting with their name and Joins You, or their new rank. One press moves on. Several heroes appear one at a time before the full list of ten. Materials never interrupt.
 
 Pulls that do not give a hero give upgrade materials. Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
 
@@ -129,7 +130,7 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | Act boss chests | 40, 80 and 160 by act | Once each per week |
 | First clear of an act | 40 | Once |
 
-A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page lists them with each act's weekly chest and first clear, and says when they start over. Summon links there, and a result names any goal the run completed.
+A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page shows Today and This Week beside the three act bosses, whose portraits stay gray until their weekly chest is earned, and says when each list starts over. Summon links there, and a result names any goal the run completed.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -173,6 +174,8 @@ It follows the character screen players know from other hero collectors.
 ## Collections
 
 Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, Resolve outcomes, events and locations. Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
+
+**Runs**, the last tab, keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. Runs finished before this existed cannot be reconstructed.
 
 - Ownership reveals a hero, their abilities and signature weapon together. Shared charms appear in color once owned. Older saves inherit these discoveries.
 - Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because landscapes are drawn independently. Only static kits and general habits appear here.

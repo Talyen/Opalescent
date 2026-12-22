@@ -1,5 +1,6 @@
 // What stands behind a summon: its exact odds, the last summons made and the results of ten at once.
-import { makeHero, ROSTER } from '../content';
+import { sound } from '../audio';
+import { heroArt, makeHero, ROSTER } from '../content';
 import {
   averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, pullChance, type PullResult,
   type SaveState, SOFT_PITY_START, SUMMON_HISTORY
@@ -70,6 +71,35 @@ export function openHistory(save: SaveState) {
       </div>${CLOSE}
     </section>`
   });
+}
+
+/** Each hero who answered, one at a time: a stone turns in the dark and opens on their painting. */
+export function reveal(save: SaveState, results: readonly PullResult[], done: () => void) {
+  const heroes = results.flatMap((r) => (r.heroId ? [{ ...r, heroId: r.heroId }] : []));
+  const show = (at: number) => {
+    const pulled = heroes[at];
+    if (!pulled) { done(); return; }
+    const hero = makeHero(pulled.heroId, 0);
+    // The save already holds every result, so later copies of the same hero are counted back.
+    const later = heroes.slice(at + 1).filter((r) => r.heroId === pulled.heroId).length;
+    sound.playResolveBell(true);
+    const { wrap, close } = openDialog({
+      label: hero.name,
+      onClose: () => window.setTimeout(() => show(at + 1)),
+      html: `<section class="reveal">
+        <i class="reveal-stone"></i>
+        <div class="reveal-art" style="background-image:url(${heroArt(pulled.heroId)})"></div>
+        <div class="reveal-words z">
+          <h2>${hero.name}</h2>
+          <p>${hero.title}</p>
+          <p class="reveal-gain">${pulled.duplicate ? `Rank ${Math.max(1, heroRank(save, pulled.heroId) - later)}` : 'Joins You'}${pulled.materials ? `<span>${resourceIcon('materials')}+${pulled.materials} Materials</span>` : ''}</p>
+          <button type="button" class="btn" data-close data-autofocus>Continue</button>
+        </div>
+      </section>`
+    });
+    wrap.querySelector('.reveal')!.addEventListener('click', (e) => { if (!(e.target as Element).closest('button')) close(); });
+  };
+  show(0);
 }
 
 /** Ten results at once. Heroes come first, so the good news is never buried. */

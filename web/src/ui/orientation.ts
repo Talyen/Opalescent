@@ -41,6 +41,8 @@ export function bindOrientation(stage: BattleStage) {
   };
   portrait.addEventListener('change', sync);
   sync();
+  // A battle never plays on behind another tab.
+  document.addEventListener('visibilitychange', () => setPaused('away', document.hidden));
 
   // Inert blocks taps and focus, but shortcuts listen on window itself.
   window.addEventListener('keydown', (event) => {

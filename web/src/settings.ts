@@ -8,6 +8,7 @@ export const KEY_ACTIONS = [
   { id: 'previous', name: 'Previous Target', key: 'a' },
   { id: 'next', name: 'Next Target', key: 'd' },
   { id: 'profile', name: 'Inspect Hero', key: 'p' },
+  { id: 'auto', name: 'Auto Battle', key: 'q' },
   { id: 'mute', name: 'Mute', key: 'm' }
 ] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number]['id'];
@@ -59,6 +60,11 @@ export function readSettings(raw: unknown): Settings {
   for (const { id } of KEY_ACTIONS) {
     const key = stored[id];
     if (typeof key === 'string' && canBind(key)) keys[id] = key.toLowerCase();
+  }
+  // An action added since these keys were stored may find its key already taken. It moves, and the player's choice stays.
+  for (const { id } of KEY_ACTIONS) {
+    const taken = () => KEY_ACTIONS.some((other) => other.id !== id && keys[other.id] === keys[id]);
+    if (stored[id] === undefined && taken()) keys[id] = [...'qertyfghzxcvb'].find((k) => !Object.values(keys).includes(k)) ?? keys[id];
   }
   return {
     master: level(r.master, base.master),

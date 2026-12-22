@@ -44,6 +44,7 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 - `engine.ts` owns rules, turns and run state. Keep it independent of Pixi and the DOM. Publish changes through subscriptions. For delayed actions, follow the generation-checked `wait` pattern and return on cancellation so an old turn cannot mutate a restarted run.
 - `new CombatEngine({ rng, delay })` injects randomness and pacing. Use `this.rng()` for combat rolls, never `Math.random()`. The seeded generator lives in `rng.ts`. `runRng(seed)` gives the game and simulator independent combat, pack and dialogue streams. Keep all hero lines in `voices.ts`. Use `planStory` in `stories.ts` for personal event eligibility, preview and commitment. Scenery uses a separate stream in `main.ts`.
 - `runSave.ts` defines the saved run. The engine publishes a `checkpoint` at each stop and after each choice, and `resumeRun` restores it with its random streams at the same position. New run state must join the snapshot or a resumed run will differ. Raise `RUN_VERSION` when an old snapshot can no longer be read. `runReport.ts` writes the text behind Copy Report from notes the engine keeps on each stop. `goals.ts` owns daily and weekly Opals. Pass `now` in tests instead of reading the clock.
+- `autoplay.ts` chooses an ability and target from visible previews. [Auto Battle](CombatDesignPrinciples.md#auto-battle) and the simulator's `tactical` policy share it, so a change to it needs a [balance check](#balance-changes).
 - `lessons.ts` decides which [first-run lesson](CombatDesignPrinciples.md#first-run-lessons) applies and `ui/lessonLine.ts` shows it. Clear `lessons` in the save to see them again. Debug addresses never teach.
 - Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability descriptions and referenced art paths.
 
@@ -59,13 +60,13 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 
 | Area | Files in `web/src/` |
 | --- | --- |
-| Ribbon, the pause button and stage taps or holds | `ui/battleHud.ts` |
+| Ribbon, Auto Battle, the pause button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, ability artwork, health bars and statuses | `ui/actionBar.ts`, `ui/worldBars.ts` |
 | Profile, pause menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict and the phase banner | `ui/overlays.ts`, `ui/resolveReveal.ts` |
 | Settings, their storage and what they change on the page | `settings.ts`, `ui/settingsSheet.ts`, `ui/display.ts` |
 | Stacked dialogs, the pause clock and How to Play | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
-| Summon details, history and ten results | `ui/summonSheets.ts` |
+| Summoned hero reveal, Summon details, history and ten results | `ui/summonSheets.ts` |
 | Controller input and arrow-key focus | `ui/gamepad.ts`, `ui/focusNav.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |

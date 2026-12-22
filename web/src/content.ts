@@ -703,6 +703,9 @@ function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
   };
 }
 
+/** A hero's full-screen painting, used wherever the interface is about one hero. */
+export const heroArt = (id: HeroId): string => makeHero(id, 0).ultimateArtPath!;
+
 export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
   const def = ENEMIES[key];
   return {

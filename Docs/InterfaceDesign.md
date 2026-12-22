@@ -32,6 +32,8 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 
+**Let the paintings do the work.** The game's identity is in its art, so a hero's key painting fills the title, Summon, a summoned hero's reveal and Victory. Set words directly on its dark side, without a panel. Never cover a face, and never show a hero the player does not have on the title. In narrow windows the words move below the figure.
+
 ## Reveal information progressively
 
 Give the player more precision as their interest becomes more specific. These are moments in an interaction. They can all happen on one screen.
@@ -78,11 +80,11 @@ Apply these principles to every screen. The [combat and Pick 3 guide](CombatDesi
 Menus follow what players know from other games. Save invention for the battle.
 
 - **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
-- **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do.
+- **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp. The scene darkens and the act, its path and the actions stand on it without a panel: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. An opal diamond marks the action in hand. Held curios sit opposite with their paintings. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do. A battle also holds still while another tab is in front.
 - **Settings is one sheet** with Game, Sound, Controls, How to Play, Progress and Credits. Every change applies and saves at once, with no Apply button. Settings belong to the device and stay out of the save file.
 - **Replacing progress asks twice.** An import says what the file holds before it replaces anything, and a reset asks again in place.
 - **How to Play explains rules, never plans.** List only keywords a player can meet today. Add a new keyword to `GLOSSARY` in `ui/guide.ts` when its mechanic ships.
-- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined.
+- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen.
 - **A result shows who fought,** the XP they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
 
 Leave out a permanent currency bar, red notification badges, login pop-ups and locked modes marked “coming soon”.
