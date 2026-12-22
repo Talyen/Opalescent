@@ -54,7 +54,7 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string, showTrait = fa
 const LEADER: EventDefinition = {
   backdrop: 'assets/bg/bg_shrine.webp',
   heading: () => 'Choose a Leader',
-  continueLabel: 'Descend',
+  continueLabel: 'Set Out',
   offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Lead', true)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()

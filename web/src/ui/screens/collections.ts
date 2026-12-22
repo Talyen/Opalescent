@@ -141,7 +141,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
           ${cut ? button('cut', 'View Cut-in') + motionControl(cut) : ''}
           <div class="links">${related(entry)}</div>${facts}
           ${unlocked(entry) ? `<h3>Source</h3>${entry.source}` : ''}
-          ${entry.category === 'Heroes' ? `<p>${button('hub', 'View in Hub')}</p>` : ''}
+          ${entry.category === 'Heroes' ? `<p>${button('hub', 'View in Heroes')}</p>` : ''}
         </article>
       </div>`;
   }

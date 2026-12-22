@@ -11,8 +11,9 @@ The structure follows Alchemy's: one named gold family with fixed jobs, and cont
 | Ink | `inkDeep`, `inkPage`, `inkWell`, `ink`, `ink2`, `ink3` | Surfaces, darkest to lightest. `inkDeep` and `inkPage` are cool near-black; `inkWell` through `ink3` are warm charcoal (switched from violet on 2026-12-13 after a side-by-side comparison). Letterbox and cut-in bars use `inkDeep`, the page uses `inkPage`, and recessed wells (bar tracks, medallions, portrait boxes) use `inkWell`. Panels run `ink2` → `ink`, and tooltips `ink3` → `ink`. |
 | Opal | `opal`, `opalGlow` | What is chosen, or the one thing to press. See [Opal](#opal). |
 | Bronze | `bronze`, `bronzeHover` | The warm ground behind Collections. |
-| Gold | `goldBase`, `goldLight`, `goldDeep`, `goldPale` | Alchemy's `UI_GOLD` values. Gold shows what the run has earned or costs: passed stops, resources, cooldowns and curio triggers. It never frames a surface or marks a selection. Hairline dividers use a faint base. Translucent golds (`--gold-dim`, `--gold-mid`, `--hairline`) are `color-mix()` of base. |
+| Gold | `goldBase`, `goldLight`, `goldDeep`, `goldPale` | Alchemy's `UI_GOLD` values. Gold shows what the run has earned or costs: passed stops, Rank, cooldowns and curio triggers. It never frames a surface or marks a selection. Hairline dividers use a faint base. Translucent golds (`--gold-dim`, `--gold-mid`, `--hairline`) are `color-mix()` of base. |
 | Flame | `flame`, `flamePale` | Ultimate charge and readiness, and the current stop on the path. |
+| Jewels | `sapphire`, `copper`, `jade`, `ruby`, `amethyst` | Icons for resources and the Heroes tabs, the boss and Camp still ahead on the path. Keep them deep so they never pass for opal. |
 | Text | `text`, `textBright`, `textMuted`, `textDim` | Body, hover, secondary and disabled text. |
 | Ally / Foe | `allyHi` … `allyLo`, `allySoft`; `foeHi` … `foeLo`, `foeSoft`, `foeBright` | Health bars and side markers. Ramps run hi → mid → lo for bar gradients. |
 | Block | `blockHi`, `block`, `blockLo` | The shield above the Health bar uses the Block keyword’s sky blue. |
@@ -23,10 +24,11 @@ Translucent variants are written as `color-mix(in srgb, var(--token) N%, transpa
 
 ## Opal
 
-[opal_texture.py](../Scripts/opal_texture.py) samples the blade of Ondine's scythe and cuts it into flat, hard-edged shards that tile. Run it again after changing the painting. It writes two files to `web/public/assets/`:
+[opal_texture.py](../Scripts/opal_texture.py) samples the blade of Ondine's scythe and cuts it into flat, hard-edged shards that tile. Run it again after changing the painting. It writes three files to `web/public/assets/`:
 
 - `opal.webp` (`--opal-cut`) fills the plated button and the wordmark. Text on it is `inkDeep`.
 - `opal_rim.webp` (`--opal-rim`) has deeper color, because a thin rim shows so little of it. It edges the selected card, medallion, acting portrait and tab.
+- `opal_fire.webp` has the same shards as `opal.webp` in the colors they turn when light crosses them. `--glance` in `styles.css` says where the light stands and `ui/light.ts` moves it with the pointer.
 
 `opal` is the flat stand-in where a texture cannot go, such as an underline or a focus ring. `opalGlow` is the light around a selection. Never replace either with a rainbow gradient.
 

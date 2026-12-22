@@ -17,6 +17,7 @@ import type { UiContext } from './ui/context';
 import { el } from './ui/dom';
 import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
+import { bindLight } from './ui/light';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, loadSave, persistSave, type RunSpoilsSummary } from './progression';
@@ -119,8 +120,8 @@ async function bootstrap() {
     onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); }
   });
   const renderOverlays = createOverlays(engine, stage, overlay);
-  const titleScreen = createTitleScreen(engine, screens, save);
   const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine);
+  const titleScreen = createTitleScreen(engine, screens, save, hubScreen);
   const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
   let wonBackdrop = stage.currentBackdrop;
@@ -132,7 +133,7 @@ async function bootstrap() {
   let lastSpoils: RunSpoilsSummary | null = null;
   const eventScreen = createEventScreen(engine, screens, () => wonBackdrop);
 
-  // Default to Begin or Continue unless another button has focus. Captured first and
+  // Default to Play or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -215,6 +216,7 @@ async function bootstrap() {
   }
 
   bindKeyboard(engine, battleHud, modals);
+  bindLight(ui);
   engine.subscribe(renderUI);
 
   // Debug entry points with the full party: /?battle=1, /?spoils=1, /?route=1, /?event=1,

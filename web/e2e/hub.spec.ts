@@ -3,7 +3,7 @@ import { ROSTER } from '../src/content';
 
 test('hub lets the player inspect roster, level up, pull on banner, and descend with a new hero', async ({ page }) => {
   await open(page);
-  await page.locator('#t-hub').click();
+  await page.locator('#t-heroes').click();
   await expect(page.locator('.screen.hub')).toBeVisible();
   await expect(page.locator('.hub-hero')).toHaveCount(8);
 
@@ -19,7 +19,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await expect(page.locator('.hub-trait')).toContainText('Guiding Flame');
   await expect(page.locator('.hub-hero[data-hero="hero_flora"]')).toContainText('Lv 2');
 
-  // Open Banner tab, pull once on Limited Banner, then switch to Standard Banner.
+  // Open Summon, summon once from Featured, then switch to Standard.
   await page.locator('.hub-tab[data-tab="banner"]').click();
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
   await expect(page.locator('.hub-goals li')).toHaveCount(4);
@@ -29,8 +29,8 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await page.locator('[data-banner="standard"]').click();
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Every Hero');
 
-  // Descend from Hub and choose Flora as leader.
-  await page.locator('#h-descend').click();
+  // Play from Heroes and choose Flora as leader.
+  await page.locator('#h-play').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.locator('.offer[data-id="hero_flora"]').click();
   await expect(page.locator('#offer-detail')).toContainText('Guiding Flame');
@@ -41,9 +41,9 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_flora']);
 });
 
-test('the roster fits every hero, moves by arrow keys and sends a locked hero to the Banner', async ({ page }) => {
+test('the roster fits every hero, moves by arrow keys and sends a locked hero to Summon', async ({ page }) => {
   await open(page);
-  await page.locator('#t-hub').click();
+  await page.locator('#t-heroes').click();
   for (const hero of await page.locator('.hub-hero').all()) {
     await hero.click();
     for (const section of ['level', 'weapon', 'charm', 'skills', 'rank']) {
@@ -78,7 +78,7 @@ test('a finished run pays its goals once and names them on the result', async ({
   });
   await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
   await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
-  await page.locator('#r-hub').click();
+  await page.locator('#r-heroes').click();
   await page.locator('.hub-tab[data-tab="banner"]').click();
   await expect(page.locator('.hub-goals li.on')).toHaveCount(2);
   await expect(page.locator('.hub-goals li').last()).toContainText('1 / 3');
@@ -99,7 +99,7 @@ test('an offer previews the change on each hero it touches, and on no one else',
 
 test('a pull lands beside its button, moves nothing and keeps focus', async ({ page }) => {
   await open(page);
-  await page.locator('#t-hub').click();
+  await page.locator('#t-heroes').click();
   await page.locator('.hub-tab[data-tab="banner"]').click();
   const goals = page.locator('.hub-goals');
   const before = (await goals.boundingBox())!.y;
@@ -110,7 +110,7 @@ test('a pull lands beside its button, moves nothing and keeps focus', async ({ p
 });
 
 for (const roster of [5, 8]) {
-  test(`a narrow window holds ${roster} leaders and the Hub`, async ({ page }) => {
+  test(`a narrow window holds ${roster} leaders and Heroes`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript((heroes) => localStorage.setItem('opalescent_save_v1', JSON.stringify({ ownedHeroes: heroes })),
       ['duelist', 'crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine'].slice(0, roster).map((id) => `hero_${id}`));
@@ -124,8 +124,8 @@ for (const roster of [5, 8]) {
         document.querySelector('#offer-detail')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
     }
     await open(page);
-    await page.locator('#t-hub').click();
-    for (const control of ['#h-title', '#h-descend', '[data-section="rank"]', '#h-level']) {
+    await page.locator('#t-heroes').click();
+    for (const control of ['#h-title', '#h-play', '[data-section="rank"]', '#h-level']) {
       await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
     }
   });
@@ -164,3 +164,17 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 500, height: 900 
     });
   }
 }
+
+test('the main menu opens each page, marks what can be spent and comes back', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#t-summon .hub-dot')).toBeVisible();
+  await page.locator('#t-summon').click();
+  await expect(page.locator('.hub-banner-info')).toContainText('160 / 80 Opals');
+  await page.locator('#h-pull').click();
+  await page.locator('#h-pull').click();
+  await expect(page.locator('#h-pull')).toBeDisabled();
+  await page.locator('#h-title').click();
+  await expect(page.locator('#t-summon .hub-dot')).toHaveCount(0);
+  await page.locator('#t-heroes').click();
+  await expect(page.locator('.hub-detail-title')).toBeVisible();
+});

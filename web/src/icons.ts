@@ -44,6 +44,7 @@ import flagBannerSvg from '@phosphor-icons/core/assets/fill/flag-banner-fill.svg
 import eyeSvg from '@phosphor-icons/core/assets/fill/eye-fill.svg?raw';
 import footprintsSvg from '@phosphor-icons/core/assets/fill/footprints-fill.svg?raw';
 import handGrabbingSvg from '@phosphor-icons/core/assets/fill/hand-grabbing-fill.svg?raw';
+import gemSvg from '@phosphor-icons/core/assets/fill/sketch-logo-fill.svg?raw';
 import dotSvg from '@phosphor-icons/core/assets/fill/dot-fill.svg?raw';
 
 const RAW_ICONS = {
@@ -88,6 +89,7 @@ const RAW_ICONS = {
   eye: eyeSvg,
   footprints: footprintsSvg,
   handGrabbing: handGrabbingSvg,
+  gem: gemSvg,
   dot: dotSvg
 } as const;
 

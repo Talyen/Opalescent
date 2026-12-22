@@ -36,7 +36,7 @@ test('a run survives a reload, and can be continued or abandoned from the title'
     await art.decode();
   });
   await page.reload();
-  await expect(page.locator('#t-go')).toHaveText('Begin');
+  await expect(page.locator('#t-go')).toHaveText('Play');
 });
 
 test('a debug battle leaves the saved run alone', async ({ page }) => {

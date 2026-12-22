@@ -40,6 +40,13 @@ export const PALETTE = {
   flame: '#f0b858',
   flamePale: '#ffe8b0',
 
+  // Jewels: icon colors, kept deep so they never pass for opal
+  sapphire: '#5b9cf2',
+  copper: '#dd8440',
+  jade: '#43b98f',
+  ruby: '#e2565f',
+  amethyst: '#a97bf0',
+
   // Text
   text: '#f0e7d6',
   textBright: '#fff5dc',

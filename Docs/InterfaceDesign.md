@@ -18,13 +18,19 @@ Let interface objects behave consistently too. A raised card invites attention. 
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
-**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. In the Hub, Descend is the plate, so Level Up, Upgrade, Recruit and Pull are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and pips need no count beside them.
+**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes and Summon, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and pips need no count beside them.
 
 ## Ink and opal
 
-The interface borrows two things from the paintings. **Ink** makes every surface: frameless, near-black and cut at two corners like a shard. **Opal** is the only ornament, and it always means something: this is chosen, or this is the one thing to press. If two unrelated things on a screen are opal, one of them is wrong.
+The interface borrows two things from the paintings. **Ink** makes every surface: frameless, near-black and cut evenly like a stone. **Opal** is the only ornament, and it always means something: this is chosen, or this is the one thing to press. If two unrelated things on a screen are opal, one of them is wrong.
 
-Set everything in EB Garamond. Screen titles, hero names in the Hub and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
+**Opal answers light.** Each shard turns to a second color where the light crosses it. The light stands under the pointer on a plate or the wordmark. Without a pointer it crosses a plate once every seven seconds and rests between passes. A rim glints once as its piece is chosen, then stays still. Nothing in battle glints on its own. Reduced motion keeps only the light under the pointer.
+
+**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for XP and Level, copper for Materials and Weapon, jade for Charm, ruby for Skills, gold for Rank, amethyst for Opals.
+
+**Show a resource where it is spent.** Put what the player holds against the cost beside the button. No screen carries a running total. A small opal diamond marks a menu page, hero or tab where something can be bought now.
+
+Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 
 ## Reveal information progressively
 

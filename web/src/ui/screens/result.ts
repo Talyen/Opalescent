@@ -1,12 +1,15 @@
-// Victory / Defeat / Retreat screen: the word, the path and the rewards banked to the Hub.
+// Victory / Defeat / Retreat screen: the word, the path and the rewards banked for later.
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
 import { runReport } from '../../runReport';
 import { copyText } from '../dom';
+import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import { charmById, type RunSpoilsSummary } from '../../progression';
 import { pathMarks } from './event';
+
+const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
 
 const ROMAN = ['I', 'II', 'III'];
 
@@ -17,9 +20,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const art = win ? 'assets/bg/ult_bodyguard.webp' : left ? 'assets/bg/bg_shrine.webp' : battleBackdrop;
   const parts: string[] = [];
   if (spoils) {
-    if (spoils.xp > 0) parts.push(`<span><strong>+${spoils.xp}</strong> XP</span>`);
-    if (spoils.materials > 0) parts.push(`<span><strong>+${spoils.materials}</strong> Materials</span>`);
-    if (spoils.opals > 0) parts.push(`<span><strong>+${spoils.opals}</strong> Opals</span>`);
+    if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
+    if (spoils.materials > 0) parts.push(earned('materials', spoils.materials));
+    if (spoils.opals > 0) parts.push(earned('opals', spoils.opals));
     if (spoils.chests.length > 0) {
       parts.push(`<span>Chest ${spoils.chests.map((a) => ROMAN[a - 1]).join(', ')}</span>`);
     }
@@ -41,8 +44,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${spoilsHtml}
       <div class="actions">
-        <button type="button" class="btn" id="r-go">Descend Again</button>
-        <button type="button" class="btn btn-quiet" id="r-hub">Hub</button>
+        <button type="button" class="btn" id="r-go">Play Again</button>
+        <button type="button" class="btn btn-quiet" id="r-heroes">Heroes</button>
         <button type="button" class="btn btn-quiet" id="r-report" aria-live="polite">Copy Report</button>
       </div>
     </div>
@@ -51,7 +54,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     sound.playConfirm();
     engine.startNewRun();
   });
-  host.querySelector('#r-hub')?.addEventListener('click', () => {
+  host.querySelector('#r-heroes')?.addEventListener('click', () => {
     sound.playConfirm();
     engine.openHub();
   });

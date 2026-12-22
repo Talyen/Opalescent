@@ -192,7 +192,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       <div class="menu-actions">
         <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
         <button type="button" class="btn" id="m-abandon">Abandon Run</button>
-        <button type="button" class="btn" id="m-title">Return to Title</button>
+        <button type="button" class="btn" id="m-title">Main Menu</button>
       </div>
     </section>`;
 

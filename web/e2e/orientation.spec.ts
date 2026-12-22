@@ -5,7 +5,7 @@ const landscape = { width: 844, height: 390 };
 
 test.use({ hasTouch: true, isMobile: true, viewport: landscape });
 
-test('portrait blocks play, then Begin works if fullscreen is denied', async ({ page }) => {
+test('portrait blocks play, then Play works if fullscreen is denied', async ({ page }) => {
   await page.addInitScript(() => {
     Element.prototype.requestFullscreen = async () => {
       document.documentElement.dataset.requested = 'true';

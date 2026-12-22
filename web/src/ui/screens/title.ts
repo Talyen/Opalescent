@@ -2,6 +2,7 @@
 import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
+import type { HubTab } from './hub';
 import type { SaveState } from '../../progression';
 
 const TITLE_KEYS = [
@@ -12,12 +13,21 @@ const TITLE_KEYS = [
   'assets/bg/ult_melanthe.webp'
 ];
 
-export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState) {
+export interface MenuPages {
+  open: (page: HubTab) => void;
+  /** Pages where the player can spend something now. */
+  ready: () => { heroes: boolean; summon: boolean };
+}
+
+const READY = '<i class="hub-dot" role="img" aria-label="Ready"></i>';
+
+export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, pages: MenuPages) {
   let keyIdx = 0;
   let keyTimer = 0;
 
   function render() {
     const { run } = save;
+    const ready = pages.ready();
     host.innerHTML = `<div class="screen title">
       <div class="key a on"></div>
       <div class="key b"></div>
@@ -25,8 +35,9 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       <div class="title-lockup z">
         <h1>Opalescent</h1>
         <div class="actions">
-          <button type="button" class="btn" id="t-go">${run ? 'Continue' : 'Begin'}</button>
-          <button type="button" class="btn btn-quiet" id="t-hub">Hub</button>
+          <button type="button" class="btn" id="t-go">${run ? 'Continue' : 'Play'}</button>
+          <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${ready.heroes ? READY : ''}</button>
+          <button type="button" class="btn btn-quiet" id="t-summon">Summon${ready.summon ? READY : ''}</button>
           <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
           ${run ? '<button type="button" class="btn btn-quiet" id="t-abandon">Abandon Run</button>' : ''}
         </div>
@@ -78,12 +89,14 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       sound.playConfirm();
       engine.openCollections();
     });
-    host.querySelector('#t-hub')?.addEventListener('click', () => {
-      enterLandscape();
-      sound.unlock();
-      sound.playConfirm();
-      engine.openHub();
-    });
+    for (const [id, page] of [['#t-heroes', 'roster'], ['#t-summon', 'banner']] as const) {
+      host.querySelector(id)!.addEventListener('click', () => {
+        enterLandscape();
+        sound.unlock();
+        sound.playConfirm();
+        pages.open(page);
+      });
+    }
   }
 
   return { render, stop: () => clearInterval(keyTimer) };

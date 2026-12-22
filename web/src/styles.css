@@ -1,8 +1,8 @@
 /* =====================================================================
    OPALESCENT — DESIGN & STYLE SYSTEM
    - Minimum font size: 18px (--fs-xs) everywhere across the UI.
-   - Ink and opal: surfaces are frameless ink with two cut corners, like a
-     shard (--cut-*). Opal marks only what is chosen or the one thing to press.
+   - Ink and opal: surfaces are frameless ink with cut corners, like a
+     stone (--cut-*). Opal marks only what is chosen or the one thing to press.
    - One typeface, EB Garamond. Display lines are italic, everything else roman.
    - Minimum thumbnail size: >= 46px for portraits so art is readable.
    - Semantic keyword colors for instant mechanical scanning.
@@ -38,10 +38,13 @@ html, body, #app {
   --btn-h: 54px;
   --icon-btn: 56px;
 
-  /* Two opposite corners are cut like a shard. Browsers without corner-shape round the same two. */
-  --cut-sm: 9px 0;
-  --cut-md: 16px 0;
-  --cut-lg: 24px 0;
+  /* Stones: surfaces are an emerald cut, buttons and bars a long stone with pointed ends.
+     Browsers without corner-shape round the same corners. */
+  --cut-sm: 7px;
+  --cut-md: 13px;
+  --cut-lg: 20px;
+  --cut-gem: 17px / 50%;
+  --cut-bar: 5px / 50%;
   --r-pill: 9999px;
 
   /* Palette: mirrors palette.ts (checked by content.test.ts). See Docs/Palette.md. */
@@ -70,6 +73,13 @@ html, body, #app {
   /* Flame light for charge and Ultimate glows */
   --flame: #f0b858;
   --flame-pale: #ffe8b0;
+
+  /* Jewels: icon colors, kept deep so they never pass for opal */
+  --sapphire: #5b9cf2;
+  --copper: #dd8440;
+  --jade: #43b98f;
+  --ruby: #e2565f;
+  --amethyst: #a97bf0;
 
   /* Text */
   --text: #f0e7d6;
@@ -225,6 +235,14 @@ button:focus-visible {
   70% { translate: -2px 0; }
 }
 
+/* Where the light stands on a piece of opal, from its left edge to its right. */
+@property --glance { syntax: '<percentage>'; inherits: true; initial-value: -30%; }
+@keyframes glance { 0%, 80% { --glance: -30%; } 100% { --glance: 130%; } }
+@keyframes glance-once { from { --glance: -30%; } to { --glance: 130%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:hover, :disabled, .btn-quiet) { animation: glance 7s ease-in-out -4.2s infinite; }
+}
+
 /* ---------- Shared Dark-Ink Surface & Button ---------- */
 .panel {
   background: linear-gradient(180deg, var(--ink-2) 0%, var(--ink) 100%);
@@ -243,15 +261,32 @@ button:focus-visible {
   font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ink-deep);
+  position: relative;
+  isolation: isolate;
   background: var(--opal-cut);
-  border-radius: var(--cut-md); corner-shape: bevel;
+  border-radius: var(--cut-gem); corner-shape: bevel;
   box-shadow: 0 0 0 3px var(--ink-deep), 0 8px 22px rgba(0, 0, 0, 0.72);
-  transition: background-position .7s var(--ease), transform .12s var(--ease), box-shadow .2s var(--ease), color .2s, filter .18s var(--ease), opacity .2s var(--ease);
+  transition: --glance .4s var(--ease), transform .12s var(--ease), box-shadow .2s var(--ease), color .2s, filter .18s var(--ease), opacity .2s var(--ease);
 }
 
-/* Turning the stone: the light moves across the shards. */
+/* Light crossing the stone. Each shard it touches turns to its other color (opal_fire.webp),
+   with one bright edge. It passes now and then, and follows the pointer (ui/light.ts). */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background:
+    linear-gradient(112deg, transparent calc(var(--glance) - 5%), white var(--glance), transparent calc(var(--glance) + 2%)),
+    url('/assets/opal_fire.webp') center / 240px;
+  mask-image: linear-gradient(112deg, transparent calc(var(--glance) - 26%), black calc(var(--glance) - 8%), black var(--glance), transparent calc(var(--glance) + 14%));
+}
+.btn:disabled::after, .menu-modal .btn::after { content: none; }
+
 .btn:hover:not(:disabled) {
-  background-position: calc(50% + 70px) calc(50% + 26px);
+  --glance: var(--pointer, 50%);
   box-shadow: 0 0 0 3px var(--ink-deep), 0 0 26px color-mix(in srgb, var(--opal-glow) 60%, transparent), 0 8px 22px rgba(0, 0, 0, 0.8);
 }
 
@@ -262,9 +297,8 @@ button:focus-visible {
 
 .btn:disabled { cursor: default; color: var(--text-dim); background: var(--ink-3); }
 
-.btn.nudge {
-  animation: btn-nudge .36s var(--ease);
-}
+.btn.nudge:not(:disabled) { animation: btn-nudge .36s var(--ease); }
+.btn.nudge:not(:hover, :disabled) { animation: btn-nudge .36s var(--ease), glance 7s ease-in-out -4.2s infinite; }
 
 @keyframes btn-nudge {
   35% { filter: brightness(1.12); box-shadow: 0 0 0 3px var(--ink-deep), 0 0 30px color-mix(in srgb, var(--opal-glow) 80%, transparent); }
@@ -867,7 +901,7 @@ button:focus-visible {
 .wbar .track {
   position: relative;
   height: 10px;
-  border-radius: 6px 0; corner-shape: bevel;
+  border-radius: var(--cut-bar); corner-shape: bevel;
   background: var(--ink-well);
   border: 1px solid var(--ink-deep);
   box-shadow: 0 0 0 1px var(--ink-deep), 0 3px 8px rgba(0, 0, 0, 0.85);
@@ -1161,7 +1195,7 @@ button:focus-visible {
   width: 100%;
   height: 10px;
   margin-top: 14px;
-  border-radius: 6px 0; corner-shape: bevel;
+  border-radius: var(--cut-bar); corner-shape: bevel;
   background: var(--ink-well);
   box-shadow: 0 0 0 1px var(--ink-deep);
   overflow: hidden;
@@ -1386,13 +1420,13 @@ button:focus-visible {
 }
 
 .menu-modal .btn:last-child {
-  border-radius: 0 0 24px;
+  border-radius: 0 0 20px 20px;
   corner-shape: bevel;
 }
 
 .menu-modal .menu-actions:first-child .btn:first-child {
   border-top: 0;
-  border-radius: 24px 0 0;
+  border-radius: 20px 20px 0 0;
   corner-shape: bevel;
 }
 
@@ -1722,6 +1756,25 @@ button:focus-visible {
 }
 
 
+/* The same light in the wordmark. It follows the pointer anywhere on the title. */
+.title-lockup h1 { position: relative; transition: --glance .5s var(--ease); }
+.title-lockup h1::after {
+  content: 'Opalescent' / '';
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  background:
+    linear-gradient(112deg, transparent calc(var(--glance) - 3%), white var(--glance), transparent calc(var(--glance) + 1%)),
+    url('/assets/opal_fire.webp') 0 0 / 300px;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  mask-image: linear-gradient(112deg, transparent calc(var(--glance) - 24%), black calc(var(--glance) - 6%), black var(--glance), transparent calc(var(--glance) + 10%));
+}
+.title-lockup h1.lit { --glance: var(--pointer); }
+@media (prefers-reduced-motion: no-preference) {
+  .title-lockup h1:not(.lit) { animation: glance 9s ease-in-out -6s infinite; }
+}
+
 /* ---------- Pick 3 and party strip ---------- */
 .shrine .z { zoom: var(--pick-scale); }
 
@@ -1790,7 +1843,7 @@ button:focus-visible {
   display: flex;
   width: 66px;
   height: 9px;
-  border-radius: 5px 0; corner-shape: bevel;
+  border-radius: var(--cut-bar); corner-shape: bevel;
   background: var(--ink-well);
   border: 1px solid var(--ink-deep);
   overflow: hidden;
@@ -1891,6 +1944,9 @@ button:focus-visible {
 }
 
 .path-marks i.done { color: var(--gold-base); }
+/* What is certain to lie ahead keeps its own color. */
+.path-marks i.boss:not(.done, .here, .fell, .left) { color: var(--ruby); }
+.path-marks i.camp:not(.done, .here, .fell, .left) { color: var(--copper); }
 
 .path-marks i { position: relative; }
 
@@ -2234,7 +2290,7 @@ button:focus-visible {
   .result .key { animation: kb 18s ease-in-out infinite alternate; }
   .result-center b { animation: title-rise .48s var(--ease) both; }
   .result-path .path-marks i { animation: mark-pop .3s var(--ease) calc(140ms + var(--i, 0) * 55ms) both; }
-  .result-center .btn { animation: prepare-fade .35s .42s backwards; }
+  .result-center .actions { animation: prepare-fade .35s .42s backwards; }
 }
 
 @keyframes detail-rise {
@@ -2648,6 +2704,17 @@ button:focus-visible {
   }
 }
 
+/* A rim catches the light once, as its piece is chosen, and then rests. */
+:is(.offer.sel .offer-face, .offer-result .offer-face, .card.sel, .coin.now:not(.foe), .hub-hero.sel) {
+  background:
+    linear-gradient(112deg, transparent calc(var(--glance) - 22%), white var(--glance), transparent calc(var(--glance) + 10%)) border-box,
+    var(--opal-rim) border-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.offer.sel .offer-face, .card.sel, .coin.now:not(.foe), .hub-hero.sel) { animation: glance-once .9s .08s ease-in-out both; }
+  .action-bar.arming .card.sel { animation: glance-once .9s .08s ease-in-out both, arm-pulse 1.5s ease-in-out infinite; }
+}
+
 /* ---------- Quiet secondary buttons & Result spoils ---------- */
 .title-lockup .actions,
 .result-center .actions {
@@ -2676,12 +2743,15 @@ button:focus-visible {
   position: absolute;
   inset: auto 20px 9px;
   height: 1px;
+  border-radius: 0;
+  mask: none;
   background: var(--opal);
   scale: 0 1;
   transition: scale .24s var(--ease);
 }
-.btn-quiet { position: relative; }
 .btn-quiet:hover::after { scale: 1; }
+/* A page of the menu where something can be spent now. */
+.btn-quiet .hub-dot { position: static; width: 10px; height: 10px; margin-left: 2px; }
 .title-lockup .btn-quiet.armed, .title-lockup .btn-quiet.armed:hover { color: var(--foe-soft); background: none; }
 
 .result-spoils {
@@ -2694,6 +2764,7 @@ button:focus-visible {
   font-size: var(--fs-md);
   text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
 }
+.result-spoils span { display: flex; align-items: center; gap: 6px; }
 .result-spoils .goal-done { display: flex; align-items: center; gap: 5px; }
 .result-spoils .goal-done svg { color: var(--ally-hi); }
 .result-spoils strong {
@@ -2731,7 +2802,6 @@ button:focus-visible {
 .hub-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   padding: 14px max(24px, env(safe-area-inset-right) / var(--ui)) 14px max(24px, env(safe-area-inset-left) / var(--ui));
 }
@@ -2749,14 +2819,8 @@ button:focus-visible {
 :is(.hub-tab, .hub-chip):hover { color: var(--text-bright); }
 .hub-tab.on, .hub-chip.sel { border-image: var(--opal-line); color: var(--text-bright); }
 
-.hub-resources { display: flex; gap: 26px; font-size: var(--fs-xs); color: var(--text-muted); }
-.hub-resources span { display: inline-flex; align-items: center; gap: 7px; }
-.hub-resources svg { color: var(--gold-light); }
-.hub-resources strong { color: var(--gold-pale); font-weight: 600; font-variant-numeric: tabular-nums; }
-.hub-resources small { font-size: inherit; }
-
-.hub-top-cta { display: flex; gap: 10px; align-items: center; }
-.hub-top-cta .btn { height: 44px; padding: 0 22px; font-size: var(--fs-md); }
+.hub-back { margin-right: 12px; }
+.hub-top .btn { margin-left: auto; height: 44px; padding: 0 22px; font-size: var(--fs-md); }
 .hub-body { min-height: 0; }
 
 .hub-roster {
@@ -2841,7 +2905,7 @@ button:focus-visible {
 .hub-figure .hero-frame > :is(img, canvas) { --body: min(84cqh, 118cqw); top: calc(93% + var(--body) * var(--dy)); }
 .hub-detail-title { position: absolute; top: 10px; left: 18px; z-index: 2; max-width: 330px; text-shadow: 0 2px 10px var(--ink-deep), 0 0 4px var(--ink-deep); pointer-events: none; }
 .hub-detail-title h3 { margin: 0; font: italic 500 62px/1 var(--serif); color: var(--text-bright); }
-.hub-detail-title p { margin: 6px 0 0; font-size: var(--fs-md); color: var(--text-muted); }
+.hub-detail-title p { margin: 6px 0 0; font-size: var(--fs-md); color: color-mix(in srgb, var(--accent) 60%, var(--text-bright)); }
 .hub-detail-title .hub-role { max-width: 250px; font: var(--fs-body)/1.25 var(--serif); color: var(--text); text-wrap: balance; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2854,7 +2918,7 @@ button:focus-visible {
 @keyframes hub-grew { 25% { opacity: 1; filter: brightness(2.6); transform: scale(1.06); } }
 
 .hub-side { display: flex; flex-direction: column; min-height: 0; padding-bottom: 20px; }
-.hub-sections { display: flex; border-radius: 16px 0 0; corner-shape: bevel; overflow: hidden; background: color-mix(in srgb, var(--ink-3) 88%, transparent); }
+.hub-sections { display: flex; border-radius: 13px 13px 0 0; corner-shape: bevel; overflow: hidden; background: color-mix(in srgb, var(--ink-3) 88%, transparent); }
 .hub-sections button {
   position: relative;
   flex: 1;
@@ -2869,7 +2933,7 @@ button:focus-visible {
 }
 .hub-sections button:hover { color: var(--text-bright); }
 .hub-sections .on { border-image: var(--opal-line); color: var(--text-bright); }
-.hub-sections .hub-dot { top: 6px; right: 22px; }
+.hub-sections .hub-dot { top: 7px; right: 14px; width: 10px; height: 10px; }
 
 .hub-panel {
   flex: 1;
@@ -2880,7 +2944,7 @@ button:focus-visible {
   padding: 18px 22px;
   overflow-y: auto;
   scrollbar-width: thin;
-  border-radius: 0 0 16px; corner-shape: bevel;
+  border-radius: 0 0 13px 13px; corner-shape: bevel;
   background: linear-gradient(180deg, color-mix(in srgb, var(--ink-3) 88%, transparent), color-mix(in srgb, var(--ink) 94%, transparent));
 }
 .hub-panel-hd { display: flex; align-items: center; gap: 12px; }
@@ -2908,11 +2972,17 @@ button:focus-visible {
 .hub-shell :is(.hub-panel, .hub-banner-actions) .btn:not(:disabled) {
   color: var(--text-bright);
   border: 3px solid transparent;
-  background: linear-gradient(var(--ink-3), var(--ink)) padding-box, var(--opal-rim) border-box;
+  /* The light runs around the rim and leaves the words alone. */
+  background:
+    linear-gradient(var(--ink-3), var(--ink)) padding-box,
+    linear-gradient(112deg, transparent calc(var(--glance) - 22%), white var(--glance), transparent calc(var(--glance) + 10%)) border-box,
+    var(--opal-rim) border-box;
 }
+.hub-shell :is(.hub-panel, .hub-banner-actions) .btn { animation: none; }
+.hub-shell :is(.hub-panel, .hub-banner-actions) .btn::after { content: none; }
 .hub-panel footer { margin-top: auto; display: flex; align-items: center; justify-content: flex-end; gap: 18px; padding-top: 6px; }
 .hub-cost { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font: var(--fs-body) var(--serif); color: var(--text); font-variant-numeric: tabular-nums; }
-.hub-cost svg { color: var(--gold-light); }
+.hub-cost, .hub-pull-result strong { white-space: nowrap; }
 .hub-cost.short { color: var(--foe-bright); }
 .hub-max { font: 500 var(--fs-md) var(--serif); color: var(--gold-light); }
 
@@ -2982,7 +3052,7 @@ button:focus-visible {
 .hub-goals li { display: grid; grid-template-columns: 1fr 60px 60px; align-items: center; padding: 3px 0; font-size: var(--fs-xs); color: var(--text); }
 .hub-goals li > :not(:first-child) { text-align: right; }
 .hub-goals .hub-goal-count { color: var(--text-muted); }
-.hub-goals strong:not(.kw) { color: var(--gold-light); font-weight: 600; }
+.hub-goals strong:not(.kw) { color: var(--amethyst); font-weight: 600; }
 .hub-goals li.on { color: var(--text-muted); }
 .hub-goals li.on strong { color: var(--text-muted); }
 .hub-goals li.on .hub-goal-count { color: var(--ally-hi); }
@@ -3007,7 +3077,6 @@ button:focus-visible {
 /* A narrow, tall window stacks the hero above the panel. */
 @media (max-width: 659px) and (orientation: portrait) {
   .hub-top { flex-wrap: wrap; }
-  .hub-resources { order: 1; width: 100%; justify-content: center; }
   .hub-roster { grid-template: minmax(0, 1fr) 640px / 112px minmax(0, 1fr); }
   .hub-side { grid-column: 1 / -1; }
   .hub-banner { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }

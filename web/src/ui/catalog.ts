@@ -88,7 +88,7 @@ export function catalog(journal: Journal) {
 
   for (const id of ROSTER) {
     const hero = makeHero(id, 0);
-    character(hero, hero.title, STARTER_ROSTER.includes(id) ? 'Starting roster' : `Recruit ${hero.name} from the Banner`, id);
+    character(hero, hero.title, STARTER_ROSTER.includes(id) ? 'Starting roster' : `Summon ${hero.name}`, id);
   }
   for (const key of Object.keys(ENEMIES) as EnemyKey[]) {
     const enemy = makeEnemy(key, 0);
@@ -105,7 +105,7 @@ export function catalog(journal: Journal) {
     entry.details.push(['Effect', outcome.desc], ['Resolve', outcome.subtitle]);
   }
   for (const charm of CHARMS) {
-    const entry = add(charm.id, 'Equipment', charm.name, 'Shared charm', 'Earn from a descent or boss chest');
+    const entry = add(charm.id, 'Equipment', charm.name, 'Shared charm', 'Earn from a run or boss chest');
     entry.art.push({ path: `assets/cards/${charm.id}.webp`, name: charm.name, owner: charm.id });
     entry.details.push(['Effect', charm.detail]);
   }
@@ -143,7 +143,7 @@ export function catalog(journal: Journal) {
   }
   for (const path of [shrine, ...BATTLE_BACKGROUNDS]) {
     const entry = add(path, 'Locations', locationName(path), path === shrine ? 'Sanctuary' : 'Battlefield',
-      path === shrine ? 'Visit the Hub or choose a leader' : 'Fight on this landscape');
+      path === shrine ? 'Visit Heroes or choose a leader' : 'Fight on this landscape');
     entry.art.push({ path, name: entry.name, owner: path });
     for (const [id, paths] of Object.entries(journal.sightings)) {
       if (paths.includes(path) && entries.get(id)?.category === 'Enemies') entry.links.push(id);
