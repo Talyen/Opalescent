@@ -31,7 +31,7 @@ test('Oriel idle loops with a matching cast texture, hit mask and planted feet',
       previous = index;
     }
     return { quarters: quarters.size, frames: frames.size, masks: masks.size, anchors: anchors.size };
-  }, clips.idle.cells * clips.idle.paths.length);
+  }, clips.guard.cells * clips.guard.paths.length);
   // Check progress across the whole clip independently of the host's frame rate.
   expect(result.quarters).toBe(4);
   // Taps and the health bar keep the still silhouette while the drawing moves.
@@ -70,7 +70,7 @@ test('idle keeps advancing when decoding takes longer than a strip', async ({ pa
   await page.waitForFunction((cells) => {
     const actor = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
     return actor.inspectMotion().frame >= cells * 2;
-  }, clips.idle.cells, { timeout: 10_000 });
+  }, clips.guard.cells, { timeout: 10_000 });
 });
 
 test('Riposte holds a wide stance, then returns through Lunge with bounded decoded strips', async ({ page }) => {

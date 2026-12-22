@@ -8,6 +8,7 @@ import { approach, CombatantActor, STRIKE_IMPACT, type VFXSpriteParticle } from 
 import { HitStop } from './hitStop';
 import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
+import { battleArt } from './heroScale';
 import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
@@ -180,7 +181,8 @@ export class BattleStage {
   }
 
   private async ensureMotions(units: readonly Combatant[]) {
-    await Promise.all(units.map(({ spritePath }) => {
+    await Promise.all(units.map((unit) => {
+      const spritePath = battleArt(unit.spritePath);
       const clips = motionClips.get(spritePath);
       if (!clips) return Promise.resolve();
       const pending = this.motionLoads.get(spritePath);
@@ -194,7 +196,7 @@ export class BattleStage {
         this.motions.set(spritePath, set);
         // Recruits can already be on stage when the compressed strips arrive.
         for (const unit of this.engine.allUnits) {
-          if (unit.spritePath === spritePath) this.actors.get(unit.id)?.attachMotion(set);
+          if (battleArt(unit.spritePath) === spritePath) this.actors.get(unit.id)?.attachMotion(set);
         }
       }).catch(error => {
         console.warn('Using static artwork', spritePath, error);
@@ -207,7 +209,7 @@ export class BattleStage {
   async ensureUnitSprites(units: readonly Combatant[]) {
     // Bootstrap and the first stage sync can request the same actors. Both
     // must wait for the in-flight textures before reporting the stage ready.
-    const paths = [...new Set(units.map(u => u.spritePath))];
+    const paths = [...new Set(units.map(u => battleArt(u.spritePath)))];
     const pending = paths.map(path => this.loadingSprites.get(path));
     const missing = paths.filter(path => !Assets.cache.has(path) && !this.loadingSprites.has(path));
     if (!missing.length) {
@@ -247,7 +249,7 @@ export class BattleStage {
     // Scope startup preparation to the active participants (or starter heroes on Title/Hub)
     // instead of preloading every enemy upfront.
     const initialUnits = this.engine.allUnits.length > 0 ? this.engine.allUnits : makeStartingParty();
-    const assetPaths = [this.backdropPath, ...new Set(initialUnits.map((unit) => unit.spritePath))];
+    const assetPaths = [this.backdropPath, ...new Set(initialUnits.map((unit) => battleArt(unit.spritePath)))];
     await Promise.all([
       Assets.load(assetPaths),
       startsInBattle && this.ensureMotions(initialUnits),
@@ -422,7 +424,7 @@ export class BattleStage {
     if (!isBattle) return;
 
     const all = this.engine.allUnits;
-    const missing = all.some((u) => !Assets.cache.has(u.spritePath));
+    const missing = all.some((u) => !Assets.cache.has(battleArt(u.spritePath)));
     void this.prepareHudArt(all);
     if (missing) {
       void this.ensureUnitSprites(all);
@@ -430,7 +432,7 @@ export class BattleStage {
     }
     void this.ensureMotions(all);
     const aspectOf = (unit: Combatant) => {
-      const tex = Assets.get<Texture>(unit.spritePath);
+      const tex = Assets.get<Texture>(battleArt(unit.spritePath));
       return tex.width / tex.height;
     };
     const formation = formationFor(all, aspectOf);
@@ -450,13 +452,13 @@ export class BattleStage {
     for (const unit of all) {
       let actor = this.actors.get(unit.id);
       if (!actor) {
-        const tex = Assets.get<Texture>(unit.spritePath);
+        const tex = Assets.get<Texture>(battleArt(unit.spritePath));
         actor = new CombatantActor(
           unit,
           tex,
           this.vfxTextures,
           LANDSCAPE_LIGHTS[this.backdropPath],
-          this.motions.get(unit.spritePath),
+          this.motions.get(battleArt(unit.spritePath)),
           (id) => (this.onTapUnit ? this.onTapUnit(id) : this.engine.tapUnit(id)),
           (id) => (this.onHoldUnit ? this.onHoldUnit(id) : this.engine.inspectUnit(id)),
           (id, hovered) => this.onHoverUnit?.(id, hovered),
@@ -470,7 +472,6 @@ export class BattleStage {
 
       const pos = stageSlot(unit, aspectOf(unit), formation, this.viewW / this.arenaScale);
       if (actor.targetX !== pos.x || actor.targetY !== pos.y || actor.targetScale !== pos.scale) {
-        actor.root.zIndex = pos.front ? 2 : 1;
         actor.setRow(pos.front);
         actor.root.position.set(pos.x, pos.y);
         actor.root.scale.set(pos.scale);

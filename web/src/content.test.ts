@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeActBoss, makeAllHeroes, makeEnemy, makeEncounter } from './content';
 import basics from './basicMotion.json';
+import duelist from './duelistMotion.json';
 import enemyIdles from './enemyMotion.json';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { ACTS, FINAL_ACT } from './engine';
+import { battleArt } from './heroScale';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
@@ -208,6 +210,21 @@ describe('assets', () => {
         .toBeLessThan(6 * 1024 ** 2);
       for (const path of clip.paths) expect(shippedAssets.has(path), path).toBe(true);
     }
+  });
+
+  it('fields Oriel in a guard that every one of her actions leaves from and returns to', () => {
+    const still = battleArt('assets/sprites/hero_duelist.webp');
+    expect(still).toBe('assets/sprites/hero_duelist_guard.webp');
+    expect(shippedAssets.has(still)).toBe(true);
+    const { guard, lunge, riposte } = duelist;
+    for (const [name, clip] of Object.entries({ guard, lunge, riposte })) {
+      // One scale and one floor, or she would jump between clips.
+      expect(clip.bounds.width / clip.width, name).toBeCloseTo(clip.bounds.height / clip.height, 1);
+      expect(clip.poses, name).toHaveLength(name === 'guard' ? 0 : clip.paths.length * clip.cells);
+      for (const path of clip.paths) expect(shippedAssets.has(path), path).toBe(true);
+    }
+    expect(lunge.counterFrom).toBeLessThan(lunge.impact);
+    expect(lunge.impact / lunge.fps).toBeLessThanOrEqual(0.4);
   });
 
   it('ships a complete, bounded idle for every non-boss enemy', () => {

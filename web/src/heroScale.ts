@@ -16,3 +16,11 @@ export const heroMeasurements = new Map([
   ['assets/sprites/hero_sevra.webp', measure(377, 775, 18)],
   ['assets/sprites/hero_ondine.webp', measure(574, 773, 122)]
 ]);
+
+/** Heroes who fight from a guard. The menus keep the painting, and both share its scale and ground line. */
+const guards = new Map([
+  ['assets/sprites/hero_duelist.webp', 'assets/sprites/hero_duelist_guard.webp']
+]);
+
+/** The still a combatant rests on in battle. */
+export const battleArt = (path: string) => guards.get(path) ?? path;

@@ -1,4 +1,5 @@
 """Bake the Flow idle and action takes into independently decodable strips. Run from any cwd."""
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import json
 
@@ -93,72 +94,72 @@ def idle():
     return bake("idle", frames, 24, poses, None)
 
 
-# The source crop loses only the very end of the thin diagonal at the top
-# during the turns. Continue that ink stroke into transparent headroom.
-HEADROOM = 72
-EXTENSIONS = {"lunge": (126, [14, 34, 46, 52, 51, 47, 40, 30, 19, 9]),
-              "riposte": (45, [25, 44, 54, 52, 37, 11])}
+# The guard comes from the old Lunge windup, so its art keeps the 652 px standing plate
+# as its scale. All guard clips share the coordinates of the trimmed guard still.
+GUARD_SCALE = 774 / 652
 
 
-def headroom(image, name, i):
-    first, lengths = EXTENSIONS[name]
-    out = np.pad(image, ((HEADROOM, 0), (0, 0), (0, 0)))
-    if not first <= i < first + len(lengths):
-        return out
-    length = lengths[i - first]
-    y, x = np.where(image[:18, :, 3] > 140)
-    slope, center = np.polyfit(y, x, 1)
-    half = len(x) / 36
-    for dy in range(1, length + 1):
-        pos = center - dy * slope
-        size = half * min(1, (length + 1 - dy) / 12)
-        start = int(pos - size - 1)
-        end = int(pos + size + 2)
-        dist = np.arange(start, end) - pos
-        alpha = np.clip(size + 0.5 - abs(dist), 0, 1)[:, None]
-        sample = image[1, np.rint(center + slope + dist).astype(int)]
-        out[HEADROOM - dy, start:end] = sample * alpha
-    return out
+def guard_still():
+    """Trim the key plate into the still the battle uses for taps, bars and shadows."""
+    k = GUARD_SCALE / 1.55
+    plate = key(cv2.imread(str(VIDEO.with_name("duelist_guard_key.png"))))
+    ys, xs = np.where(plate[:, :, 3] > 140)
+    crop = plate[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    size = (round(crop.shape[1] * k), round(crop.shape[0] * k))
+    crop = cv2.resize(crop, size, interpolation=cv2.INTER_AREA)
+    crop[:, :, :3] *= 255 / np.maximum(1, crop[:, :, 3:])
+    Image.fromarray(np.clip(crop + 0.5, 0, 255).astype(np.uint8)).save(
+        ROOT / "web/public/assets/sprites/hero_duelist_guard.webp", quality=92, method=6, alpha_quality=100)
+    print("guard still", size)
+    return size
 
 
-def action(name, indices, left, right, lifts, impact):
-    # The action plate contains a 342 x 652 copy at (279, 34). Retain the
-    # standing root, including when one foot travels past the static bounds.
-    cap = cv2.VideoCapture(str(VIDEO.with_name(f"duelist_{name}.mp4")))
+def body(rgba, reach=None):
+    """Keep her and her blade. The takes add speed lines and sparks that never touch either."""
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((rgba[:, :, 3] > 60).astype(np.uint8))
+    mask = cv2.dilate((labels == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])).astype(np.uint8), np.ones((5, 5), np.uint8))
+    rgba[mask == 0] = 0
+    if reach:
+        rgba[:, reach:] = 0
+    return rgba
+
+
+def guard_clip(name, video, plate, crop, indices, fps, size, ease=0, reach=None, lifts=None, impact=None):
+    """Bake one take. `plate` is (scale, left, sole) of the key inside it, `crop` is left, top, right, bottom."""
+    scale, origin, sole = plate
+    k = GUARD_SCALE / scale
+    left, top, right, bottom = crop
+    bounds = dict(left=round((left - origin) * k, 2), bottom=round((bottom - sole - 1) * k, 2),
+                  width=round((right - left) * k, 2), height=round((bottom - top) * k, 2))
+    cap = cv2.VideoCapture(str(VIDEO.with_name(video)))
     if cap.get(cv2.CAP_PROP_FPS) != 24 or cap.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
         raise ValueError(name)
-    k = 774 / 652
-    bounds = dict(left=round((left - 279) * k, 2), bottom=round((700 - 686) * k, 2),
-                  width=round((right - left) * k, 2), height=round((700 + HEADROOM) * k, 2))
-    frames, poses = [], []
+    art, contacts = {}, {}
     for i in range(192):
         ok, frame = cap.read()
+        if not ok:
+            raise ValueError(f"{name} {i}")
         if i not in indices:
             continue
-        if not ok or frame.shape[:2] != (720, 1280):
-            raise ValueError(i)
-        image = headroom(key(frame), name, i)
-        alpha = image[HEADROOM:, :, 3]
-        y, x = np.where(image[:, :, 3] > 140)
-        if x.min() <= left or x.max() >= right - 1 or y.min() == 0 or y.max() >= 699 + HEADROOM:
-            raise ValueError(f"Clipped {name} {i}")
-        contacts = {}
-        for boot, start, end in [('leftBoot', 180, 465), ('rightBoot', 465, 800)]:
-            ys, xs = np.where(alpha[580:, start:end] > 140)
-            cx = start + np.median(xs[ys >= ys.max() - 8])
-            point = dict(x=round((cx - 279) * k, 1), rise=round((685 - 580 - int(ys.max())) * k, 1))
-            # Artist-authored clearance distinguishes a step from depth.
-            times, values = zip(*lifts[boot])
-            lift = round(float(np.interp(i, times, values)), 1)
-            if lift:
-                point['lift'] = lift
-            contacts[boot] = point
-        poses.append(dict(contacts=contacts))
-        frames.append(cv2.resize(image[:700 + HEADROOM, left:right],
-                                 (round((right-left)*HEIGHT/652), round((700 + HEADROOM)*HEIGHT/652)),
-                                 interpolation=cv2.INTER_AREA))
+        rgba = body(key(frame), reach(i) if reach else None)
+        ys, xs = np.where(rgba[:, :, 3] > 140)
+        if xs.min() <= left or xs.max() >= right - 1 or ys.min() <= top or ys.max() >= bottom - 1:
+            raise ValueError(f"Clipped {name} {i}: {xs.min(), ys.min(), xs.max(), ys.max()}")
+        if lifts:
+            contacts[i] = {}
+            for boot, times in lifts.items():
+                at, x, y, up = (np.array(v, float) for v in zip(*times))
+                point = dict(x=round((float(np.interp(i, at, x)) - origin) * k, 1),
+                             rise=round((sole - float(np.interp(i, at, y))) * k, 1))
+                lift = round(float(np.interp(i, at, up)) * k, 1)
+                contacts[i][boot] = dict(**point, lift=lift) if lift else point
+        art[i] = cv2.resize(rgba[top:bottom, left:right], size, interpolation=cv2.INTER_AREA)
     cap.release()
-    return dict(**bake(name, frames, 60, poses, bounds), impact=indices.index(impact))
+    frames = [art[i].copy() for i in indices]
+    for i in range(1, ease + 1):
+        frames[-i] = cv2.addWeighted(frames[-i], i / (ease + 1), frames[0], 1 - i / (ease + 1), 0)
+    clip = bake(name, frames, fps, [dict(contacts=contacts[i]) if lifts else {} for i in indices], bounds)
+    return dict(**clip, impact=indices.index(impact)) if impact is not None else clip
 
 
 def bake(name, frames, fps, poses, bounds, hero="duelist"):
@@ -179,18 +180,54 @@ def bake(name, frames, fps, poses, bounds, hero="duelist"):
                 bounds=bounds, poses=poses if any(poses) else [])
 
 
+def reach(i):
+    """The spark at full extension begins just past the point."""
+    return 1025 if 48 <= i <= 52 else None
+
+
+def take(*args, **options):
+    return guard_clip, args, options
+
+
+def bake_take(run, args, options):
+    cv2.setNumThreads(1)
+    return run(*args, **options)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    data = dict(
-        idle=idle(),
-        # Preserve every drawing during the fast extension and recovery.
-        # Compress the long preparation and the almost still hold.
-        lunge=action("lunge", list(range(10, 45, 2)) + list(range(46, 82, 3))
-                     + list(range(82, 96)) + [98, 102, 106, 109, 111, 112] + list(range(113, 143)),
-                     216, 1100, dict(rightBoot=[(15, 0), (21, 38), (25, 38), (34, 0), (50, 0), (55, 8), (60, 0)],
-                                     leftBoot=[(34, 0), (39, 9), (45, 0), (123, 0), (127, 11), (131, 0)]), 94),
-        riposte=action("riposte", list(range(10, 56)) + [58, 62], 180, 920,
-                       dict(leftBoot=[(10, 0), (14, 9), (19, 0)],
-                            rightBoot=[(19, 0), (24, 28), (30, 14), (35, 0)]), 55)
+    guard_still()
+    # The blade leaves the top of the plate from 31 to 33 and is a white streak from 40 to 47.
+    # The take loses the sword between 118 and 125.
+    lunge = [*range(14, 28, 2), 27, 28, 29, 30, 34, 35, 36, 36, 37, 37, 38, 38, 38, 39, 39,
+             *range(48, 62), *range(62, 83, 3), *range(112, 118), 126, 127, 128, 130, *range(132, 166, 3), 168, 171, 175]
+    # The blade dips below the plate around 30.
+    riposte = [*range(4, 22, 2), *range(22, 29), *range(32, 49), *range(49, 72, 2), 75, 80, 85]
+    takes = dict(
+        idle=(idle, (), {}),
+        guard=take("guard", "duelist_guard_idle.mp4", (1.55, 62, 1150), (36, 214, 668, 1160),
+                         list(range(192)), 24, (381, 571), ease=5),
+        lunge=take("lunge", "duelist_guard_lunge.mp4", (0.86, 330, 665), (100, 0, 1036, 680),
+                         lunge, 60, (936, 680), reach=reach, impact=48,
+                         # Frame, plate x and y of the painted sole, clearance above the floor.
+                         lifts=dict(leftBoot=[(0, 351, 662, 0), (37, 345, 662, 0), (41, 325, 663, 0),
+                                              (118, 316, 663, 0), (124, 351, 662, 0)],
+                                    rightBoot=[(0, 626, 665, 0), (26, 630, 665, 0), (30, 640, 647, 18),
+                                               (33, 650, 645, 20), (35, 656, 659, 6), (37, 675, 665, 0),
+                                               (118, 673, 665, 0), (125, 653, 659, 6), (130, 627, 653, 12),
+                                               (135, 621, 657, 8), (140, 626, 665, 0)])),
+        riposte=take("riposte", "duelist_guard_riposte.mp4", (0.86, 330, 665), (228, 16, 936, 680),
+                           riposte, 60, (708, 664),
+                           lifts=dict(leftBoot=[(0, 351, 662, 0), (28, 357, 663, 0), (60, 351, 662, 0)],
+                                      rightBoot=[(0, 626, 665, 0), (24, 622, 663, 0)]))
     )
+    # One process per take. Each spends most of its time compressing strips.
+    with ProcessPoolExecutor(len(takes)) as pool:
+        jobs = {name: pool.submit(bake_take, *job) for name, job in takes.items()}
+        data = {name: job.result() for name, job in jobs.items()}
+    # A counter springs from the parry straight into the drawn-back blade.
+    data["lunge"]["counterFrom"] = lunge.index(36)
+    for stale in OUT.glob("duelist_*.webp"):
+        if str(stale.relative_to(ROOT / "web/public")) not in {p for clip in data.values() for p in clip["paths"]}:
+            stale.unlink()
     (ROOT / "web/src/duelistMotion.json").write_text(json.dumps(data, indent=2) + "\n")

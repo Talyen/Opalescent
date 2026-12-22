@@ -1,4 +1,4 @@
-import { heroMeasurements } from './heroScale';
+import { battleArt, heroMeasurements } from './heroScale';
 import { CENTRE_GAP, MIDLINE } from './staging';
 import { Container, type Filter, Graphics, MeshPlane, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { type AlphaMask, alphaMaskFor } from './alphaMask';
@@ -79,8 +79,9 @@ export class CombatantActor {
   private motion: Motion = 'idle';
   private motionTime: number;
   private readonly idleOffset: number;
-  private counter = false;
   private motionFrame = -1;
+  private front = false;
+  private leavingParry = false;
   private waitingFrame: number | null = null;
   readonly shadowFilter: Filter;
   readonly sprite: Sprite;
@@ -173,7 +174,7 @@ export class CombatantActor {
     this.turnLight.alpha = 0;
     this.root.addChild(this.turnLight);
 
-    this.footing = FOOTING[unit.spritePath] ?? { contacts: [] };
+    this.footing = FOOTING[battleArt(unit.spritePath)] ?? { contacts: [] };
     this.cast = new MeshPlane({ texture: tex, verticesX: this.footing.contacts.length * 2 + 2, verticesY: 2 });
     // Geometry stays in original sprite coordinates even with smaller atlas cells.
     this.cast.autoResize = false;
@@ -278,7 +279,14 @@ export class CombatantActor {
 
   /** The rear row stands in more of the landscape's air. */
   setRow(front: boolean) {
+    this.front = front;
+    this.layer();
     setHaze(this.giFilter, front ? 0 : 0.08);
+  }
+
+  /** A thrust passes in front of the row, never into a companion's back. */
+  private layer() {
+    this.root.zIndex = this.motion === 'lunge' ? 3 : this.front ? 2 : 1;
   }
 
   setLandscapeLight(light: LandscapeLight) {
@@ -315,11 +323,21 @@ export class CombatantActor {
   }
 
   private startMotion(name: Motion) {
-    this.counter = false;
     this.motion = name;
+    this.layer();
+    this.leavingParry = false;
     this.motionTime = name === 'idle' ? this.idleOffset : 0;
     this.motionFrame = -1;
     this.waitingFrame = null;
+  }
+
+  /** An unspent parry goes back to the guard through its own drawings. */
+  private leaveParry() {
+    const clip = this.playback?.set.clips.riposte;
+    if (this.motion !== 'riposte' || this.leavingParry || !clip) return;
+    this.leavingParry = true;
+    this.waitingFrame = null;
+    this.motionTime = Math.min(this.motionTime, (clip.cells * clip.paths.length - 1) / clip.fps);
   }
 
   playAction(style: VFXStyle, counter: boolean, basic: boolean) {
@@ -332,14 +350,17 @@ export class CombatantActor {
     const clip = this.playback.set.clips[action];
     if (!clip) return null;
     this.startMotion(action);
-    this.counter = counter && action === 'lunge' && !!this.playback.set.clips.riposte;
-    if (this.counter) this.playback.prime('lunge', 18);
+    // The parry already holds the blade out, so the counter skips the coil.
+    const from = counter ? clip.counterFrom ?? 0 : 0;
+    this.motionTime = from / clip.fps;
     this.advanceMotion(0, this.playback);
+    // The answer has to be ready the moment a blow lands on the parry.
+    if (action === 'riposte') this.playback.prime('lunge', this.playback.set.clips.lunge?.counterFrom);
     const impact = clip.impact ?? 0;
     return {
       origin: clip.origin,
       ready: () => this.motion === action && this.motionFrame >= impact,
-      deadline: impact / clip.fps + 0.08
+      deadline: (impact - from) / clip.fps + 0.08
     };
   }
 
@@ -486,9 +507,10 @@ export class CombatantActor {
     const duration = clip.cells * clip.paths.length / clip.fps;
     // Let the first requested strip arrive before advancing the action.
     // A slow device still follows the clock once playback is underway.
-    if (this.motionFrame >= 0 || this.motion === 'idle') this.motionTime += dt;
+    if (this.motionFrame >= 0 || this.motion === 'idle') this.motionTime += this.leavingParry ? -dt * 1.5 : dt;
     if (this.motion === 'idle') this.motionTime %= duration;
-    if ((this.motion === 'lunge' || this.motion === 'basic') && this.motionTime >= duration) {
+    if ((this.leavingParry && this.motionTime <= 0) ||
+      ((this.motion === 'lunge' || this.motion === 'basic') && this.motionTime >= duration)) {
       this.startMotion('idle');
       clip = window.set.clips.idle;
     }
@@ -508,19 +530,14 @@ export class CombatantActor {
       return;
     }
     this.showBlend(null, 0);
-    // Unwind the guard into the matching wide stance instead of snapping
-    // straight to the windup or replaying the opening step from idle.
-    const reverse = this.counter && index < 18;
-    if (reverse && window.set.clips.riposte) clip = window.set.clips.riposte;
-    const cell = reverse ? clip.cells * clip.paths.length - 1 - index : index;
-    const texture = window.frame(reverse ? 'riposte' : this.motion, cell, reverse);
+    const texture = window.frame(this.motion, index, this.leavingParry);
     if (!texture) {
       this.waitingFrame = index;
       return;
     }
     this.waitingFrame = null;
     this.motionFrame = index;
-    const pose = clip.poses[cell];
+    const pose = clip.poses[index];
     this.showFrame(texture, clip.bounds ? { ...pose, bounds: clip.bounds } : pose);
   }
 
@@ -544,7 +561,7 @@ export class CombatantActor {
     readyKind: AbilityKind | null,
     readyAccent: number
   ) {
-    if (!unit.riposte && this.motion === 'riposte') this.startMotion('idle');
+    if (!unit.riposte) this.leaveParry();
     this.isActive = isActive;
     this.isTargeted = isTargeted;
     this.isPrimaryTarget = isPrimaryTarget;

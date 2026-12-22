@@ -238,7 +238,7 @@ Use broad lighting across the body. Keep painted ink edges free of shader highli
 
 ### Animated battle idles
 
-Give each character a readable signature gesture during the loop, with a quiet return to the starting pose. Keep the floor fixed and the character attentive to their opponent. Stagger matching enemies by slot, independently of combat decisions and the simulation’s random stream. Oriel’s test is subtler than the desired production motion. See the [Flow workflow and animation trial](BattleIdleAnimation.md) for the complete process.
+Heroes wait for their turn in a fighting guard and keep their relaxed pose for the menus. Oriel has hers. The others follow. Give each character a readable signature gesture during the loop, with a quiet return to the starting pose. Keep the floor fixed and the character attentive to their opponent. Stagger matching enemies by slot, independently of combat decisions and the simulation’s random stream. See the [Flow workflow and animation trial](BattleIdleAnimation.md) for the complete process.
 
 Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and 17% less cast blur than the initial per-foot pass. Preserve the Funeral Shade's softer spectral settings.
 

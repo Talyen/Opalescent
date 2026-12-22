@@ -1,6 +1,6 @@
 # Battle animation in Opalescent
 
-**Oriel is a technical test. Future idles need more visible, character-specific action.** A breath and a blink alone are too quiet. Give each character one readable moment, then let them settle back into their guard. For Oriel, a small shoulder roll that lifts the hilt, a glance toward her opponent and the delayed settling of the coat could work. Keep the boots planted. Check the gesture at rear-rank scale. It should read as waiting for a turn and leave actual attacks easy to recognize.
+**Heroes fight from a guard and relax in the menus.** Oriel is the first with a [combat guard](#4-oriels-guard-lunge-and-riposte). The others still wait in their relaxed idle. **Idles need visible, character-specific action.** A breath and a blink alone are too quiet. Give each character one readable moment, then let them settle back into their guard. For Oriel, a small shoulder roll that lifts the hilt, a glance toward her opponent and the delayed settling of the coat could work. Keep the boots planted. Check the gesture at rear-rank scale. It should read as waiting for a turn and leave actual attacks easy to recognize.
 
 ## Try it
 
@@ -42,7 +42,7 @@ python3 -m pip install -r Scripts/requirements-idle.txt
 python3 Scripts/stage_duelist_motion.py
 ```
 
-[The processing script](../Scripts/stage_duelist_motion.py) is calibrated to the three archived takes. For new artwork review the crop, contact windows, key thresholds, timing and seam by hand. Never trim frames independently.
+[The processing script](../Scripts/stage_duelist_motion.py) is calibrated to the archived takes. For new artwork review the crop, contact windows, key thresholds, timing and seam by hand. Never trim frames independently.
 
 - Check for 192 frames at 24 fps. Read green dominance, remove spill around the outlines and resize with premultiplied alpha to avoid colored edges.
 - Track each sole in a separate search window. Remove common translation from the crop. Smooth residual motion over five samples across the loop boundary. Suppress subpixel noise. These boots stayed fixed, so this take uses the authored contacts with no overrides.
@@ -75,17 +75,36 @@ The Ember Bearer bows and lifts the brazier above his head. Keep the entire flam
 
 The bake takes 184 frames at 24 fps from each eight-second source. It uses one fixed crop per take, with extra room distributed evenly around the still so the feet and shadows stay aligned. Keep the Aurochs’s green rune when removing spill. Check the return to the opening frame and toggle Still in Collections. Two decoded strips cost 1.05–2.89 MiB per actor. Matching flanks share the compressed strips and play independently, with the right flank starting 2.75 seconds into the loop.
 
-## 4. Lunge and Riposte
+## 4. Oriel's guard, Lunge and Riposte
 
-For these Flow tests the same sprite was placed at (279, 34), size 342 × 652 on a 1280 × 720 green plate. See `RawAssets/animations/duelist_actions.png`. The added space on the right accommodates the extended pose. Both takes used Animate, identical start and end frames, 16:9, Veo 3.1 Lite, 720p, eight seconds, one output. Flow displayed 10 credits per take. The archived originals are `duelist_lunge.mp4` and `duelist_riposte.mp4`. Check the current [art guide](ArtStylePromptGuide.md#generation-model-and-limits) before any new generation.
+In battle Oriel waits in a high guard: feet wide, hilt by her shoulder, point toward the enemy. `battleArt` in [heroScale.ts](../web/src/heroScale.ts) swaps in the guard still and its clips. Heroes, Summon and Collections keep the relaxed painting and idle. Every action starts and ends on the guard, so nothing jumps between poses. Give a hero a guard this way:
 
-Both briefs kept the same character, linework, scale, fixed camera and uniform background, with no floor or baked shadow. Lunge called for a short forward step, a single decisive action to the right, a clear extended silhouette and recovery. Riposte called for a widening step, a distinct defensive pose and a three-second hold. For future clips leave more space overhead. The action bake extends the cropped ink line into 72 pixels of transparent space above the original frame during the two overhead movements. Those corrections are specific to these takes.
+1. **Take the guard from her own art.** Pick a clean frame of an accepted attack take, key it and place it on two plates: 720 × 1280 for the idle (`duelist_guard_key.png`) and 1280 × 720 for the actions (`duelist_guard_actions.png`). Use one plate per aspect ratio. Flow crops a plate that does not match, and the take is lost.
+2. **Animate each clip** with the same plate as start and end frame, Veo 3.1 Lite, 720p, eight seconds, one output. Check both thumbnails before submitting. On 22 December 2026 a take cost 10 credits. Download 720p Original size. The upscaled download redraws lines that the bake shrinks again.
+3. **Bake** with `python3 Scripts/stage_duelist_motion.py`. It writes the guard still, the strips and `web/src/duelistMotion.json`. Each clip runs in its own process.
+4. **Measure the still's boots** for its entry in `grounding.ts`.
 
-- **Lunge** plays 80 frames at 60 fps. Preserve consecutive source frames through the extension and recovery. Compress the anticipation and quiet hold. Impact follows frame 42 (zero-based). Avoid adding the old procedural slide to a clip that already moves.
-- **Riposte** plays 48 frames at 60 fps, then holds the last one until the stance ends. The counter unwinds the last 18 guard frames in reverse, then joins Lunge at the wide windup. The engine owns the reaction and its timing even when static art is in use.
-- Preserve a stable origin for the entire take. The larger crop uses bounds relative to the original trimmed art. The script measures both soles per sample and adds hand-authored lift during steps. Inspect the actual contact windows for each new take. Screen height alone cannot distinguish perspective from a raised limb.
+| Take | Archived as |
+| --- | --- |
+| [Guard idle](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/8d8636e9-c02f-4f8b-9267-4ae9a03ba6a1) | `duelist_guard_idle.mp4` |
+| [Lunge](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/62cb642f-87b6-4b0c-8ad6-43e9c012858a) | `duelist_guard_lunge.mp4` |
+| [Riposte](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/078f665b-4e68-4e76-9ce5-f6542969c8d9) | `duelist_guard_riposte.mp4` |
 
-The source videos run at 24 fps. The actions play faster using the original drawings. The frame rate specifies the target cadence, and slower devices can skip frames. The animated actions bypass the old impact freeze. Lock the foreground for the clip duration plus 80 ms of recovery. If a future clip needs a different impact beat, set the marker during the bake. Check actual presentation intervals during a cold first attack and a later counter.
+All three prompts ask for the exact drawing, face, ink lines, flat colors and proportions, a locked camera and an even green background with no floor, shadow or effects. The motion briefs were:
+
+- **Idle:** "Two slow breathing cycles: her body sinks slightly into her bent knees as she breathes out and rises slightly as she breathes in. One quick blink mid-clip. Loose strands of hair and the long coat tails stir in a light breeze. Both hands stay closed on the hilt. The sword is rigid and motionless in her grip." Asking for the sword point to circle or the hands to re-grip made her drop the guard.
+- **Lunge:** "She waits in this exact high guard, both feet planted. She coils back a little, then drives one fast, long rapier lunge to screen right: front foot steps forward, right arm fully extended, blade straight and level. She holds the extension for a moment, then recovers smoothly into exactly the same high guard, feet returning to their original places. One strike only."
+- **Riposte:** "Starting in this high guard, she quickly sweeps the rapier down and across in front of her body and settles into a low, crouched parry: both hands at the hilt at chest height, blade raised diagonally toward the upper right. She holds that parry completely still for four seconds, then smoothly raises the sword back into exactly the original high guard."
+
+The cuts are specific to these takes. Review them drawing by drawing on a dark and a light background:
+
+- **Guard** plays all 192 frames at 24 fps and eases into frame zero over the last five.
+- **Lunge** plays 68 drawings at 60 fps with impact on drawing 34. Skip the frames where the blade leaves the plate, turns into a white streak or vanishes from her hand. Sparks that touch neither her nor the blade are removed.
+- **Riposte** plays 48 drawings at 60 fps, then holds the last until the stance ends. A counter opens Lunge at `counterFrom`, on the drawn-back blade. The strips it needs stay decoded while she holds the parry. An unspent parry returns to the guard through its own drawings in reverse. The engine owns the reaction and its timing even when static art is in use.
+- During Lunge she draws in front of her row, so the blade never seems to enter a companion's back.
+- Clip bounds are in the coordinates of the trimmed guard still, which keeps the scale of the relaxed one. Lift during steps is authored by hand, since screen height alone cannot distinguish perspective from a raised limb.
+
+The source videos run at 24 fps. The actions play faster using the original drawings, and slower devices can skip frames. Lock the foreground for the clip duration plus 80 ms of recovery. Check actual presentation intervals during a cold first attack and a later counter.
 
 ### Seven short basic attacks
 
@@ -111,10 +130,10 @@ These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688
 | --- | ---: |
 | Original 72-frame idle atlas, one actor | 55.7 MiB |
 | New idle, one actor | 3.09 MiB |
-| Lunge, one actor | 9.30 MiB |
-| Riposte entrance, one actor | 7.80 MiB |
-| Six Oriel idles | 18.56 MiB |
-| Five idles and one Lunge | 24.77 MiB |
+| Oriel's guard, one actor | 3.44 MiB |
+| Lunge, one actor | 9.91 MiB |
+| Riposte entrance, one actor | 7.34 MiB |
+| Six relaxed Oriel idles | 18.56 MiB |
 
 Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 390 used six independently timed instances of the same Oriel clips and reached 25,969,120 bytes across live strips. These counts exclude compressed storage, decoder scratch space, masks, renderer buffers, device pixel ratio, and any additional GPU copies. Larger monsters need their own budgets. Repeated decoding trades memory for processor time.
 

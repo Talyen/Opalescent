@@ -13,6 +13,7 @@ export interface Footing {
 
 export const FOOTING: Record<string, Footing> = {
   'assets/sprites/hero_duelist.webp': { contacts: [['leftBoot', 149, 28, 47], ['rightBoot', 331, 0, 32]] },
+  'assets/sprites/hero_duelist_guard.webp': { contacts: [['leftBoot', 31, 3, 30], ['rightBoot', 409, 0, 43]] },
   'assets/sprites/hero_bodyguard.webp': { contacts: [['leftBoot', 138, 0, 31], ['rightBoot', 370, 39, 51]] },
   'assets/sprites/hero_crimson.webp': { contacts: [['hem', 136, 2, 58, 0.6], ['leftBoot', 234, 1, 27], ['rightBoot', 405, 1, 41]] },
   'assets/sprites/hero_flora.webp': { contacts: [['leftBoot', 187, 19, 36], ['rightBoot', 368, 1, 27]] },

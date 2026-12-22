@@ -18,6 +18,8 @@ export type Motion = 'basic' | 'idle' | 'lunge' | 'riposte';
 
 interface Clip {
   impact?: number;
+  /** Drawing a counter opens on, straight out of the parry. */
+  counterFrom?: number;
   /** Hand or weapon tip at impact, measured relative to the standing root. */
   origin?: { x: number; y: number };
   fps: number;
@@ -50,7 +52,8 @@ export const motionClips = new Map<string, MotionSet['clips']>([
   ['assets/sprites/enemy_champion.webp', champion],
   ['assets/sprites/enemy_witness.webp', witness],
   ['assets/sprites/enemy_seraph.webp', seraph],
-  ['assets/sprites/hero_duelist.webp', metadata],
+  ['assets/sprites/hero_duelist.webp', { idle: metadata.idle }],
+  ['assets/sprites/hero_duelist_guard.webp', { idle: metadata.guard, lunge: metadata.lunge, riposte: metadata.riposte }],
   ['assets/sprites/hero_crimson.webp', { ...crimson, basic: basics.crimson }],
   ['assets/sprites/hero_bodyguard.webp', { ...bodyguard, basic: basics.bodyguard }],
   ['assets/sprites/hero_flora.webp', { ...flora, basic: basics.flora }],
