@@ -146,7 +146,7 @@ Every hero can be earned without paying.
 
 ## Main menu and modes
 
-The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **Collections** sit on it, one step away, with nothing between them. A small gear in the corner opens Settings. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Duelist. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
+The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **Collections** sit on it, one step away, with nothing between them. A small gear in the corner opens Settings. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Oriel. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
 
 **Play** always means the next thing to do. It becomes Continue while a run is saved. With one mode it goes straight to the leader choice. When a second mode exists:
 
@@ -166,9 +166,10 @@ Heroes and Summon are menus set in illustrated scenes. They are not a world to w
 It follows the character screen players know from other hero collectors.
 
 - **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
-- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Level shows the change to Health.
+- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Level shows the change to Health.
+- **An upgrade is an event.** The new level or tier lands large on the stage with what it gave, holds for two seconds and leaves. It never blocks the next press.
 - **One action per tab,** beside what the player has and what it costs. A hero not yet recruited shows the same tabs, and the action leads to Summon.
-- **An opal diamond** marks a menu page, hero or tab where the player can afford something now. Never use it for anything else.
+- **Opal marks what can be afforded now:** the level on a portrait and the word on a tab.
 - Up and down change hero. Left and right change tab. Everything fits without scrolling at 1280×720.
 
 ## Collections
@@ -198,4 +199,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2, small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Oriel`, `Vespera`, `Rook`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2, small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

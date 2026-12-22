@@ -15,17 +15,17 @@ export const STORIES = {
   challenge: {
     hero: 'hero_duelist', heading: 'The Apprentice’s Challenge', title: 'Let Her Apprentice Draw First Blood',
     cta: 'Yield', result: 'The Apprentice’s First Victory',
-    rule: 'Duelist loses 2 Health and restores 4 Sanity\nOther heroes restore 1 Sanity'
+    rule: 'Oriel loses 2 Health and restores 4 Sanity\nOther heroes restore 1 Sanity'
   },
   ledger: {
     hero: 'hero_crimson', heading: 'The Red Ledger', title: 'Buy Back the Debtors’ Names',
     cta: 'Pay', result: 'The Pages Burn',
-    rule: 'Crimson loses 3 Health\nOther heroes restore 4 Health'
+    rule: 'Vespera loses 3 Health\nOther heroes restore 4 Health'
   },
   gate: {
     hero: 'hero_bodyguard', heading: 'The Barricaded Door', title: 'Hold the Door for the Children',
     cta: 'Hold', result: 'The Last Child Slips Through',
-    rule: 'Bodyguard loses 3 Health\nOther heroes restore 4 Sanity'
+    rule: 'Rook loses 3 Health\nOther heroes restore 4 Sanity'
   },
   vigil: {
     hero: 'hero_flora', heading: 'The Unfinished Wake', title: 'Sing Until Her Voice Breaks',

@@ -38,7 +38,11 @@ All eight heroes have three illustrated ability cards and a 16:9 Ultimate cut-in
 
 The five Virtues and seven Afflictions use 3:4 animal allegories. Map the original Flow downloads in `PORTRAITS` to `RawAssets/resolve_<id>.jpg` using the IDs in `afflictions.ts`. Battle verdicts, Profile and Collections share `assets/cards/resolve_<id>.webp`. Keep the animal near the center so the soft mask leaves it readable.
 
-The 23 road, Camp and reward paintings use `RawAssets/offer_<id>.jpg` and stage to `assets/cards/offer_<id>.webp`. Use the offer ID, which can differ from the permanent curio ID. Keep the original Flow filenames in `PORTRAITS` for reimport. Curios in Collections share the paintings used for their offers.
+The reward paintings use `RawAssets/offer_<id>.jpg` and stage to `assets/cards/offer_<id>.webp`. Use the offer ID, which can differ from the permanent curio ID. Keep the original Flow filenames in `PORTRAITS` for reimport. Curios in Collections share the paintings used for their offers.
+
+Each reward also needs an object to lie on the battlefield. `python3 Scripts/cut_items.py <id>` cuts it from the painting to `RawAssets/item_<id>.png`, which stages to `assets/items/<id>.webp` at up to 440 px. Judge it at 200 px. When the painting's haze or a stray strap comes along, paint the object alone with the [objects template](ArtStylePromptGuide.md#objects-and-props) on a flat ground, as for the medal, whetstone and salts. Those three were captured from the screen at about 500 px, so repaint them if objects ever ship larger.
+
+Roads use square `RawAssets/road_<kind>.jpg` and stage to `assets/bg/road_<kind>.webp`. Places between battles and behind menus are 16:9, listed under `PLACES` in `process_assets.py` and in `discoveries.ts`, and appear in Collections once visited.
 
 Signature weapons, shared charms and the two event-only curios use their Collections entry IDs for the filename, e.g. `RawAssets/weapon_hero_ondine.jpg` stages to `assets/cards/weapon_hero_ondine.webp`. Keep the event scene separate from the curio painting.
 

@@ -9,7 +9,8 @@ import { ACTS, FINAL_ACT } from './engine';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
-import { offerArt } from './ui/screens/event';
+import { PLACES } from './discoveries';
+import { itemArt, offerArt, roadArt } from './ui/screens/event';
 import { KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
@@ -193,7 +194,7 @@ describe('assets', () => {
     }
   });
 
-  it('ships a short, grounded basic for every hero alongside the Duelist lunge', () => {
+  it('ships a short, grounded basic for every hero alongside Oriel’s lunge', () => {
     const expected = heroes.filter(h => h.id !== 'hero_duelist').map(h => h.id);
     expect(new Set(Object.keys(basics).map(key => `hero_${key}`))).toEqual(new Set(expected));
     for (const [key, clip] of Object.entries(basics)) {
@@ -227,13 +228,13 @@ describe('assets', () => {
     for (const p of shippedAssets) expect(p, p).toMatch(/\.webp$/);
   });
 
-  it('ships paintings for roads, camp actions and rewards', () => {
-    const ids = [...REWARDS.map(r => r.id), 'battle', 'elite', 'event', 'camp', 'brazier', 'rations', 'retreat'] as const;
-    for (const id of ids) {
-      const path = offerArt(id);
-      expect(path).toBe(`assets/cards/offer_${id}.webp`);
-      expect(shippedAssets.has(path), id).toBe(true);
-    }
+  it('ships every place, road and reward, with each reward as an object too', () => {
+    const paths = [
+      ...Object.values(PLACES),
+      ...(['battle', 'elite', 'event', 'camp'] as const).map(roadArt),
+      ...REWARDS.flatMap((r) => [offerArt(r.id), itemArt(r.id)])
+    ];
+    for (const path of paths) expect(shippedAssets.has(path), path).toBe(true);
   });
 
   it('gives every hero card art', () => {

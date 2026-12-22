@@ -610,7 +610,7 @@ export class CombatEngine {
    */
   startWithParty(kind: StopKind | 'spoils' | 'curio' | 'route' = 'battle', act = 1, prepare?: (heroes: Combatant[]) => void) {
     this.resetRun();
-    // The three heroes keep their prototype places: Duelist left, Crimson front, Bodyguard right.
+    // The three heroes keep their prototype places: Oriel left, Vespera front, Rook right.
     this.heroes = PROTOTYPE_PARTY.map((id, i) => makeHero(id, i));
     this.leaderId = 'hero_duelist';
     prepare?.(this.heroes);
@@ -1671,7 +1671,7 @@ export class CombatEngine {
     this.latestAnimationEvent = event;
     this.emit();
 
-    // Melanthe and Ondine share the rapier effect, not the Duelist's choreography.
+    // Melanthe and Ondine share the rapier effect, not Oriel's choreography.
     const duration = hero.id === 'hero_duelist' ? this.actionMs[event.vfx] : undefined;
     if (!(await this.wait(duration ?? (ability.kind === 'ultimate' ? 980 : 740), gen))) return;
 

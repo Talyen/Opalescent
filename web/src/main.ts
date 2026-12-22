@@ -2,6 +2,7 @@ import '@fontsource-variable/eb-garamond/wght.css';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
 import './styles.css';
 import './collections.css';
+import './scenes.css';
 import { trackDiscoveries } from './discoveries';
 import { createCollections } from './ui/screens/collections';
 import { sound } from './audio';

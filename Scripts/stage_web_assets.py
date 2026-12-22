@@ -26,9 +26,9 @@ DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
 
 # Ability cards by original Flow download name.
 CARDS = {
-    "card_duelist_basic": "Silver_rapier_lunges_through_ribbon_86162823.jpg",
-    "card_duelist_skill": "Crossed_rapiers_parrying_with_sp…_1a2a66ac.jpg",
-    "card_duelist_ult": "Sword_cutting_iron_chain_e9231abc.jpg",
+    "card_duelist_basic": "silver-rapier-piercing1.jpg",
+    "card_duelist_skill": "rapier-guard-deflectin2.jpg",
+    "card_duelist_ult": "garnet-velvet-theater-2.jpg",
     "card_crimson_basic": "Ruby_droplets_spiral_into_chalice_01a2706c.jpg",
     "card_crimson_skill": "Hand_offering_crimson_droplet_7cd1cc43.jpg",
     "card_crimson_ult": "Gilded_chalice_overflowing_with_…_5d93519b.jpg",
@@ -46,7 +46,7 @@ CARDS = {
     "card_ysabel_ult": "Black_rose_bursting_into_plague_91a0914c.jpg",
     "card_sevra_basic": "Gloved_hand_driving_sword_pommel_3f42853a.jpg",
     "card_sevra_skill": "War_banner_in_wind_e68cde93.jpg",
-    "card_sevra_ult": "Sword_stabbing_golden_crown_8d7d59c2.jpg",
+    "card_sevra_ult": "split-crown-and-sword-2.jpg",
     "card_ondine_basic": "Scythe_slicing_starry_midnight_sky_d47d15ec.jpg",
     "card_ondine_skill": "Hands_cradling_glowing_moon_52543fe2.jpg",
     "card_ondine_ult": "Black_sun_swallowing_daylight_1f7bb3f0.jpg",
@@ -106,14 +106,28 @@ PORTRAITS = {
     "offer_salts": "Cobalt_apothecary_jar_spilling_c…_53c52bc8.jpg",
     "offer_dressing": "Medicine_satchel_with_linen_bandage_9209bcf1.jpg",
     "offer_tonic": "Potion_flask_on_moonlit_windowsill_f5acf240.jpg",
-    "offer_battle": "Swords_planted_in_mountain_pass_48c85a0b.jpg",
-    "offer_elite": "Iron_helm_guarding_fortress_path_d152d53e.jpg",
-    "offer_event": "Luminous_eye_in_mossy_arch_496770e0.jpg",
-    "offer_camp": "Tent_and_campfire_at_night_20ef8d58.jpg",
     "offer_brazier": "Golden_flames_in_bronze_brazier_a48a61fc.jpg",
-    "offer_rations": "Sharing_bread_and_stew_f70b1299.jpg",
-    "offer_retreat": "Open_door_to_sunny_valley_45654c79.jpg",
 }
+
+
+# The four roads a fork can offer, square so either half of the screen can hold one.
+ROADS = ("battle", "elite", "event", "camp")
+
+
+def stage_roads(raw_dir: Path, web_assets: Path):
+    for road in ROADS:
+        im = Image.open(raw_dir / f"road_{road}.jpg").convert("RGB")
+        im.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+        save_webp(im, web_assets / "bg" / f"road_{road}.webp")
+
+
+def stage_items(raw_dir: Path, web_assets: Path):
+    """Spoils and curios as objects that lie on the battlefield, cut out by cut_items.py."""
+    (web_assets / "items").mkdir(parents=True, exist_ok=True)
+    for src in sorted(raw_dir.glob("item_*.png")):
+        im = Image.open(src)
+        im.thumbnail((440, 440), Image.Resampling.LANCZOS)
+        save_webp(im, web_assets / "items" / f"{src.stem.removeprefix('item_')}.webp")
 
 
 def main():
@@ -178,6 +192,10 @@ def main():
         im = load_backdrop(src)
         save_webp(im, web_assets / "bg" / f"{key}.webp")
         print(f"Staged backdrop/ult: {key} {im.size}")
+
+    # 4. Stage roads and the objects cut from the reward paintings
+    stage_roads(raw_dir, web_assets)
+    stage_items(raw_dir, web_assets)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ describe('ground contact', () => {
     }
   });
 
-  it('keeps both Bodyguard soles pinned when the light changes sides', () => {
+  it('keeps both of Rook’s soles pinned when the light changes sides', () => {
     const { contacts } = FOOTING['assets/sprites/hero_bodyguard.webp'];
     for (const light of Object.values(LANDSCAPE_LIGHTS)) {
       const { positions, uvs } = projectShadow(462, 774, contacts, light);

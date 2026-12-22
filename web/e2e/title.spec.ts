@@ -13,14 +13,14 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_duelist');
   await expect(page.locator('#s-confirm')).toHaveText('Lead');
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Duelist Leads');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Oriel Leads');
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page, 'hero_duelist');
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_duelist']);
   expect((await state(page)).enemies).toHaveLength(1);
 
   // Persistent HUD: turn rail, three medallions and the menu.
-  await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Duelist');
+  await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Oriel');
   await expect(page.locator('.card-row .card')).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(page.locator('#stage-host canvas')).toBeVisible();
@@ -31,7 +31,7 @@ test('Enter plays, leads and sets out from the title without casting in the firs
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Duelist Leads');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Oriel Leads');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_duelist');
   const s = await state(page);

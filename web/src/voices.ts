@@ -6,7 +6,7 @@ type Cue = AfflictionId | VirtueId | 'frayed' | 'fallen' | 'cured' | 'boss' | 's
 type Voice = Record<Cue, readonly [string, string, ...string[]]>;
 
 export const VOICES: Record<HeroId, Voice> = {
-  // The Duelist treats danger as an audience. Her jokes desert her first.
+  // Oriel treats danger as an audience. Her jokes desert her first.
   hero_duelist: {
     frayed: ['Which of you is laughing?', 'My point keeps wandering.', 'I had a retort for that.', 'Steady, you wretched hand.'],
     fallen: ['Get up. You owe me a bout.', 'I was meant to go first.', 'Oh, damn my slow feet.', 'Keep breathing. I’ll finish this.'],
@@ -26,7 +26,7 @@ export const VOICES: Record<HeroId, Voice> = {
     distracted: ['Was that the second pass?', 'I’ve forgotten the steps.'],
     reckless: ['To hell with form!', 'Any challenger will do!']
   },
-  // Crimson hears debts and etiquette even in a slaughter.
+  // Vespera hears debts and etiquette even in a slaughter.
   hero_crimson: {
     frayed: ['My glass is rattling.', 'Such a dreadful thirst.', 'I can hear every pulse.', 'Who let the servants stare?'],
     fallen: ['I never gave you leave.', 'That heart was dear to me.', 'Such a waste of good blood.', 'I shall collect what you were owed.'],
@@ -46,7 +46,7 @@ export const VOICES: Record<HeroId, Voice> = {
     distracted: ['Who was I entertaining?', 'Too many beating hearts.'],
     reckless: ['Let it stain the silk!', 'Bring me whichever is warm.']
   },
-  // The Bodyguard measures the world in reach, weight and promises.
+  // Rook measures the world in reach, weight and promises.
   hero_bodyguard: {
     frayed: ['Can’t feel the straps.', 'Shield’s getting heavy.', 'Was that behind us?', 'I keep counting heads.'],
     fallen: ['I was right here.', 'Should’ve been my ribs.', 'Keep a place behind me.', 'I promised you a road home.'],

@@ -47,7 +47,8 @@ export function waitForPlayerTurn(page: Page, heroId?: string) {
   return page.waitForFunction(
     (id) => {
       const e = window.__OPALESCENT_ENGINE__;
-      return e.screen === 'battle' && e.isPlayerTurn && (!id || e.activeUnitId === id);
+      // The page can load before the engine is up.
+      return e?.screen === 'battle' && e.isPlayerTurn && (!id || e.activeUnitId === id);
     },
     heroId,
     { timeout: 15_000 }

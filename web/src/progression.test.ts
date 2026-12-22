@@ -62,7 +62,7 @@ describe('progression', () => {
       return engine.heroes;
     };
     const [flora, crimson, ysabel] = party('hero_flora', 'hero_crimson', 'hero_ysabel');
-    // Flora's light reaches everyone; Crimson's chalice heals her alone.
+    // Flora's light reaches everyone; Vespera's chalice heals her alone.
     expect([flora, crimson, ysabel].map((h) => h.sanity)).toEqual([6, 6, 6]);
     expect([flora, crimson, ysabel].map((h) => h.currentHP)).toEqual([5, 7, 5]);
     expect(ysabel.status.thorns).toBe(2);

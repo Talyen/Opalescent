@@ -1,6 +1,6 @@
 import type { CombatEngine } from './engine';
 import type { SaveState } from './progression';
-import type { Combatant } from './types';
+import type { AppScreen, Combatant } from './types';
 
 export interface Journal {
   found: string[];
@@ -10,7 +10,17 @@ export interface Journal {
   sightings: Record<string, string[]>;
 }
 
-export const shrine = 'assets/bg/bg_shrine.webp';
+/** The places between battles and behind the menus. Each is discovered by going there. */
+export const PLACES = {
+  gate: 'assets/bg/bg_dawn_gate.webp',
+  camp: 'assets/bg/bg_camp.webp',
+  loft: 'assets/bg/bg_armory_loft.webp',
+  hall: 'assets/bg/bg_bounty_hall.webp',
+  archive: 'assets/bg/bg_archive.webp'
+} as const;
+const PLACE_OF: Partial<Record<AppScreen, string>> = {
+  leader: PLACES.gate, camp: PLACES.camp, hub: PLACES.loft, collections: PLACES.archive
+};
 export const emptyJournal = (): Journal => ({ found: [], fresh: [], encounters: {}, defeats: {}, sightings: {} });
 
 export function readJournal(raw?: Partial<Journal>): Journal {
@@ -42,7 +52,8 @@ export function trackDiscoveries(save: SaveState, persist: () => void) {
   ownership(false);
   return (engine: CombatEngine, backdrop: string | null, saveChanged = false) => {
     ownership(true);
-    if (['leader', 'event', 'hub', 'camp'].includes(engine.screen)) discover(shrine);
+    const place = PLACE_OF[engine.screen];
+    if (place) discover(place);
     if (engine.screen === 'event') discover(engine.eventId);
     for (const item of engine.curios) discover(item.id);
     if (engine.screen === 'battle') {

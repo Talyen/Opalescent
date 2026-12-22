@@ -1,5 +1,6 @@
 // Victory / Defeat / Retreat screen: the word, the path and the rewards banked for later.
 import { sound } from '../../audio';
+import { PLACES } from '../../discoveries';
 import type { CombatEngine } from '../../engine';
 import { ACHIEVEMENTS } from '../../achievements';
 import { GOALS } from '../../goals';
@@ -23,7 +24,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const win = engine.screen === 'victory';
   const left = engine.screen === 'retreat';
   const leader = engine.leaderId ?? (engine.heroes[0]?.id as HeroId | undefined);
-  const art = win && leader ? heroArt(leader) : left ? 'assets/bg/bg_shrine.webp' : battleBackdrop;
+  const art = win && leader ? heroArt(leader) : left ? PLACES.camp : battleBackdrop;
   const parts: string[] = [];
   if (spoils) {
     if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));

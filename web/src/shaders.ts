@@ -45,6 +45,7 @@ uniform float uSpotlight;     // 0.0 = neutral, 0.2..0.55 = targeted / hovered w
 uniform vec3 uFlashColor;
 uniform float uFlash;         // 1.0 = the figure is one flat color for the frame a blow lands
 uniform float uBurn;          // 0.0 = whole, 1.0 = gone
+uniform float uHaze;          // 0.0 = nearest the player
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -71,9 +72,16 @@ void main(void) {
   float bodyFacing = uLightDir < 0.0 ? (1.0 - vLocalUv.x) : vLocalUv.x;
   float wrapLight = smoothstep(0.05, 0.95, bodyFacing);
 
-  vec3 shadowFill = mix(vec3(0.72, 0.77, 0.90), uAmbientColor, 0.55);
-  vec3 litMod = mix(shadowFill, vec3(1.0) + uKeyColor * 0.20, wrapLight * 0.72 + 0.28);
-  col *= litMod;
+  // The far side takes the air's color and the near side the sun's, so white cloth is never the white of the page.
+  vec3 shadowFill = mix(vec3(0.62, 0.67, 0.80), uAmbientColor * 0.98, 0.7);
+  vec3 lit = mix(vec3(1.05), uKeyColor * 1.14, 0.42);
+  col *= mix(shadowFill, lit, wrapLight * 0.8 + 0.2);
+
+  // Light falls away toward the ground the figure stands on.
+  col *= mix(vec3(1.0), uAmbientColor * 0.86, smoothstep(0.42, 1.0, vLocalUv.y) * 0.5);
+
+  // Air gathers in front of whoever stands farther back.
+  col = mix(col, uAmbientColor * 0.72, uHaze);
 
   // 2. Reflected landscape light on boots and hems
   float floorProximity = smoothstep(0.68, 1.0, vLocalUv.y);
@@ -168,7 +176,8 @@ export function createCharacterGIFilter(): Filter {
         uSpotlight: { value: 0.0, type: 'f32' },
         uFlashColor: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
         uFlash: { value: 0, type: 'f32' },
-        uBurn: { value: 0, type: 'f32' }
+        uBurn: { value: 0, type: 'f32' },
+        uHaze: { value: 0, type: 'f32' }
       }
     }
   });
@@ -212,6 +221,11 @@ function setColor(rgb: Float32Array, hex: number) {
   rgb[0] = (hex >> 16) / 255;
   rgb[1] = ((hex >> 8) & 0xff) / 255;
   rgb[2] = (hex & 0xff) / 255;
+}
+
+/** The share of a figure's color lost to the air in front of it, from 0 to 1. */
+export function setHaze(filter: Filter, haze: number) {
+  filter.resources.giUniforms.uniforms.uHaze = haze;
 }
 
 export function applyLandscapeLight(gi: Filter, cast: Filter, light: LandscapeLight, softness: number) {

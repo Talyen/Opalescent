@@ -12,7 +12,7 @@ Uncertainty is part of combat. Players can learn enemy habits, read ability desc
 
 ## 1a. Enemy habits
 
-Each enemy has one targeting habit for its single-target abilities (`targeting` in `web/src/enemies.ts`). **Guarded** enemies strike the Bodyguard 55% of the time and otherwise a random hero. **Weakest** enemies hunt the hero with the least Health. **Frayed** enemies hunt the hero with the least Sanity who has positive Sanity and neither a Virtue nor an Affliction, or a random hero if none remain. Give the two hunting habits one home below the portrait in Profile, such as `Hunts the hero with the least Health`. Guarded enemies show no habit line. The [roster](EnemyRoster.md#abilities) lists each enemy's habit.
+Each enemy has one targeting habit for its single-target abilities (`targeting` in `web/src/enemies.ts`). **Guarded** enemies strike Rook 55% of the time and otherwise a random hero. **Weakest** enemies hunt the hero with the least Health. **Frayed** enemies hunt the hero with the least Sanity who has positive Sanity and neither a Virtue nor an Affliction, or a random hero if none remain. Give the two hunting habits one home beneath the Health bar in Profile, such as `Hunts the hero with the least Health`. Guarded enemies show no habit line. The [roster](EnemyRoster.md#abilities) lists each enemy's habit.
 
 These enemies also ask for a specific answer:
 
@@ -67,7 +67,7 @@ A single line above a hero accompanies the first drop from Lucid to Frayed in ba
 
 A survivor speaks on the reward after a boss or at Victory. A cured hero can speak on the result of a recovery choice. Personal events give the hero a line before commitment. Dialogue is text only. It never describes an enemy’s plans. Draw each hero’s lines without replacement per cue, keep the rotation across descents in a session, and never repeat a spoken line within a descent.
 
-Keep the Duelist quick with a retort, Crimson formal and transactional, the Bodyguard practical and protective, and Flora tender and familiar with the rituals of death. Melanthe reads tracks and weather in few words. Ysabel brings a widow’s dry humour to gardening. Sevra speaks in orders and takes responsibility for losses. Ondine reads tides, stars and ships.
+Keep Oriel quick with a retort, Vespera formal and transactional, Rook practical and protective, and Flora tender and familiar with the rituals of death. Melanthe reads tracks and weather in few words. Ysabel brings a widow’s dry humour to gardening. Sevra speaks in orders and takes responsibility for losses. Ondine reads tides, stars and ships.
 
 ## 1c. The run
 
@@ -110,9 +110,9 @@ A Camp offers three choices, defined in `chooseCamp` in `engine.ts` and worded i
 
 | Offering | Effect | Action |
 | --- | --- | --- |
-| Kindle the Brazier | Living heroes restore 3 Sanity and 3 Health. Afflicted heroes who reach 5 Sanity recover. | Kindle |
-| Share Rations | Every hero restores 40% Health. Fallen heroes revive at 45% Health with at least 4 Sanity and no Affliction. | Rest, or Revive when a hero has fallen |
-| Retreat | End the run and return to the main menu with everything earned so far. | Retreat |
+| Sit by the Fire (`brazier`) | Living heroes restore 3 Sanity and 3 Health. Afflicted heroes who reach 5 Sanity recover. | Rest |
+| Share Rations | Every hero restores 40% Health. Fallen heroes revive at 45% Health with at least 4 Sanity and no Affliction. | Share, or Revive when a hero has fallen |
+| Take the Road Home (`retreat`) | End the run and return to the main menu with everything earned so far. | Retreat |
 
 An event offers one choice with a cost beside **Leave It Be**, which changes nothing. A fork offers an Event road only when an event would be worth it on arrival. `chooseEvent` resolves every event:
 
@@ -131,9 +131,9 @@ Visit each event at most once per descent, including events declined. A personal
 
 | Event | Choice |
 | --- | --- |
-| The Apprentice’s Challenge | The Duelist lets her apprentice draw first blood for 2 Health. She restores 4 Sanity and each living ally restores 1. |
-| The Red Ledger | Crimson pays 3 Health to restore 4 Health to each living ally. |
-| The Barricaded Door | Bodyguard loses 3 Health to restore 4 Sanity to each living ally. |
+| The Apprentice’s Challenge | Oriel lets her apprentice draw first blood for 2 Health. She restores 4 Sanity and each living ally restores 1. |
+| The Red Ledger | Vespera pays 3 Health to restore 4 Health to each living ally. |
+| The Barricaded Door | Rook loses 3 Health to restore 4 Sanity to each living ally. |
 | The Unfinished Wake | Flora pays 2 Health to cure the least steady living Afflicted hero and restore 3 Sanity to them. |
 | The Rope Above the Ice | Each survivor loses 1 Sanity. Melanthe guides the hero missing the most Health across to restore 6 Health. |
 | The Wedding Orchard | Ysabel loses 3 Sanity to restore 3 Health to each survivor. |
@@ -144,11 +144,18 @@ Visit each event at most once per descent, including events declined. A personal
 
 ### Pick 3
 
-Use the same interaction for the leader, recruits, forks, spoils, curios, events and Camps. The party stays above the choices, where each hero previews what the shown choice changes: gains in green, losses in red. The act's road appears only at a fork, beside its heading, because that is the one choice it informs. Dim the entire landscape evenly. Recruits, spoils, curios and forks keep the battlefield just won. The leader, events and Camps keep their own backdrop.
+Use the same interaction for the leader, recruits, forks, spoils, curios, events and Camps. The party stays above the choices, where each hero previews what the shown choice changes: gains in green, losses in red. The act's road appears only at a fork, beside its heading, because that is the one choice it informs. Recruits, spoils and curios keep the battlefield just won.
 
-- Present up to three 3:4 portrait cards with art alone, centered as a row. Heroes have no card. They stand full height in the room at the scale a cropped portrait would have, so the face still reads at a glance. The one you name is lit and the others wait in shadow. The tooltip gives one line on what the hero does, their Health with upgrades applied and, for a leader, their trait. Forks and events offer two. Show the full painting for roads, spoils, curios, Camp actions and events. Leave It Be shows the landscape of the battle just won, the road the party would go back to. Show the selected name and effect together beneath the card, set on the scene over a soft shade with no frame. Gray out choices with no benefit and keep their tooltips available to explain why. Disable the action for those choices. If every choice is ineffective, allow the party to press on without taking one. On short landscape touch screens the tooltip may overlap the lower edges of the cards, so there it keeps a solid ground. Keep the symbols and action visible. In narrow desktop windows center that tooltip below the row and wrap more than five leaders into rows of four.
-- Start with the first effective choice. Hover, focus, tap, left/right arrows or A/D select and update the party preview. Keep the selection when the pointer leaves. Tapping a card always inspects it, including a second tap. Commit only with the named action button, Enter or Space.
-- Center the chosen card alone on confirmation. For recovery spoils summarize who actually benefited. Retain the effect for other spoils. Elsewhere, center the short outcome heading, chosen card and action vertically below the party. Omit story text. A fresh press continues. A fork has no outcome screen: its action walks straight into the stop.
+- **Each stop is a place, and the choices are things in it.** `event.ts` names the scene and `scenes.css` stages it.
+  - **Leader and recruits:** heroes stand as one company at the scale a cropped portrait would have, so the face still reads at a glance. The one you name steps forward into the light. The tooltip gives one line on what the hero does, their Health with upgrades applied and, for a leader, their trait.
+  - **Roads:** each road is a painting that fills its share of the screen, divided by one slanted cut. The chosen road brightens and widens, and the words and action stand on it.
+  - **Spoils and curios:** objects without cards lie on the battlefield just won. The chosen one is lit from beneath, never outlined.
+  - **Events:** one painting fills the right side and stays through the outcome. The two choices are lines of text beside it. The column hangs from the top, so a longer description never moves a choice under the pointer.
+  - **Camp:** the fire, the food and the road home are parts of one painting, and the light travels to the one you name. The party stands by the fire with Health and any change over their heads. Hotspots are set in percent of the painting, so a new Camp painting needs new ones.
+- In a tall or narrow window, roads and Camp return to a row of cards, with Camp's three cropped from its painting. More than five leaders wrap into rows of four.
+- Show the selected name and effect together, set on the scene over a soft shade with no frame. Gray out choices with no benefit and keep their tooltips available to explain why. Disable the action for those choices. If every choice is ineffective, allow the party to press on without taking one.
+- Start with the first effective choice. Hover, focus, tap, left/right arrows or A/D select and update the party preview. Keep the selection when the pointer leaves. Tapping a choice always inspects it, including a second tap. Commit only with the named action button, Enter or Space.
+- On confirmation keep the place and clear away what was not chosen. A chosen reward moves to the center alone. For recovery spoils summarize who actually benefited. Retain the effect for other spoils. Omit story text. A fresh press continues. A fork has no outcome screen: its action walks straight into the stop.
 
 ### Run results
 
@@ -164,7 +171,7 @@ Give each player question one home on screen. Limit persistent controls to the t
 | What will it do, and to whom? | **The world**: pulsing bar chunks directly on target health bars show predicted damage, healing and self-cost after Block (with a skull icon only on lethal). Lighting highlights targets in place. | On the player's turn |
 | Commit | Click/tap the selected (raised, opal-rimmed) medallion again, click the highlighted target again, or press Enter/Space (or `1`–`3` again). | On the player's turn |
 | What state is everyone in? | **Contextual health bars** (wider, never enlarged on hover): shown only when previewing an effect that changes the unit or marks it as a target (never the caster's untouched bar), animating damage/healing/Block on combatants the action touched (never the attacker's untouched bar), while hovering a combatant or its turn portrait, or persistently when injured (<50% HP). Bars at the frame's edge stay fully on screen. Active status icons sit **above** the health bar. | Contextually in battle |
-| Combatant details & pause menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **centered Profile modal** directly (no intermediate hold tooltip); the top-right gear opens the **pause menu** (`Esc`), set in [interface design](InterfaceDesign.md#menus-and-settings). Tapping outside, `Esc` or the gear closes it. Abandon Run asks once in place ("Abandon this run?"); the second tap ends the run and keeps its rewards. Main Menu leaves at once because the run is saved. The Profile lists abilities and active statuses. Speed is left to the turn ribbon, Health is said once (the count beneath the bar), and Sanity is said once, as a Frayed, Virtue or Affliction status (steady nerves show nothing). Statuses sit two to a row. Keep Profile within the window. In narrow desktop windows stack the portrait above the abilities and keep the browse arrows reachable if a long status list needs to scroll. Like the Menu it has no close button: tapping outside or `Esc` closes it. `P` inspects the acting hero. `M` toggles **Sound**. | On demand |
+| Combatant details & pause menu | Hovering an ability medallion, or selecting it with keys `1`–`3`, reveals its instant multi-line tooltip; **tapping a hero** (when not targeting allies), **clicking any turn portrait**, or **holding/right-clicking an enemy** opens the **Profile** directly (no intermediate hold tooltip); the top-right gear opens the **pause menu** (`Esc`), set in [interface design](InterfaceDesign.md#menus-and-settings). Tapping outside, `Esc` or the gear closes it. Abandon Run asks once in place ("Abandon this run?"); the second tap ends the run and keeps its rewards. Main Menu leaves at once because the run is saved. The Profile lists abilities and active statuses. Speed is left to the turn ribbon, Health is said once (the count beside the bar), and Sanity is said once, as a Frayed, Virtue or Affliction status (steady nerves show nothing). Statuses sit two to a row. Keep Profile within the window. In narrow desktop windows stack the figure above the abilities and keep the browse arrows reachable if a long status list needs to scroll. Like the Menu it has no close button: tapping outside or `Esc` closes it. `P` inspects the acting hero. `M` toggles **Sound**. | On demand |
 
 - **Space is earned:** The battle owns the full screen. No boxes-in-boxes, no SaaS headers/footers, no redundant text labels or keycap pills on persistent controls.
 - **Artwork keeps its native aspect ratio everywhere.** Ability cards are framed cleanly at 3:4 with nothing overlaid on the art; sprites, portraits, backdrops, and cut-ins are never stretched.
@@ -198,7 +205,7 @@ Follow the existing Reliquary interface design. All HUD elements share tokens (c
 - **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right pause menu glyph (a bare engraved icon on a `56×56px` target, no plate); `54px` height for text buttons.
 - **Cut corners:** Surfaces are cut evenly at all four corners, like an emerald. Buttons and Health bars are long stones with pointed ends. Use the shared scale `--cut-sm`, `--cut-md`, `--cut-lg`, `--cut-gem` and `--cut-bar` with `corner-shape: bevel`. Browsers without `corner-shape` round the same corners. Ability medallions stay circular, and the selected one gains an opal rim, like an eclipse, with a soft glow and no second border.
 - **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Pick 3 party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
-- **Instant, anchored tooltips:** Ability tooltips respond immediately on hover (zero hover delay) with a brief, quiet ink-settle and fade-out, centered directly above the hovered medallion with a pointer caret, short, left-aligned lines without periods, `25px` titles, `20px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet).
+- **Instant, anchored tooltips:** Ability tooltips respond immediately on hover (zero hover delay) with a brief, quiet ink-settle and fade-out, above the medallions and leaning away from the side the ability is aimed at, so no target is ever covered: toward the heroes for an attack, toward the enemies for help. Abilities a hero casts on themself keep a caret over their medallion. Use short, left-aligned lines without periods, `25px` titles, `20px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet).
 
 ## 4. Staging & Cinematography
 - **Battle landscapes:** Each encounter independently draws one of the eight [approved landscapes](BattleBackgrounds.md#in-game-landscapes). Keep the scene fixed through selection, turns and resizing. A replay seed reproduces the scenery without consuming combat rolls.
@@ -217,7 +224,7 @@ Damage numbers rise from just over the struck unit's head, clear of the hit effe
 
 The boss banner, at a boss's arrival and its second phase, darkens the scene around its words for as long as it shows, so it reads on any part of the landscape.
 
-Riposte targets the Duelist. It grants 2 Block and arms a parry until her next turn. The next enemy attack on any hero is drawn to her and deals no damage and no Sanity drain; an area attack is parried whole. She answers with a Lunge carrying the damage one hero would have taken from that attack, dealt as Bleed, so it applies Bleed stacks. The answer spends no turn and uses no Forge or Resolve bonus. Thorns don't fire on a parried attack. The two-turn cooldown applies to the stance. Describe the Block gain in the ability tooltip. Show the sword status while armed.
+Riposte targets Oriel. It grants 2 Block and arms a parry until her next turn. The next enemy attack on any hero is drawn to her and deals no damage and no Sanity drain; an area attack is parried whole. She answers with a Lunge carrying the damage one hero would have taken from that attack, dealt as Bleed, so it applies Bleed stacks. The answer spends no turn and uses no Forge or Resolve bonus. Thorns don't fire on a parried attack. The two-turn cooldown applies to the stance. Describe the Block gain in the ability tooltip. Show the sword status while armed.
 
 Damage over time, Thorns and skipped turns play as reactions: numbers and a flinch, with no actor performing.
 
@@ -227,18 +234,18 @@ Use a small feathered contact for each planted boot or paw. Cloth can have weake
 
 When adding or retrimming art, update `FOOTING` in `web/src/grounding.ts` against the shipped sprite. Measure each contact in texture pixels from the left and up from the bottom, then give it a horizontal radius. List contacts from left to right with room between them. The projected silhouette starts along this edge and follows the same actor transform as the art. Only the shadow mesh changes shape.
 
-Use broad lighting across the body. Keep painted ink edges free of shader highlights, including during hover and targeting. Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. Landscape lighting stays consistent throughout a fight. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
+Use broad lighting across the body. Keep painted ink edges free of shader highlights, including during hover and targeting. Each `LANDSCAPE_LIGHTS` entry pairs a background with its light and shadow colors, cast direction, length, softness and opacity. The far side of a figure takes the air's color, the near side the sun's, and the light falls away toward the ground, so white cloth is never the white of the page. The rear row stands behind a little more air. Landscape lighting stays consistent throughout a fight. Check a wide stance on pale salt and jointed brick at both depths, then inspect all paws and the boss as targets change.
 
 ### Animated battle idles
 
-Give each character a readable signature gesture during the loop, with a quiet return to the starting pose. Keep the floor fixed and the character attentive to their opponent. Stagger matching enemies by slot, independently of combat decisions and the simulation’s random stream. The Duelist test is subtler than the desired production motion. See the [Flow workflow and animation trial](BattleIdleAnimation.md) for the complete process.
+Give each character a readable signature gesture during the loop, with a quiet return to the starting pose. Keep the floor fixed and the character attentive to their opponent. Stagger matching enemies by slot, independently of combat decisions and the simulation’s random stream. Oriel’s test is subtler than the desired production motion. See the [Flow workflow and animation trial](BattleIdleAnimation.md) for the complete process.
 
 Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and 17% less cast blur than the initial per-foot pass. Preserve the Funeral Shade's softer spectral settings.
 
 ### Prototype review refinements
 
 - Show the same ability painting in the action bar and Profile. Retain the rising charge mask. Pressing a cooling ability key shows its tooltip and leaves the selected action intact. Ignore held confirmation keys across screen and turn changes.
-- Browse living combatants with the arrows beside the Profile portrait or the left and right keys. Keep the battle target unchanged. Hide the HUD behind either dialog. Omit redundant section headings when only abilities are shown. An hourglass always means turns remaining.
+- Browse living combatants with the arrows beside the Profile figure or the left and right keys. Keep the battle target unchanged. Hide the HUD behind either dialog. Omit redundant section headings when only abilities are shown. An hourglass always means turns remaining.
 - The path shows the current act: its numeral, then a sword for a battle, a banner for an elite, an eye for an event, a fire for a Camp and a skull for the boss. Roads not yet chosen are quiet dots. The boss and the Camp after it are always shown. Passed stops are gold. A diamond marks the current stop and turns red on defeat. On results, shade the landscape most strongly behind the words.
 - Between battles, inspect a portrait for Health and Sanity or fallen state. Pale bar segments preview recovery from the displayed offer, including the 45% revival from Rations. The Brazier lists its effects. Show current values by the portrait. Beneath each portrait the displayed offer changes, show the step itself, such as `7 → 5` in the Sanity or Health color, and nothing for heroes it leaves alone. Flag recovery that would give nothing before the player commits. Keep the chosen card and original landscape through confirmation.
 - On the title, Play becomes Continue while a run is saved, with where it stands below. Align the row to the left edge of the opal wordmark, which never moves when a run is saved. In tall, narrow desktop windows center the pair below the character.
@@ -288,5 +295,5 @@ Music sets the place, not the odds. Each act has a theme that carries through it
 
 - Mobile play is landscape only. On touch devices with a coarse primary pointer and no hover, Play requests fullscreen and the game tries to lock landscape in fullscreen. The game remains playable in landscape if either request fails. Portrait shows “Rotate to play” on existing art. Pause the battle clock and stage, block input and retain selections and dialogs until the player turns back. Leave mouse and trackpad windows unrestricted.
 - On short landscape touch screens give the ribbon, gear and dialogs their own scale. Keep the action bar centered, clear of the gesture area and the front line. Fit Profile and the pause menu to the available height and let long lists scroll inside.
-- Keep the route, party and offers together. Center the cards in a row with the tooltip beneath the selected card and the action centered below. Use the heading space for party inspection. Keep the action still as choices change.
+- Keep the route, party and offers together. Use the heading space for party inspection. Keep the action still as choices change.
 - Hovering a new offer clears the previous card’s keyboard focus. Muting with `M` cancels an armed Abandon Run.

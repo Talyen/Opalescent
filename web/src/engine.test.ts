@@ -7,7 +7,7 @@ import { runRng } from './rng';
 import { planStory } from './stories';
 import { statuses } from './ui/combatantInfo';
 
-// Math.random is pinned to 0.5: the Bodyguard draws "strike" aggro, Resolve checks fail, and
+// Math.random is pinned to 0.5: Rook draws "strike" aggro, Resolve checks fail, and
 // random single targets land on the middle living hero. Hero damage has no variance.
 
 beforeEach(() => {
@@ -144,7 +144,7 @@ describe('run flow', () => {
     expect(engine.heroes).toHaveLength(3);
     expect(engine.enemies).toHaveLength(3);
     expect(engine.isPlayerTurn).toBe(true);
-    // Duelist is fastest (126 speed)
+    // Oriel is fastest (126 speed)
     expect(engine.activeHero?.id).toBe('hero_duelist');
     for (const u of engine.allUnits) {
       expect(u.abilities.map((a) => a.kind)).toEqual(u.isHero ? ['basic', 'skill', 'ultimate'] : ['basic', 'skill']);
@@ -394,7 +394,7 @@ describe('targeting', () => {
   it('cycles from the target on show when the selection is stale', () => {
     const engine = setup();
     const [duelist, crimson, bodyguard] = engine.heroes;
-    // The Duelist's Riposte targets herself; give her an ally ability instead.
+    // Oriel's Riposte targets herself; give her an ally ability instead.
     duelist.abilities.find((a) => a.kind === 'skill')!.targetScope = 'singleAlly';
     crimson.currentHP = 2;
     engine.selectAbility('skill', false);
@@ -506,7 +506,7 @@ describe('hero abilities', () => {
     expect(engine.previewAgainst(hart.id)).toBeNull();
   });
 
-  it('heals Crimson with Siphon Leech, half the damage rounded', async () => {
+  it('heals Vespera with Siphon Leech, half the damage rounded', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
     await castThen(engine, crimson.id);
@@ -811,7 +811,7 @@ describe('enemy turns', () => {
     expect(engine.targetPreviews.get(bodyguard.id)?.predictedShield).toBe(0);
     expect(engine.targetPreviews.get(crimson.id)).toMatchObject({ predictedShield: 3, restoresSanity: true });
 
-    // The Bodyguard already holds Block, so the blow costs no Health.
+    // Rook already holds Block, so the blow costs no Health.
     bodyguard.shield = 3;
     forceBasic(wolf, 2);
     const wolfHP = wolf.currentHP;
@@ -1006,7 +1006,7 @@ describe('events', () => {
   it('trades the healthiest hero\'s Health for Sanity at the Altar', () => {
     const engine = atEvent('altar');
     engine.chooseEvent('gaze');
-    // The Bodyguard has the most Health.
+    // Rook has the most Health.
     expect(engine.heroes.map((h) => h.maxHP - h.currentHP)).toEqual([0, 0, 2]);
   });
 
@@ -1037,7 +1037,7 @@ describe('the run', () => {
     expect(engine.screen).toBe('leader');
     expect(engine.heroOffers).toEqual(['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora', 'hero_melanthe']);
     engine.chooseHero('hero_crimson');
-    expect(engine.choiceResult).toBe('Crimson Leads');
+    expect(engine.choiceResult).toBe('Vespera Leads');
     engine.continueFromHero();
     expect(engine.screen).toBe('battle');
     expect(engine.currentStop).toMatchObject({ kind: 'skirmish', act: 1 });
@@ -1234,7 +1234,7 @@ describe('Riposte', () => {
     e.turnQueue = [first.id, second.id, bodyguard.id];
     const cast = e.confirmSelectedAbility();
     await vi.advanceTimersByTimeAsync(740 + 320);
-    // The strike aimed at the Bodyguard is drawn to the Duelist and deals nothing.
+    // The strike aimed at Rook is drawn to Oriel and deals nothing.
     expect(e.latestAnimationEvent?.targetIds).toEqual([hero.id]);
     for (const h of e.heroes) expect(h.currentHP).toBe(h.maxHP);
     const before = first.currentHP;
@@ -1482,7 +1482,7 @@ describe('curios from spoils', () => {
     crimson.sanity = guard.sanity = 10;
     const hp = wolf.currentHP;
     await castThen(engine, wolf.id, 'hero_bodyguard');
-    // 1 from the Duelist, who had no more to lose, then 2 from each other hero. Holy passes Armor.
+    // 1 from Oriel, who had no more to lose, then 2 from each other hero. Holy passes Armor.
     expect([crimson.sanity, guard.sanity]).toEqual([8, 8]);
     expect(hp - wolf.currentHP).toBe(5);
   });
@@ -1657,7 +1657,7 @@ describe('enemy habits', () => {
     for (const hero of engine.heroes) hero.shield = 0;
     forceKind(bearer, 'skill');
     await castThen(engine, bearer.id, 'hero_crimson');
-    // Crimson's turn has begun, so her Burn has halved.
+    // Vespera's turn has begun, so her Burn has halved.
     expect(unit(engine, 'hero_duelist').status.burn).toBe(2);
     expect(unit(engine, 'hero_bodyguard').status.burn).toBe(2);
     expect(unit(engine, 'hero_crimson').status.burn).toBe(1);
@@ -1843,7 +1843,7 @@ describe('leader traits', () => {
   };
   const count = (hit: (seed: number) => boolean) => Array.from({ length: 200 }, (_, i) => i + 1).filter(hit).length;
 
-  it('leads Crimson past more events', () => {
+  it('leads Vespera past more events', () => {
     const events = (id: HeroId) => count((seed) => {
       const engine = led(seed, id);
       engine.jumpTo('route');

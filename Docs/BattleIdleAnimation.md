@@ -1,14 +1,14 @@
 # Battle animation in Opalescent
 
-**The Duelist is a technical test. Future idles need more visible, character-specific action.** A breath and a blink alone are too quiet. Give each character one readable moment, then let them settle back into their guard. For the Duelist, a small shoulder roll that lifts the hilt, a glance toward her opponent and the delayed settling of the coat could work. Keep the boots planted. Check the gesture at rear-rank scale. It should read as waiting for a turn and leave actual attacks easy to recognize.
+**Oriel is a technical test. Future idles need more visible, character-specific action.** A breath and a blink alone are too quiet. Give each character one readable moment, then let them settle back into their guard. For Oriel, a small shoulder roll that lifts the hilt, a glance toward her opponent and the delayed settling of the coat could work. Keep the boots planted. Check the gesture at rear-rank scale. It should read as waiting for a turn and leave actual attacks easy to recognize.
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all 22 enemies have idles. All eight heroes have a basic attack. The Duelist also has Riposte. A load or decode failure leaves the affected actor on static art.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all 22 enemies have idles. All eight heroes have a basic attack. Oriel also has Riposte. A load or decode failure leaves the affected actor on static art.
 
 ## 1. Make a key frame
 
-Start with the **shipped cutout** so pose, margins and boot positions agree with the game. The static Duelist is 406 × 774. This command from the repository root places a 1.5× copy at (55, 59) on a 720 × 1280 portrait canvas. Reuse the archived PNG for this take.
+Start with the **shipped cutout** so pose, margins and boot positions agree with the game. The static Oriel is 406 × 774. This command from the repository root places a 1.5× copy at (55, 59) on a 720 × 1280 portrait canvas. Reuse the archived PNG for this take.
 
 ```sh
 ffmpeg -f lavfi -i 'color=c=0x15df54:s=720x1280,format=rgb24' \
@@ -21,7 +21,7 @@ The green is temporary. This Flow download is H.264 with YUV 4:2:0 color and no 
 
 ## 2. Generate in Google Flow
 
-[Opalescent project](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1) / [Duelist standing idle](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7872b9fa-2664-4006-918e-94dff64d1dd3) / [Google's guide to start and end frames](https://support.google.com/flow/answer/16353334)
+[Opalescent project](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1) / [Oriel standing idle](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/7872b9fa-2664-4006-918e-94dff64d1dd3) / [Google's guide to start and end frames](https://support.google.com/flow/answer/16353334)
 
 1. Add media → Upload. Right-click the tile and choose **Animate**. This uses the approved drawing directly. Concept exploration remains text-only.
 2. Select Video → Frames → 9:16 → ×1. Set **End** to the same image as the first frame. Matching endpoints help preserve the pose. The editor's loop button repeats playback and does not repair mismatched frames.
@@ -31,7 +31,7 @@ The green is temporary. This Flow download is H.264 with YUV 4:2:0 color and no 
 
 ### Exact prompt for this test
 
-> Seamless looping 2D hand-drawn RPG battle idle of this one adult Duelist. Preserve the exact drawing, face, ink lines, flat cel colors, outfit and proportions throughout. Full body stays in exactly the same place and size. Locked camera. Both boots fixed to their original pixels, legs and hips still. She watches an unseen opponent to screen right. Two gentle breathing cycles with a small natural rise and fall in the chest and shoulders, one quick blink mid-clip, a loose strand of hair and the coat tails stir softly in a faint breeze. Keep her hands in position and her sword rigid, resting on her shoulder the entire time. No steps, gestures, talking or action. Smooth restrained motion, already breathing at the start, returning seamlessly to the exact starting pose and velocity. Keep the original uniform solid green chroma key background edge to edge, no floor, shadows, lighting changes, zooms, cuts, effects or text. Silent.
+> Seamless looping 2D hand-drawn RPG battle idle of this one adult duelist. Preserve the exact drawing, face, ink lines, flat cel colors, outfit and proportions throughout. Full body stays in exactly the same place and size. Locked camera. Both boots fixed to their original pixels, legs and hips still. She watches an unseen opponent to screen right. Two gentle breathing cycles with a small natural rise and fall in the chest and shoulders, one quick blink mid-clip, a loose strand of hair and the coat tails stir softly in a faint breeze. Keep her hands in position and her sword rigid, resting on her shoulder the entire time. No steps, gestures, talking or action. Smooth restrained motion, already breathing at the start, returning seamlessly to the exact starting pose and velocity. Keep the original uniform solid green chroma key background edge to edge, no floor, shadows, lighting changes, zooms, cuts, effects or text. Silent.
 
 ## 3. Rebuild the transparent frames
 
@@ -51,11 +51,11 @@ python3 Scripts/stage_duelist_motion.py
 
 ### Matching-frame hero idles
 
-Run `python3 Scripts/stage_starter_idles.py` to rebuild Crimson, Bodyguard, Flora, Melanthe, Ysabel, Sevra and Ondine from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in Veo 3.1 Lite. Check the actual first and last frames against the PNG before baking. Crimson keeps her arms folded, Bodyguard squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
+Run `python3 Scripts/stage_starter_idles.py` to rebuild Vespera, Rook, Flora, Melanthe, Ysabel, Sevra and Ondine from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in Veo 3.1 Lite. Check the actual first and last frames against the PNG before baking. Vespera keeps her arms folded, Rook squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
 
 Use `--hero ysabel --hero sevra --hero ondine` to rebuild only the three banner heroes. Ysabel lifts her bouquet, Sevra squares her shoulders over the planted blade and Ondine looks up beneath the scythe. Their centered key sizes are 614 × 774, 552 × 1136 and 614 × 826 respectively. Ysabel uses blue (`#1839fa`) to preserve the green dress. The other two use green (`#15df54`). The bake softens four pixels at the left edge where the outer leaves brush the frame and eases all three clips back to frame zero over the final five frames.
 
-Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Bodyguard needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
+Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Rook needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
 
 ### Act boss idles
 
@@ -89,13 +89,13 @@ The source videos run at 24 fps. The actions play faster using the original draw
 
 ### Seven short basic attacks
 
-Bodyguard throws a cross, Crimson claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward and Ondine cuts down with both hands. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
+Rook throws a cross, Vespera claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward and Ondine cuts down with both hands. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
 
 The matching start and end plates are `RawAssets/animations/<hero>_basic_key.png`. Center the standing cutout at x=510 with the sole line at y=652 on a 1280 × 720 plate. Use green (#15df54) or blue (#1839fa) for Ysabel’s green dress. The first value of each entry in `CUTS` is the placed height. The matching eight-second Veo 3.1 Lite originals are `<hero>_basic.mp4`.
 
 Run `python3 Scripts/stage_basic_attacks.py` from the repository root to rebuild the WebP strips and `web/src/basicMotion.json`. Select individual source drawings for anticipation, a rapid extension, a brief hold at contact and a controlled recovery. Keep the crop fixed. Check both boot contacts and any trailing cloth. Set `RELEASE` on the contact drawing at the attacking hand or weapon in source pixels. The stage connects that point to the target with a short streak in the ability color.
 
-These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688 ms), then resume idle. Frame 8 or 9 drives sound, hit effects and shake. Keep the ordinary 740 ms action window even when a basic shares the Duelist’s effect. Check that the two decoded strips together stay under 6 MiB per attacker.
+These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688 ms), then resume idle. Frame 8 or 9 drives sound, hit effects and shake. Keep the ordinary 740 ms action window even when a basic shares Oriel’s effect. Check that the two decoded strips together stay under 6 MiB per attacker.
 
 ## 5. Ground contacts and lighting
 
@@ -113,10 +113,10 @@ These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688
 | New idle, one actor | 3.09 MiB |
 | Lunge, one actor | 9.30 MiB |
 | Riposte entrance, one actor | 7.80 MiB |
-| Six Duelist idles | 18.56 MiB |
+| Six Oriel idles | 18.56 MiB |
 | Five idles and one Lunge | 24.77 MiB |
 
-Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 390 used six independently timed instances of the same Duelist clips and reached 25,969,120 bytes across live strips. These counts exclude compressed storage, decoder scratch space, masks, renderer buffers, device pixel ratio, and any additional GPU copies. Larger monsters need their own budgets. Repeated decoding trades memory for processor time.
+Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 390 used six independently timed instances of the same Oriel clips and reached 25,969,120 bytes across live strips. These counts exclude compressed storage, decoder scratch space, masks, renderer buffers, device pixel ratio, and any additional GPU copies. Larger monsters need their own budgets. Repeated decoding trades memory for processor time.
 
 For a full roster, preload only participants, prioritize the next action and stagger background idle decoding. Profile frame drops, warm-device performance, GPU allocation and sustained memory on physical phones and tablets. If needed, export smaller rear-row strips and reduce rear-row frame rate first. For full-screen Ultimates, use one reusable opaque video overlay, pause the covered battlefield, then release the video and resume on completion, skip or error. Keep the existing static cut-in as fallback. This overlay is planned work.
 

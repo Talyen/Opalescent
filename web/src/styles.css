@@ -800,6 +800,13 @@ button:focus-visible {
   transition: opacity .11s var(--ease), transform .13s var(--ease), visibility 0s linear 0s, left .14s var(--ease);
 }
 
+/* Wide windows have a side to lean to. The words end short of the enemies, or start past the heroes. */
+@media (min-width: 660px) {
+  .card-tip[data-lean="left"] { translate: calc(min(0px, 24px - var(--anchor)) - 34%) 0; }
+  .card-tip[data-lean="right"] { translate: 34% 0; }
+  .card-tip:is([data-lean="left"], [data-lean="right"])::after { content: none; }
+}
+
 /* Pointer caret anchored to the hovered medallion below */
 .card-tip::after {
   content: '';
@@ -1115,17 +1122,20 @@ button:focus-visible {
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 
+.backdrop.profiling { background: radial-gradient(ellipse 60% 90% at 27% 55%, color-mix(in srgb, var(--ink-page) 74%, transparent), color-mix(in srgb, var(--ink-page) 92%, transparent)); }
+
+/* No box, as in Pause: the battle dims and one figure steps forward with the words beside them. */
 .profile {
   position: relative;
-  width: 900px;
+  width: 1140px;
   /* Fits the viewport at any --ui scale, so the whole Profile reads without scrolling. */
-  max-height: min(660px, calc(100vh / var(--ui) - 40px));
-  border-radius: var(--cut-lg); corner-shape: bevel;
+  max-height: min(680px, calc(100vh / var(--ui) - 20px));
   display: grid;
-  grid-template-columns: 236px 1fr;
-  overflow: hidden;
+  grid-template-columns: 480px 1fr;
+  gap: 36px;
+  align-items: center;
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
   animation: modal-in .2s var(--ease) both;
-  transition: width .2s var(--ease);
 }
 
 .backdrop.closing .profile,
@@ -1168,50 +1178,23 @@ button:focus-visible {
   to { opacity: 1; transform: none; }
 }
 
-.profile-left {
-  padding: 24px 22px;
-  background: linear-gradient(180deg, var(--ink-2) 0%, var(--ink) 100%);
-  border-right: 1px solid var(--hairline);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+.profile-figure {
+  flex: 1;
+  min-width: 0;
+  height: min(620px, calc(100vh / var(--ui) - 80px));
+  object-fit: contain;
+  filter: drop-shadow(0 18px 22px var(--ink-deep));
 }
 
-.profile-left .portrait-box {
-  width: 156px;
-  height: 196px;
-  border-radius: var(--cut-md); corner-shape: bevel;
-  border: 0;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
-}
-
-.profile-left h3 {
-  margin: 14px 0 0;
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  line-height: 1.05;
-}
-
-.profile-left .habit {
-  margin-top: 18px;
-  font-size: var(--fs-sm);
-  font-style: italic;
-  line-height: 1.2;
-  color: var(--gold-light);
-}
-
-.profile-left .sub {
-  margin-top: 4px;
-  font-size: var(--fs-sm);
-  font-style: italic;
-  color: var(--text-2);
-}
+.profile-right > header { margin-bottom: 12px; }
+.profile-right h3 { margin: 0; font: italic 500 58px/1 var(--serif); color: var(--text-bright); }
+.profile-right .habit { margin-top: 8px; font-size: var(--fs-body); line-height: 1.2; color: var(--gold-light); }
+.profile-right .sub { margin-top: 4px; font-size: var(--fs-md); color: var(--text-2); }
+.profile-health { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 
 .profile-hp {
-  width: 100%;
+  width: 230px;
   height: 10px;
-  margin-top: 14px;
   border-radius: var(--cut-bar); corner-shape: bevel;
   background: var(--ink-well);
   box-shadow: 0 0 0 1px var(--ink-deep);
@@ -1228,9 +1211,8 @@ button:focus-visible {
   background: linear-gradient(90deg, var(--foe-mid), var(--foe-hi));
 }
 
-/* Health is said once: the bar, with its count beneath it. */
+/* Health is said once: the bar, with its count beside it. */
 .profile-hp-n {
-  margin-top: 6px;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-2);
@@ -1239,19 +1221,11 @@ button:focus-visible {
 
 .profile-right {
   position: relative;
-  padding: 22px 26px 24px;
+  max-height: inherit;
+  padding: 8px 12px 8px 4px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--gold-base) 35%, transparent) transparent;
-}
-
-.profile:has(.profile-ab:first-child) {
-  width: 780px;
-}
-
-.profile-right:has(.profile-ab:first-child) {
-  display: grid;
-  align-content: space-evenly;
 }
 
 .profile-ab {
@@ -1267,7 +1241,7 @@ button:focus-visible {
   grid-template-columns: 1fr;
 }
 
-.profile-ab:first-child {
+.profile-ab:is(:first-child, header + *) {
   border-top: 0;
   padding-top: 4px;
 }
@@ -1387,23 +1361,6 @@ button:focus-visible {
   .pause-curios li { animation: detail-rise .28s var(--ease) calc(60ms + var(--n, 0) * 40ms) both; }
 }
 @keyframes pause-in { from { opacity: 0; transform: translateX(-22px); } }
-
-.portrait-box {
-  width: 74px;
-  height: 92px;
-  border-radius: var(--cut-md); corner-shape: bevel;
-  overflow: hidden;
-  background: var(--ink-well);
-  flex: none;
-}
-
-.portrait-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 15%;
-  display: block;
-}
 
 .sec-title {
   margin: 14px 0 8px;
@@ -2361,10 +2318,7 @@ button:focus-visible {
 
 /* Keep the last ability visible alongside statuses on short landscape displays. */
 @media (max-height: 420px) and (orientation: landscape) {
-  .profile, .profile:has(.profile-ab:first-child) { width: min(900px, calc(100vw / var(--ui) - 40px)); }
-  .profile-left { padding-block: 14px; }
-  .profile-left .portrait-box { width: 120px; height: 150px; }
-  .profile-right { padding: 12px 20px; }
+  .profile { width: min(1140px, calc(100vw / var(--ui) - 40px)); grid-template-columns: 38% 1fr; }
   .profile-ab { padding: 7px 0; }
   .profile-ab .ab-lines { gap: 0; }
 }
@@ -2398,22 +2352,16 @@ button:focus-visible {
   .card-tip { left: 50%; width: 354px; }
   .card-tip::after { left: calc(50% + var(--anchor) - 180px); }
 
-  .profile, .profile:has(.profile-ab:first-child) {
+  .profile {
     width: 408px;
     max-height: calc(100dvh / var(--hand-scale) - 56px);
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
   }
-  .profile-left {
-    padding: 18px;
-    border-right: 0;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .profile-left .portrait-box { width: 96px; height: 120px; }
   .profile-browse button { width: 88px; height: 108px; }
-  .profile-left h3, .profile-left .habit { margin-top: 8px; }
-  .profile-hp { width: 212px; margin-top: 10px; }
-  .profile-right { padding: 16px 20px; }
+  .profile-figure { height: 300px; }
+  .profile-right h3 { font-size: 46px; }
   .profile-ab .ab-head { flex-wrap: wrap; gap: 6px; }
 
   /* The route, party and decision share one centered column. Inspection uses
@@ -2504,17 +2452,19 @@ button:focus-visible {
   }
   :is(.title-lockup, .result-center) .btn-quiet { padding-inline: 24px; }
   .title-lockup .actions { margin-top: 24px; }
-  .profile, .profile:has(.profile-ab:first-child) {
+  .profile {
     zoom: .78;
-    width: min(900px, calc((100vw - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)) / .78));
+    width: min(1080px, calc((100vw - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)) / .78));
     max-height: calc((100dvh - 28px) / .78);
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 36% 1fr;
+    gap: 20px;
   }
   .profile-browse button { width: 54px; }
-  .profile-left .portrait-box { width: 104px; height: 130px; }
-  .profile-left h3, .profile-left .habit { margin-top: 8px; }
+  .profile-figure { height: calc((100dvh - 40px) / .78); }
+  .profile-right h3 { font-size: 40px; }
+  .profile-right > header { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; margin-bottom: 4px; }
+  .profile-right > header > :is(.profile-health, .habit) { grid-column: 1 / -1; margin-top: 4px; }
   .profile-ab .ab-head { flex-wrap: wrap; }
-  .profile-right:has(.profile-ab:first-child) { align-content: start; }
 
   /* Fit the card row between the party and the action. Let long effects
      overlap the lower edge of the artwork without moving either control. */
@@ -2821,7 +2771,8 @@ button:focus-visible {
   font-weight: 600;
   color: var(--gold-pale);
 }
-/* An upgrade the player can afford right now. */
+.hub-hero.ready .hub-badge { background: var(--opal-rim) border-box; background-size: 90px; color: var(--ink-deep); text-shadow: none; }
+/* On the main menu, a page where something can be spent now. */
 .hub-dot {
   position: absolute;
   top: -5px;
@@ -2859,6 +2810,7 @@ button:focus-visible {
 .hub-figure .hero-frame { overflow: visible; }
 .hub-figure .hero-frame > :is(img, canvas) { --body: min(84cqh, 118cqw); top: calc(93% + var(--body) * var(--dy)); }
 .hub-detail-title { position: absolute; top: 10px; left: 18px; z-index: 2; max-width: 330px; text-shadow: 0 2px 10px var(--ink-deep), 0 0 4px var(--ink-deep); pointer-events: none; }
+.hub-detail-title::before { content: ''; position: absolute; z-index: -1; inset: -60px -40px -50px -60px; background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-page) 82%, transparent), transparent); }
 .hub-detail-title h3 { margin: 0; font: italic 500 62px/1 var(--serif); color: var(--text-bright); }
 .hub-detail-title p { margin: 6px 0 0; font-size: var(--fs-md); color: color-mix(in srgb, var(--accent) 60%, var(--text-bright)); }
 .hub-detail-title .hub-role { max-width: 250px; font: var(--fs-body)/1.25 var(--serif); color: var(--text); text-wrap: balance; }
@@ -2869,6 +2821,30 @@ button:focus-visible {
   .hub-stage.grew::before { animation: hub-grew .8s var(--ease); }
   .hub-track li.on:has(+ .next) b, .hub-track li.on:last-child b { animation: mark-pop .3s var(--ease); }
 }
+/* Over the hero's legs, so the face stays clear. */
+.hub-gain {
+  position: absolute;
+  inset: auto -10% 13%;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  padding: 46px 0 40px;
+  text-align: center;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 88%, transparent) 30%, transparent);
+  text-shadow: 0 2px 10px var(--ink-deep);
+  pointer-events: none;
+}
+.hub-gain > strong { font: italic 500 78px/1 var(--serif); color: var(--text-bright); }
+.hub-gain > b { margin-top: 6px; font: 600 var(--fs-lg)/1.2 var(--serif); color: var(--gold-light); }
+.hub-gain .tip-line { font: var(--fs-md)/1.3 var(--serif); }
+@media (prefers-reduced-motion: no-preference) {
+  .hub-gain { animation: gain-hold 2.6s ease-in both; }
+  .hub-gain > * { animation: gain-rise .5s .12s var(--ease) both; }
+  .hub-gain > strong { animation: gain-land .42s var(--ease) both; }
+}
+@keyframes gain-hold { 0% { opacity: 0; } 5%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gain-land { from { opacity: 0; transform: scale(1.5); letter-spacing: .12em; } }
+@keyframes gain-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes hub-enter { from { opacity: 0; transform: translateX(-26px); } }
 @keyframes hub-grew { 25% { opacity: 1; filter: brightness(2.6); transform: scale(1.06); } }
 
@@ -2882,15 +2858,16 @@ button:focus-visible {
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 8px 0 9px;
+  padding: 12px 0 11px;
   border-bottom: 2px solid var(--hairline);
-  font: 500 var(--fs-body) var(--serif);
+  font: 500 var(--fs-md) var(--serif);
   color: var(--text-muted);
   cursor: pointer;
 }
 .hub-sections button:hover { color: var(--text-bright); }
 .hub-sections .on { border-image: var(--opal-line); color: var(--text-bright); }
-.hub-sections .hub-dot { top: 7px; right: 14px; width: 10px; height: 10px; }
+/* A page where something can be spent is written in opal, and a hero who can grow carries it on their plate. */
+.hub-sections .ready { background: var(--opal-rim) text; background-size: 160px; color: transparent; text-shadow: none; }
 
 .hub-panel {
   flex: 1;
@@ -2902,11 +2879,7 @@ button:focus-visible {
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.hub-panel-hd { display: flex; align-items: center; gap: 12px; }
-.hub-panel-hd h4 { margin: 0; font: 500 var(--fs-xl)/1.1 var(--serif); color: var(--text-bright); }
-.hub-pips { display: flex; gap: 7px; margin-left: auto; }
-.hub-pips i { width: 11px; height: 11px; rotate: 45deg; border: 1.5px solid var(--text-dim); }
-.hub-pips .on { background: var(--opal); border-color: var(--opal); }
+.hub-panel h4 { margin: 0; font: 500 var(--fs-xl)/1.1 var(--serif); color: var(--text-bright); }
 
 .hub-stats { margin: 0; }
 .hub-stats > div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--hairline); font: var(--fs-body) var(--serif); }
@@ -2921,6 +2894,9 @@ button:focus-visible {
 .hub-track li.on:not(:last-child)::after { background: var(--opal); }
 .hub-track b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: var(--ink-well); font: 600 var(--fs-xs) var(--serif); color: var(--text-muted); }
 .hub-track .on b { background: var(--opal-rim) border-box; border-color: transparent; color: var(--ink-deep); }
+/* Small steady gains read as a line of text. Only a step that changes how the hero fights gets a ring. */
+.hub-track .minor { min-height: 40px; }
+.hub-track .minor:not(.on) b { border-color: transparent; background: none; }
 .hub-track .next b { border-color: var(--opal); color: var(--text-bright); }
 .hub-track strong:not(.kw) { font: 600 var(--fs-sm)/1.2 var(--serif); color: var(--text-bright); }
 
@@ -2986,7 +2962,7 @@ button:focus-visible {
 .hub-banner-actions .btn { height: 50px; padding: 0 30px; }
 
 /* Goals: what starts over on the left, the three bosses who hold the chests on the right. */
-.screen.hub[data-page="goals"] .dark { background: color-mix(in srgb, var(--ink-page) 80%, transparent); }
+.screen.hub[data-page="goals"] .dark { background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--ink-page) 76%, transparent) 30%, color-mix(in srgb, var(--ink-page) 48%, transparent)); }
 .hub-goals { display: grid; grid-template-columns: 1fr 1.35fr; align-content: center; gap: 44px 72px; width: min(1116px, 100% - 48px); height: 100%; margin: 0 auto; padding-bottom: 40px; }
 .goal-lists { display: grid; align-content: start; gap: 44px; }
 .hub-goals header { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-bottom: 10px; }
@@ -2997,7 +2973,7 @@ button:focus-visible {
 .goal-lists li { display: flex; align-items: center; gap: 18px; min-height: 56px; font-size: var(--fs-md); color: var(--text); }
 .goal-lists li > span:first-child { flex: 1; text-wrap: balance; }
 .goal-lists li > :last-child { min-width: 62px; justify-content: flex-end; text-align: right; }
-.goal-lists .hub-pips { margin: 0; }
+.goal-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .goal-leaders { display: flex; gap: 6px; }
 .goal-leaders > * { width: 42px; height: 42px; border-radius: var(--cut-sm); corner-shape: bevel; object-fit: cover; object-position: 50% 14%; }
 .goal-leaders i { border: 1.5px solid var(--text-dim); }

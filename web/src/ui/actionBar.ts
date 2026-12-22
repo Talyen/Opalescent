@@ -85,6 +85,8 @@ export function createActionBar({ engine, gate }: UiContext) {
     const wasOn = cardTip.classList.contains('on');
     if (!wasOn) cardTip.classList.add('snap');
     cardTip.style.setProperty('--anchor', `${centerX}px`);
+    // The words lean away from the side this ability is aimed at, so every target stays in view.
+    cardTip.dataset.lean = a.targetScope === 'self' ? '' : a.targetScope.includes('Enem') ? 'left' : 'right';
     cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
     if (!wasOn) {
       void cardTip.offsetWidth;

@@ -28,7 +28,7 @@ export const QUICK_MINUTES = 30;
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'act_1', name: 'First Light', how: 'Clear Act I', art: card('offer_brazier'), run: true, met: (s) => s.clearedActs.includes(1) },
   { id: 'act_2', name: 'Deeper Still', how: 'Clear Act II', art: card('event_gate'), run: true, met: (s) => s.clearedActs.includes(2) },
-  { id: 'act_3', name: 'The Descent', how: 'Clear Act III', art: card('offer_elite'), run: true, met: (s) => s.clearedActs.includes(3) },
+  { id: 'act_3', name: 'The Descent', how: 'Clear Act III', art: 'assets/bg/road_elite.webp', run: true, met: (s) => s.clearedActs.includes(3) },
   { id: 'leaders', name: 'Three Banners', how: 'Win a run with 3 different leaders', art: card('event_roll'), run: true,
     met: (s) => new Set(s.runs.filter((r) => r.outcome === 'victory').map((r) => r.party[0])).size >= 3 },
   { id: 'standing', name: 'None Left Behind', how: 'Win a run with every hero standing', art: card('resolve_stalwart'), run: true,
@@ -38,7 +38,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'quick', name: 'Borrowed Time', how: `Win a run within ${QUICK_MINUTES} minutes`, art: card('offer_hourglass'), run: true,
     // Runs saved before play was timed do not count.
     met: (_, finish) => won(finish) && !!finish!.engine.stats.playedMs && finish!.record.minutes <= QUICK_MINUTES },
-  { id: 'roster', name: 'Full Company', how: 'Recruit every hero', art: card('offer_camp'), met: (s) => ROSTER.every((id) => s.ownedHeroes.includes(id)) },
+  { id: 'roster', name: 'Full Company', how: 'Recruit every hero', art: 'assets/bg/road_camp.webp', met: (s) => ROSTER.every((id) => s.ownedHeroes.includes(id)) },
   { id: 'level', name: 'Proven', how: `Raise a hero to Level ${MAX_HERO_LEVEL}`, art: card('offer_medal'),
     met: (s) => Object.values(s.heroLevels).some((level) => level >= MAX_HERO_LEVEL) },
   { id: 'weapon', name: 'Masterwork', how: 'Fully upgrade a weapon', art: card('offer_whetstone'),

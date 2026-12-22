@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { outcomes, resolveArt } from './afflictions';
 import { BATTLE_BACKGROUNDS, makeEnemy, ROSTER } from './content';
-import { shrine, trackDiscoveries } from './discoveries';
+import { PLACES, trackDiscoveries } from './discoveries';
 import { CombatEngine } from './engine';
 import { defaultSave, loadSave, persistSave } from './progression';
 import { catalog } from './ui/catalog';
@@ -27,7 +27,7 @@ describe('Collections', () => {
     engine.startNewRun();
     track(engine, '');
     const journal = loadSave({ getItem: () => raw }).journal;
-    expect(journal.fresh).toEqual(expect.arrayContaining([shrine, 'bell', 'salt_ward', 'hero_ondine']));
+    expect(journal.fresh).toEqual(expect.arrayContaining([PLACES.gate, 'bell', 'salt_ward', 'hero_ondine']));
     expect(engine.curios).toHaveLength(0);
     const entries = catalog(journal);
     expect(entries.get('weapon_hero_ondine')?.unlock).toBe('hero_ondine');

@@ -138,6 +138,18 @@ STYLE FUSION: Studio Trigger × Hades. Build the composition from bold angular s
 Render an edge-to-edge scene with an opaque background. Preserve the requested camera, foreground clearance, and readable path through the scene. No transparency, decorative borders, labels, text, logos, or UI.
 ```
 
+## Places and roads
+
+Use the environment template above for Camp, roads and menu rooms, with these additions:
+
+- **A place the player points into** needs its objects apart from one another and in the lower half, each with its own light. Leave dark, simple shapes in the upper left for the words.
+- **A menu room** keeps its landmark at the left or the top and lets the rest fall into shadow, because words stand there.
+- **A road** is square, seen from the traveler's eyes, with the track entering at the bottom edge and one landmark that says what waits: a broken palisade, a gate hung with shields, an open door, a distant fire.
+
+## Ability cards
+
+The action bar crops a card to a circle about 80 px wide. Paint one act on one object, filling the frame, with a clear light shape on a dark one. A glow on black says nothing about the ability.
+
 ## Objects and props
 
 Use for equipment, relics, pickups, and standalone set pieces. Describe how the object works or is held. Give the generator a view that makes its function recognizable at the intended size.

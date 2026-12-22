@@ -3,7 +3,7 @@ import type { HeroId } from '../src/content';
 import clips from '../src/duelistMotion.json' with { type: 'json' };
 import { expect, open, test, unitPoint, waitForPlayerTurn } from './fixtures';
 
-test('the Duelist idle loops with a matching cast texture, hit mask and planted feet', async ({ page }) => {
+test('Oriel idle loops with a matching cast texture, hit mask and planted feet', async ({ page }) => {
   await open(page, '?battle=1&seed=2');
   const result = await page.evaluate(async (length) => {
     const actor = window.__OPALESCENT_STAGE__.actor('hero_duelist')!;
@@ -144,7 +144,7 @@ test('consecutive enemies keep the cinematic bars until the next hero', async ({
   expect(heights).toEqual({ full: true, uninterrupted: true, end: 0 });
 });
 
-test('Crimson and Bodyguard animate independently with fixed contacts and two strips each', async ({ page }) => {
+test('Vespera and Rook animate independently with fixed contacts and two strips each', async ({ page }) => {
   await open(page, '?battle=1&seed=8');
   await page.evaluate(async () => {
     const actors = ['hero_crimson', 'hero_bodyguard'].map(id => window.__OPALESCENT_STAGE__.actor(id)!);
@@ -165,9 +165,9 @@ test('Crimson and Bodyguard animate independently with fixed contacts and two st
   });
 });
 
-test('each act boss animates with the same mask, shadow and strip budget as the party', async ({ page }) => {
-  await open(page, '?battle=1&seed=2');
-  for (const act of [1, 2, 3]) {
+for (const act of [1, 2, 3]) {
+  test(`the act ${act} boss animates with the same mask, shadow and strip budget as the party`, async ({ page }) => {
+    await open(page, '?battle=1&seed=2');
     await page.evaluate(n => window.__OPALESCENT_ENGINE__.startWithParty('boss', n), act);
     await page.waitForFunction(() => {
       const boss = window.__OPALESCENT_ENGINE__.enemies.find(unit => unit.isBoss)!;
@@ -188,8 +188,8 @@ test('each act boss animates with the same mask, shadow and strip budget as the 
         frames.add(info.frame);
       }
     });
-  }
-});
+  });
+}
 
 test('matching enemies share a clip but idle out of step on a full battlefield', async ({ page }) => {
   await open(page, '?battle=1&seed=7');

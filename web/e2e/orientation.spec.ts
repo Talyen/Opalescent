@@ -35,7 +35,7 @@ test('rotation keeps targeting, a browsed Profile and a pending cast intact', as
   await page.keyboard.press('Escape');
   await page.keyboard.press('1');
   await page.setViewportSize(landscape);
-  await expect(page.getByRole('dialog', { name: 'Crimson' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Vespera' })).toBeVisible();
   expect(await state(page)).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

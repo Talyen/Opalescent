@@ -19,6 +19,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await page.locator('#h-level').click();
   await expect(health).toHaveText(String(before + 1));
   await expect(page.locator('.hub-track li.on')).toHaveCount(1);
+  await expect(page.locator('.hub-gain')).toContainText('Level 2');
   await page.locator('[data-section="skills"]').click();
   await expect(page.locator('.hub-trait')).toContainText('Guiding Flame');
   await expect(page.locator('.hub-hero[data-hero="hero_flora"]')).toContainText('Lv 2');
@@ -61,7 +62,7 @@ test('the roster fits every hero, moves by arrow keys and sends a locked hero to
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
   await page.locator('.hub-tab[data-tab="roster"]').click();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
   // Rank is last, so right wraps to Level and twice more reaches Charm.
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await page.locator('[data-charm="glass_bead"]').click();
@@ -83,7 +84,7 @@ test('a finished run pays its goals once and names them on the result', async ({
   await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
   await expect(page.locator('.result-spoils .feat-done')).toHaveText(['First Light']);
   await page.locator('.result-hero').first().click();
-  await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
   await page.locator('.hub-tab[data-tab="goals"]').click();
   // Both daily goals and the Act I boss.
   await expect(page.locator('.hub-goals li.on')).toHaveCount(3);

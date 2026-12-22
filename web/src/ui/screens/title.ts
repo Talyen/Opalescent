@@ -10,7 +10,7 @@ import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 import { openSettings } from '../settingsSheet';
 
-/** Crimson opens a new game. Every other hero follows once they belong to the player. */
+/** Vespera opens a new game. Every other hero follows once they belong to the player. */
 const FIRST: HeroId = 'hero_crimson';
 
 export interface MenuPages {
@@ -19,7 +19,7 @@ export interface MenuPages {
   ready: () => { heroes: boolean; summon: boolean };
 }
 
-/** Where a saved run stands, such as Act II with Duelist. */
+/** Where a saved run stands, such as Act II with Oriel. */
 const runLine = ({ act, leaderId }: RunSnapshot) =>
   `Act ${['I', 'II', 'III'][act - 1]}${leaderId ? ` with ${makeHero(leaderId, 0).name}` : ''}`;
 

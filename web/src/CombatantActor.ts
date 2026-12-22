@@ -9,6 +9,7 @@ import {
   createCharacterGIFilter,
   createGroundedShadowFilter,
   setGroundedShadowAlpha,
+  setHaze,
   updateCharacterGIFilter
 } from './shaders';
 import { type Motion, type MotionSet, MotionWindow } from './motion';
@@ -273,6 +274,11 @@ export class CombatantActor {
 
   setInteractiveCursor(interactive: boolean) {
     this.hit.cursor = interactive ? 'pointer' : 'default';
+  }
+
+  /** The rear row stands in more of the landscape's air. */
+  setRow(front: boolean) {
+    setHaze(this.giFilter, front ? 0 : 0.08);
   }
 
   setLandscapeLight(light: LandscapeLight) {

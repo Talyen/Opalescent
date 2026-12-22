@@ -76,7 +76,7 @@ test('holding a medallion peeks its tooltip and releasing does not cast', async 
 });
 
 test('canvas hit areas match the art: tap a foe to target, tap again to cast, through an enemy turn', async ({ page }) => {
-  // Duelist targets the third foe by tapping its art, then confirms by tapping it again.
+  // Oriel targets the third foe by tapping its art, then confirms by tapping it again.
   const foes = (await state(page)).enemies;
   let p = await unitPoint(page, foes[2]);
   await page.mouse.click(p.x, p.y);
@@ -84,7 +84,7 @@ test('canvas hit areas match the art: tap a foe to target, tap again to cast, th
   p = await unitPoint(page, foes[2]);
   await page.mouse.click(p.x, p.y);
 
-  // Crimson acts, then the first minion takes its turn before the Bodyguard.
+  // Vespera acts, then the first minion takes its turn before Rook.
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_bodyguard');
@@ -97,7 +97,7 @@ test('canvas hit areas match the art: tap a foe to target, tap again to cast, th
 test('tapping a hero opens their profile; enemy intent stays hidden', async ({ page }) => {
   const p = await unitPoint(page, 'hero_crimson');
   await page.mouse.click(p.x, p.y);
-  const dialog = page.getByRole('dialog', { name: 'Crimson' });
+  const dialog = page.getByRole('dialog', { name: 'Vespera' });
   await expect(dialog).toBeVisible();
   const leech = dialog.locator('.kw-leech');
   await expect(leech).toHaveCount(2);
@@ -155,7 +155,7 @@ test('clearing the first encounter leads to spoils', async ({ page }) => {
   await page.evaluate(() => {
     for (const e of window.__OPALESCENT_ENGINE__.enemies) e.currentHP = 1;
   });
-  // Duelist, Crimson's Tithe (all foes) finishes the rest.
+  // Oriel, Vespera's Tithe (all foes) finishes the rest.
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
   await page.keyboard.press('2');
@@ -170,9 +170,9 @@ test('inspecting a cooling Ultimate and browsing profiles leaves the action inta
   await expect(page.locator('.card-tip.on .cd-pill')).toHaveText('2');
   await page.locator('.coin.now').click();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('dialog', { name: 'Crimson' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Vespera' })).toBeVisible();
   await page.getByRole('button', { name: 'Previous combatant' }).click();
-  await expect(page.getByRole('dialog', { name: 'Duelist' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Oriel' })).toBeVisible();
   await page.keyboard.press('Escape');
   expect((await state(page)).target).toBe(before.target);
   expect((await state(page)).kind).toBe(before.kind);
@@ -271,4 +271,16 @@ test('Auto Battle plays turns by itself until the player chooses', async ({ page
   await waitForPlayerTurn(page);
   await page.keyboard.press('1');
   await expect(auto).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('an ability’s words leave the enemies it is aimed at in view', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  await waitForPlayerTurn(page);
+  await page.locator('.card').first().hover();
+  const tip = page.locator('.card-tip.on');
+  await expect(tip).toHaveAttribute('data-lean', 'left');
+  await expect.poll(async () => {
+    const box = (await tip.boundingBox())!;
+    return box.x + box.width;
+  }).toBeLessThanOrEqual(page.viewportSize()!.width * 0.52);
 });

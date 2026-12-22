@@ -471,6 +471,7 @@ export class BattleStage {
       const pos = stageSlot(unit, aspectOf(unit), formation, this.viewW / this.arenaScale);
       if (actor.targetX !== pos.x || actor.targetY !== pos.y || actor.targetScale !== pos.scale) {
         actor.root.zIndex = pos.front ? 2 : 1;
+        actor.setRow(pos.front);
         actor.root.position.set(pos.x, pos.y);
         actor.root.scale.set(pos.scale);
         actor.currentScale = pos.scale;

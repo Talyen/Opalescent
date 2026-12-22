@@ -30,7 +30,7 @@ The Fallen Seraph is a separate elite.
 
 Sanity loss belongs mostly to Skills and elites. A pack minion’s Basic drains nothing, except the Funeral Shade’s Mourn, and no Basic drains more than 1 except the Red Duelist’s Feint and Hex against a Frayed hero.
 
-Basics have no cooldown. The table shows the normal Skill cooldown in turns and each enemy's [targeting habit](CombatDesignPrinciples.md#1a-enemy-habits): **Guarded** favors the Bodyguard, **Weakest** hunts the least Health and **Frayed** the least Sanity. Judgment drops to two turns when the boss becomes Gilded. See [combat rules](CombatDesignPrinciples.md) for timing and [enemy data](../web/src/enemies.ts) for stats.
+Basics have no cooldown. The table shows the normal Skill cooldown in turns and each enemy's [targeting habit](CombatDesignPrinciples.md#1a-enemy-habits): **Guarded** favors Rook, **Weakest** hunts the least Health and **Frayed** the least Sanity. Judgment drops to two turns when the boss becomes Gilded. See [combat rules](CombatDesignPrinciples.md) for timing and [enemy data](../web/src/enemies.ts) for stats.
 
 | Enemy | Basic | Skill | Turns | Habit |
 | --- | --- | --- | --- | --- |

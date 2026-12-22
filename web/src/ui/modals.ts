@@ -67,16 +67,20 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     const innerHtml = `<div class="profile-left">
         <div class="profile-browse">
           <button type="button" aria-label="Previous combatant">‹</button>
-          <div class="portrait-box"><img src="${u.portraitPath}" alt="${u.name}"/></div>
+          <img class="profile-figure" src="${u.spritePath}" alt="" draggable="false"/>
           <button type="button" aria-label="Next combatant">›</button>
         </div>
-        <h3>${u.name}</h3>
-        <div class="sub">${u.title}</div>
-        <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
-        <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
-        ${habit ? `<div class="habit">${highlightKeywords(habit)}</div>` : ''}
       </div>
       <div class="profile-right">
+        <header>
+          <h3>${u.name}</h3>
+          <div class="sub">${u.title}</div>
+          <div class="profile-health">
+            <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
+            <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
+          </div>
+          ${habit ? `<div class="habit">${highlightKeywords(habit)}</div>` : ''}
+        </header>
         ${
           st.length
             ? `<div class="sec-title">Statuses</div><div class="st-grid">${st
@@ -97,7 +101,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       : -1;
     if (!profileWrap) {
       // It closes by tapping outside or Esc, so it carries no close button.
-      profileWrap = el('div', 'backdrop');
+      profileWrap = el('div', 'backdrop profiling');
       profileWrap.setAttribute('role', 'dialog');
       profileWrap.setAttribute('aria-modal', 'true');
       profileWrap.addEventListener('pointerdown', (ev) => {
@@ -106,7 +110,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           closeProfile();
         }
       });
-      profileWrap.appendChild(el('section', 'profile panel z'));
+      profileWrap.appendChild(el('section', 'profile z'));
       layer.appendChild(profileWrap);
     }
     profileWrap.setAttribute('aria-label', u.name);

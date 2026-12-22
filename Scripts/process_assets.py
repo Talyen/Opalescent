@@ -28,9 +28,18 @@ BATTLE_BACKGROUNDS = {
     "bg_drowned_kings": "Fantasy_environment_concept_art_62ce95f8.jpg",
 }
 
+# Places between battles and behind the menus.
+PLACES = {
+    "bg_camp": "campfire-and-food-in-f2.jpg",
+    "bg_dawn_gate": "sunrise-through-waysta2.jpg",
+    "bg_armory_loft": "traveler-readying-gear1.jpg",
+    "bg_bounty_hall": "deserted-bounty-hall-c1.jpg",
+    "bg_archive": "tower-library-interior2.jpg",
+}
+
 SOURCE_MAP = {
     **BATTLE_BACKGROUNDS,
-    "bg_shrine": "Ruined_gothic_chapel_altar_lighting_0e91b7cd.jpg",
+    **PLACES,
     "hero_duelist": "Duelist.png",
     "hero_crimson": "Crimson.png",
     "hero_bodyguard": "Bodyguard.png",
@@ -67,7 +76,7 @@ SPRITE_KEYS = [key for key in SOURCE_MAP if key.startswith(("hero_", "enemy_"))]
 
 OPAQUE_KEYS = [
     *BATTLE_BACKGROUNDS,
-    "bg_shrine",
+    *PLACES,
     "ult_duelist",
     "ult_crimson",
     "ult_bodyguard",
@@ -283,7 +292,7 @@ def load_backdrop(src: Path) -> Image.Image:
     img = Image.open(src).convert("RGB")
     # Preserve the detail of the 2720 x 1530 battle paintings on large screens.
     if src.stem not in BATTLE_BACKGROUNDS:
-        img.thumbnail((1600, 900), Image.Resampling.LANCZOS)
+        img.thumbnail((2048, 1152) if src.stem in PLACES else (1600, 900), Image.Resampling.LANCZOS)
     return img
 
 

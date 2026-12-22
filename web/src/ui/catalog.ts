@@ -1,6 +1,6 @@
 import { outcomes, resolveArt, type ResolveOutcome } from '../afflictions';
 import { BATTLE_BACKGROUNDS, HABIT, type HeroId, makeEnemy, makeHero, ROSTER, STARTER_ROSTER } from '../content';
-import { type Journal, shrine } from '../discoveries';
+import { type Journal, PLACES } from '../discoveries';
 import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
 import { ACTS } from '../engine';
 import type { IconName } from '../icons';
@@ -141,9 +141,13 @@ export function catalog(journal: Journal) {
       entry.links.push(reward.id);
     }
   }
-  for (const path of [shrine, ...BATTLE_BACKGROUNDS]) {
-    const entry = add(path, 'Locations', locationName(path), path === shrine ? 'Sanctuary' : 'Battlefield',
-      path === shrine ? 'Visit Heroes or choose a leader' : 'Fight on this landscape');
+  const visits: Record<string, string> = {
+    [PLACES.gate]: 'Choose a leader', [PLACES.camp]: 'Rest at a Camp', [PLACES.loft]: 'Visit Heroes',
+    [PLACES.hall]: 'Visit Goals', [PLACES.archive]: 'Open Collections'
+  };
+  for (const path of [...Object.values(PLACES), ...BATTLE_BACKGROUNDS]) {
+    const entry = add(path, 'Locations', locationName(path), path in visits ? 'Haven' : 'Battlefield',
+      visits[path] ?? 'Fight on this landscape');
     entry.art.push({ path, name: entry.name, owner: path });
     for (const [id, paths] of Object.entries(journal.sightings)) {
       if (paths.includes(path) && entries.get(id)?.category === 'Enemies') entry.links.push(id);

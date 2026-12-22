@@ -5,7 +5,7 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await expect(page.locator('.title-run')).toHaveCount(0);
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Enter');
-    if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Duelist Leads' : 'Choose a Leader');
+    if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Oriel Leads' : 'Choose a Leader');
   }
   await waitForPlayerTurn(page, 'hero_duelist');
   const opening = await state(page);
@@ -25,7 +25,7 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await page.keyboard.press('Escape');
   await page.locator('#m-title').click();
   await expect(page.locator('#t-go')).toHaveText('Continue');
-  await expect(page.locator('.title-run')).toHaveText('Act I with Duelist');
+  await expect(page.locator('.title-run')).toHaveText('Act I with Oriel');
   await page.locator('#t-go').click();
   await waitForPlayerTurn(page, 'hero_duelist');
   await page.keyboard.press('Escape');
@@ -36,7 +36,7 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   // The page was idle before this screen, so wait for its artwork rather than the network.
   await page.evaluate(async () => {
     const art = new Image();
-    art.src = 'assets/bg/bg_shrine.webp';
+    art.src = 'assets/bg/bg_camp.webp';
     await art.decode();
   });
   await page.reload();

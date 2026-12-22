@@ -20,7 +20,7 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.getByLabel('Filter').selectOption('All');
-  await tiles.filter({ hasText: 'Duelist' }).click();
+  await tiles.filter({ hasText: 'Oriel' }).click();
   await expect(page.locator('.exhibit canvas')).toBeVisible();
   await page.locator('[data-action=motion]').click();
   await expect(page.locator('.exhibit img')).toBeVisible();
@@ -35,7 +35,7 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.locator('[data-action=hub]').click();
-  await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
 });
 
 test('discoveries persist through reload, with scrollable artwork on short screens', async ({ page }) => {
@@ -102,7 +102,7 @@ test('an idle plays when its first frame is stamped before the art finished load
   });
   await open(page);
   await page.locator('#t-collections').click();
-  await page.locator('.tile').filter({ hasText: 'Duelist' }).click();
+  await page.locator('.tile').filter({ hasText: 'Oriel' }).click();
   await expect(page.locator('.exhibit canvas')).toBeVisible();
 });
 

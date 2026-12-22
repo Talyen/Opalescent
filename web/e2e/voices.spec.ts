@@ -8,9 +8,9 @@ test('a personal encounter names its speaker, previews exact costs and keeps the
     // Draw the first personal event from the eligible pool.
     for (let i = 0; i < 16 && engine.speech?.cue !== 'story'; i++) engine.jumpTo('event');
   });
-  await expect(page.locator('.party-quote')).toContainText('Duelist');
+  await expect(page.locator('.party-quote')).toContainText('Oriel');
   await expect(page.locator('#offer-detail .offer-name')).toHaveText('Let Her Apprentice Draw First Blood');
-  await expect(page.locator('#offer-detail')).toContainText('Duelist −2 Health, +4 Sanity');
+  await expect(page.locator('#offer-detail')).toContainText('Oriel −2 Health, +4 Sanity');
   const snapshot = () => page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map(h => [h.currentHP, h.sanity]));
   const before = await snapshot();
   await page.keyboard.press('ArrowRight');
@@ -18,7 +18,7 @@ test('a personal encounter names its speaker, previews exact costs and keeps the
   expect(await snapshot()).toEqual(before);
   await page.locator('[data-id="challenge"]').click();
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.offer-result')).toBeVisible();
+  await expect(page.locator('#s-go')).toBeVisible();
   await expect(page.locator('.shrine-cap h2')).toHaveText('The Apprentice’s First Victory');
   expect((await snapshot())[0]).toEqual([before[0][0] - 2, 10]);
   await expect(page.locator('.party-quote')).toHaveCount(0);

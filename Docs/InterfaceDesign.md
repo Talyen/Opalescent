@@ -14,11 +14,11 @@ Suppose players keep losing track of their target. Watch where they look as they
 
 Prefer **diegetic cues** when the world can speak clearly. Wisps gather around a hero as their nerve frays. Keep the landscape true to its setting so the player can see whose Sanity is slipping.
 
-Let interface objects behave consistently too. A raised card invites attention. Color returning to a medallion shows it recharging. A reaction at the point of impact connects cause and effect. Apply light and motion to something meaningful in the scene. In a landscape with no loot to illuminate, light the offered card itself.
+Let interface objects behave consistently too. A raised card invites attention. Color returning to a medallion shows it recharging. A reaction at the point of impact connects cause and effect. Apply light and motion to something meaningful in the scene. In a landscape with no loot to illuminate, light the offered object itself.
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
-**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and pips need no count beside them.
+**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and a track that shows its steps needs no pips.
 
 ## Ink and opal
 
@@ -28,7 +28,7 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for XP and Level, copper for Materials and Weapon, jade for Charm, ruby for Skills, gold for Rank, amethyst for Opals.
 
-**Show a resource where it is spent.** Put what the player holds against the cost beside the button. No screen carries a running total. A small opal diamond marks a menu page, hero or tab where something can be bought now.
+**Show a resource where it is spent.** Put what the player holds against the cost beside the button. No screen carries a running total. Where something can be bought now, the thing itself turns opal: the level on a hero’s portrait and the word on their tab. The main menu and the run results, which have no such plate, use a small opal diamond.
 
 Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 
@@ -41,7 +41,7 @@ Give the player more precision as their interest becomes more specific. These ar
 | Moment | Player’s question | What Opalescent should show |
 | --- | --- | --- |
 | At a glance | Where am I and what can I do? | The scene, the acting character and available choices. Keep urgent conditions visible while they matter. |
-| Exploring | What would this choice do? | Raise the selected card, reveal its effect nearby and preview changes where they would happen. Keep the choice visible while the player moves to confirm. |
+| Exploring | What would this choice do? | Light the selected thing, reveal its effect nearby and preview changes where they would happen. Keep the choice visible while the player moves to confirm. |
 | Inspecting | How much, and why? | A Frayed hero’s status shows remaining Sanity and explains when Resolve is tested. |
 | Committing | What am I agreeing to? | A clear action and any material cost or consequence before commitment. Use a short verb such as **Shatter** or **Loot**. |
 | Resolving | What changed? | Show the result on the affected character, object or resource. Let temporary feedback recede once the new state is clear. |
@@ -78,6 +78,9 @@ Apply these principles to every screen. The [combat and Pick 3 guide](CombatDesi
 ## Menus and settings
 
 Menus follow what players know from other games. Save invention for the battle.
+
+- **Every page is somewhere.** Heroes is an armory loft, Goals a bounty hall, Collections an archive, and a run is led out of the dawn gate. Give a new page its own painting (`PLACES` in `discoveries.ts`) and keep the middle of it quiet enough to read on. Never reuse one room for two purposes.
+- **Profile has no box either.** The battle dims and the full figure steps forward with the words beside them.
 
 - **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
 - **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp. The scene darkens and the act, its path and the actions stand on it without a panel: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. An opal diamond marks the action in hand. Held curios sit opposite with their paintings. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do. A battle also holds still while another tab is in front.

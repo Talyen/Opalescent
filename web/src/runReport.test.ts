@@ -26,7 +26,7 @@ describe('run report', () => {
     expect(report).toContain('Retreat in Act I');
     expect(report).toContain('Build: abc1234');
     expect(report).toContain('Time: 2 minutes');
-    expect(report).toContain('Leader: Duelist');
+    expect(report).toContain('Leader: Oriel');
     expect(report).toMatch(/- Skirmish: \w+/);
     expect(report).toContain('- Event. Passed By');
   });

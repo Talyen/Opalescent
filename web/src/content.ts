@@ -25,7 +25,7 @@ export const emptyStatus = (): CombatantStatus => ({
 export function makeAllHeroes(): Combatant[] {
   const duelist: Combatant = {
     id: 'hero_duelist',
-    name: 'Duelist',
+    name: 'Oriel',
     title: 'Errant Blade',
     isHero: true,
     spritePath: 'assets/sprites/hero_duelist.webp',
@@ -98,7 +98,7 @@ export function makeAllHeroes(): Combatant[] {
 
   const crimson: Combatant = {
     id: 'hero_crimson',
-    name: 'Crimson',
+    name: 'Vespera',
     title: 'Sanguine Countess',
     isHero: true,
     spritePath: 'assets/sprites/hero_crimson.webp',
@@ -168,7 +168,7 @@ export function makeAllHeroes(): Combatant[] {
 
   const bodyguard: Combatant = {
     id: 'hero_bodyguard',
-    name: 'Bodyguard',
+    name: 'Rook',
     title: 'Sworn Protector',
     isHero: true,
     spritePath: 'assets/sprites/hero_bodyguard.webp',

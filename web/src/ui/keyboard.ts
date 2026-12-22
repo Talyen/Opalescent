@@ -74,6 +74,8 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       if (!e.repeat) hud.changeSpeed();
       return;
     }
+    // An ability key takes the turn back even while Auto's own blow is landing.
+    if (ability && !e.repeat) hud.takeOver();
     if (!engine.isPlayerTurn) return;
 
     if (action === 'profile' && engine.activeHero) {

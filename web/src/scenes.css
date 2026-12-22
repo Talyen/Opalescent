@@ -1,0 +1,357 @@
+/* Where each choice between battles is made. event.ts sets data-scene; styles.css holds the shared parts of Pick 3.
+   Every scene keeps the same order of reading: where you are, what you could take, what it does, and one action. */
+
+/* Words over a scene keep the scale of Pick 3, except on a held phone, which sets its own sizes at the end. */
+.shrine { --scene-z: var(--pick-scale); }
+
+/* ---------- The dawn gate and recruits: a company standing together ---------- */
+.shrine[data-scene="gate"] .key { background-position: center 62%; }
+.shrine[data-scene="gate"] .dark {
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 34%, transparent, color-mix(in srgb, var(--ink-deep) 34%, transparent)),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 40%, transparent), transparent 24% 52%, color-mix(in srgb, var(--ink-deep) 90%, transparent) 84%);
+}
+/* Those not chosen wait a step behind and turn toward the middle. The chosen one steps out into the light. */
+.shrine:is([data-scene="gate"], [data-scene="field"]) .offer-figure {
+  transform-origin: 50% 100%;
+  transform: translateY(-10px) scale(.9);
+  filter: brightness(.42) saturate(.8);
+  transition: transform .34s var(--ease), filter .24s var(--ease);
+}
+.shrine:is([data-scene="gate"], [data-scene="field"]) .offer:nth-child(even) .offer-figure { transform: translateY(-26px) scale(.84); }
+.shrine:is([data-scene="gate"], [data-scene="field"]) :is(.offer.sel, .offer:focus-visible, .offer-result) .offer-figure { transform: scale(1.05); filter: none; }
+.shrine:is([data-scene="gate"], [data-scene="field"]) .offer:hover:not(.sel) .offer-figure { filter: brightness(.7); }
+
+/* ---------- Spoils: what the fallen left, lying where they fell ---------- */
+.shrine[data-scene="spoils"] .dark {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 66%, transparent), color-mix(in srgb, var(--ink-deep) 34%, transparent) 40% 56%, color-mix(in srgb, var(--ink-deep) 92%, transparent) 82%);
+}
+.shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) {
+  width: 196px;
+  aspect-ratio: 1;
+  top: 26px;
+  overflow: visible;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out)::before {
+  content: '';
+  position: absolute;
+  inset: auto 4% -9%;
+  height: 25%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 88%, transparent) 30%, transparent);
+  transition: background .2s;
+}
+.shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img {
+  position: relative;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: brightness(.7) saturate(.9);
+  transition: filter .2s var(--ease);
+}
+.shrine[data-scene="spoils"] .offer:nth-child(1) img { rotate: -5deg; }
+.shrine[data-scene="spoils"] .offer:nth-child(3) img { rotate: 4deg; }
+.shrine[data-scene="spoils"] .offer:hover .offer-face > img { filter: brightness(.9); }
+.shrine[data-scene="spoils"] .offer[data-unavailable="true"] .offer-face > img { filter: none; }
+.shrine[data-scene="spoils"] :is(.offer.sel:not([data-unavailable="true"]), .offer-result) .offer-face > img {
+  filter: brightness(1.06);
+}
+.shrine[data-scene="spoils"] :is(.offer.sel, .offer-result) .offer-face::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--opal-glow) 60%, transparent), transparent);
+}
+
+/* ---------- Camp and the roads are pictures the player points into ---------- */
+@media (min-aspect-ratio: 5/4) {
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap {
+    inset: 0;
+    translate: none;
+    zoom: 1;
+    width: auto;
+    height: auto;
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    padding: 0;
+    text-align: left;
+  }
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap > :not(.offer-row) { z-index: 2; zoom: var(--scene-z); }
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap :is(h2, .road-head, .detail, .btn) { position: relative; inset: auto; translate: none; margin: 0; }
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap .btn { bottom: auto; }
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap .detail {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    font-size: var(--fs-md);
+  }
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .offer-name { font-size: var(--fs-xl); font-weight: 500; line-height: 1.1; }
+
+  /* Camp. The box keeps the painting's own proportions, so its fire, table and road stay under the pointer. */
+  .shrine[data-scene="camp"] { --place-w: max(100vw, 177.78vh); }
+  .shrine[data-scene="camp"] .key { background-position: center bottom; }
+  .shrine[data-scene="camp"] .dark { background: radial-gradient(ellipse 62% 78% at 0 12%, color-mix(in srgb, var(--ink-deep) 84%, transparent) 30%, transparent); }
+  .shrine[data-scene="camp"] :is(.offer-row, .shrine-party) {
+    position: absolute;
+    inset: auto auto 0 50%;
+    translate: -50% 0;
+    width: var(--place-w);
+    aspect-ratio: 16 / 9;
+    display: block;
+    pointer-events: none;
+  }
+  .shrine[data-scene="camp"] .shrine-party { zoom: 1; z-index: 1; }
+  /* The light finds what is chosen and lets the rest of the clearing fall dark. */
+  .shrine[data-scene="camp"] .offer-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    --x: 24.5%; --y: 64%;
+    background: radial-gradient(circle at var(--x) var(--y), transparent 9%, color-mix(in srgb, var(--ink-deep) 58%, transparent) 40%);
+    transition: --x .5s var(--ease), --y .5s var(--ease);
+  }
+  .shrine[data-scene="camp"][data-at="1"] .offer-row::before { --x: 50%; --y: 71%; }
+  .shrine[data-scene="camp"][data-at="2"] .offer-row::before { --x: 82%; --y: 50%; }
+  .shrine[data-scene="camp"] :is(.offer, .offer-result) { position: absolute; width: auto; animation: none; pointer-events: auto; }
+  .shrine[data-scene="camp"] [data-id="brazier"]:is(.offer, .offer-result) { inset: 48% 64% 19% 13%; }
+  .shrine[data-scene="camp"] [data-id="rations"]:is(.offer, .offer-result) { inset: 61% 36% 7% 38%; }
+  .shrine[data-scene="camp"] [data-id="retreat"]:is(.offer, .offer-result) { inset: 27% 2% 8% 71%; }
+  .shrine[data-scene="camp"] .offer-result { pointer-events: none; }
+  .shrine[data-scene="camp"] :is(.offer-face, .offer-face-out, .offer-out) { display: none; }
+  .shrine[data-scene="camp"] .offer:focus-visible:not(.sel) { outline: 2px solid var(--opal); }
+  .pad .shrine[data-scene="camp"] .offer:focus { outline: none; }
+
+  .shrine[data-scene="camp"] .shrine-cap { padding: max(26px, 5.5vh) 0 0 max(40px, 4.4vw, env(safe-area-inset-left)); gap: 0; }
+  .shrine[data-scene="camp"] .shrine-cap .detail { width: 350px; min-height: 132px; margin: 12px 0 16px; }
+  .shrine[data-scene="camp"].resolved .shrine-cap .detail { min-height: 0; }
+
+  /* The party warms itself where it stands. Health sits at their feet and any change over their heads. */
+  .shrine[data-scene="camp"] .shrine-hero {
+    position: absolute;
+    bottom: 32%;
+    left: var(--at);
+    width: 11%;
+    height: 37%;
+    translate: -50% 0;
+    display: block;
+    pointer-events: auto;
+  }
+  .shrine[data-scene="camp"] .shrine-hero:nth-child(1) { --at: 37.5%; }
+  .shrine[data-scene="camp"] .shrine-hero:nth-child(2) { --at: 50.5%; bottom: 35.5%; height: 35%; }
+  .shrine[data-scene="camp"] .shrine-hero:nth-child(3) { --at: 63.5%; }
+  .shrine[data-scene="camp"] .shrine-hero > img { display: none; }
+  .shrine[data-scene="camp"] .stander {
+    position: absolute;
+    inset: 0;
+    display: block;
+    filter: brightness(.74) saturate(.95) sepia(.16);
+    transition: filter .3s var(--ease);
+  }
+  .shrine[data-scene="camp"] .stander::before {
+    content: '';
+    position: absolute;
+    inset: auto -6% -3%;
+    height: 8%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 80%, transparent), transparent);
+  }
+  .shrine[data-scene="camp"][data-at="0"] .shrine-hero:nth-child(1) .stander { filter: brightness(1) sepia(.22); }
+  .shrine[data-scene="camp"][data-at="1"] .stander { filter: brightness(.9) sepia(.1); }
+  .shrine[data-scene="camp"][data-at="2"] .stander { filter: brightness(.6); }
+  .shrine[data-scene="camp"] .stander .hero-frame { overflow: visible; }
+  .shrine[data-scene="camp"] .stander .hero-frame > img {
+    --body: 96cqh;
+    top: calc(100% + var(--body) * var(--dy));
+    width: auto;
+    height: calc(var(--body) * var(--height));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transition: none;
+  }
+  .shrine[data-scene="camp"] .shrine-hero:is(:hover, :focus) .stander { filter: none; }
+  .shrine[data-scene="camp"] .shrine-hero.fallen .stander { filter: grayscale(1) brightness(.3); }
+  .shrine[data-scene="camp"] .shrine-hero .bar { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; zoom: var(--scene-z); }
+  .shrine[data-scene="camp"] .shrine-hero .after {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 16px);
+    width: max-content;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    translate: -50% 0;
+    transform: none;
+    flex-direction: row;
+    gap: 10px;
+    zoom: var(--scene-z);
+    font-size: 18px;
+  }
+  .shrine[data-scene="camp"] .shrine-hero .after i { background: none; }
+  .shrine[data-scene="camp"] .shrine-hero .condition { top: auto; bottom: calc(100% + 44px); transform-origin: 50% 100%; zoom: var(--scene-z); }
+
+  /* Roads. The fork itself: two ways on, divided by one slanted cut. */
+  .shrine[data-scene="road"] { --cut: 7vw; }
+  .shrine[data-scene="road"] .key { filter: brightness(.3); }
+  .shrine[data-scene="road"] .dark { z-index: 1; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 88%, transparent), transparent 34% 52%, color-mix(in srgb, var(--ink-deep) 94%, transparent) 92%); }
+  .shrine[data-scene="road"] .shrine-cap { z-index: auto; }
+  .shrine[data-scene="road"] .shrine-party { z-index: 2; }
+  .shrine[data-scene="road"] .offer-row { position: absolute; inset: 0; display: flex; gap: 0; }
+  .shrine[data-scene="road"] .offer {
+    position: relative;
+    z-index: 0;
+    flex: 1 1 0;
+    width: auto;
+    height: 100%;
+    border-radius: 0;
+    animation: none;
+    transition: flex-grow .42s var(--ease);
+  }
+  .shrine[data-scene="road"] .offer.sel { flex-grow: 1.24; }
+  .shrine[data-scene="road"] .offer:not(:first-child) { margin-left: calc(4px - var(--cut)); clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
+  .shrine[data-scene="road"] .offer:not(:last-child) { clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+  .shrine[data-scene="road"] .offer:not(:first-child):not(:last-child) { clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+  .shrine[data-scene="road"] .offer .offer-face {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    filter: brightness(.5) saturate(.75);
+    transition: filter .3s var(--ease);
+  }
+  .shrine[data-scene="road"] .offer:hover .offer-face { filter: brightness(.72); }
+  .shrine[data-scene="road"] .offer.sel .offer-face { filter: none; }
+  .shrine[data-scene="road"] .offer .offer-face > img { transition: scale .6s var(--ease); }
+  .shrine[data-scene="road"] .offer.sel .offer-face > img { scale: 1.05; }
+  .shrine[data-scene="road"] .shrine-cap .road-head { justify-self: center; margin-top: 92px; }
+  .shrine[data-scene="road"] .shrine-cap :is(.detail, .btn) { position: absolute; left: calc(50% + var(--slot, 0) * (50vw + var(--cut) * .2) / var(--scene-z)); translate: -50% 0; transition: left .34s var(--ease); }
+  .shrine[data-scene="road"] .shrine-cap .detail { bottom: 104px; width: max-content; max-width: 440px; text-align: center; }
+  .shrine[data-scene="road"] .shrine-cap .btn { bottom: 34px; }
+}
+@property --x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+@property --y { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+
+/* In a tall window Camp and the roads are cards again. Camp's are three details of its one painting. */
+.shrine[data-scene="camp"] .stander { display: none; }
+@media (min-aspect-ratio: 5/4) { .shrine[data-scene="camp"] .stander { display: block; } }
+@media not (min-aspect-ratio: 5/4) {
+  .shrine[data-scene="camp"] [data-id="brazier"] img { object-position: 17% 100%; }
+  .shrine[data-scene="camp"] [data-id="rations"] img { object-position: 50% 100%; }
+  .shrine[data-scene="camp"] [data-id="retreat"] img { object-position: 92% 100%; }
+}
+
+/* ---------- Events: one painting, and the words beside it ---------- */
+.shrine[data-scene="event"] { --art: 54vw; }
+.shrine[data-scene="event"] .key { filter: brightness(.34) saturate(.6); }
+.shrine[data-scene="event"] .dark { background: linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 76%, transparent) 30%, var(--ink-page) 56%); }
+.event-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--art);
+  background: center 32% / cover;
+  mask-image: linear-gradient(90deg, transparent, color-mix(in srgb, black 12%, transparent) 14%, color-mix(in srgb, black 60%, transparent) 34%, black 54%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-art { animation: event-art .9s var(--ease) both; }
+}
+@keyframes event-art { from { opacity: 0; transform: translateX(26px); } }
+.shrine[data-scene="event"] .shrine-party { left: max(40px, 6vw); translate: none; }
+.shrine[data-scene="event"] .shrine-cap {
+  left: max(40px, 6vw);
+  /* Held from the top, so a longer description never moves the choices under the pointer. */
+  top: 23vh;
+  translate: none;
+  width: calc((94vw - var(--art)) / var(--scene-z));
+  max-width: 620px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  text-align: left;
+}
+.shrine[data-scene="event"] .shrine-cap h2 { margin: 0 0 18px; text-wrap: balance; }
+.shrine[data-scene="event"] .shrine-cap .party-quote { height: auto; margin: -4px 0 18px; text-align: left; font-size: var(--fs-md); }
+.shrine[data-scene="event"] .offer-row { display: grid; gap: 4px; justify-content: start; }
+.shrine[data-scene="event"] :is(.offer, .offer-result) { width: auto; align-items: flex-start; border-radius: 0; }
+.shrine[data-scene="event"] .offer-out { display: none; }
+.offer-face.offer-words {
+  position: relative;
+  width: auto;
+  aspect-ratio: auto;
+  overflow: visible;
+  padding: 9px 0 9px 20px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 var(--fs-xl)/1.15 var(--serif);
+  text-align: left;
+  color: var(--text-muted);
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep);
+  transition: color .18s, padding .2s var(--ease);
+}
+.offer:hover .offer-words { color: var(--text-bright); }
+.shrine[data-scene="event"] .offer.sel .offer-words {
+  padding-left: 28px;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-bright);
+}
+.offer-words::before { content: ''; position: absolute; inset: 6px auto 6px 0; width: 3px; background: var(--hairline); }
+.shrine[data-scene="event"] .offer.sel .offer-words::before { inset-block: 2px; background: url('/assets/opal_rim.webp') center / 600px; }
+.shrine[data-scene="event"] .offer-result { display: none; }
+.shrine[data-scene="event"] .shrine-cap .detail {
+  position: static;
+  translate: none;
+  max-width: none;
+  min-height: 146px;
+  margin: 18px 0 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--fs-md);
+}
+.shrine[data-scene="event"] .shrine-cap #offer-detail .offer-name { display: none; }
+.shrine[data-scene="event"] .shrine-cap .btn { position: relative; inset: auto; translate: none; margin: 16px 0 0; }
+
+@media (max-aspect-ratio: 1/1) {
+  .event-art { inset: 0 0 auto; width: 100%; height: 54vh; mask-image: linear-gradient(black 60%, transparent); }
+  .shrine[data-scene="event"] .shrine-party { left: 50%; translate: -50% 0; }
+  .shrine[data-scene="event"] .shrine-cap { top: 47vh; translate: none; width: calc(100vw / var(--pick-scale) - 80px); max-width: none; padding: 0; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 158px; }
+}
+
+/* ---------- Held sideways ---------- */
+@media (pointer: coarse) and (hover: none) and (orientation: landscape) {
+  .shrine { --scene-z: 1; }
+  .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap .offer-name { font-size: clamp(20px, 6dvh, 28px); }
+  .shrine:is([data-scene="camp"], [data-scene="road"], [data-scene="event"]) .shrine-cap .detail { background: none; box-shadow: none; font-size: 17px; }
+  .shrine[data-scene="camp"] .shrine-cap { padding: 12px 0 0 max(20px, env(safe-area-inset-left)); }
+  .shrine[data-scene="camp"] .shrine-cap .detail { width: min(236px, 31vw); min-height: 74px; margin: 2px 0 8px; text-wrap: pretty; }
+  .shrine[data-scene="camp"] .shrine-hero .after { font-size: 16px; }
+  .shrine[data-scene="camp"] .shrine-party .condition { white-space: nowrap; }
+  .shrine[data-scene="road"] .shrine-cap .road-head { margin-top: 66px; }
+  .shrine[data-scene="road"] .shrine-cap .detail { bottom: 60px; max-width: 46vw; }
+  .shrine[data-scene="road"] .shrine-cap .btn { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { top: 0; width: min(100%, 35dvh); }
+  .shrine[data-scene="spoils"] .shrine-cap .detail { background: none; box-shadow: none; bottom: 48px; }
+  .shrine[data-scene="event"] .shrine-party { left: max(24px, env(safe-area-inset-left)); }
+  .shrine[data-scene="event"] .shrine-cap { left: max(24px, env(safe-area-inset-left)); top: 66px; bottom: 8px; translate: none; width: 48vw; padding: 0; }
+  .shrine[data-scene="event"] .shrine-cap h2 { margin: 0; }
+  .shrine[data-scene="event"] .shrine-cap .party-quote { margin: 0; font-size: 17px; }
+  .shrine[data-scene="event"] .offer-row { gap: 0; }
+  .shrine[data-scene="event"] .shrine-cap .detail { min-height: 84px; margin: 0; max-width: 100%; }
+  .shrine[data-scene="event"] .shrine-cap .btn { margin: auto 0 0; }
+  .offer-face.offer-words { padding-block: 8px; font-size: clamp(20px, 6dvh, 26px); line-height: 1; }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .hub[data-page="roster"] .key { background-position: 14% 50%; }
+}

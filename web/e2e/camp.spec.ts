@@ -33,6 +33,17 @@ test('a fork leads straight into its stop', async ({ page }) => {
   expect(s.stop).toBe(2);
 });
 
+test('an event’s choices hold still while its description changes', async ({ page }) => {
+  await open(page, '?event=1');
+  const leave = page.locator('.offer[data-id="leave"]');
+  // Hovering waits for the choices to finish arriving.
+  await page.locator('.offer').first().hover();
+  const before = (await leave.boundingBox())!.y;
+  await leave.hover();
+  await expect(leave).toHaveAttribute('aria-pressed', 'true');
+  expect((await leave.boundingBox())!.y).toBeCloseTo(before, 0);
+});
+
 test('an event offers its risk beside leaving it be', async ({ page }) => {
   await open(page, '?event=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(2);
@@ -89,7 +100,7 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
   expect(await fallen.locator('.bar i').first().evaluate((bar: HTMLElement) => bar.style.width)).toBe(preview);
 });
 
-test('hover selects one card and moves its tooltip without committing', async ({ page }) => {
+test('hover selects one item and moves its tooltip without committing', async ({ page }) => {
   await open(page, '?spoils=1');
   const scene = page.locator('.shrine .key');
   const initial = await scene.getAttribute('style');
@@ -117,21 +128,16 @@ test.describe('touch choices', () => {
     for (const [width, height] of [[844, 390], [568, 320], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await crown.tap();
-      await expect.poll(async () => {
-        const box = (await page.getByRole('tooltip').boundingBox())!;
-        return box.x + box.width / 2;
-      }).toBeGreaterThan(width / 2);
-      const tip = await page.getByRole('tooltip').boundingBox();
-      const action = await page.locator('#s-confirm').boundingBox();
-      const card = (await crown.boundingBox())!;
-      const middle = (await page.locator('.offer').nth(1).boundingBox())!;
-      expect(middle.x + middle.width / 2).toBeCloseTo(width / 2, 0);
-      expect(action!.x + action!.width / 2).toBeCloseTo(width / 2, 0);
-      expect(tip!.y).toBeGreaterThan(card.y + card.height / 2);
-      expect(tip!.x).toBeGreaterThanOrEqual(0);
-      expect(tip!.x + tip!.width).toBeLessThanOrEqual(width);
-      expect(tip!.y + tip!.height).toBeLessThan(action!.y);
-      expect(action!.y + action!.height).toBeLessThanOrEqual(height);
+      const tip = (await page.getByRole('tooltip').boundingBox())!;
+      const action = (await page.locator('#s-confirm').boundingBox())!;
+      expect(tip.x).toBeGreaterThanOrEqual(0);
+      expect(tip.y + tip.height).toBeLessThanOrEqual(action.y);
+      expect(action.y + action.height).toBeLessThanOrEqual(height);
+      // The way out lies on the right of the painting, clear of the words and of the party.
+      const road = (await crown.boundingBox())!;
+      expect(road.x).toBeGreaterThan(width / 2);
+      expect(tip.x + tip.width).toBeLessThan(road.x);
+      for (const hero of await page.locator('.shrine-hero').all()) await expect(hero).toBeInViewport({ ratio: 1 });
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator('#rotate')).toBeVisible();
@@ -141,12 +147,8 @@ test.describe('touch choices', () => {
     await page.locator('.offer[data-id="brazier"]').tap();
     await page.locator('#s-confirm').tap();
     await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'brazier');
-    await expect.poll(() => page.locator('.shrine-cap').evaluate(cap => {
-      const top = cap.querySelector('h2')!.getBoundingClientRect().top;
-      const bottom = cap.querySelector('#s-go')!.getBoundingClientRect().bottom;
-      const bounds = cap.getBoundingClientRect();
-      return (top - bounds.top) - (bounds.bottom - bottom);
-    })).toBeCloseTo(0, 0);
+    await expect(page.locator('.shrine-cap h2')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#s-go')).toBeInViewport({ ratio: 1 });
   });
 });
 
@@ -184,9 +186,9 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   });
   await page.locator('[data-id="dressing"]').click();
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.detail')).toContainText('Duelist revived with 5 Health');
-  await expect(page.locator('.detail')).toContainText('Crimson regained 2 Health');
-  await expect(page.locator('.detail')).not.toContainText('Bodyguard');
+  await expect(page.locator('.detail')).toContainText('Oriel revived with 5 Health');
+  await expect(page.locator('.detail')).toContainText('Vespera regained 2 Health');
+  await expect(page.locator('.detail')).not.toContainText('Rook');
 });
 
 test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
