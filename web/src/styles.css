@@ -2009,10 +2009,11 @@ button:focus-visible {
 .shrine-cap[data-many="five"] { --spacing: 184px; --detail-top: 442px; }
 .shrine-cap[data-many="five"] .offer-face,
 .shrine-cap[data-many="five"] .offer-face-out { width: 164px; }
-.shrine-cap[data-many="wide"] { --spacing: 140px; --detail-top: 400px; }
+.shrine-cap[data-many="wide"] { --spacing: 132px; --detail-top: 400px; }
 .shrine-cap[data-many="wide"] .offer-row { gap: 12px; }
+.shrine-cap[data-many="wide"] .offer { width: calc(var(--spacing) - 12px); }
 .shrine-cap[data-many="wide"] .offer-face,
-.shrine-cap[data-many="wide"] .offer-face-out { width: 128px; }
+.shrine-cap[data-many="wide"] .offer-face-out { width: 120px; }
 
 .offer-out {
   position: absolute;
@@ -2198,6 +2199,9 @@ button:focus-visible {
   white-space: nowrap;
   pointer-events: auto;
 }
+
+/* Outer cards in a long row stand near the edge, so their words keep to a narrower column. */
+.shrine-cap[data-many="wide"] .detail { --reach: max(0px, 50vw / var(--pick-scale) - 190px); max-width: 360px; }
 
 /* Without an effect to read, center the heading, card and action as one group. */
 .shrine-cap:not(:has(.detail)) {
@@ -2403,6 +2407,16 @@ button:focus-visible {
   .road-head { margin-bottom: 58px; gap: 20px; }
   .road-head h2 { margin: 0; }
   .shrine-cap .detail { top: 582px; }
+  /* Every leader stays inside the window: five in a row, more in rows of four. */
+  .shrine-cap[data-many="five"] { --spacing: 120px; }
+  .shrine-cap[data-many="five"] .offer-row { gap: 10px; }
+  .shrine-cap[data-many="five"] .offer { width: 110px; }
+  .shrine-cap[data-many="five"] .offer-face { width: 110px; }
+  .shrine-cap[data-many="wide"] { --spacing: 76px; }
+  .shrine-cap[data-many="wide"] .offer-row { flex-wrap: wrap; width: 480px; margin-inline: auto; }
+  .shrine-cap[data-many="wide"] .offer { width: 110px; }
+  .shrine-cap[data-many="wide"] .offer-face { width: 110px; }
+  .shrine-cap[data-many="wide"] .detail { top: 640px; max-width: 580px; }
   .shrine-cap .tip-line { font-size: 23px; line-height: 1.24; text-wrap: balance; }
   .offer-name { font-size: 32px; }
   .shrine-cap .btn { bottom: 36px; height: 78px; font-size: 26px; padding: 0 22px; }
@@ -2547,6 +2561,7 @@ button:focus-visible {
     border-radius: var(--r-md);
     box-shadow: 0 10px 24px rgba(0, 0, 0, .75);
   }
+  .shrine-cap[data-many="wide"] .detail { max-width: var(--tip-width); }
   .shrine-cap .detail::before { content: none; }
   .shrine-cap .tip-line { font-size: clamp(14px, 4dvh, 18px); line-height: 1.2; text-wrap: balance; }
   .offer-name { font-size: clamp(19px, 5.5dvh, 26px); line-height: 1.1; margin-bottom: 2px; }
@@ -2961,19 +2976,32 @@ button:focus-visible {
 .hub-goals li.on strong { color: var(--text-muted); }
 .hub-goals li.on .hub-goal-count { color: var(--ally-hi); }
 
-.hub-pull-result {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--r-sm);
-  background: var(--ink);
-  border: 1px solid var(--hairline);
-}
-.hub-pull-result.hit { border-color: var(--gold-light); }
+/* The result lands beside the button that asked for it, so nothing below moves. */
+.hub-banner-actions { display: flex; align-items: center; gap: 18px; min-height: 56px; }
+.hub-banner-actions .btn { flex: none; }
+.hub-pull-result { display: flex; align-items: center; gap: 12px; }
 .hub-pull-result img { width: 56px; height: 56px; border-radius: var(--r-sm); object-fit: cover; }
-.hub-pull-result strong { display: block; color: var(--gold-pale); font-size: var(--fs-xs); }
+.hub-pull-result strong { display: block; color: var(--gold-pale); font-size: var(--fs-md); font-weight: 600; }
 .hub-pull-result span { font-size: var(--fs-xs); color: var(--text-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .hub-pull-result { animation: detail-swap .24s var(--ease) both; }
+}
+
+/* Fingers need more room than the words take. The extra reach is invisible. */
+@media (pointer: coarse) {
+  .hub-tab, .hub-chip, .hub-top .btn, .hub-banner-actions .btn { position: relative; }
+  :is(.hub-tab, .hub-chip, .hub-top .btn, .hub-banner-actions .btn)::before { content: ''; position: absolute; inset: -14px -10px; }
+}
+
+/* A narrow, tall window stacks the hero above the panel. */
+@media (max-width: 659px) and (orientation: portrait) {
+  .hub-top { flex-wrap: wrap; }
+  .hub-resources { order: 1; width: 100%; justify-content: center; }
+  .hub-roster { grid-template: minmax(0, 1fr) 640px / 112px minmax(0, 1fr); }
+  .hub-side { grid-column: 1 / -1; }
+  .hub-banner { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .hub-banner-art, .hub-banner-hero.featured, .hub-banner-hero.featured .hero-frame { min-height: 0; height: 100%; }
+}
 
 /* Spoken reactions never take input or move the cards. */
 .utterance, .party-quote {

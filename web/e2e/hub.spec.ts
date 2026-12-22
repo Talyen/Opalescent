@@ -96,6 +96,40 @@ test('an offer previews the change on each hero it touches, and on no one else',
   await expect(steps).toHaveText(['', '', '']);
 });
 
+test('a pull lands beside its button, moves nothing and keeps focus', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-hub').click();
+  await page.locator('.hub-tab[data-tab="banner"]').click();
+  const goals = page.locator('.hub-goals');
+  const before = (await goals.boundingBox())!.y;
+  await page.locator('#h-pull').click();
+  await expect(page.locator('.hub-pull-result')).toBeVisible();
+  expect((await goals.boundingBox())!.y).toBeCloseTo(before, 0);
+  await expect(page.locator('#h-pull')).toBeFocused();
+});
+
+for (const roster of [5, 8]) {
+  test(`a narrow window holds ${roster} leaders and the Hub`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((heroes) => localStorage.setItem('opalescent_save_v1', JSON.stringify({ ownedHeroes: heroes })),
+      ['duelist', 'crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine'].slice(0, roster).map((id) => `hero_${id}`));
+    await open(page);
+    await page.locator('#t-go').click();
+    await expect(page.locator('.offer')).toHaveCount(roster);
+    for (const card of await page.locator('.offer').all()) {
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await card.click();
+      await expect.poll(() => page.evaluate(() => document.querySelector('#s-confirm')!.getBoundingClientRect().top -
+        document.querySelector('#offer-detail')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+    }
+    await open(page);
+    await page.locator('#t-hub').click();
+    for (const control of ['#h-title', '#h-descend', '[data-section="rank"]', '#h-level']) {
+      await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
 test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
 

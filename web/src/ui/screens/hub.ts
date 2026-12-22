@@ -327,19 +327,15 @@ export function createHubScreen(
     if (lastPull && lastPull.banner === bannerKind) {
       if (lastPull.heroId) {
         const h = makeHero(lastPull.heroId, 0);
-        outcomeHtml = `<div class="hub-pull-result hit">
+        outcomeHtml = `<div class="hub-pull-result" role="status">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           <div>
             <strong>${h.name} ${lastPull.duplicate ? `Rank ${heroRank(save, lastPull.heroId)}` : 'Recruited'}</strong>
-            <span>${lastPull.duplicate ? `+${lastPull.materials} Materials` : `${h.title} joined your roster`}</span>
+            <span>${lastPull.duplicate ? `+${lastPull.materials} Materials` : `${h.title}`}</span>
           </div>
         </div>`;
       } else {
-        outcomeHtml = `<div class="hub-pull-result">
-          <div>
-            <strong>+${lastPull.materials} Materials</strong>
-          </div>
-        </div>`;
+        outcomeHtml = `<div class="hub-pull-result" role="status"><strong>+${lastPull.materials} Materials</strong></div>`;
       }
     }
     return `<div class="hub-banner">
@@ -361,8 +357,8 @@ export function createHubScreen(
         </div>
         <div class="hub-banner-actions">
           <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''} aria-label="Pull for ${PULL_COST} Opals">Pull ${iconSvg(RESOURCES.opals.icon, { size: 22 })}${PULL_COST}</button>
+          ${outcomeHtml}
         </div>
-        ${outcomeHtml}
         ${renderGoals()}
       </div>
     </div>`;
@@ -427,6 +423,7 @@ export function createHubScreen(
         lastPull = res;
         onSaveChanged();
         render();
+        host.querySelector<HTMLButtonElement>('#h-pull:not(:disabled)')?.focus({ preventScroll: true });
       }
     });
   }
