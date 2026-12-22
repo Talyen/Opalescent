@@ -1,4 +1,5 @@
 import { expect, open, test, waitForPlayerTurn } from './fixtures';
+import { ROSTER } from '../src/content';
 
 test('hub lets the player inspect roster, level up, pull on banner, and descend with a new hero', async ({ page }) => {
   await open(page);
@@ -140,3 +141,26 @@ test.describe('touch', () => {
     for (const card of await page.locator('.offer').all()) await expect(card).toBeInViewport({ ratio: 1 });
   });
 });
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 500, height: 900 }]) {
+  for (const all of [false, true]) {
+    test(`leaders stand clear of their description and Lead at ${viewport.width}x${viewport.height}${all ? ' with every hero' : ''}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page);
+      if (all) await page.evaluate((ids) => { window.__OPALESCENT_ENGINE__.ownedRoster = ids; }, [...ROSTER]);
+      await page.locator('#t-go').click();
+      const offers = page.locator('.offer');
+      for (let i = 0; i < await offers.count(); i++) {
+        await offers.nth(i).click();
+        await expect(offers.nth(i)).toHaveClass(/sel/);
+        const words = (await page.locator('#offer-detail').boundingBox())!;
+        const lead = (await page.locator('#s-confirm').boundingBox())!;
+        for (const face of await page.locator('.offer-face').all()) {
+          const box = (await face.boundingBox())!;
+          expect(box.y + box.height).toBeLessThanOrEqual(words.y + 12);
+        }
+        expect(words.y + words.height).toBeLessThanOrEqual(lead.y);
+      }
+    });
+  }
+}

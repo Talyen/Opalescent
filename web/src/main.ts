@@ -1,6 +1,5 @@
 import '@fontsource-variable/eb-garamond/wght.css';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
-import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 import './collections.css';
 import { trackDiscoveries } from './discoveries';

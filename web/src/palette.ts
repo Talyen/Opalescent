@@ -3,10 +3,11 @@
  * custom property in :root, and content.test.ts checks that they match.
  *
  * Rules (Docs/Palette.md):
- * - The page and letterbox are cool near-black; panels, wells and tooltips use
- *   Alchemy-style warm charcoal so they match the bronze buttons and gold trim.
- * - Interface gold is Alchemy's four-step family: base for primary accents and
- *   hairlines, light for highlights, deep for shading, pale for warm headings.
+ * - The page and letterbox are cool near-black; panels, wells and tooltips are
+ *   warm charcoal without a frame.
+ * - Opal marks only what is chosen or the one thing to press.
+ * - Interface gold is Alchemy's four-step family. It shows what the run has earned
+ *   or costs, such as passed stops, resources and cooldowns. It never frames a surface.
  * - Keyword colors (keywords.ts) and character, VFX and lighting colors
  *   (content.ts, BattleStage.ts, CombatantActor.ts) are content-owned and are
  *   never reused as decoration.
@@ -21,17 +22,19 @@ export const PALETTE = {
   ink2: '#161413',
   ink3: '#1c1a17',
 
-  // Button bronze
+  // Warm ground behind Collections
   bronze: '#1e1814',
-  bronzeDeep: '#110d0b',
   bronzeHover: '#2a2119',
-  bronzeHoverDeep: '#17120e',
 
   // Interface gold (Alchemy UI_GOLD)
   goldBase: '#cd9b51',
   goldLight: '#e6c58e',
   goldDeep: '#986b32',
   goldPale: '#f3e4ca',
+
+  // Opal, cut from the painted blade (assets/opal.webp): its flat stand-in and its glow
+  opal: '#ece8f0',
+  opalGlow: '#b9a8e6',
 
   // Flame light for charge and Ultimate glows
   flame: '#f0b858',

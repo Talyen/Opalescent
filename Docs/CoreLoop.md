@@ -151,7 +151,7 @@ The hub combines menus with illustrated scenes and backgrounds. It is not a worl
 It follows the character screen players know from other hero collectors.
 
 - **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
-- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in gold and the next one outlined, so the player sees what an upgrade gives before paying. Level shows the change to Health.
+- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Level shows the change to Health.
 - **One action per tab,** beside what the player has and what it costs. A hero not yet recruited shows the same tabs, and the action leads to the Banner.
 - **An amber dot** marks a hero or tab with an upgrade the player can afford now. Never use it for anything else.
 - Up and down change hero. Left and right change tab. Everything fits without scrolling at 1280×720.

@@ -2,16 +2,17 @@
 
 `web/src/palette.ts` is the single source for Opalescent's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if a CSS rule uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
 
-The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. Panels, wells and tooltips use Alchemy-style warm charcoal, so the surface, bronze buttons and gold trim read as one material and the HUD holds up on both warm and cool battle backgrounds. The page and letterbox stay a cool near-black so the edges of the screen still sit in the night.
+The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. Panels, wells and tooltips use warm charcoal, so the HUD holds up on both warm and cool battle backgrounds. The page and letterbox stay a cool near-black so the edges of the screen still sit in the night.
 
 ## Families
 
 | Family | Tokens | Use |
 | --- | --- | --- |
 | Ink | `inkDeep`, `inkPage`, `inkWell`, `ink`, `ink2`, `ink3` | Surfaces, darkest to lightest. `inkDeep` and `inkPage` are cool near-black; `inkWell` through `ink3` are warm charcoal (switched from violet on 2026-12-13 after a side-by-side comparison). Letterbox and cut-in bars use `inkDeep`, the page uses `inkPage`, and recessed wells (bar tracks, medallions, portrait boxes) use `inkWell`. Panels run `ink2` → `ink`, and tooltips `ink3` → `ink`. |
-| Bronze | `bronze`, `bronzeDeep`, `bronzeHover`, `bronzeHoverDeep` | Text buttons only. |
-| Gold | `goldBase`, `goldLight`, `goldDeep`, `goldPale` | Alchemy's `UI_GOLD` values. Base is for hairlines, borders and primary accents, light for highlights, selected states and cooldown icons, deep for shading, and pale for warm headings. Translucent golds (`--gold-dim`, `--gold-mid`, `--hairline`) are `color-mix()` of base. |
-| Flame | `flame`, `flamePale` | Ultimate charge and selection glows. |
+| Opal | `opal`, `opalGlow` | What is chosen, or the one thing to press. See [Opal](#opal). |
+| Bronze | `bronze`, `bronzeHover` | The warm ground behind Collections. |
+| Gold | `goldBase`, `goldLight`, `goldDeep`, `goldPale` | Alchemy's `UI_GOLD` values. Gold shows what the run has earned or costs: passed stops, resources, cooldowns and curio triggers. It never frames a surface or marks a selection. Hairline dividers use a faint base. Translucent golds (`--gold-dim`, `--gold-mid`, `--hairline`) are `color-mix()` of base. |
+| Flame | `flame`, `flamePale` | Ultimate charge and readiness, and the current stop on the path. |
 | Text | `text`, `textBright`, `textMuted`, `textDim` | Body, hover, secondary and disabled text. |
 | Ally / Foe | `allyHi` … `allyLo`, `allySoft`; `foeHi` … `foeLo`, `foeSoft`, `foeBright` | Health bars and side markers. Ramps run hi → mid → lo for bar gradients. |
 | Block | `blockHi`, `block`, `blockLo` | The shield above the Health bar uses the Block keyword’s sky blue. |
@@ -19,6 +20,15 @@ The structure follows Alchemy's: one named gold family with fixed jobs, and cont
 | Floating text | `floatDamage`, `floatHeal`, `floatHurt` | Pixi damage and healing numbers. |
 
 Translucent variants are written as `color-mix(in srgb, var(--token) N%, transparent)`. Black drop shadows (`rgba(0, 0, 0, …)`) aren't palette colors and stay inline.
+
+## Opal
+
+[opal_texture.py](../Scripts/opal_texture.py) samples the blade of Ondine's scythe and cuts it into flat, hard-edged shards that tile. Run it again after changing the painting. It writes two files to `web/public/assets/`:
+
+- `opal.webp` (`--opal-cut`) fills the plated button and the wordmark. Text on it is `inkDeep`.
+- `opal_rim.webp` (`--opal-rim`) has deeper color, because a thin rim shows so little of it. It edges the selected card, medallion, acting portrait and tab.
+
+`opal` is the flat stand-in where a texture cannot go, such as an underline or a focus ring. `opalGlow` is the light around a selection. Never replace either with a rainbow gradient.
 
 ## Content-owned colors
 

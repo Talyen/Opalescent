@@ -407,7 +407,7 @@ function cardFace(offer: EventOffer) {
   }
   const face = offer.art
     ? `<span class="offer-figure">${heroFigure(offer.art)}</span>`
-    : `<span class="offer-seal"><span class="finials"></span>${iconSvg(offer.icon, { size: 84 })}</span>`;
+    : `<span class="offer-seal">${iconSvg(offer.icon, { size: 84 })}</span>`;
   return `<span class="offer-face" aria-hidden="true">${face}</span>`;
 }
 

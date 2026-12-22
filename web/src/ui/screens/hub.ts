@@ -84,8 +84,9 @@ export function createHubScreen(
     return `<span class="hub-pips" role="img" aria-label="${reached} of ${total}">${Array.from({ length: total }, (_, i) => `<i class="${i < reached ? 'on' : ''}"></i>`).join('')}</span>`;
   }
 
-  function heading(title: string, reached: number, total: number) {
-    return `<header class="hub-panel-hd"><h4>${title}</h4>${pips(reached, total)}</header>`;
+  /** The tab already names the panel, so only a signature weapon adds a name of its own. */
+  function heading(reached: number, total: number, name = '') {
+    return `<header class="hub-panel-hd">${name ? `<h4>${name}</h4>` : ''}${pips(reached, total)}</header>`;
   }
 
   /** The panel's one action. A hero not yet recruited points to the Banner instead. */
@@ -109,7 +110,7 @@ export function createHubScreen(
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
     if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
-    return `${heading('Level', lv, MAX_HERO_LEVEL)}
+    return `${heading(lv, MAX_HERO_LEVEL)}
       <dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}${grows ? `<em>${next.maxHP}</em>` : ''}</dd></div>
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
@@ -121,7 +122,7 @@ export function createHubScreen(
 
   function weaponPanel(): string {
     const tier = weaponTier(save, selectedHero);
-    return `${heading(SIGNATURE_WEAPONS[selectedHero], tier, MAX_WEAPON_TIER)}
+    return `${heading(tier, MAX_WEAPON_TIER, SIGNATURE_WEAPONS[selectedHero])}
       <div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/></div>
       ${track(weaponGrowth(selectedHero), tier, 'Tier')}
       ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'materials', tier >= MAX_WEAPON_TIER)}`;
@@ -139,7 +140,7 @@ export function createHubScreen(
         ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
       </button>`;
     }).join('');
-    return `<header class="hub-panel-hd"><h4>Charm</h4></header><div class="hub-charms">${rows}</div>
+    return `<div class="hub-charms">${rows}</div>
       ${!owns(selectedHero) || CHARMS.every(({ id }) => save.ownedCharms.includes(id)) ? '' : '<p class="hub-note">More are found in descents</p>'}
       ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
   }
@@ -147,8 +148,7 @@ export function createHubScreen(
   function skillsPanel(): string {
     const hero = preview(selectedHero);
     const gates = { basic: 'Lv 3', skill: 'Lv 5', ultimate: 'Rank 2' } as const;
-    return `<header class="hub-panel-hd"><h4>Skills</h4></header>
-      <div class="hub-skills">${hero.abilities.map((a) => {
+    return `<div class="hub-skills">${hero.abilities.map((a) => {
         const upgrade = HERO_MILESTONES[selectedHero].find((m) => m.gate === gates[a.kind])!;
         const locked = !milestoneUnlocked(save, selectedHero, upgrade.gate);
         return `<article>
@@ -162,7 +162,7 @@ export function createHubScreen(
 
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
-    return `${heading('Rank', rank, MAX_HERO_RANK)}
+    return `${heading(rank, MAX_HERO_RANK)}
       ${track(rankGrowth(selectedHero), rank, 'Rank')}
       <p class="hub-note">Recruiting ${makeHero(selectedHero, 0).name} again raises Rank by 1</p>
       ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
