@@ -1,3 +1,4 @@
+import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { RESOLVE_MS } from '../../afflictions';
 import { resolveReveal } from '../resolveReveal';
@@ -34,7 +35,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   let metadata = false;
   let missing = false;
   let replay = false;
-  let animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let animate = !reducedMotion();
   let scroll = 0;
   let focus = '';
   let history: { entry: Entry; scroll: number }[] = [];

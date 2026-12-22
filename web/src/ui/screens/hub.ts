@@ -1,25 +1,27 @@
-// Heroes and Summon, two pages of the main menu: one hero beside what they can still gain, and the summons.
+// Heroes, Summon and Goals, three pages of the main menu: one hero beside what they can still gain, the summons,
+// and how Opals are earned.
+import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { HERO_ROLES, type HeroId, makeHero, ROSTER } from '../../content';
 import type { CombatEngine } from '../../engine';
-import { CHEST_OPALS, currentGoals, goalProgress } from '../../goals';
+import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalProgress, goalProgress, resetsIn } from '../../goals';
 import { type IconName, iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, canLevel, canUpgradeWeapon, CHARMS, type CharmId, equipCharm, type Growth, HERO_MILESTONES,
+  applyHeroProgression, type BannerKind, canLevel, canUpgradeWeapon, CHARMS, type CharmId, equipCharm, type Growth, HERO_MILESTONES,
   heroLevel, heroRank, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
-  MAX_WEAPON_TIER, milestoneUnlocked, PITY_LIMIT, PULL_COST, type PullResult, pullChance, pullLimitedBanner,
-  pullStandardBanner, rankGrowth, type SaveState, SIGNATURE_WEAPONS, upgradeWeapon, WEAPON_COSTS, weaponGrowth, weaponTier
+  MAX_WEAPON_TIER, milestoneUnlocked, PITY_LIMIT, PULL_COST, type PullResult, pullChance, rankGrowth, type SaveState, SIGNATURE_WEAPONS, summon, upgradeWeapon, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
 import { playIdle } from '../artwork';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
+import { openHistory, openOdds, openResults } from '../summonSheets';
 
-const DONE = `<span role="img" aria-label="Done">${iconSvg('check')}</span>`;
+const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
+const ACTS = ['I', 'II', 'III'];
 
-export type HubTab = 'roster' | 'banner';
-type BannerKind = 'limited' | 'standard';
+export type HubTab = 'roster' | 'banner' | 'goals';
 type Section = 'level' | 'weapon' | 'charm' | 'skills' | 'rank';
 const SECTIONS: readonly { id: Section; name: string; icon: IconName; tone: string }[] = [
   { id: 'level', name: 'Level', icon: 'arrowUp', tone: 'var(--sapphire)' },
@@ -273,32 +275,31 @@ export function createHubScreen(
     tab = 'roster';
   });
 
-  /** How Opals are earned: goals with what is left to do, and the chests still holding Opals this week. */
+  /** How Opals are earned: goals that start over, chests that refill each week and each act's first clear. */
   function renderGoals(): string {
     const now = new Date();
-    const rows = goalProgress(save.goals, now).map((g) => {
-      const done = g.progress >= g.target;
+    const goals = goalProgress(save.goals, now);
+    const { chests } = currentGoals(save.goals, now);
+    const line = (title: string, opals: number, progress: number, target: number) => {
+      const done = progress >= target;
       return `<li${done ? ' class="on"' : ''}>
-        <span>${g.title}</span>
-        <span class="hub-goal-count">${done ? DONE : `${g.progress} / ${g.target}`}</span>
-        <strong>+${g.opals}</strong>
+        <span>${title}</span>
+        ${target > 1 && !done ? `<i class="goal-bar" style="--done:${(100 * progress) / target}%"></i>` : '<i></i>'}
+        <span class="hub-goal-count">${done ? DONE : `${progress} / ${target}`}</span>
+        <strong>${resourceIcon('opals', 20)}${opals}</strong>
       </li>`;
-    });
-    const chests = currentGoals(save.goals, now).chests;
-    const full = chests.length >= CHEST_OPALS.length;
-    const left = CHEST_OPALS.reduce<number>((sum, opals, i) => sum + (chests.includes(i + 1) ? 0 : opals), 0);
-    const [battles, boss, leaders] = rows;
+    };
+    const goalLine = (g: GoalProgress) => line(g.title, g.opals, g.progress, g.target);
+    const group = (title: string, note: string, rows: string[]) =>
+      `<section><header><h3>${title}</h3><span>${note}</span></header><ul>${rows.join('')}</ul></section>`;
     return `<div class="hub-goals">
-      <span class="hub-label">Opals Today</span>
-      <ul>${battles}${boss}</ul>
-      <span class="hub-label">This Week</span>
-      <ul>${leaders}
-        <li${full ? ' class="on"' : ''}>
-          <span>Open the act boss chests</span>
-          <span class="hub-goal-count">${full ? DONE : `${chests.length} / ${CHEST_OPALS.length}`}</span>
-          <strong>+${full ? CHEST_OPALS.reduce<number>((a, b) => a + b, 0) : left}</strong>
-        </li>
-      </ul>
+      ${group('Today', `Starts over in ${resetsIn('daily', now)}`, goals.filter((g) => g.period === 'daily').map(goalLine))}
+      ${group('This Week', `Starts over in ${resetsIn('weekly', now)}`, [
+        ...goals.filter((g) => g.period === 'weekly').map(goalLine),
+        ...CHEST_OPALS.map((opals, i) => line(`Open the Act ${ACTS[i]} boss chest`, opals, Number(chests.includes(i + 1)), 1))
+      ])}
+      ${group('First Clears', 'Once each', ACTS.map((act, i) => line(`Clear Act ${act}`, FIRST_CLEAR_OPALS, Number(save.clearedActs.includes(i + 1)), 1)))}
+      <p class="hub-note">Goals pay out when a run ends</p>
     </div>`;
   }
 
@@ -351,11 +352,18 @@ export function createHubScreen(
           <span>${within === 1 ? 'Guaranteed <strong>next summon</strong>' : `Guaranteed within <strong>${within} summons</strong>`}</span>
         </div>
         <div class="hub-banner-actions">
-          <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''}>Summon</button>
-          <span class="hub-cost${save.opals < PULL_COST ? ' short' : ''}">${costLine('opals', PULL_COST)}</span>
-          ${outcomeHtml}
+          ${[1, 10].map((count) => {
+            const short = save.opals < PULL_COST * count;
+            return `<div><button type="button" class="btn" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
+              <span class="hub-cost${short ? ' short' : ''}">${costLine('opals', PULL_COST * count)}</span></div>`;
+          }).join('')}
         </div>
-        ${renderGoals()}
+        <div class="hub-outcome">${outcomeHtml}</div>
+        <nav class="hub-links" aria-label="About summoning">
+          <button type="button" class="hub-chip" id="h-odds">Details</button>
+          <button type="button" class="hub-chip" id="h-history">History</button>
+          <button type="button" class="hub-chip" id="h-earn">Earn Opals</button>
+        </nav>
       </div>
     </div>`;
   }
@@ -372,11 +380,12 @@ export function createHubScreen(
           <div class="hub-nav">
             <button type="button" class="hub-tab${tab === 'roster' ? ' on' : ''}" data-tab="roster">Heroes</button>
             <button type="button" class="hub-tab${tab === 'banner' ? ' on' : ''}" data-tab="banner">Summon</button>
+            <button type="button" class="hub-tab${tab === 'goals' ? ' on' : ''}" data-tab="goals">Goals</button>
           </div>
           <button type="button" class="btn" id="h-play">${save.run ? 'Continue' : 'Play'}</button>
         </header>
         <div class="hub-body">
-          ${tab === 'roster' ? renderRoster() : renderBanner()}
+          ${{ roster: renderRoster, banner: renderBanner, goals: renderGoals }[tab]()}
         </div>
       </div>
     </div>`;
@@ -384,8 +393,7 @@ export function createHubScreen(
     host.querySelectorAll<HTMLButtonElement>('[data-tab]:is(button)').forEach((btn) => {
       btn.addEventListener('click', () => {
         sound.playTargetTick();
-        tab = btn.dataset.tab as HubTab;
-        render();
+        openTab(btn.dataset.tab as HubTab);
       });
     });
     host.querySelectorAll<HTMLButtonElement>('[data-banner]').forEach((btn) => {
@@ -406,19 +414,31 @@ export function createHubScreen(
     });
     bindRoster();
     const figure = host.querySelector<HTMLImageElement>('.hub-stage .hero-frame img');
-    if (figure && owns(selectedHero) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (figure && owns(selectedHero) && !reducedMotion()) {
       stopIdle = playIdle(figure, makeHero(selectedHero, 0).spritePath);
     }
-    host.querySelector('#h-pull')?.addEventListener('click', () => {
-      const res = bannerKind === 'limited' ? pullLimitedBanner(save) : pullStandardBanner(save);
-      if (res) {
+    for (const [id, count] of [['#h-pull', 1], ['#h-pull10', 10]] as const) {
+      host.querySelector(id)?.addEventListener('click', () => {
+        const results = summon(save, bannerKind, count);
+        if (!results) return;
         sound.playConfirm();
-        lastPull = res;
+        lastPull = count === 1 ? results[0] : null;
         onSaveChanged();
         render();
-        host.querySelector<HTMLButtonElement>('#h-pull:not(:disabled)')?.focus({ preventScroll: true });
-      }
-    });
+        host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`)?.focus({ preventScroll: true });
+        if (count > 1) openResults(save, results);
+      });
+    }
+    const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
+    link('#h-odds', () => { sound.playModal(); openOdds(save, bannerKind); });
+    link('#h-history', () => { sound.playModal(); openHistory(save); });
+    link('#h-earn', () => { sound.playTargetTick(); openTab('goals'); });
+  }
+
+  function openTab(page: HubTab) {
+    tab = page;
+    render();
+    host.querySelector<HTMLButtonElement>('.hub-tab.on')?.focus({ preventScroll: true });
   }
 
   function showHero(id: HeroId) {

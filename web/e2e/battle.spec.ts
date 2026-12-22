@@ -127,7 +127,7 @@ test('tapping a hero opens their profile; enemy intent stays hidden', async ({ p
   expect((await state(page)).player).toBe(true);
 });
 
-test('Escape opens the Battle Menu, and Abandon Run asks once, then ends the run', async ({ page }) => {
+test('Escape opens the pause menu, and Abandon Run asks once, then ends the run', async ({ page }) => {
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');
 
@@ -135,7 +135,7 @@ test('Escape opens the Battle Menu, and Abandon Run asks once, then ends the run
   await expect(page.locator('#m-abandon')).toBeVisible();
   await expect(page.locator('.action-bar')).toHaveClass(/\baway\b/);
   // Ability keys are ignored while the menu is open.
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('1');
   expect((await state(page)).busy).toBe(false);
 
   // The first tap asks; the second ends the run.
@@ -178,13 +178,16 @@ test('inspecting a cooling Ultimate and browsing profiles leaves the action inta
   expect((await state(page)).kind).toBe(before.kind);
 });
 
-test('sound shortcut keeps the menu and route in sync', async ({ page }) => {
+test('the mute key keeps Settings in step, and the choice survives a reload', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('.path-marks .here.battle')).toHaveCount(1);
+  await page.locator('#m-settings').click();
+  await page.locator('.sheet-nav [data-tab="sound"]').click();
+  const control = page.getByRole('switch', { name: 'Sound' });
+  await expect(control).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('m');
-  await expect(page.locator('#m-sound')).toHaveText('Unmute');
-  await page.locator('#m-sound').click();
-  await expect(page.locator('#m-sound')).toHaveText('Mute');
+  await expect(control).toHaveAttribute('aria-checked', 'false');
+  expect(await page.evaluate(() => JSON.parse(localStorage.opalescent_settings_v1).muted)).toBe(true);
 });
 
 test('keyboard inspection keeps the action intact and ready abilities omit the hourglass', async ({ page }) => {

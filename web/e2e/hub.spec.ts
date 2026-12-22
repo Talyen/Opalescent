@@ -22,8 +22,6 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   // Open Summon, summon once from Featured, then switch to Standard.
   await page.locator('.hub-tab[data-tab="banner"]').click();
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
-  await expect(page.locator('.hub-goals li')).toHaveCount(4);
-  await expect(page.locator('.hub-goals')).toContainText('Win 3 battles');
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
   await page.locator('[data-banner="standard"]').click();
@@ -78,10 +76,12 @@ test('a finished run pays its goals once and names them on the result', async ({
   });
   await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
   await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
-  await page.locator('#r-heroes').click();
-  await page.locator('.hub-tab[data-tab="banner"]').click();
-  await expect(page.locator('.hub-goals li.on')).toHaveCount(2);
-  await expect(page.locator('.hub-goals li').last()).toContainText('1 / 3');
+  await page.locator('.result-hero').first().click();
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
+  await page.locator('.hub-tab[data-tab="goals"]').click();
+  // Both daily goals, the Act I chest and its first clear.
+  await expect(page.locator('.hub-goals li.on')).toHaveCount(4);
+  await expect(page.locator('.hub-goals li', { hasText: '3 different leaders' })).toContainText('1 / 3');
 });
 
 test('an offer previews the change on each hero it touches, and on no one else', async ({ page }) => {
@@ -97,16 +97,37 @@ test('an offer previews the change on each hero it touches, and on no one else',
   await expect(steps).toHaveText(['', '', '']);
 });
 
-test('a pull lands beside its button, moves nothing and keeps focus', async ({ page }) => {
+test('a summon lands in its own place, moves nothing, keeps focus and joins the history', async ({ page }) => {
   await open(page);
-  await page.locator('#t-heroes').click();
-  await page.locator('.hub-tab[data-tab="banner"]').click();
-  const goals = page.locator('.hub-goals');
-  const before = (await goals.boundingBox())!.y;
+  await page.locator('#t-summon').click();
+  const links = page.locator('.hub-links');
+  const before = (await links.boundingBox())!.y;
   await page.locator('#h-pull').click();
   await expect(page.locator('.hub-pull-result')).toBeVisible();
-  expect((await goals.boundingBox())!.y).toBeCloseTo(before, 0);
+  expect((await links.boundingBox())!.y).toBeCloseTo(before, 0);
   await expect(page.locator('#h-pull')).toBeFocused();
+  await expect(page.locator('#h-pull10')).toBeDisabled();
+  await page.locator('#h-history').click();
+  await expect(page.locator('.history li')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#h-history')).toBeFocused();
+  await page.locator('#h-odds').click();
+  await expect(page.locator('.odds-rules')).toContainText('the 50th is always a hero');
+  await expect(page.locator('.odds-heroes li')).toHaveCount(ROSTER.length);
+});
+
+test('ten summons cost ten and show every result', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 900, pity: 45 })));
+  await open(page);
+  await page.locator('#t-summon').click();
+  await page.locator('[data-banner="standard"]').click();
+  await page.locator('#h-pull10').click();
+  const results = page.getByRole('dialog', { name: 'Summoned' });
+  await expect(results.locator('.summoned li')).toHaveCount(10);
+  expect(await results.locator('.summoned .hero').count()).toBeGreaterThanOrEqual(1);
+  await page.keyboard.press('Enter');
+  await expect(results).toHaveCount(0);
+  await expect(page.locator('.hub-banner-actions')).toContainText('100 / 80 Opals');
 });
 
 for (const roster of [5, 8]) {

@@ -18,7 +18,7 @@ Let interface objects behave consistently too. A raised card invites attention. 
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
-**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes and Summon, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and pips need no count beside them.
+**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and pips need no count beside them.
 
 ## Ink and opal
 
@@ -72,3 +72,17 @@ For example, Block needs two lines.
 - **Follow the result.** Does the response teach the rule? Once it settles, has the screen returned to a quiet state?
 
 Apply these principles to every screen. The [combat and Pick 3 guide](CombatDesignPrinciples.md) records specific interactions, the [palette](Palette.md) defines visual roles, and the [keyword guide](Keywords.md) owns mechanical wording.
+
+## Menus and settings
+
+Menus follow what players know from other games. Save invention for the battle.
+
+- **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
+- **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do.
+- **Settings is one sheet** with Game, Sound, Controls, How to Play, Progress and Credits. Every change applies and saves at once, with no Apply button. Settings belong to the device and stay out of the save file.
+- **Replacing progress asks twice.** An import says what the file holds before it replaces anything, and a reset asks again in place.
+- **How to Play explains rules, never plans.** List only keywords a player can meet today. Add a new keyword to `GLOSSARY` in `ui/guide.ts` when its mechanic ships.
+- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined.
+- **A result shows who fought,** the XP they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
+
+Leave out a permanent currency bar, red notification badges, login pop-ups and locked modes marked “coming soon”.

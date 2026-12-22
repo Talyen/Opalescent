@@ -39,7 +39,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and Battle Menu. */
+/** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and pause menu. */
 export function formatLines(desc: string): string {
   return desc
     .split('\n')

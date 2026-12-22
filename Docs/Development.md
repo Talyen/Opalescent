@@ -55,14 +55,18 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 
 ## Screens and presentation
 
-`main.ts` builds the layers and routes screens. Keep pointer and keyboard actions consistent.
+`main.ts` builds the layers and routes screens. Keep pointer, keyboard and controller actions consistent. Read reduced motion through `reducedMotion()` in `settings.ts`, never `matchMedia`, and scale cinematic CSS durations with `--pace`.
 
 | Area | Files in `web/src/` |
 | --- | --- |
-| Ribbon, the Battle Menu button and stage taps or holds | `ui/battleHud.ts` |
+| Ribbon, the pause button and stage taps or holds | `ui/battleHud.ts` |
 | Medallions and tooltip, ability artwork, health bars and statuses | `ui/actionBar.ts`, `ui/worldBars.ts` |
-| Profile, Battle Menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
+| Profile, pause menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict and the phase banner | `ui/overlays.ts`, `ui/resolveReveal.ts` |
+| Settings, their storage and what they change on the page | `settings.ts`, `ui/settingsSheet.ts`, `ui/display.ts` |
+| Stacked dialogs, the pause clock and How to Play | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
+| Summon details, history and ten results | `ui/summonSheets.ts` |
+| Controller input and arrow-key focus | `ui/gamepad.ts`, `ui/focusNav.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
 | Shared UI context built once in `main.ts` | `ui/context.ts` |
@@ -87,7 +91,7 @@ For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 1. Tap to select and confirm via the raised medallion or current target.
 2. Tap a hero outside ally targeting. Hold or right-click an enemy. Check that each opens Profile and that releasing a hold never casts.
-3. Try keys 1–3, left and right arrows, Enter, Esc, M and P for Profile. Compare with pointer actions.
+3. Try keys 1–3, left and right arrows, Enter, Esc, M and P for Profile. Compare with pointer actions. Check battle speed, Large text and Reduce Motion from Settings when a change touches timing or layout.
 4. Follow an enemy turn through completion. Check that targets, visible art and hit areas stay aligned and foreground actors clear the action bar.
 
 The [Playwright suite](../web/e2e/) checks console errors, page errors and missing same-origin assets. Tests drive `window.__OPALESCENT_ENGINE__` and locate combatants through `window.__OPALESCENT_STAGE__.unitAnchor`. CI runs the suite. Play the change by hand as well.

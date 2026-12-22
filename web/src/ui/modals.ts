@@ -1,4 +1,4 @@
-// Centered Combatant Profile modal and the lightweight Battle Menu. One open at a time.
+// Centered Combatant Profile modal and the pause menu. One open at a time.
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
 import { enemySkillCooldown } from '../engine';
@@ -9,6 +9,10 @@ import { abilityText, cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
+import type { SaveState } from '../progression';
+import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
+import { setPaused } from './pause';
+import { openSettings } from './settingsSheet';
 
 /** Each curio carries the glyph of the offering it came from. */
 const CURIO_ICONS: Record<string, IconName> = {
@@ -32,18 +36,9 @@ export interface ModalHooks {
 
 export type Modals = ReturnType<typeof createModals>;
 
-export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: ModalHooks) {
+export function createModals({ engine }: UiContext, layer: HTMLElement, save: SaveState, hooks: ModalHooks) {
   let profileWrap: HTMLElement | null = null;
-  let menuWrap: HTMLElement | null = null;
-
-  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dismissBackdrop = (node: HTMLElement | null) => {
-    if (!node) return;
-    if (reducedMotion()) { node.remove(); return; }
-    node.classList.add('closing');
-    node.addEventListener('animationend', () => node.remove(), { once: true });
-    window.setTimeout(() => node.remove(), 180);
-  };
+  let menu: Dialog | null = null;
 
   let profileId = '';
   function cycleProfile(step: number) {
@@ -54,7 +49,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
   }
 
   function openProfile(id: string, step = 0) {
-    closeMenu();
+    if (menu) return;
     const u = engine.unitById(id);
     if (!u) return;
     profileId = id;
@@ -115,7 +110,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
       ? [...profileWrap!.querySelectorAll<HTMLButtonElement>('.profile-browse button')].indexOf(document.activeElement)
       : -1;
     if (!profileWrap) {
-      // Like the Battle Menu, it closes by tapping outside or Esc, so it carries no close button.
+      // It closes by tapping outside or Esc, so it carries no close button.
       profileWrap = el('div', 'backdrop');
       profileWrap.setAttribute('role', 'dialog');
       profileWrap.setAttribute('aria-modal', 'true');
@@ -154,96 +149,76 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     if (!profileWrap) return;
     const closing = profileWrap;
     profileWrap = null;
-    dismissBackdrop(closing);
+    fadeOut(closing);
     hooks.onLayoutChange();
   }
 
-  function soundLabel() {
-    return iconSvg(sound.muted ? 'volumeX' : 'volume2', { size: ICON_SM }) + (sound.muted ? 'Unmute' : 'Mute');
-  }
-
-  let disarm: (() => void) | undefined;
-
-  function toggleSound() {
-    disarm?.();
-    sound.unlock();
-    const muted = sound.toggleMute();
-    if (!muted) sound.playTargetTick();
-    const button = menuWrap?.querySelector('#m-sound');
-    if (button) button.innerHTML = soundLabel();
-  }
-
+  /** The pause menu, the same from every stop of a run. Opening it holds the battle still. */
   function openMenu() {
-    if (menuWrap) {
-      closeMenu();
+    if (menu) {
+      menu.close();
       return;
     }
     closeProfile();
-    const curios = engine.curios;
-    menuWrap = el('div', 'backdrop');
-    menuWrap.setAttribute('role', 'dialog');
-    menuWrap.setAttribute('aria-modal', 'true');
-    menuWrap.setAttribute('aria-label', 'Battle Menu');
-
-    // Like a sheet: tapping outside, Esc or the gear closes it, so it needs no title, Resume or ×.
-    menuWrap.innerHTML = `<section class="menu-modal panel z">
-      ${pathMarks(engine)}
-      ${curios.map((r) => `<div class="menu-curio">${iconSvg(CURIO_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="curio-copy">${formatLines(r.description)}</div></div></div>`).join('')}
-      <div class="menu-actions">
-        <button type="button" class="btn" id="m-sound">${soundLabel()}</button>
-        <button type="button" class="btn" id="m-abandon">Abandon Run</button>
-        <button type="button" class="btn" id="m-title">Main Menu</button>
-      </div>
-    </section>`;
-
-    layer.appendChild(menuWrap);
-    menuWrap.addEventListener('pointerdown', (ev) => {
-      if (ev.target === menuWrap) {
-        sound.playModalClose();
-        closeMenu();
-      }
+    const started = engine.checkpoint !== null;
+    setPaused('menu', true);
+    menu = openDialog({
+      label: 'Paused',
+      onClose: () => {
+        menu = null;
+        setPaused('menu', false);
+      },
+      html: `<section class="menu-modal panel z">
+        ${pathMarks(engine)}
+        ${engine.curios.map((r) => `<div class="menu-curio">${iconSvg(CURIO_ICONS[r.id] ?? 'sparkles', { size: ICON_SM, color: PALETTE.goldLight })}<div><b>${r.name}</b><div class="curio-copy">${formatLines(r.description)}</div></div></div>`).join('')}
+        <div class="menu-actions">
+          <button type="button" class="btn" id="m-resume" data-close data-autofocus>Resume</button>
+          <button type="button" class="btn" id="m-settings">Settings</button>
+          <button type="button" class="btn" id="m-help">How to Play</button>
+          <button type="button" class="btn" id="m-title">Main Menu</button>
+          ${started ? '<button type="button" class="btn danger" id="m-abandon">Abandon Run</button>' : ''}
+        </div>
+      </section>`
     });
-    const mSound = menuWrap.querySelector<HTMLButtonElement>('#m-sound')!;
-    mSound.addEventListener('click', toggleSound);
-    // Ending the run asks once, in place: the first tap turns the row into the question.
-    const armed = new Map<HTMLButtonElement, string>();
-    disarm = () => {
-      for (const [b, label] of armed) { b.textContent = label; b.classList.remove('armed'); }
-      armed.clear();
+    const { wrap } = menu;
+    const press = (id: string, act: (button: HTMLButtonElement) => void) => {
+      const button = wrap.querySelector<HTMLButtonElement>(id);
+      button?.addEventListener('click', () => act(button));
     };
-    const ending = (id: string, act: () => void) => {
-      const b = menuWrap!.querySelector<HTMLButtonElement>(id)!;
-      b.addEventListener('click', () => {
-        if (!armed.has(b)) {
-          sound.playDeny();
-          disarm?.();
-          armed.set(b, b.textContent ?? '');
-          b.textContent = 'Abandon this run?';
-          b.classList.add('armed');
-          return;
-        }
-        sound.playConfirm();
-        closeMenu();
-        act();
-      });
-    };
-    ending('#m-abandon', () => engine.abandonRun());
-    // The run is saved, so leaving for the title needs no question.
-    menuWrap.querySelector('#m-title')!.addEventListener('click', () => {
+    press('#m-settings', () => { sound.playModal(); openSettings(save); });
+    press('#m-help', () => { sound.playModal(); openSettings(save, 'guide'); });
+    // The run is saved, so leaving for the menu needs no question.
+    press('#m-title', () => {
       sound.playConfirm();
-      closeMenu();
+      closeDialogs();
       engine.returnToTitle();
     });
-    hooks.onLayoutChange();
+    // Ending the run asks once, in place: the first press turns the row into the question.
+    press('#m-abandon', (button) => {
+      if (!button.classList.contains('armed')) {
+        sound.playDeny();
+        button.classList.add('armed');
+        button.textContent = 'Abandon this run?';
+        return;
+      }
+      sound.playConfirm();
+      closeDialogs();
+      engine.abandonRun();
+    });
+    wrap.querySelector('#m-abandon')?.addEventListener('blur', disarm);
   }
 
-  function closeMenu() {
-    if (!menuWrap) return;
-    const closing = menuWrap;
-    menuWrap = null;
-    disarm = undefined;
-    dismissBackdrop(closing);
-    hooks.onLayoutChange();
+  function disarm() {
+    const button = menu?.wrap.querySelector<HTMLButtonElement>('#m-abandon.armed');
+    if (!button) return;
+    button.classList.remove('armed');
+    button.textContent = 'Abandon Run';
+  }
+
+  function toggleSound() {
+    disarm();
+    sound.unlock();
+    if (!sound.toggleMute()) sound.playTargetTick();
   }
 
   return {
@@ -252,15 +227,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, hooks: M
     toggleSound,
     closeProfile,
     openMenu,
-    closeMenu,
     /** The combatant whose Profile is open. */
     get profiled() { return profileWrap ? engine.unitById(profileId) ?? null : null; },
     get profileOpen() { return profileWrap !== null; },
-    get menuOpen() { return menuWrap !== null; },
-    get anyOpen() { return profileWrap !== null || menuWrap !== null; },
+    get anyOpen() { return profileWrap !== null || dialogOpen(); },
     closeAll() {
       closeProfile();
-      closeMenu();
+      closeDialogs();
     }
   };
 }

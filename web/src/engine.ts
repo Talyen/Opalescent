@@ -51,6 +51,8 @@ export const SANITY_LUCID = 6;
 /** At or below this a Frayed hero shows the stronger dread wisps. */
 export const SANITY_DIRE = 3;
 export const AFFLICTION_RELIEF = 4;
+/** From this round on, every hero loses Sanity each round. */
+export const FATIGUE_ROUND = 5;
 export const VIRTUE_SANITY = 6;
 const sanityColor = Number.parseInt(KEYWORDS.sanity.color.slice(1), 16);
 /** Block each hero carries into the boss. */
@@ -1426,7 +1428,7 @@ export class CombatEngine {
   }
 
   get fatigueRound() {
-    return this.hasCurio('still_hourglass') ? 7 : 5;
+    return this.hasCurio('still_hourglass') ? 7 : FATIGUE_ROUND;
   }
 
   private async advanceToNextTurn(gen: number) {

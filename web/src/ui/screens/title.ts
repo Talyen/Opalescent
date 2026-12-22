@@ -4,6 +4,11 @@ import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
 import type { SaveState } from '../../progression';
+import type { RunSnapshot } from '../../runSave';
+import { makeHero } from '../../content';
+import { iconSvg } from '../../icons';
+import { ICON_MD } from '../dom';
+import { openSettings } from '../settingsSheet';
 
 const TITLE_KEYS = [
   'assets/bg/ult_crimson.webp',
@@ -18,6 +23,10 @@ export interface MenuPages {
   /** Pages where the player can spend something now. */
   ready: () => { heroes: boolean; summon: boolean };
 }
+
+/** Where a saved run stands, such as Act II with Duelist. */
+const runLine = ({ act, leaderId }: RunSnapshot) =>
+  `Act ${['I', 'II', 'III'][act - 1]}${leaderId ? ` with ${makeHero(leaderId, 0).name}` : ''}`;
 
 const READY = '<i class="hub-dot" role="img" aria-label="Ready"></i>';
 
@@ -35,13 +44,15 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       <div class="title-lockup z">
         <h1>Opalescent</h1>
         <div class="actions">
-          <button type="button" class="btn" id="t-go">${run ? 'Continue' : 'Play'}</button>
+          <button type="button" class="btn" id="t-go"${run ? ' aria-describedby="t-run"' : ''}>${run ? 'Continue' : 'Play'}</button>
           <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${ready.heroes ? READY : ''}</button>
           <button type="button" class="btn btn-quiet" id="t-summon">Summon${ready.summon ? READY : ''}</button>
+          <button type="button" class="btn btn-quiet" id="t-goals">Goals</button>
           <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
-          ${run ? '<button type="button" class="btn btn-quiet" id="t-abandon">Abandon Run</button>' : ''}
         </div>
+        ${run ? `<p class="title-run" id="t-run">${runLine(run)}</p>` : ''}
       </div>
+      <button type="button" class="ubtn screen-menu" id="t-settings" aria-label="Settings">${iconSvg('gear', { size: ICON_MD })}</button>
     </div>`;
     const layers = [
       host.querySelector<HTMLElement>('.key.a')!,
@@ -65,23 +76,10 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       if (run) engine.resumeRun(run);
       else engine.startNewRun();
     });
-    // Asks once in place, like the Battle Menu.
-    const abandon = host.querySelector<HTMLButtonElement>('#t-abandon');
-    abandon?.addEventListener('click', () => {
+    host.querySelector('#t-settings')!.addEventListener('click', () => {
       sound.unlock();
-      if (!abandon.classList.contains('armed')) {
-        sound.playDeny();
-        abandon.classList.add('armed');
-        abandon.textContent = 'Abandon this run?';
-        return;
-      }
-      enterLandscape();
-      sound.playConfirm();
-      if (run) engine.abandonRun(run);
-    });
-    abandon?.addEventListener('blur', () => {
-      abandon.classList.remove('armed');
-      abandon.textContent = 'Abandon Run';
+      sound.playModal();
+      openSettings(save);
     });
     host.querySelector('#t-collections')!.addEventListener('click', () => {
       enterLandscape();
@@ -89,7 +87,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       sound.playConfirm();
       engine.openCollections();
     });
-    for (const [id, page] of [['#t-heroes', 'roster'], ['#t-summon', 'banner']] as const) {
+    for (const [id, page] of [['#t-heroes', 'roster'], ['#t-summon', 'banner'], ['#t-goals', 'goals']] as const) {
       host.querySelector(id)!.addEventListener('click', () => {
         enterLandscape();
         sound.unlock();

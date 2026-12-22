@@ -1,5 +1,9 @@
 import { MusicPlayer, type Track } from './music';
+import { changeSettings, onSettings, settings } from './settings';
 import type { VFXStyle } from './types';
+
+/** The master gain at full volume, which leaves headroom for overlapping effects. */
+const FULL = 0.42;
 
 const lengths = {
   select: 0.15, deny: 0.14, confirm: 0.24, modal: 0.16, modalClose: 0.14, tick: 0.06,
@@ -47,10 +51,15 @@ async function prepareCue(ctx: AudioContext, cue: Cue) {
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private effectsGain: GainNode | null = null;
   private music: MusicPlayer | null = null;
   private track: Track | null = null;
   private unlocked = false;
-  muted = false;
+
+  constructor() {
+    onSettings(() => this.applyLevels());
+  }
 
   private initialize() {
     if (typeof window === 'undefined') return;
@@ -63,8 +72,12 @@ class SoundEngine {
         return; // Audio is optional on devices without an available context.
       }
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 0.42;
       this.masterGain.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.effectsGain = this.ctx.createGain();
+      this.musicGain.connect(this.masterGain);
+      this.effectsGain.connect(this.masterGain);
+      for (const [gain, level] of this.levels()) gain.gain.value = level;
       // A hidden page falls silent and picks the score up where it left off.
       document.addEventListener('visibilitychange', () => {
         if (!this.unlocked) return;
@@ -81,16 +94,30 @@ class SoundEngine {
       this.ctx.resume().catch(() => {});
     }
     this.unlocked = true;
-    if (this.masterGain) this.music ??= new MusicPlayer(this.ctx, this.masterGain);
+    if (this.musicGain) this.music ??= new MusicPlayer(this.ctx, this.musicGain);
     if (this.track) this.music?.play(this.track);
   }
 
+  get muted() { return settings.muted; }
+
   toggleMute(): boolean {
-    this.muted = !this.muted;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.06);
-    }
-    return this.muted;
+    changeSettings({ muted: !settings.muted });
+    return settings.muted;
+  }
+
+  /** Each channel at the player's volume. Squaring makes the slider sound even from end to end. */
+  private levels(): [GainNode, number][] {
+    if (!this.masterGain || !this.musicGain || !this.effectsGain) return [];
+    return [
+      [this.masterGain, settings.muted ? 0 : FULL * settings.master ** 2],
+      [this.musicGain, settings.music ** 2],
+      [this.effectsGain, settings.effects ** 2]
+    ];
+  }
+
+  private applyLevels() {
+    if (!this.ctx) return;
+    for (const [gain, level] of this.levels()) gain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.06);
   }
 
   /** Changes the score. It waits for the first gesture, which is when browsers allow sound. */
@@ -118,16 +145,16 @@ class SoundEngine {
 
   private play(cue: Cue) {
     this.unlock();
-    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (!this.ctx || !this.effectsGain || this.muted) return;
     const buffer = this.buffers.get(cue);
     if (!buffer) {
-      new Synth(this.ctx, this.masterGain).play(cue);
+      new Synth(this.ctx, this.effectsGain).play(cue);
       return;
     }
     // Source nodes are single-use. Overlapping voices share the decoded data.
     const voice = this.ctx.createBufferSource();
     voice.buffer = buffer;
-    voice.connect(this.masterGain);
+    voice.connect(this.effectsGain);
     voice.start();
   }
 
@@ -222,7 +249,7 @@ class Synth {
 
   playModal() {
     const now = this.ctx.currentTime;
-    // Quiet rising parchment/stone settle when opening Profile or Battle Menu
+    // Quiet rising parchment/stone settle when opening Profile or pause menu
     this.playNoiseBurst(0.065, 1050, 0.07);
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -239,7 +266,7 @@ class Synth {
 
   playModalClose() {
     const now = this.ctx.currentTime;
-    // Softer descending settle when dismissing Profile or Battle Menu
+    // Softer descending settle when dismissing Profile or pause menu
     this.playNoiseBurst(0.055, 780, 0.055);
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();

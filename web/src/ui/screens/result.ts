@@ -3,10 +3,12 @@ import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
-import { runReport } from '../../runReport';
-import { copyText } from '../dom';
+import { reducedMotion } from '../../settings';
+import type { HeroId } from '../../content';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
-import { charmById, type RunSpoilsSummary } from '../../progression';
+import {
+  canLevel, canUpgradeWeapon, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
+} from '../../progression';
 import { pathMarks } from './event';
 
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
@@ -14,7 +16,8 @@ const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<st
 const ROMAN = ['I', 'II', 'III'];
 
 /** Defeat falls on the landscape of the battle that was lost; Victory has its own art. Retreat leaves from the Camp. */
-export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, spoils?: RunSpoilsSummary | null) {
+export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState,
+  spoils: RunSpoilsSummary | null, showHero: (id: HeroId) => void) {
   const win = engine.screen === 'victory';
   const left = engine.screen === 'retreat';
   const art = win ? 'assets/bg/ult_bodyguard.webp' : left ? 'assets/bg/bg_shrine.webp' : battleBackdrop;
@@ -36,17 +39,33 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   }
   const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
 
+  // Who fought, and how far the run's XP carries each toward the next level. A diamond marks an upgrade ready now.
+  const partyHtml = `<div class="result-party">${engine.heroes.map((h) => {
+    const id = h.id as HeroId;
+    const level = heroLevel(save, id);
+    const cost = level < MAX_HERO_LEVEL ? LEVEL_COSTS[level] : 0;
+    const at = (xp: number) => (cost ? Math.min(100, (100 * xp) / cost) : 100);
+    const ready = canLevel(save, id) || canUpgradeWeapon(save, id);
+    return `<button type="button" class="result-hero${h.currentHP <= 0 ? ' fallen' : ''}" data-hero="${id}" aria-label="${h.name}, Level ${level}${ready ? ', upgrade ready' : ''}">
+      <img src="${h.portraitPath}" alt="" draggable="false"/>
+      <span>Lv ${level}</span>
+      <i class="xp" data-to="${at(save.xp)}" style="--done:${at(save.xp - (spoils?.xp ?? 0))}%"></i>
+      ${ready ? '<i class="hub-dot"></i>' : ''}
+    </button>`;
+  }).join('')}</div>`;
+
   host.innerHTML = `<div class="screen result">
     <div class="key" style="background-image:url(${art})"></div>
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}</div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
+      ${partyHtml}
       ${spoilsHtml}
       <div class="actions">
         <button type="button" class="btn" id="r-go">Play Again</button>
         <button type="button" class="btn btn-quiet" id="r-heroes">Heroes</button>
-        <button type="button" class="btn btn-quiet" id="r-report" aria-live="polite">Copy Report</button>
+        <button type="button" class="btn btn-quiet" id="r-title">Main Menu</button>
       </div>
     </div>
   </div>`;
@@ -58,11 +77,20 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     sound.playConfirm();
     engine.openHub();
   });
-  // Taken now, since the engine moves on to the next run.
-  const report = runReport(engine, __BUILD__);
-  const copy = host.querySelector<HTMLButtonElement>('#r-report')!;
-  copy.addEventListener('click', async () => {
-    sound.playTargetTick();
-    copy.textContent = (await copyText(report)) ? 'Copied' : 'Copy Failed';
+  host.querySelector('#r-title')!.addEventListener('click', () => {
+    sound.playConfirm();
+    engine.returnToTitle();
   });
+  host.querySelectorAll<HTMLButtonElement>('.result-hero').forEach((button) => {
+    button.addEventListener('click', () => {
+      sound.playConfirm();
+      showHero(button.dataset.hero as HeroId);
+    });
+  });
+  // The bars fill from where the run began, once the word above has settled.
+  const fill = () => {
+    for (const bar of host.querySelectorAll<HTMLElement>('.xp')) bar.style.setProperty('--done', `${bar.dataset.to}%`);
+  };
+  if (reducedMotion()) fill();
+  else window.setTimeout(fill, 500);
 }

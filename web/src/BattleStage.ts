@@ -1,5 +1,7 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
+import { reducedMotion, settings } from './settings';
 import { formationFor, slotX, stageSlot } from './staging';
+import { isPaused } from './ui/pause';
 import { sound } from './audio';
 import { approach, CombatantActor, STRIKE_IMPACT, type VFXSpriteParticle } from './CombatantActor';
 import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
@@ -280,8 +282,8 @@ export class BattleStage {
       if (this.app.screen.width !== this.viewW || this.app.screen.height !== this.viewH) {
         this.layoutViewport();
       }
-      const dt = Math.min(0.05, ticker.deltaMS / 1000);
-      this.tick(dt);
+      // The pause menu holds time still but keeps drawing, so the window can change size behind it.
+      this.tick(isPaused() ? 0 : Math.min(0.05, ticker.deltaMS / 1000) * settings.speed);
     });
   }
 
@@ -560,7 +562,7 @@ export class BattleStage {
           firstTarget, ev.basicAccent);
       }
       this.spawnStylisedVFX(ev.vfx, ev.targetIds, ev.isUltimate, ev.basicAccent);
-      this.shakeIntensity = ev.screenShake;
+      this.shakeIntensity = settings.shake && !reducedMotion() ? ev.screenShake : 0;
       this.shakeTime = ev.isUltimate ? 0.34 : 0.22;
 
       if (firstTarget && !isSupport) {
@@ -601,7 +603,7 @@ export class BattleStage {
         tActor.hitFlash = 0.12;
         tActor.sprite.tint = 0xffffff;
       }
-      this.shakeIntensity = ev.screenShake;
+      this.shakeIntensity = settings.shake && !reducedMotion() ? ev.screenShake : 0;
       this.shakeTime = 0.16;
       for (const spec of ev.floatingTexts) {
         this.spawnFloatingNumber(spec);

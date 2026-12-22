@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HeroId } from './content';
-import { emptyGoals, goalProgress, readGoals, recordRun } from './goals';
+import { emptyGoals, goalProgress, readGoals, recordRun, resetsIn } from './goals';
 
 // Wednesday 16 December 2026, and the Monday that starts the next week.
 const WEDNESDAY = new Date(2026, 11, 16, 12);
@@ -61,5 +61,15 @@ describe('Opal goals', () => {
     expect(readGoals({ ...record, battles: -4, leaders: ['hero_nobody', 'hero_flora'], chests: [1, 1, 9] }))
       .toMatchObject({ battles: 0, leaders: ['hero_flora'], chests: [1] });
     expect(readGoals(JSON.parse(JSON.stringify(record)))).toEqual(record);
+  });
+});
+
+describe('when goals start over', () => {
+  it('counts down to midnight and to Monday', () => {
+    // Monday 21 December 2026.
+    expect(resetsIn('daily', new Date(2026, 11, 21, 22, 30))).toBe('1 hour');
+    expect(resetsIn('daily', new Date(2026, 11, 21, 23, 59, 30))).toBe('1 minute');
+    expect(resetsIn('weekly', new Date(2026, 11, 21, 0, 0))).toBe('7 days');
+    expect(resetsIn('weekly', new Date(2026, 11, 27, 12, 0))).toBe('12 hours');
   });
 });

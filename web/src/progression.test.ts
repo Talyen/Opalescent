@@ -3,8 +3,10 @@ import { type HeroId, makeHero, ROSTER } from './content';
 import { CombatEngine } from './engine';
 import {
   applyHeroProgression,
+  averageHeroRate,
   bankRunRewards,
   defaultSave,
+  encodeSave,
   equipCharm,
   heroLevel,
   LIMITED_FEATURED_HERO,
@@ -16,6 +18,9 @@ import {
   pullLimitedBanner,
   pullStandardBanner,
   rankGrowth,
+  readSave,
+  SUMMON_HISTORY,
+  summon,
   upgradeWeapon,
   weaponGrowth,
   weaponTier
@@ -172,5 +177,57 @@ describe('progression', () => {
     const again = bankRunRewards(save, engine, () => 0);
     expect(again.xp).toBe(summary.xp);
     expect(again.opals).toBe(0);
+  });
+});
+
+describe('summoning', () => {
+  it('charges the full price or nothing, and records the newest first', () => {
+    const save = { ...defaultSave(), opals: PULL_COST * 10 };
+    expect(summon(save, 'standard', 11)).toBeNull();
+    expect(save.opals).toBe(PULL_COST * 10);
+    save.pity = PITY_LIMIT - 1;
+    // Only the guaranteed first summon brings a hero.
+    const results = summon(save, 'standard', 10, () => 0.99, 5)!;
+    expect(results).toHaveLength(10);
+    expect(save.opals).toBe(0);
+    expect(save.summons).toHaveLength(10);
+    expect(save.summons.at(-1)).toMatchObject({ at: 5, banner: 'standard', heroId: results[0].heroId });
+    expect(save.summons[0].heroId).toBeUndefined();
+  });
+
+  it('keeps a limited history', () => {
+    const save = { ...defaultSave(), opals: PULL_COST * 300 };
+    summon(save, 'limited', 300, () => 0.99);
+    expect(save.summons).toHaveLength(SUMMON_HISTORY);
+  });
+
+  it('states an average rate the odds really produce', () => {
+    let seed = 7;
+    const rng = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+    const n = 60_000;
+    const save = { ...defaultSave(), opals: PULL_COST * n };
+    const heroes = summon(save, 'standard', n, rng)!.filter((r) => r.heroId).length;
+    expect(heroes / n).toBeCloseTo(averageHeroRate(), 2);
+  });
+});
+
+describe('exported progress', () => {
+  it('comes back as it was', () => {
+    const save = { ...defaultSave(), xp: 5, opals: PULL_COST * 3 };
+    summon(save, 'limited', 2, () => 0.99, 9);
+    expect(readSave(encodeSave(save))).toEqual(JSON.parse(JSON.stringify(save)));
+  });
+
+  it('refuses other files and repairs impossible values', () => {
+    for (const text of ['', 'null', '[]', '{"xp":1}', '{"game":"other","save":{"ownedHeroes":[]}}', '{"game":"opalescent","save":{}}']) {
+      expect(readSave(text), text).toBeNull();
+    }
+    const save = readSave(JSON.stringify({ game: 'opalescent', save: {
+      ownedHeroes: [...ROSTER, 'hero_nobody'], xp: -4, heroLevels: { hero_duelist: 99, hero_nobody: 2 }, summons: [{ at: 'x' }, null]
+    } }))!;
+    expect(save.ownedHeroes).toEqual([...ROSTER]);
+    expect(save.xp).toBeGreaterThanOrEqual(0);
+    expect(save.heroLevels).toEqual({ hero_duelist: 5 });
+    expect(save.summons).toEqual([]);
   });
 });

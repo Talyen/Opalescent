@@ -1,4 +1,6 @@
 import type { BattleStage } from '../BattleStage';
+import { settings } from '../settings';
+import { isPaused, onPause, setPaused } from './pause';
 
 const touch = '(pointer: coarse) and (hover: none)';
 const portrait = matchMedia(`${touch} and (orientation: portrait)`);
@@ -9,22 +11,23 @@ export function battleDelay(ms: number) {
   return new Promise<void>((resolve) => {
     let timer: number | undefined;
     let started = 0;
+    let left = ms / settings.speed;
     const sync = () => {
-      if (portrait.matches) {
+      if (isPaused()) {
         if (timer !== undefined) {
           clearTimeout(timer);
           timer = undefined;
-          ms -= performance.now() - started;
+          left -= performance.now() - started;
         }
         return;
       }
       started = performance.now();
       timer = window.setTimeout(() => {
-        portrait.removeEventListener('change', sync);
+        stop();
         resolve();
-      }, ms);
+      }, left);
     };
-    portrait.addEventListener('change', sync);
+    const stop = onPause(sync);
     sync();
   });
 }
@@ -33,6 +36,7 @@ export function bindOrientation(stage: BattleStage) {
   const app = document.getElementById('app')!;
   const sync = () => {
     app.inert = portrait.matches;
+    setPaused('portrait', portrait.matches);
     stage.setPaused(portrait.matches);
   };
   portrait.addEventListener('change', sync);

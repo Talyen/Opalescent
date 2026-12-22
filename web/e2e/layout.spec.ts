@@ -105,7 +105,7 @@ test('a mouse choice clears the previous keyboard highlight', async ({ page }) =
   await expect(page.locator('.offer:not(.sel):focus-visible')).toHaveCount(0);
 });
 
-test('changing sound with M cancels a pending abandon like the sound button', async ({ page }) => {
+test('muting with M cancels a pending abandon', async ({ page }) => {
   await open(page, '?battle=1');
   await page.keyboard.press('Escape');
   await page.locator('#m-abandon').click();
@@ -130,7 +130,10 @@ test('a finished run copies its report', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, '?camp=1');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.chooseCamp('retreat'));
-  await page.locator('#r-report').click();
-  await expect(page.locator('#r-report')).toHaveText('Copied');
+  await page.locator('#r-title').click();
+  await page.locator('#t-settings').click();
+  await page.locator('.sheet-nav [data-tab="progress"]').click();
+  await page.locator('[data-do="report"]').click();
+  await expect(page.locator('[data-do="report"]')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Opalescent: Retreat in Act I');
 });

@@ -7,11 +7,11 @@ export interface RewardDef {
   title: string;
   /** What the offer does, in keyword wording. */
   detail: string;
-  /** Kept for the rest of the run and listed in the Battle Menu. */
+  /** Kept for the rest of the run and listed in the pause menu. */
   curio?: Curio;
 }
 
-/** A spoil that is kept as a curio, worded the same on the card and in the Battle Menu. */
+/** A spoil that is kept as a curio, worded the same on the card and in the pause menu. */
 const curioReward = (id: RewardId, title: string, curioId: string, detail: string): RewardDef => ({
   id,
   title,

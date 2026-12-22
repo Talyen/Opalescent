@@ -1,37 +1,63 @@
-// Keyboard controls: 1-3 select (again to confirm), arrows / A D / Tab and Shift+Tab cycle targets,
-// Enter or Space confirm, Esc closes a modal or opens the Battle Menu, M toggles sound.
+// Keyboard controls. The keys in KEY_ACTIONS (settings.ts) can be changed. Arrows, Tab, Enter, Space and Esc always
+// do the same thing: move or change target, confirm, and go back or pause.
 import { sound } from '../audio';
 import type { CombatEngine } from '../engine';
-import type { AbilityKind } from '../types';
+import { actionFor } from '../settings';
 import type { BattleHud } from './battleHud';
+import { ARROWS, moveFocus } from './focusNav';
 import type { Modals } from './modals';
+import { isPickScreen } from './screens/event';
 
-const KEY_KINDS: Record<string, AbilityKind> = { '1': 'basic', '2': 'skill', '3': 'ultimate' };
+export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modals, screens: HTMLElement) {
+  /** One step back from wherever the player is. Collections steps through its own pages. */
+  function back() {
+    if (modals.profileOpen) { sound.playModalClose(); modals.closeProfile(); return; }
+    const { screen } = engine;
+    if (screen === 'battle' || (isPickScreen(screen) && screen !== 'leader')) {
+      hud.hideTip();
+      sound.playModal();
+      modals.openMenu();
+    } else if (screen !== 'title' && screen !== 'collections') {
+      sound.playModalClose();
+      engine.returnToTitle();
+    }
+  }
 
-export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modals) {
+  function changeTarget(step: number) {
+    // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
+    hud.hideTip();
+    const prev = engine.selectedTargetId;
+    engine.cycleTarget(step);
+    if (engine.selectedTargetId !== prev) sound.playTargetTick();
+  }
+
   window.addEventListener('keydown', (e) => {
     // Leave browser and system shortcuts (Cmd+1, Ctrl+P, Alt+Tab…) alone.
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.repeat && ['Enter', ' ', 'Escape', '1', '2', '3'].includes(e.key)) {
+    if (e.target instanceof HTMLSelectElement) return;
+    const action = actionFor(e.key);
+    const ability = action === 'basic' || action === 'skill' || action === 'ultimate' ? action : null;
+    if (e.repeat && (ability || ['Enter', ' ', 'Escape'].includes(e.key))) {
       e.preventDefault();
       return;
     }
-    if (e.key === 'm' || e.key === 'M') {
+    if (action === 'mute') {
       if (!e.repeat) modals.toggleSound();
       return;
     }
+    const status = e.target instanceof HTMLElement && e.target.closest('.status-icon') ? e.target : null;
     if (e.key === 'Escape') {
-      if (e.target instanceof HTMLElement && e.target.closest('.status-icon')) {
-        e.target.blur();
-        return;
-      }
-      if (modals.profileOpen) { sound.playModalClose(); modals.closeProfile(); return; }
-      if (modals.menuOpen) { sound.playModalClose(); modals.closeMenu(); return; }
-      hud.hideTip();
-      if (engine.screen === 'battle') { sound.playModal(); modals.openMenu(); }
+      if (status) status.blur();
+      else back();
       return;
     }
-    if (engine.screen !== 'battle') return;
+    if (engine.screen !== 'battle') {
+      const direction = ARROWS[e.key];
+      if (!direction || e.defaultPrevented || isPickScreen(engine.screen) || engine.screen === 'collections') return;
+      e.preventDefault();
+      moveFocus(screens, direction);
+      return;
+    }
     if (modals.profileOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       sound.playTargetTick();
@@ -41,7 +67,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     if (modals.anyOpen) return;
     if (!engine.isPlayerTurn) return;
 
-    if (e.key.toLowerCase() === 'p' && engine.activeHero) {
+    if (action === 'profile' && engine.activeHero) {
       if (!e.repeat) {
         hud.hideTip();
         sound.playModal();
@@ -49,29 +75,21 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       }
       return;
     }
-    if (e.target instanceof HTMLElement && e.target.closest('.status-icon')) {
-      e.target.blur();
+    if (status) {
+      status.blur();
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         return;
       }
     }
-    const kind = KEY_KINDS[e.key];
-    if (kind) {
-      hud.pressKey(kind);
-    } else if (e.key === 'd' || e.key === 'D' || (e.key === 'Tab' && !e.shiftKey) || e.key === 'ArrowRight') {
+    if (ability) {
+      hud.pressKey(ability);
+    } else if (action === 'next' || (e.key === 'Tab' && !e.shiftKey) || e.key === 'ArrowRight') {
       e.preventDefault();
-      // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
-      hud.hideTip();
-      const prev = engine.selectedTargetId;
-      engine.cycleTarget(1);
-      if (engine.selectedTargetId !== prev) sound.playTargetTick();
-    } else if (e.key === 'a' || e.key === 'A' || (e.key === 'Tab' && e.shiftKey) || e.key === 'ArrowLeft') {
+      changeTarget(1);
+    } else if (action === 'previous' || (e.key === 'Tab' && e.shiftKey) || e.key === 'ArrowLeft') {
       e.preventDefault();
-      hud.hideTip();
-      const prev = engine.selectedTargetId;
-      engine.cycleTarget(-1);
-      if (engine.selectedTargetId !== prev) sound.playTargetTick();
+      changeTarget(-1);
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       sound.unlock();

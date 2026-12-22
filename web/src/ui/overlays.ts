@@ -1,4 +1,5 @@
 // Cinematic overlays: Ultimate cut-in, the Resolve verdict over its hero and the boss phase banner.
+import { reducedMotion } from '../settings';
 import { outcomes, resolveArt } from '../afflictions';
 import { resolveReveal } from './resolveReveal';
 import type { BattleStage } from '../BattleStage';
@@ -18,7 +19,7 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
   let phaseFor: unknown = null;
 
   const dismissOverlay = (selector: string) => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reducedMotion();
     for (const n of layer.querySelectorAll<HTMLElement>(selector)) {
       if (reduced || n.classList.contains('leaving')) {
         n.remove();

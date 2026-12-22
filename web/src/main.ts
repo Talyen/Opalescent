@@ -12,18 +12,22 @@ import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
 import { runRng, seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
+import { bindDialogs, dialogOpen } from './ui/dialogs';
+import { bindDisplay } from './ui/display';
+import { bindGamepad } from './ui/gamepad';
 import { createLessonLine } from './ui/lessonLine';
 import type { UiContext } from './ui/context';
 import { el } from './ui/dom';
 import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
 import { bindLight } from './ui/light';
+import { isPaused } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, loadSave, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
-import { addPlayTime } from './runReport';
+import { addPlayTime, runReport } from './runReport';
 import { renderResult } from './ui/screens/result';
 import { createTitleScreen } from './ui/screens/title';
 
@@ -74,6 +78,7 @@ async function bootstrap() {
   ]);
 
   bindOrientation(stage);
+  bindDisplay(root);
   stageHost.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
   const fit = () => {
@@ -102,7 +107,7 @@ async function bootstrap() {
   const screens = el('div', 'layer');
   const overlay = el('div', 'layer pass');
   const veil = el('div', 'screen-veil pass');
-  ui.append(worldL, lbT, lbB, hud, modalL, screens, overlay, veil);
+  ui.append(worldL, lbT, lbB, hud, screens, overlay, modalL, veil);
 
   const flashVeil = () => {
     veil.classList.remove('flash');
@@ -116,9 +121,9 @@ async function bootstrap() {
   const debugEntry = ['battle', 'boss', 'spoils', 'route', 'event', 'camp', 'shrine'].some((key) => params.get(key) === '1');
   const lesson = debugEntry ? undefined : createLessonLine(ctx, save, () => persistSave(save));
   const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!, lesson);
-  modals = createModals(ctx, modalL, {
-    onLayoutChange: () => { if (engine.screen === 'battle') battleHud.render(); }
-  });
+  const onLayoutChange = () => { if (engine.screen === 'battle') battleHud.render(); };
+  bindDialogs(modalL, [screens], onLayoutChange);
+  modals = createModals(ctx, modalL, save, { onLayoutChange });
   const renderOverlays = createOverlays(engine, stage, overlay);
   const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine);
   const titleScreen = createTitleScreen(engine, screens, save, hubScreen);
@@ -131,12 +136,12 @@ async function bootstrap() {
     track(engine, path);
   };
   let lastSpoils: RunSpoilsSummary | null = null;
-  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop);
+  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu());
 
   // Default to Play or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if ((e.key !== 'Enter' && e.key !== ' ') || dialogOpen()) return;
     if (engine.screen !== 'title' && engine.screen !== 'victory' && engine.screen !== 'defeat' && engine.screen !== 'retreat') return;
     const go = screens.querySelector<HTMLButtonElement>('#t-go, #r-go');
     if (!go || (e.target instanceof HTMLButtonElement && e.target !== go)) return;
@@ -159,7 +164,7 @@ async function bootstrap() {
   let lastTick = performance.now();
   function renderUI() {
     const now = performance.now();
-    if (isRunScreen(engine.screen)) addPlayTime(engine, now - lastTick);
+    if (isRunScreen(engine.screen) && !isPaused()) addPlayTime(engine, now - lastTick);
     lastTick = now;
     sound.setMusic(trackFor(engine));
     stage.sync();
@@ -177,6 +182,7 @@ async function bootstrap() {
       if (current !== 'battle') {
         titleScreen.stop();
         screens.innerHTML = '';
+        modals!.closeAll();
         battleHud.reset();
         void prepareChoiceArt();
       }
@@ -186,10 +192,10 @@ async function bootstrap() {
       return;
     }
     battleHud.clear();
-    modals!.closeAll();
     const atEvent = isPickScreen(engine.screen);
     const sig = atEvent ? eventScreen.signature() : engine.screen;
     if (sig !== current) {
+      modals!.closeAll();
       if (engine.screen === 'title') {
         lastSpoils = null;
         titleScreen.render();
@@ -205,9 +211,10 @@ async function bootstrap() {
       } else {
         if (lastSpoils === null) {
           lastSpoils = bankRunRewards(save, engine);
+          save.lastReport = runReport(engine, __BUILD__);
           syncSaveToEngine();
         }
-        renderResult(engine, screens, wonBackdrop, lastSpoils);
+        renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero);
       }
     }
     // After banking, so a finished run and its rewards are stored together.
@@ -215,7 +222,8 @@ async function bootstrap() {
     current = sig;
   }
 
-  bindKeyboard(engine, battleHud, modals);
+  bindKeyboard(engine, battleHud, modals, screens);
+  bindGamepad(engine, battleHud, modals, screens, root);
   bindLight(ui);
   engine.subscribe(renderUI);
 

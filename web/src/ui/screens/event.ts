@@ -1,4 +1,5 @@
 // Pick 3: the same card row and centered outcome for every choice between battles.
+import { actionFor, reducedMotion } from '../../settings';
 import { afflictionById, virtueById } from '../../afflictions';
 import { heroFigure } from '../heroFigure';
 import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../stories';
@@ -10,6 +11,7 @@ import {
 } from '../../engine';
 import { HERO_ROLES, makeHero, type HeroId } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
+import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
@@ -442,7 +444,7 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
   });
 }
 
-export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string) {
+export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void) {
   let event = CAMP;
   let offers: EventOffer[] = [];
   let selected = 0;
@@ -496,7 +498,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     if (result && existingCap) {
       // Keep the party strip alive so Health bars fill into their recovery preview.
       syncPartyStrip(host, engine);
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = reducedMotion();
       const ghosts = reduced || !chosen
         ? ''
         : offers
@@ -532,6 +534,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.innerHTML = `<div class="screen shrine">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
+      ${engine.screen === 'leader'
+        ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
+        : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine)}
       <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
         ${engine.screen === 'route' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
@@ -544,7 +549,13 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       </div>
     </div>`;
 
-    host.querySelector('.btn')!.addEventListener('click', () => {
+    host.querySelector('#s-menu')!.addEventListener('click', () => {
+      sound.unlock();
+      sound.playModal();
+      if (engine.screen === 'leader') engine.returnToTitle();
+      else openMenu();
+    });
+    host.querySelector('.shrine-cap .btn')!.addEventListener('click', () => {
       sound.playConfirm();
       if (result || skip) event.finish(engine);
       else event.choose(engine, offers[selected].id);
@@ -594,20 +605,21 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   }
 
   window.addEventListener('keydown', (e) => {
-    if (!isPickScreen(engine.screen)) return;
+    if (!isPickScreen(engine.screen) || dialogOpen()) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape' && e.target instanceof HTMLElement) e.target.blur();
     if (e.key === 'Enter' || e.key === ' ') {
       // The same key must never continue through the outcome or cast in the next battle.
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
+      // The menu button answers for itself.
+      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu')) { e.target.click(); return; }
       host.querySelector<HTMLButtonElement>('.shrine-cap .btn')?.click();
       return;
     }
     if (engine.choiceResult) return;
-    const key = e.key.toLowerCase();
-    const step = key === 'arrowright' || key === 'd' ? 1 : key === 'arrowleft' || key === 'a' ? -1 : 0;
+    const action = actionFor(e.key);
+    const step = e.key === 'ArrowRight' || action === 'next' ? 1 : e.key === 'ArrowLeft' || action === 'previous' ? -1 : 0;
     if (step) {
       e.preventDefault();
       const next = (selected + step + offers.length) % offers.length;

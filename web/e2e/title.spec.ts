@@ -22,11 +22,11 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
   // Persistent HUD: turn rail, three medallions and the menu.
   await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Duelist');
   await expect(page.locator('.card-row .card')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Battle Menu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(page.locator('#stage-host canvas')).toBeVisible();
 });
 
-test('Enter begins, leads and descends from the title without casting in the first battle', async ({ page }) => {
+test('Enter plays, leads and sets out from the title without casting in the first battle', async ({ page }) => {
   await open(page);
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');

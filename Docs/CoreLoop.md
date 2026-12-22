@@ -112,6 +112,7 @@ There are no weapon banners or other banner types.
 - **A hero is guaranteed within 50 pulls.**
 - **The limited banner is a 50/50.** The guaranteed hero is either the featured limited hero or a random standard hero. After a loss, the next guaranteed hero is the featured one. A limited hero therefore costs at most 100 pulls.
 - Pity and the guarantee carry between limited banners.
+- **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details states the exact odds, the average rate and every rule. History keeps the last 200 summons. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**.
 
 Pulls that do not give a hero give upgrade materials. Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
@@ -128,7 +129,7 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | Act boss chests | 40, 80 and 160 by act | Once each per week |
 | First clear of an act | 40 | Once |
 
-A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. Summon lists the goals beside the pull they pay for, and a result names any goal the run completed.
+A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page lists them with each act's weekly chest and first clear, and says when they start over. Summon links there, and a result names any goal the run completed.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -144,7 +145,7 @@ Every hero can be earned without paying.
 
 ## Main menu and modes
 
-The title is the home screen. **Play**, **Heroes**, **Summon** and **Collections** sit on it, one step away, with nothing between them. Each page has `‹ Menu` at the top left. During a battle, Main Menu lives in the Battle Menu beside Mute and Abandon Run.
+The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **Collections** sit on it, one step away, with nothing between them. A small gear in the corner opens Settings. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Duelist. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
 
 **Play** always means the next thing to do. It becomes Continue while a run is saved. With one mode it goes straight to the leader choice. When a second mode exists:
 
@@ -192,4 +193,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act run alongside the main menu's Heroes and Summon pages. The run in progress and their progress share one save in `localStorage`. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2, small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Duelist`, `Crimson`, `Bodyguard`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2, small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

@@ -60,6 +60,14 @@ export function currentGoals(record: GoalRecord, now: Date): GoalRecord {
   };
 }
 
+/** Time until the daily or weekly goals start over, in the largest unit that still says something. */
+export function resetsIn(period: 'daily' | 'weekly', now: Date): string {
+  const days = period === 'daily' ? 1 : 7 - ((now.getDay() + 6) % 7);
+  const minutes = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).getTime() - now.getTime()) / 60_000));
+  const [n, unit] = minutes >= 48 * 60 ? [Math.floor(minutes / 1440), 'day'] : minutes >= 60 ? [Math.floor(minutes / 60), 'hour'] : [minutes, 'minute'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 export interface GoalProgress {
   id: GoalId;
   title: string;

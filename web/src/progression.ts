@@ -16,6 +16,8 @@ export const MAX_HERO_RANK = 5;
 export const PULL_COST = 80;
 export const PITY_LIMIT = 50;
 export const SOFT_PITY_START = 35;
+/** Summons kept in the history. */
+export const SUMMON_HISTORY = 200;
 export const LIMITED_FEATURED_HERO: HeroId = 'hero_ondine';
 
 export interface HeroMilestone {
@@ -416,6 +418,20 @@ export interface SaveState {
   journal: Journal;
   /** First-run lessons already shown. */
   lessons: LessonId[];
+  /** The latest summons, newest first. */
+  summons: SummonRecord[];
+  /** A written account of the last finished run. */
+  lastReport: string;
+}
+
+export type BannerKind = 'standard' | 'limited';
+
+export interface SummonRecord {
+  at: number;
+  banner: BannerKind;
+  heroId?: HeroId;
+  duplicate?: boolean;
+  materials: number;
 }
 
 export interface PullResult {
@@ -454,44 +470,106 @@ export function defaultSave(): SaveState {
     clearedActs: [],
     journal: emptyJournal(),
     lessons: [],
+    summons: [],
+    lastReport: '',
     run: null,
     goals: emptyGoals(),
     runsCompleted: 0
   };
 }
 
-export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null): SaveState {
+const isHero = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
+const amount = (value: unknown, fallback: number) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+
+/** Whole numbers per hero, kept within the game's limits. */
+function readSteps(raw: unknown, min: number, max: number): Partial<Record<HeroId, number>> {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(Object.entries(raw).filter(([id, step]) => isHero(id) && Number.isInteger(step))
+    .map(([id, step]) => [id, Math.min(max, Math.max(min, step as number))]));
+}
+
+function readSummons(raw: unknown): SummonRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && (r.banner === 'standard' || r.banner === 'limited') &&
+    (r.heroId === undefined || isHero(r.heroId)))
+    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, duplicate: r.duplicate === true, materials: amount(r.materials, 0) }))
+    .slice(0, SUMMON_HISTORY);
+}
+
+/** Fills in and checks stored progress, whatever version or file it came from. */
+function restoreSave(parsed: Partial<SaveState>): SaveState {
   const base = defaultSave();
-  if (!storage) return base;
+  const owned = Array.isArray(parsed.ownedHeroes) ? parsed.ownedHeroes.filter(isHero) : base.ownedHeroes;
+  const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
+  const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
+  return {
+    xp: amount(parsed.xp, base.xp),
+    materials: amount(parsed.materials, base.materials),
+    opals: amount(parsed.opals, base.opals),
+    heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
+    weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
+    heroRanks: readSteps(parsed.heroRanks, 1, MAX_HERO_RANK),
+    equippedCharms: Object.fromEntries(Object.entries(parsed.equippedCharms ?? {}).filter(([id, charm]) => isHero(id) && ownedCharms.includes(charm))),
+    pity: Math.min(PITY_LIMIT - 1, amount(parsed.pity, 0)),
+    limitedPity: Math.min(PITY_LIMIT - 1, amount(parsed.limitedPity, 0)),
+    limitedGuaranteed: parsed.limitedGuaranteed === true,
+    runsCompleted: amount(parsed.runsCompleted, 0),
+    summons: readSummons(parsed.summons),
+    lastReport: typeof parsed.lastReport === 'string' ? parsed.lastReport : '',
+    journal: readJournal(parsed.journal),
+    lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
+    run: readRun(parsed.run),
+    goals: readGoals(parsed.goals),
+    ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
+    ownedCharms,
+    clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)].filter((act) => [1, 2, 3].includes(act)) : []
+  };
+}
+
+export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null): SaveState {
   try {
-    const raw = storage.getItem(SAVE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<SaveState>;
-    const owned = Array.isArray(parsed.ownedHeroes)
-      ? parsed.ownedHeroes.filter((id): id is HeroId => (ROSTER as readonly string[]).includes(id))
-      : base.ownedHeroes;
-    return {
-      ...base,
-      ...parsed,
-      journal: readJournal(parsed.journal),
-      lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
-      run: readRun(parsed.run),
-      goals: readGoals(parsed.goals),
-      ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
-      ownedCharms: Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms)] : base.ownedCharms,
-      clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)] : []
-    };
+    const raw = storage?.getItem(SAVE_KEY);
+    return raw ? restoreSave(JSON.parse(raw) as Partial<SaveState>) : defaultSave();
   } catch {
-    return base;
+    return defaultSave();
   }
 }
 
+/** Once progress has been replaced, the page is about to reload. Nothing old may be written over it. */
+let replaced = false;
+
 export function persistSave(save: SaveState, storage: Pick<Storage, 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null) {
-  if (!storage) return;
+  if (!storage || replaced) return;
   try {
     storage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {
     // Ignore storage quota or private-mode errors.
+  }
+}
+
+/** Stores imported or fresh progress in place of the current one. False if the browser refuses. */
+export function replaceSave(next: SaveState): boolean {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(next));
+    replaced = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The contents of an exported file. */
+export const encodeSave = (save: SaveState) => JSON.stringify({ game: 'opalescent', save });
+
+/** Reads an exported file, or null if it is not one. */
+export function readSave(text: string): SaveState | null {
+  try {
+    const file = JSON.parse(text) as { game?: unknown; save?: Partial<SaveState> } | null;
+    if (file?.game !== 'opalescent' || !file.save || typeof file.save !== 'object' || !Array.isArray(file.save.ownedHeroes)) return null;
+    return restoreSave(file.save);
+  } catch {
+    return null;
   }
 }
 
@@ -647,6 +725,26 @@ export function pullLimitedBanner(
   const standardPool = ROSTER.filter((id) => id !== featuredHero);
   const heroId = standardPool[Math.floor(rng() * standardPool.length)];
   return grantPulledHero(save, 'limited', heroId, false);
+}
+
+/** Summons several times for the full price, or not at all, and writes each one into the history. */
+export function summon(save: SaveState, banner: BannerKind, count: number, rng: Rng = Math.random, at = Date.now()): PullResult[] | null {
+  if (save.opals < PULL_COST * count) return null;
+  const results = Array.from({ length: count }, () => (banner === 'limited' ? pullLimitedBanner(save, rng) : pullStandardBanner(save, rng))!);
+  const records = results.map(({ heroId, duplicate, materials }) => ({ at, banner, heroId, duplicate, materials }));
+  save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
+  return results;
+}
+
+/** The share of summons that bring a hero in the long run, counting the rising chance and the guarantee. */
+export function averageHeroRate(): number {
+  let reached = 1;
+  let expected = 0;
+  for (let misses = 0; misses < PITY_LIMIT; misses++) {
+    expected += reached;
+    reached *= 1 - pullChance(misses);
+  }
+  return 1 / expected;
 }
 
 /** Banks XP, materials, Opals and boss chests at the end of a run (victory, defeat or retreat). */

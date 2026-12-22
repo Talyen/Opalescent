@@ -1,5 +1,6 @@
-// Battle HUD: turn ribbon, the top-right Battle Menu button,
+// Battle HUD: turn ribbon, the top-right pause menu button,
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
+import { reducedMotion } from '../settings';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { createActionBar } from './actionBar';
@@ -20,10 +21,10 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const rail = el('div', 'rail obj z');
   rail.setAttribute('aria-label', 'Turn Order');
 
-  // ---------- Top-right: Battle Menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
+  // ---------- Top-right: pause menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
   const util = el('div', 'util obj z');
   const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: ICON_MD }));
-  menuBtn.setAttribute('aria-label', 'Battle Menu');
+  menuBtn.setAttribute('aria-label', 'Pause');
   util.append(menuBtn);
 
   const actionBar = createActionBar(ctx);
@@ -133,7 +134,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       })
       .join('');
 
-    const animateRail = prevLefts.size > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animateRail = prevLefts.size > 0 && !reducedMotion();
     const nextSeen = new Map<string, number>();
     for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
       const id = c.dataset.id!;

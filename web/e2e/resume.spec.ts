@@ -1,8 +1,8 @@
 import { expect, open, state, test, waitForPlayerTurn } from './fixtures';
 
-test('a run survives a reload, and can be continued or abandoned from the title', async ({ page }) => {
+test('a run survives a reload, and can be continued from the title or abandoned from the pause menu', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#t-abandon')).toHaveCount(0);
+  await expect(page.locator('.title-run')).toHaveCount(0);
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Enter');
     if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Duelist Leads' : 'Choose a Leader');
@@ -25,9 +25,13 @@ test('a run survives a reload, and can be continued or abandoned from the title'
   await page.keyboard.press('Escape');
   await page.locator('#m-title').click();
   await expect(page.locator('#t-go')).toHaveText('Continue');
-  await page.locator('#t-abandon').click();
-  await expect(page.locator('#t-abandon')).toHaveText('Abandon this run?');
-  await page.locator('#t-abandon').click();
+  await expect(page.locator('.title-run')).toHaveText('Act I with Duelist');
+  await page.locator('#t-go').click();
+  await waitForPlayerTurn(page, 'hero_duelist');
+  await page.keyboard.press('Escape');
+  await page.locator('#m-abandon').click();
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon this run?');
+  await page.locator('#m-abandon').click();
   await expect(page.locator('.result-center > b')).toHaveText('Retreat');
   // The page was idle before this screen, so wait for its artwork rather than the network.
   await page.evaluate(async () => {
