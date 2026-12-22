@@ -102,8 +102,8 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     }).join('');
     return `<header>${button('back', '‹ Menu')}<h1>Collections</h1><div>${tools()}</div></header>
       <nav>${tabs}</nav>
-      <div class="filters"><strong>${missing ? 'Missing artwork' : tab}</strong>
-        <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length}</span>
+      <div class="filters">${missing ? '<strong>Missing artwork</strong>' : ''}
+        <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>
         ${select('Filter', filter, ['All', 'Unlocked', 'Locked'])}
         ${select('Sort', sort, ['Default order', 'Name', 'Unlocked first'])}</div>
       <div class="shelves" data-tab="${tab}">${cards || '<p>No matching entries</p>'}</div>`;

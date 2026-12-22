@@ -18,7 +18,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const parts: string[] = [];
   if (spoils) {
     if (spoils.xp > 0) parts.push(`<span><strong>+${spoils.xp}</strong> XP</span>`);
-    if (spoils.materials > 0) parts.push(`<span><strong>+${spoils.materials}</strong> Mat</span>`);
+    if (spoils.materials > 0) parts.push(`<span><strong>+${spoils.materials}</strong> Materials</span>`);
     if (spoils.opals > 0) parts.push(`<span><strong>+${spoils.opals}</strong> Opals</span>`);
     if (spoils.chests.length > 0) {
       parts.push(`<span>Chest ${spoils.chests.map((a) => ROMAN[a - 1]).join(', ')}</span>`);

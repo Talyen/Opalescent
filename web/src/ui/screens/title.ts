@@ -26,9 +26,9 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
         <h1>Opalescent</h1>
         <div class="actions">
           <button type="button" class="btn" id="t-go">${run ? 'Continue' : 'Begin'}</button>
-          ${run ? '<button type="button" class="btn btn-quiet" id="t-abandon">Abandon Run</button>' : ''}
           <button type="button" class="btn btn-quiet" id="t-hub">Hub</button>
           <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
+          ${run ? '<button type="button" class="btn btn-quiet" id="t-abandon">Abandon Run</button>' : ''}
         </div>
       </div>
     </div>`;

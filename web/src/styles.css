@@ -1693,14 +1693,13 @@ button:focus-visible {
   inset: 0;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 84%, transparent) 0%, color-mix(in srgb, var(--ink-page) 35%, transparent) 38%, color-mix(in srgb, var(--ink-page) 0%, transparent) 64%),
-    linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 72%, transparent) 0%, color-mix(in srgb, var(--ink-page) 0%, transparent) 30%);
+    linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 82%, transparent) 0%, color-mix(in srgb, var(--ink-page) 0%, transparent) 44%);
 }
 
 .title-lockup {
   position: absolute;
   left: min(82px, calc(6vw / var(--ui)));
   bottom: 138px;
-  text-align: center;
   animation: title-rise .6s var(--ease) both;
 }
 
@@ -1714,7 +1713,6 @@ button:focus-visible {
   font-size: min(80px, calc(10vw / var(--ui)));
   text-transform: uppercase;
   letter-spacing: .07em;
-  padding-left: .07em;
   background: linear-gradient(180deg, var(--text-bright) 25%, var(--gold-light) 70%, var(--gold-deep));
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1726,19 +1724,7 @@ button:focus-visible {
 
 .title-lockup .actions {
   margin-top: 32px;
-  display: flex;
-  align-items: center;
-  gap: 22px;
 }
-
-.title-lockup .actions::before, .title-lockup .actions::after {
-  content: '';
-  height: 1px;
-  flex: 1;
-  background: linear-gradient(90deg, transparent, var(--gold-base));
-}
-
-.title-lockup .actions::after { transform: rotate(180deg); }
 
 
 /* ---------- Pick 3 and party strip ---------- */
@@ -2091,12 +2077,10 @@ button:focus-visible {
   object-fit: cover;
 }
 
-/* A hero's full figure stands in the card, feet near the lower edge, on the seal's ground. */
 .offer-figure {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 46%, var(--bronze-hover), var(--ink-well) 84%);
-  box-shadow: inset 0 0 0 5px var(--ink-well), inset 0 0 0 6px var(--gold-mid);
+  background: radial-gradient(ellipse at 50% 40%, var(--bronze-hover), var(--ink-well) 84%);
   border-radius: inherit;
 }
 
@@ -2119,6 +2103,9 @@ button:focus-visible {
   translate: -50% -100%;
   pointer-events: none;
 }
+
+/* A choice of hero is a portrait: close enough to know the face, cropped by the card below the knee. */
+.offer-figure .hero-frame > img { --body: 150cqh; top: calc(13% + var(--body) * (1 + var(--dy))); }
 
 .offer.sel .offer-face, .offer-result .offer-face {
   transform: translateY(-12px);
@@ -2189,13 +2176,18 @@ button:focus-visible {
   width: max-content;
   max-width: 500px;
   padding: 10px 18px;
-  background: linear-gradient(180deg, var(--ink-3), var(--ink));
-  border: 1px solid var(--gold-mid);
-  border-radius: var(--r-md);
   font-size: 20px;
   line-height: 1.22;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .75);
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep);
   transition: left .18s var(--ease);
+}
+/* The words sit on the scene. A soft shade keeps them readable without another frame. */
+.shrine-cap .detail::before {
+  content: '';
+  position: absolute;
+  inset: -14px -44px;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 72%, transparent) 40%, transparent);
 }
 
 .shrine-cap .btn {
@@ -2361,7 +2353,9 @@ button:focus-visible {
     left: 50%;
     translate: -50% 0;
     bottom: 78px;
+    text-align: center;
   }
+  .title-lockup .actions { flex-wrap: wrap; justify-content: center; }
   .title-lockup h1 { font-size: 53px; }
 
   .rail, .util, .action-bar, .menu-modal, .profile {
@@ -2468,6 +2462,7 @@ button:focus-visible {
     font-size: 26px;
     padding-inline: 46px;
   }
+  :is(.title-lockup, .result-center) .btn-quiet { padding-inline: 24px; }
   .title-lockup .actions { margin-top: 24px; }
   .menu-modal {
     zoom: .84;
@@ -2547,7 +2542,12 @@ button:focus-visible {
     max-width: var(--tip-width);
     padding: 6px 12px;
     text-wrap: balance;
+    /* Here it can lie over the cards, so it needs a ground of its own. */
+    background: linear-gradient(180deg, var(--ink-3), var(--ink));
+    border-radius: var(--r-md);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .75);
   }
+  .shrine-cap .detail::before { content: none; }
   .shrine-cap .tip-line { font-size: clamp(14px, 4dvh, 18px); line-height: 1.2; text-wrap: balance; }
   .offer-name { font-size: clamp(19px, 5.5dvh, 26px); line-height: 1.1; margin-bottom: 2px; }
   .shrine-cap .btn {
@@ -2631,31 +2631,46 @@ button:focus-visible {
 .result-center .actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
-.btn-quiet {
-  background: linear-gradient(180deg, var(--ink-2), var(--ink));
-  border-color: var(--gold-deep);
-  color: var(--text);
+.result-center .actions {
+  flex-wrap: wrap;
+  max-width: calc(100vw / var(--ui) - 100px);
 }
-.btn-quiet:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--ink-3), var(--ink-2));
-  border-color: var(--gold-base);
-  color: var(--gold-pale);
+.actions .btn { white-space: nowrap; }
+
+/* One plated action per screen. The others are engraved words beside it. */
+.btn-quiet, .btn-quiet:is(:hover, :active):not(:disabled) {
+  padding-inline: 20px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 2px var(--ink-deep), 0 0 8px var(--ink-deep), 0 0 18px var(--ink-deep);
 }
+.btn-quiet { color: var(--text); }
+.btn-quiet::after {
+  content: '';
+  position: absolute;
+  inset: auto 20px 9px;
+  height: 1px;
+  background: var(--gold-light);
+  scale: 0 1;
+  transition: scale .24s var(--ease);
+}
+.btn-quiet { position: relative; }
+.btn-quiet:hover::after { scale: 1; }
+.title-lockup .btn-quiet.armed, .title-lockup .btn-quiet.armed:hover { color: var(--foe-soft); background: none; }
 
 .result-spoils {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 18px;
-  margin: 14px 0 22px;
-  padding: 10px 16px;
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--ink) 84%, transparent);
-  border: 1px solid var(--hairline);
+  max-width: 760px;
+  margin: 0 0 28px;
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--fs-md);
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
 }
 .result-spoils .goal-done { display: flex; align-items: center; gap: 5px; }
 .result-spoils .goal-done svg { color: var(--ally-hi); }
@@ -2699,21 +2714,18 @@ button:focus-visible {
   padding: 14px max(24px, env(safe-area-inset-right) / var(--ui)) 14px max(24px, env(safe-area-inset-left) / var(--ui));
 }
 
-.hub-nav { display: flex; gap: 8px; }
-.hub-tab {
-  padding: 8px 16px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--hairline);
-  background: var(--ink-well);
+.hub-nav, .hub-banner-switch { display: flex; gap: 26px; }
+.hub-tab, .hub-chip {
+  min-height: 42px;
+  border-bottom: 2px solid transparent;
   color: var(--text-muted);
-  font: 500 var(--fs-xs) var(--sans);
+  font: 500 var(--fs-md) var(--serif);
   cursor: pointer;
+  transition: color .18s, border-color .18s;
 }
-.hub-tab.on {
-  border-color: var(--gold-base);
-  color: var(--gold-pale);
-  background: var(--ink-3);
-}
+.hub-tab { text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
+:is(.hub-tab, .hub-chip):hover { color: var(--text-bright); }
+.hub-tab.on, .hub-chip.sel { border-color: var(--gold-light); color: var(--gold-pale); }
 
 .hub-resources { display: flex; gap: 26px; font-size: var(--fs-xs); color: var(--text-muted); }
 .hub-resources span { display: inline-flex; align-items: center; gap: 7px; }
@@ -2851,9 +2863,8 @@ button:focus-visible {
 }
 .hub-panel-hd { display: flex; align-items: center; gap: 12px; }
 .hub-panel-hd h4 { margin: 0; font: 500 var(--fs-xl)/1.1 var(--serif); color: var(--gold-pale); }
-.hub-panel-hd > span:not(.hub-pips) { font-size: var(--fs-md); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .hub-pips { display: flex; gap: 7px; margin-left: auto; }
-.hub-pips i { width: 11px; height: 11px; rotate: 45deg; border: 1.5px solid var(--gold-dim); }
+.hub-pips i { width: 11px; height: 11px; rotate: 45deg; border: 1.5px solid var(--gold-mid); }
 .hub-pips .on { background: var(--gold-light); border-color: var(--gold-light); }
 
 .hub-stats { margin: 0; }
@@ -2882,13 +2893,14 @@ button:focus-visible {
 .hub-weapon img { width: 100%; height: 100%; object-fit: cover; }
 
 .hub-charms { display: grid; gap: 7px; }
-.hub-charm { position: relative; display: flex; align-items: center; gap: 14px; padding: 7px 10px; text-align: left; border-radius: var(--r-sm); border: 1.5px solid var(--hairline); background: var(--ink-well); cursor: pointer; }
+.hub-charm { position: relative; display: flex; align-items: center; gap: 14px; padding: 7px 10px; text-align: left; border-radius: var(--r-sm); border: 1.5px solid transparent; cursor: pointer; }
 .hub-charm:hover:enabled { border-color: var(--gold-mid); }
 .hub-charm.sel { border-color: var(--gold-bright); background: var(--ink-3); }
 .hub-charm:disabled { cursor: default; }
 .hub-charm > img:first-child { width: 54px; height: 56px; border-radius: 8px; object-fit: cover; }
 .hub-charm > img.grayscale { filter: grayscale(1) brightness(.45); }
 .hub-charm strong:not(.kw) { font: 600 var(--fs-md)/1.2 var(--serif); color: var(--gold-pale); }
+.hub-charm:disabled strong:not(.kw) { color: var(--text-dim); }
 .hub-charm .hub-wearer { width: 38px; height: 38px; margin-left: auto; border-radius: 50%; object-fit: cover; object-position: 50% 14%; border: 1px solid var(--gold-mid); }
 
 .hub-skills { display: grid; gap: 11px; }
@@ -2903,16 +2915,6 @@ button:focus-visible {
 .hub-note { margin: 0; font: var(--fs-xs)/1.35 var(--sans); color: var(--text-muted); text-wrap: balance; }
 
 .hub-sub { margin: 2px 0 0; font-size: 18px; color: var(--text-muted); }
-.hub-chip {
-  padding: 5px 11px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--hairline);
-  background: var(--ink);
-  color: var(--text);
-  font-size: 18px;
-  cursor: pointer;
-}
-.hub-chip.sel { border-color: var(--gold-light); color: var(--gold-pale); background: var(--ink-3); }
 .hub-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 .hub-banner {
   display: grid;
@@ -2946,7 +2948,6 @@ button:focus-visible {
 .hub-banner-info h3 { margin: 0; font: 500 32px var(--serif); color: var(--gold-pale); }
 .hub-rates { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: var(--fs-xs); color: var(--text-muted); }
 .hub-rates strong { color: var(--gold-light); }
-.hub-banner-switch { display: flex; gap: 8px; }
 .hub-banner-hero.featured .hero-frame { width: 100%; height: 560px; }
 .hub-banner-actions .btn { height: 46px; padding: 0 28px; font-size: 18px; }
 

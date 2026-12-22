@@ -18,6 +18,8 @@ Let interface objects behave consistently too. A raised card invites attention. 
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
+**One plated action per screen.** Give the bronze button to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and pips need no count beside them.
+
 ## Reveal information progressively
 
 Give the player more precision as their interest becomes more specific. These are moments in an interaction. They can all happen on one screen.

@@ -20,6 +20,7 @@
   justify-content: space-between;
 }
 .collections header > :first-child, .collections header > :last-child { min-width: 94px; }
+.collections header > button:first-child { margin-left: -14px; text-align: left; }
 .collections header > div { text-align: right; }
 .collections h1, .collections h2, .collections h3 { font-weight: 500; margin: 0; }
 .collections h1 { font-size: clamp(27px, 5vh, 48px); letter-spacing: .09em; color: var(--gold-pale); }
@@ -28,20 +29,19 @@
   min-height: 44px;
   padding: 6px 14px;
   color: var(--gold-light);
-  border: 1px solid var(--hairline);
-  background: var(--ink-2);
+  border: 1px solid transparent;
+  background: transparent;
+  transition: color .18s, border-color .18s;
 }
-.collections button:hover, .collections button:focus-visible {
-  color: var(--text-bright);
-  border-color: var(--gold-base);
-  background: var(--bronze-hover);
-}
+.collections button:hover, .collections select:hover, .collections button:focus-visible { color: var(--text-bright); }
+.collections .related { border-color: var(--hairline); }
+.collections .related:hover { border-color: var(--gold-base); }
 .collections nav {
   flex: none;
   justify-content: space-between;
   overflow-x: auto;
   scrollbar-width: thin;
-  border-block: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
 }
 .collections nav button {
   flex: none;
@@ -54,12 +54,22 @@
 .collections nav [aria-pressed=true] {
   color: var(--gold-pale);
   box-shadow: inset 0 -2px var(--gold-base);
-  background: linear-gradient(transparent, var(--bronze-hover));
 }
 .collections .filters { margin: clamp(6px, 2vh, 24px) 0; }
 .collections .filters strong { font-size: var(--fs-lg); font-weight: 500; }
 .collections .filters span, .collections .pager span { font: var(--fs-xs) var(--sans); color: var(--text-muted); }
-.collections select { font: var(--fs-xs) var(--serif); }
+.collections select {
+  appearance: none;
+  padding-right: 28px;
+  font: var(--fs-xs) var(--serif);
+  color: var(--text-muted);
+  cursor: pointer;
+  /* A quiet chevron in place of the browser's. */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--gold-base) 50%) right 15px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--gold-base) 50%) right 9px center / 6px 6px no-repeat;
+}
+.collections option { background: var(--ink-2); color: var(--text); }
 .collections select:first-of-type { margin-left: auto; }
 .collections .shelves {
   display: grid;
@@ -149,7 +159,7 @@
   background: radial-gradient(ellipse, var(--bronze-hover), transparent 69%);
 }
 .collections .enlarge { width: 100%; flex: 1; min-height: 0; cursor: zoom-in; }
-.collections .enlarge, .collections .enlarge:hover { background: transparent; border: none; }
+.collections .enlarge { border: none; }
 .collections .exhibit div { display: flex; gap: 12px; }
 .collections article {
   overflow: auto;
@@ -214,7 +224,7 @@
 @media (max-width: 980px), (max-height: 510px) {
   .collections { font-size: 18px; padding-inline: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right)); }
   .collections nav, .collections footer, .collections .filters { gap: 5px; }
-  .collections nav button, .collections button, .collections select { padding: 4px 8px; }
+  .collections nav button, .collections button { padding: 4px 8px; }
   .collections .shelves { gap: 12px; }
   .collections .inspection { gap: 2vw; grid-template-columns: 2fr 3fr; }
   .collections article { padding-top: 0; }

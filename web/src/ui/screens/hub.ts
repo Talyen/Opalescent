@@ -81,11 +81,11 @@ export function createHubScreen(
   }
 
   function pips(reached: number, total: number) {
-    return `<span class="hub-pips" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < reached ? 'on' : ''}"></i>`).join('')}</span>`;
+    return `<span class="hub-pips" role="img" aria-label="${reached} of ${total}">${Array.from({ length: total }, (_, i) => `<i class="${i < reached ? 'on' : ''}"></i>`).join('')}</span>`;
   }
 
-  function heading(title: string, count: string, reached: number, total: number) {
-    return `<header class="hub-panel-hd"><h4>${title}</h4><span>${count}</span>${pips(reached, total)}</header>`;
+  function heading(title: string, reached: number, total: number) {
+    return `<header class="hub-panel-hd"><h4>${title}</h4>${pips(reached, total)}</header>`;
   }
 
   /** The panel's one action. A hero not yet recruited points to the Banner instead. */
@@ -109,7 +109,7 @@ export function createHubScreen(
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
     if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
-    return `${heading('Level', `${lv} / ${MAX_HERO_LEVEL}`, lv, MAX_HERO_LEVEL)}
+    return `${heading('Level', lv, MAX_HERO_LEVEL)}
       <dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}${grows ? `<em>${next.maxHP}</em>` : ''}</dd></div>
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
@@ -121,7 +121,7 @@ export function createHubScreen(
 
   function weaponPanel(): string {
     const tier = weaponTier(save, selectedHero);
-    return `${heading(SIGNATURE_WEAPONS[selectedHero], `${tier} / ${MAX_WEAPON_TIER}`, tier, MAX_WEAPON_TIER)}
+    return `${heading(SIGNATURE_WEAPONS[selectedHero], tier, MAX_WEAPON_TIER)}
       <div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/></div>
       ${track(weaponGrowth(selectedHero), tier, 'Tier')}
       ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'materials', tier >= MAX_WEAPON_TIER)}`;
@@ -135,11 +135,12 @@ export function createHubScreen(
       const wearer = holder && makeHero(holder, 0);
       return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && owns(selectedHero) ? '' : 'disabled'}>
         <img class="${owned ? '' : 'grayscale'}" src="assets/cards/${id}.webp" alt="" draggable="false"/>
-        <span><strong>${name}</strong>${owned ? formatLines(detail) : '<div class="tip-line">Found in descents</div>'}</span>
+        <span><strong>${name}</strong>${owned ? formatLines(detail) : ''}</span>
         ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
       </button>`;
     }).join('');
     return `<header class="hub-panel-hd"><h4>Charm</h4></header><div class="hub-charms">${rows}</div>
+      ${!owns(selectedHero) || CHARMS.every(({ id }) => save.ownedCharms.includes(id)) ? '' : '<p class="hub-note">More are found in descents</p>'}
       ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
   }
 
@@ -161,7 +162,7 @@ export function createHubScreen(
 
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
-    return `${heading('Rank', `${rank} / ${MAX_HERO_RANK}`, rank, MAX_HERO_RANK)}
+    return `${heading('Rank', rank, MAX_HERO_RANK)}
       ${track(rankGrowth(selectedHero), rank, 'Rank')}
       <p class="hub-note">Recruiting ${makeHero(selectedHero, 0).name} again raises Rank by 1</p>
       ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
@@ -356,11 +357,10 @@ export function createHubScreen(
         }</p>
         <div class="hub-rates">
           <span>Hero rate <strong>${rate}%</strong></span>
-          <span>Limited pity <strong>${save.limitedPity} / ${PITY_LIMIT}</strong></span>
-          <span>Standard pity <strong>${save.pity} / ${PITY_LIMIT}</strong></span>
+          <span>Pity <strong>${activePity} / ${PITY_LIMIT}</strong></span>
         </div>
         <div class="hub-banner-actions">
-          <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''}>Pull (${PULL_COST} Opals)</button>
+          <button type="button" class="btn" id="h-pull" ${save.opals < PULL_COST ? 'disabled' : ''} aria-label="Pull for ${PULL_COST} Opals">Pull ${iconSvg(RESOURCES.opals.icon, { size: 22 })}${PULL_COST}</button>
         </div>
         ${outcomeHtml}
         ${renderGoals()}
@@ -382,7 +382,7 @@ export function createHubScreen(
           </div>
           <div class="hub-resources">${renderResources()}</div>
           <div class="hub-top-cta">
-            <button type="button" class="btn hub-btn" id="h-title">Title</button>
+            <button type="button" class="btn btn-quiet" id="h-title">Title</button>
             <button type="button" class="btn" id="h-descend">${save.run ? 'Continue' : 'Descend'}</button>
           </div>
         </header>
