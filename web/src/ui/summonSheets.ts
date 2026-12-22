@@ -1,6 +1,6 @@
 // What stands behind a summon: its exact odds, the last summons made and the results of ten at once.
 import { sound } from '../audio';
-import { heroArt, makeHero, ROSTER } from '../content';
+import { heroArt, makeHero, paintingStyle, ROSTER } from '../content';
 import {
   averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, pullChance, type PullResult,
   type SaveState, SOFT_PITY_START, SUMMON_HISTORY
@@ -88,7 +88,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
       onClose: () => window.setTimeout(() => show(at + 1)),
       html: `<section class="reveal">
         <i class="reveal-stone"></i>
-        <div class="reveal-art" style="background-image:url(${heroArt(pulled.heroId)})"></div>
+        <div class="reveal-art" style="${paintingStyle(heroArt(pulled.heroId))}"></div>
         <div class="reveal-words z">
           <h2>${hero.name}</h2>
           <p>${hero.title}</p>
@@ -102,20 +102,26 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   show(0);
 }
 
-/** Ten results at once. Heroes come first, so the good news is never buried. */
+/** Everyone who answered, once each, with what it came to. */
+export function heroesMet(save: SaveState, results: readonly PullResult[]) {
+  return [...new Set(results.flatMap((r) => r.heroId ?? []))].map((id) => {
+    const rank = heroRank(save, id);
+    const joined = results.some((r) => r.heroId === id && !r.duplicate);
+    return { hero: makeHero(id, 0), outcome: !joined ? `Rank ${rank}` : rank > 1 ? `Joins at Rank ${rank}` : 'Joins You' };
+  });
+}
+
+/** Several heroes from one summons, side by side, with everything else as one sum. */
 export function openResults(save: SaveState, results: readonly PullResult[]) {
   const materials = results.reduce((sum, r) => sum + r.materials, 0);
-  const cells = [...results].sort((a, b) => Number(!!b.heroId) - Number(!!a.heroId)).map((r, i) => {
-    if (!r.heroId) return `<li style="--i:${i}">${resourceIcon('materials', 34)}<span>+${r.materials}</span></li>`;
-    const hero = makeHero(r.heroId, 0);
-    return `<li class="hero" style="--i:${i}"><img src="${hero.portraitPath}" alt=""/><span>${hero.name}</span><small>${r.duplicate ? `Rank ${heroRank(save, r.heroId)}` : 'Joins You'}</small></li>`;
-  });
+  const cards = heroesMet(save, results).map(({ hero, outcome }, i) =>
+    `<li style="--i:${i}"><img src="${hero.portraitPath}" alt=""/><span>${hero.name}</span><small>${outcome}</small></li>`);
   openDialog({
     label: 'Summoned',
     html: `<section class="sheet results z">
       <h2>Summoned</h2>
-      <ul class="summoned">${cells.join('')}</ul>
-      <footer><span class="hub-cost">${resourceIcon('materials')}+${materials} Materials</span><button type="button" class="btn" data-close data-autofocus>Continue</button></footer>
+      <ul class="summoned">${cards.join('')}</ul>
+      <footer>${materials ? `<span class="hub-cost">${resourceIcon('materials')}+${materials} Materials</span>` : ''}<button type="button" class="btn" data-close data-autofocus>Continue</button></footer>
     </section>`
   });
 }

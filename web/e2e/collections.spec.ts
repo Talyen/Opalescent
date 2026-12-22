@@ -8,7 +8,7 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
   const tiles = page.locator('.tile');
   await expect(tiles).toHaveCount(8);
   await expect(page.locator('.filters')).toContainText('5 / 8');
-  await expect(page.locator('[data-action=dev]')).toHaveCount(0);
+  await expect(page.locator('[data-action=dev], .qa-open, .qa-panel')).toHaveCount(0);
   await page.getByLabel('Filter').selectOption('Locked');
   await expect(tiles).toHaveCount(3);
   await page.getByLabel('Sort').selectOption('Name');

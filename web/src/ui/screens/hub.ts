@@ -3,7 +3,7 @@
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
-import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, ROSTER } from '../../content';
+import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, paintingStyle, ROSTER } from '../../content';
 import { ACT_BOSSES } from '../../enemies';
 import { PLACES } from '../../discoveries';
 import type { CombatEngine } from '../../engine';
@@ -18,7 +18,7 @@ import {
 import { playIdle } from '../artwork';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
-import { openHistory, openOdds, openResults, reveal } from '../summonSheets';
+import { heroesMet, openHistory, openOdds, openResults, reveal } from '../summonSheets';
 
 const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
 const ACTS = ['I', 'II', 'III'];
@@ -42,7 +42,8 @@ export function createHubScreen(
   let tab: HubTab = 'roster';
   let bannerKind: BannerKind = 'limited';
   let selectedHero: HeroId = save.ownedHeroes[0] ?? 'hero_duelist';
-  let lastPull: PullResult | null = null;
+  /** The last summons, while their outcome still stands on the page. */
+  let landed: readonly PullResult[] = [];
   let section: Section = 'level';
   let stopIdle: (() => void) | undefined;
 
@@ -335,19 +336,13 @@ export function createHubScreen(
     const rate = Math.round(pullChance(activePity) * 100);
     const within = PITY_LIMIT - activePity;
     let outcomeHtml = '';
-    if (lastPull && lastPull.banner === bannerKind) {
-      if (lastPull.heroId) {
-        const h = makeHero(lastPull.heroId, 0);
-        outcomeHtml = `<div class="hub-pull-result" role="status">
-          <img src="${h.portraitPath}" alt="${h.name}"/>
-          <div>
-            <strong>${h.name} ${lastPull.duplicate ? `Rank ${heroRank(save, lastPull.heroId)}` : 'Joins You'}</strong>
-            <span>${lastPull.duplicate ? `+${lastPull.materials} Materials` : `${h.title}`}</span>
-          </div>
-        </div>`;
-      } else {
-        outcomeHtml = `<div class="hub-pull-result" role="status"><strong>+${lastPull.materials} Materials</strong></div>`;
-      }
+    if (landed[0]?.banner === bannerKind) {
+      const [met] = heroesMet(save, landed);
+      const gained = landed.reduce((sum, r) => sum + r.materials, 0);
+      const materials = `${resourceIcon('materials')}+${gained} Materials`;
+      outcomeHtml = `<div class="hub-pull-result" role="status">${met ? `
+        <img src="${met.hero.portraitPath}" alt=""/>
+        <div><strong>${met.hero.name} ${met.outcome}</strong><span>${gained ? materials : met.hero.title}</span></div>` : `<strong>${materials}</strong>`}</div>`;
     }
     return `<div class="hub-banner">
       <div class="hub-banner-info">
@@ -395,7 +390,7 @@ export function createHubScreen(
     stopIdle?.();
     stopIdle = undefined;
     host.innerHTML = `<div class="screen hub" data-page="${tab}">
-      <div class="key" style="background-image:url(${tab === 'banner' ? heroArt(bannerHero()) : tab === 'goals' ? PLACES.hall : PLACES.loft})"></div>
+      <div class="key" style="${paintingStyle(tab === 'banner' ? heroArt(bannerHero()) : tab === 'goals' ? PLACES.hall : PLACES.loft)}"></div>
       <div class="dark"></div>
       <div class="hub-shell z" data-tab="${tab}">
         <header class="hub-top">
@@ -445,11 +440,9 @@ export function createHubScreen(
         const results = summon(save, bannerKind, count);
         if (!results) return;
         sound.playConfirm();
-        lastPull = count === 1 ? results[0] : null;
         onSaveChanged();
-        render();
+        land(results);
         host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`)?.focus({ preventScroll: true });
-        reveal(save, results, () => { if (count > 1) openResults(save, results); });
       });
     }
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
@@ -464,6 +457,15 @@ export function createHubScreen(
     host.querySelector<HTMLButtonElement>('.hub-tab.on')?.focus({ preventScroll: true });
   }
 
+  /** Shows summons already in the save. What one hero or none leaves fits on the page. More are gathered on a sheet. */
+  function land(results: readonly PullResult[]) {
+    const several = heroesMet(save, results).length > 1;
+    landed = several ? [] : results;
+    bannerKind = results[0].banner;
+    render();
+    reveal(save, results, () => { if (several) openResults(save, results); });
+  }
+
   function showHero(id: HeroId) {
     selectedHero = id;
     tab = 'roster';
@@ -475,5 +477,5 @@ export function createHubScreen(
     engine.openHub();
   }
 
-  return { render, showHero, open, ready: () => ({ heroes: save.ownedHeroes.some(canGrow), summon: save.opals >= PULL_COST }) };
+  return { render, showHero, open, land, ready: () => ({ heroes: save.ownedHeroes.some(canGrow), summon: save.opals >= PULL_COST }) };
 }

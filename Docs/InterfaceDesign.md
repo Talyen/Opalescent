@@ -32,7 +32,7 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 
-**Let the paintings do the work.** The game's identity is in its art, so a hero's key painting fills the title, Summon, a summoned hero's reveal and Victory. Set words directly on its dark side, without a panel. Never cover a face, and never show a hero the player does not have on the title. In narrow windows the words move below the figure.
+**Let the paintings do the work.** The game's identity is in its art, so a hero's key painting fills the title, Summon, a summoned hero's reveal and Victory. Set words directly on its dark side, without a panel. Never cover a face, and never show a hero the player does not have on the title. In narrow windows the words move below the figure and the painting stands on the hero's face (`paintingStyle` in `content.ts`). Give every new painting its place there.
 
 ## Reveal information progressively
 

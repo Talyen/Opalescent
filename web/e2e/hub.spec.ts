@@ -124,22 +124,48 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await expect(page.locator('.odds-heroes li')).toHaveCount(ROSTER.length);
 });
 
-test('ten summons cost ten and show every result', async ({ page }) => {
+test('ten summons cost ten, and one hero among them needs no list', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 900, pity: 45 })));
   await open(page);
   await page.locator('#t-summon').click();
   await page.locator('[data-banner="standard"]').click();
-  // Only the guaranteed summon brings a hero, who is met before the full list.
+  // Only the guaranteed summon brings a hero.
   await rollSummons(page, 0.99);
   await page.locator('#h-pull10').click();
   await expect(page.locator('.reveal h2')).toBeVisible();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.hub-outcome')).toContainText('Joins You+27 Materials');
+  await expect(page.locator('.hub-banner-actions')).toContainText('100 / 80 Opals');
+});
+
+test('several heroes from ten summons gather on one sheet, once each', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 800 })));
+  await open(page);
+  await page.locator('#t-summon').click();
+  await page.locator('[data-banner="standard"]').click();
+  // Every summon is a hero: the three missing ones, then the first hero again and again.
+  await rollSummons(page, 0.001);
+  await page.locator('#h-pull10').click();
   const results = page.getByRole('dialog', { name: 'Summoned' });
-  await expect(results.locator('.summoned li')).toHaveCount(10);
-  await expect(results.locator('.summoned .hero')).toHaveCount(1);
+  for (let met = 0; met < 10; met++) {
+    await expect(page.locator('.reveal')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.backdrop.closing')).toHaveCount(0);
+  }
+  await expect(results.locator('.summoned li')).toHaveCount(4);
+  await expect(results.locator('small', { hasText: 'Joins You' })).toHaveCount(3);
   await page.keyboard.press('Enter');
   await expect(results).toHaveCount(0);
-  await expect(page.locator('.hub-banner-actions')).toContainText('100 / 80 Opals');
+  await expect(page.locator('.hub-outcome')).toBeEmpty();
+});
+
+test('a narrow window keeps every hero’s face in the painting', async ({ page }) => {
+  await page.setViewportSize({ width: 500, height: 900 });
+  await open(page);
+  const at = await page.locator('.title .key.on').evaluate((key) => getComputedStyle(key).backgroundPositionX);
+  // Vespera's face is far to the left of the chalice.
+  expect(at).toBe('21%');
 });
 
 test('a hero who answers is met on their own painting, then waits in Heroes', async ({ page }) => {

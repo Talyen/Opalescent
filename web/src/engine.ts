@@ -1,9 +1,9 @@
 import { isStory, planStory, storyFor, type StoryId, storyIds } from './stories';
 import { sound } from './audio';
 import {
-  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeHero, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
+  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
 } from './content';
-import { PACKS } from './enemies';
+import { type EnemyKey, PACKS } from './enemies';
 import { currentCurio, EVENT_CURIOS, REWARDS, rewardById } from './rewards';
 import { AFFLICTIONS, COWER_CHANCE, RESOLVE_MS, VIRTUES } from './afflictions';
 import {
@@ -19,6 +19,7 @@ import { pixi } from './palette';
 import type {
   Ability,
   AbilityKind,
+  AfflictionId,
   AppScreen,
   BattleAnimationEvent,
   Combatant,
@@ -37,7 +38,8 @@ import type {
   StopKind,
   TargetPreview,
   UltimateBannerEvent,
-  VFXStyle
+  VFXStyle,
+  VirtueId
 } from './types';
 
 /** Encounters never field more than three enemies. */
@@ -265,6 +267,26 @@ export function hpCostOf(hero: Combatant, amount: number): number {
   return Math.min(Math.max(0, hero.currentHP - 1), amount);
 }
 
+/** Every place a test can start from. The leader, recruit and result screens need more than an arrival. */
+export const TEST_STOPS = [
+  'skirmish', 'battle', 'elite', 'boss', 'recruit', 'spoils', 'curio', 'route', 'event', 'camp', 'victory', 'defeat', 'retreat'
+] as const;
+export type TestStop = (typeof TEST_STOPS)[number];
+/** What a test may fix instead of drawing. The leader comes first in the party. */
+export interface TestSetup {
+  stop: TestStop;
+  act: number;
+  party: HeroId[];
+  foes?: EnemyKey[];
+  event?: EventId;
+  offers?: RewardId[];
+  roads?: RouteKind[];
+  curios?: Curio[];
+  /** Percent of each hero's Health, and Sanity from 0 to 10. */
+  health?: number;
+  sanity?: number;
+}
+
 export class CombatEngine {
   screen: AppScreen = 'title';
   /** The act the party is in, from 1. */
@@ -302,6 +324,9 @@ export class CombatEngine {
   private knuckleboneSpent = false;
   /** The enemy the last hero attack struck alone, for the Cinder Lens. */
   private lensFocus: string | null = null;
+  /** What a test has fixed for the next arrival. Always empty in play. */
+  private fixed: Partial<TestSetup> = {};
+  private fixedResolve: VirtueId | AfflictionId | null = null;
 
   heroes: Combatant[] = [];
   enemies: Combatant[] = [];
@@ -635,6 +660,87 @@ export class CombatEngine {
     }
   }
 
+  /** Debug entry: a chosen party, meeting exactly what the setup names. Permanent upgrades apply. */
+  startTest(setup: TestSetup) {
+    const { stop, act, party } = setup;
+    this.resetRun();
+    // A recruit needs an empty place to stand in.
+    this.heroes = party.slice(0, stop === 'recruit' ? 2 : 3).map((id, i) => {
+      const hero = makeHero(id, PARTY_SLOTS[i]);
+      this.heroModifier?.(hero);
+      if (setup.health !== undefined) hero.currentHP = Math.max(1, Math.round(hero.maxHP * setup.health / 100));
+      if (setup.sanity !== undefined) hero.sanity = setup.sanity;
+      return hero;
+    }).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.leaderId = party[0];
+    this.act = act;
+    this.curios = [...(setup.curios ?? [])];
+    this.fixed = setup;
+    if (stop === 'recruit') {
+      this.path.push({ kind: 'skirmish', act });
+      this.showRecruit();
+    } else if (stop === 'victory' || stop === 'defeat' || stop === 'retreat') {
+      this.clearScreen();
+      const cleared = stop === 'victory' ? act : act - 1;
+      this.stats.bossesDefeated = Array.from({ length: cleared }, (_, i) => i + 1);
+      this.stats.battlesWon = act * 4;
+      this.stats.playedMs = act * 12 * 60_000;
+      this.path.push({ kind: 'skirmish', act: 1 }, { kind: stop === 'victory' ? 'boss' : 'battle', act });
+      if (stop === 'defeat') for (const h of this.heroes) h.currentHP = 0;
+      this.screen = stop;
+      this.emit();
+    } else this.jumpTo(stop);
+    this.fixed = {};
+  }
+
+  /** Debug entry: changes the party or the enemies between actions, then carries on from what is left standing. */
+  tinker(change: (engine: CombatEngine) => void): boolean {
+    if (this.screen === 'battle' && !this.isPlayerTurn) return false;
+    change(this);
+    if (this.screen !== 'battle') {
+      this.emit();
+      return true;
+    }
+    const over = [this.heroes, this.enemies].some((side) => side.every((u) => u.currentHP <= 0));
+    if (over || !this.activeHero) {
+      void this.advanceToNextTurn(this.runGeneration);
+      return true;
+    }
+    const target = this.selectedTargetId ? this.unitById(this.selectedTargetId) : undefined;
+    if (!target || target.currentHP <= 0) this.autoSelectDefaultTarget(this.activeHero, this.selectedAbilityKind);
+    this.emit();
+    return true;
+  }
+
+  /** Debug entry: ends the battle now, whoever is acting. What follows is what a real ending brings. */
+  endBattle(won: boolean) {
+    if (this.screen !== 'battle') return;
+    this.runGeneration += 1;
+    this.activeUltimateBanner = null;
+    this.activeResolveEvent = null;
+    this.activePhaseBanner = null;
+    this.activeActionActorId = null;
+    this.activeActionTargetIds = [];
+    this.isBusy = false;
+    for (const u of won ? this.enemies : this.heroes) u.currentHP = 0;
+    void this.advanceToNextTurn(this.runGeneration);
+  }
+
+  /** Debug entry: one hero's Resolve is tested now, with the verdict already known. */
+  async testResolve(id: string, verdict: VirtueId | AfflictionId) {
+    const hero = this.heroes.find((h) => h.id === id && h.currentHP > 0);
+    if (!hero || !this.isPlayerTurn) return;
+    calm(hero);
+    hero.sanity = 0;
+    this.fixedResolve = verdict;
+    this.isBusy = true;
+    const settled = await this.processResolveQueue([hero], this.runGeneration);
+    this.fixedResolve = null;
+    if (!settled) return;
+    this.isBusy = false;
+    this.emit();
+  }
+
   // ---------- Saving and resuming ----------
 
   /** Records everything a run carries between stops, with the step that comes next. */
@@ -766,7 +872,7 @@ export class CombatEngine {
     this.mark({ stop: kind });
     this.path.push({ kind, act: this.act });
     if (kind === 'event') {
-      this.eventId = this.drawEvent();
+      this.eventId = this.fixed.event ?? this.drawEvent();
       this.visited.add(this.eventId);
       if (isStory(this.eventId)) {
         const lead = storyFor(this.eventId).hero;
@@ -783,11 +889,13 @@ export class CombatEngine {
     }
     const pool = ACTS[this.act - 1].pool;
     const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health;
+    const { foes } = this.fixed;
     const enemies =
-      kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng())
+      foes ? makeFoes(foes, health)
+      : kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng())
       : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
     // Never outnumbered: no more enemies than living heroes, and never more than three.
-    this.enemies = fieldEnemies(enemies, this.heroes.filter((h) => h.currentHP > 0).length, MAX_ENEMIES);
+    this.enemies = foes ? enemies : fieldEnemies(enemies, this.heroes.filter((h) => h.currentHP > 0).length, MAX_ENEMIES);
     this.currentStop.foes = this.enemies.map((e) => e.name);
     this.roundNumber = 1;
     this.stats.totalRounds += 1;
@@ -929,7 +1037,7 @@ export class CombatEngine {
 
   private showRoute() {
     this.clearScreen();
-    this.routeOffers = this.drawRoute();
+    this.routeOffers = this.fixed.roads ?? this.drawRoute();
     this.screen = 'route';
     this.emit();
   }
@@ -995,7 +1103,7 @@ export class CombatEngine {
   // ---------- Spoils and curios ----------
 
   private showReward(screen: 'reward' | 'curio') {
-    const offers = this.drawRewardOffers(screen === 'curio');
+    const offers = this.fixed.offers ?? this.drawRewardOffers(screen === 'curio');
     if (offers.length === 0) {
       this.proceed();
       return;
@@ -1393,19 +1501,20 @@ export class CombatEngine {
       if (rh.currentHP <= 0 || rh.resolveState === 'afflicted' || rh.sanity > 0) continue;
       calm(rh);
       this.stats.resolveChecks += 1;
-      const isVirtuous = this.rng() < (this.hasCurio('valor_medal') ? 0.5 : 0.3);
+      const fixed = this.fixedResolve;
+      const isVirtuous = fixed ? VIRTUES.some((v) => v.id === fixed) : this.rng() < (this.hasCurio('valor_medal') ? 0.5 : 0.3);
       sound.playResolveBell(isVirtuous);
       let outcome: (typeof VIRTUES)[number] | (typeof AFFLICTIONS)[number];
       if (isVirtuous) {
         this.stats.virtues += 1;
         rh.resolveState = 'virtuous';
-        outcome = VIRTUES[Math.floor(this.rng() * VIRTUES.length)];
+        outcome = VIRTUES.find((v) => v.id === fixed) ?? VIRTUES[Math.floor(this.rng() * VIRTUES.length)];
         rh.virtue = outcome.id;
         rh.sanity = VIRTUE_SANITY;
       } else {
         this.stats.afflictions += 1;
         rh.resolveState = 'afflicted';
-        outcome = AFFLICTIONS[Math.floor(this.rng() * AFFLICTIONS.length)];
+        outcome = AFFLICTIONS.find((a) => a.id === fixed) ?? AFFLICTIONS[Math.floor(this.rng() * AFFLICTIONS.length)];
         rh.affliction = outcome.id;
         if (this.hasCurio('vigil_bell')) {
           for (const ally of this.heroes) if (ally !== rh && ally.currentHP > 0) ally.shield += 3;

@@ -77,6 +77,31 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Rendering effects, impact timing and sound | `shaders.ts`, `vfxTextures.ts`, `hitStop.ts`, `audio.ts`, `ui/rumble.ts` |
 | Install manifest and app icons, PNG because iOS needs it | `../public/manifest.webmanifest`, `../public/icons/` |
 
+## QA mode
+
+Run `npm run qa`. It opens `127.0.0.1:5174/?qa` with the QA menu. In `npm run dev`, press <kbd>`</kbd> to enter QA mode. There the same key, or the QA button at the bottom left, opens and closes the menu.
+
+QA mode has its own progress and settings, so nothing done there changes the real ones. Production builds leave it out.
+
+- **Screens** opens any menu.
+- **Run** starts at any stop in any act with a chosen party, enemies, place, event, curios, roads, Health and Sanity. **Drawn** keeps the game's own draw.
+- **Party and Enemies** changes Health, Sanity, statuses and cooldowns, or tests a hero's Resolve with a chosen verdict. In battle it waits for a hero's turn. Win Battle and Lose Battle work at any time.
+- **Summon Results** shows a new hero, a repeated hero or ten summons with none, one, three or all.
+- **Progress** loads a New Player, Midway or Everything save, adds Opals, XP and Materials, or finishes the goals.
+- **Speed** runs battles from a quarter to four times the usual pace. The top line shows the frame rate and the longest gap in the last second.
+
+**Copy Link** gives the address of the state set up under Run. Anyone running the game can open it:
+
+| Address | Opens |
+| --- | --- |
+| `/?qa&stop=battle&act=3&party=ondine,rook&foes=boar,witch&sanity=4&seed=42` | A chosen battle |
+| `/?qa&stop=event&event=ferryman&party=ondine,rook&health=20` | An event with an injured party |
+| `/?qa&stop=curio&offers=veil,hook,medal` | Three chosen curios |
+| `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for Materials |
+| `/?qa&screen=goals` | A menu |
+
+Add `&clean` to hide the QA button for pictures. The first name in `party` leads. The chosen place is not part of the link. [setup.ts](../web/src/qa/setup.ts) reads the addresses. Add a stop to `TEST_STOPS` in the engine and the menu, links and tests pick it up. The menu must never show an enemy's chosen move or target.
+
 ## Collections QA
 
 In `npm run dev`, open **Collections → QA**. Unlock All and Lock All override visibility until Use Actual Progress or leaving Collections. They never grant items or rewrite discoveries. Toggle animations, inspect asset IDs, paths and decoded dimensions, filter for missing illustrations, or replay unlocks. Production builds omit the QA menu.
@@ -87,7 +112,7 @@ Select an illustration to enlarge it. Use arrows or swipe to browse, zoom with t
 
 ## Browser checks
 
-Play the affected interaction and check the console and asset requests. Open `127.0.0.1`, since `localhost` can reach another project's server on the same port. Use `/` for the title and the choice of a leader. The debug addresses below never overwrite a saved run. With the full party, use `/?battle=1` for a first-act battle, `/?spoils=1` for spoils, `/?route=1` for a fork, `/?event=1` for an event, `/?camp=1` for a Camp with an injured party (`/?shrine=1` still works) or `/?boss=1` for the final boss. In the console, `__OPALESCENT_ENGINE__.jumpTo(kind)` moves the current party to any stop, spoils, curio or fork. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.
+Play the affected interaction and check the console and asset requests. Open `127.0.0.1`, since `localhost` can reach another project's server on the same port. [QA mode](#qa-mode) reaches any state. Use `/` for the title and the choice of a leader. The older debug addresses below never overwrite a saved run. With the full party, use `/?battle=1` for a first-act battle, `/?spoils=1` for spoils, `/?route=1` for a fork, `/?event=1` for an event, `/?camp=1` for a Camp with an injured party (`/?shrine=1` still works) or `/?boss=1` for the final boss. In the console, `__OPALESCENT_ENGINE__.jumpTo(kind)` moves the current party to any stop, spoils, curio or fork. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.
 
 For input or staging changes, repeat at 1280×720 and a resized viewport.
 

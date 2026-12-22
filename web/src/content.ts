@@ -706,6 +706,17 @@ function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
 /** A hero's full-screen painting, used wherever the interface is about one hero. */
 export const heroArt = (id: HeroId): string => makeHero(id, 0).ultimateArtPath!;
 
+/** Where a narrow window has to stand across each painting to keep the hero's face, in percent. */
+const FACES: Readonly<Record<HeroId, number>> = {
+  hero_duelist: 44, hero_crimson: 21, hero_bodyguard: 18, hero_flora: 37, hero_melanthe: 30, hero_ysabel: 78, hero_sevra: 67, hero_ondine: 62
+};
+
+/** The inline style for a full-screen painting. Any other scenery stays centered. */
+export function paintingStyle(path: string): string {
+  const hero = ROSTER.find((id) => heroArt(id) === path);
+  return `background-image:url(${path})${hero ? `;--face:${FACES[hero]}%` : ''}`;
+}
+
 export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
   const def = ENEMIES[key];
   return {
@@ -738,6 +749,14 @@ export function fieldEnemies(enemies: Combatant[], heroes: number, max = 3): Com
   const kept = [...enemies].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(1, Math.min(heroes, max)));
   if (kept.length === 1) kept[0].slotIndex = 1;
   return enemies.filter((e) => kept.includes(e));
+}
+
+/** Any enemies side by side, for tests. Three of a kind still need three names. */
+export function makeFoes(keys: readonly EnemyKey[], health = 0): Combatant[] {
+  const slots = keys.length === 1 ? [1] : keys.length === 2 ? [0, 2] : [0, 1, 2];
+  const foes = keys.map((key, i) => makeEnemy(key, slots[i]));
+  for (const [i, foe] of foes.entries()) if (foes.some((other, at) => at < i && other.id === foe.id)) foe.id += '_c';
+  return strengthen(foes, health);
 }
 
 /** Extra Health on every enemy in an elite fight. */

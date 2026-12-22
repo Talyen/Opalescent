@@ -225,6 +225,18 @@ async function bootstrap() {
     current = sig;
   }
 
+  // Stripped from production builds.
+  if (import.meta.env.DEV) {
+    const { bindQa } = await import('./qa/panel');
+    bindQa({
+      engine, stage, save, hub: hubScreen,
+      sync: syncSaveToEngine,
+      /** Forgets what is on screen, so the next update draws it from scratch. */
+      clear: () => { current = null; lastSpoils = null; modals!.closeAll(); },
+      draw: () => { current = null; renderUI(); }
+    });
+  }
+
   bindKeyboard(engine, battleHud, modals, screens);
   bindGamepad(engine, battleHud, modals, screens, root);
   bindLight(ui);
@@ -249,7 +261,7 @@ async function bootstrap() {
       heroes[0].currentHP = 8;
       heroes[1].sanity = 4;
     });
-  } else {
+  } else if (!(import.meta.env.DEV && (await import('./qa/panel')).openAddress())) {
     renderUI();
   }
 

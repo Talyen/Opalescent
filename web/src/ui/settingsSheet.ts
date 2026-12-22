@@ -1,5 +1,6 @@
 // Settings: game, sound, controls, How to Play, saved progress and credits, over any screen.
 import { sound } from '../audio';
+import { QA } from '../qa/mode';
 import { encodeSave, type SaveState, defaultSave, readSave, replaceSave } from '../progression';
 import {
   actionFor, bindKey, canBind, changeSettings, defaultKeys, KEY_ACTIONS, type KeyAction, reducedMotion, settings, type Settings, SPEEDS
@@ -164,7 +165,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
 
   /** Ends with a reload, so nothing on screen still belongs to the old progress. */
   function replace(next: SaveState) {
-    if (replaceSave(next)) window.location.assign(window.location.pathname);
+    if (replaceSave(next)) window.location.assign(`${window.location.pathname}${QA ? '?qa' : ''}`);
     else {
       message = 'This browser refused to store it';
       renderBody();

@@ -114,7 +114,7 @@ There are no weapon banners or other banner types.
 - Pity and the guarantee carry between limited banners.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details states the exact odds, the average rate and every rule. History keeps the last 200 summons. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**.
-- **A summoned hero gets the whole screen.** An opal opens on their painting with their name and Joins You, or their new rank. One press moves on. Several heroes appear one at a time before the full list of ten. Materials never interrupt.
+- **A summoned hero gets the whole screen.** An opal opens on their painting with their name and Joins You, or their new rank. One press moves on. Several heroes appear one at a time, then stand together on one sheet, once each, with the Materials as one sum. One hero or none needs no sheet: the outcome waits under the Summon buttons. Materials never interrupt.
 
 Pulls that do not give a hero give upgrade materials. Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
 

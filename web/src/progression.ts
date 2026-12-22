@@ -10,10 +10,11 @@ import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import { playedMinutes } from './runReport';
 import { isCurio } from './rewards';
+import { QA } from './qa/mode';
 import type { Rng } from './rng';
 import type { BattleStartBonus, Combatant } from './types';
 
-export const SAVE_KEY = 'opalescent_save_v1';
+export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
 export { MAX_HERO_LEVEL, MAX_WEAPON_TIER };
 export const MAX_HERO_RANK = 5;
 export const PULL_COST = 80;
@@ -704,7 +705,7 @@ export function pullChance(pity: number): number {
   return Math.min(1, 0.02 + (next - SOFT_PITY_START + 1) * 0.065);
 }
 
-function grantPulledHero(
+export function grantPulledHero(
   save: SaveState,
   banner: 'standard' | 'limited',
   heroId: HeroId,

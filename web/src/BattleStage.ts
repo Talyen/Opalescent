@@ -123,8 +123,11 @@ export class BattleStage {
     return this.actors.get(id);
   }
 
+  /** QA only: every battle from now on is fought here. */
+  fixedBackdrop: string | null = null;
+
   private pickBackdrop() {
-    return BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
+    return this.fixedBackdrop ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
   }
 
   private async changeBackdrop() {

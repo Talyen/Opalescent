@@ -5,7 +5,7 @@ import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
 import type { SaveState } from '../../progression';
 import type { RunSnapshot } from '../../runSave';
-import { heroArt, type HeroId, makeHero } from '../../content';
+import { heroArt, type HeroId, makeHero, paintingStyle } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 import { openSettings } from '../settingsSheet';
@@ -57,12 +57,12 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       host.querySelector<HTMLElement>('.key.b')!
     ];
     let activeLayer = 0;
-    layers[0].style.backgroundImage = `url(${keys[keyIdx]})`;
+    layers[0].style.cssText = paintingStyle(keys[keyIdx]);
     clearInterval(keyTimer);
     if (keys.length > 1) keyTimer = window.setInterval(() => {
       keyIdx = (keyIdx + 1) % keys.length;
       const nextLayer = 1 - activeLayer;
-      layers[nextLayer].style.backgroundImage = `url(${keys[keyIdx]})`;
+      layers[nextLayer].style.cssText = paintingStyle(keys[keyIdx]);
       layers[nextLayer].classList.add('on');
       layers[activeLayer].classList.remove('on');
       activeLayer = nextLayer;

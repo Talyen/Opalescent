@@ -1,5 +1,7 @@
 // Player preferences: sound, display, pace and controls. Stored apart from progress, so a reset or an import keeps them.
-const KEY = 'opalescent_settings_v1';
+import { QA } from './qa/mode';
+
+const KEY = QA ? 'opalescent_qa_settings_v1' : 'opalescent_settings_v1';
 
 export const KEY_ACTIONS = [
   { id: 'basic', name: 'Basic Ability', key: '1' },
@@ -104,6 +106,12 @@ export function changeSettings(change: Partial<Settings>) {
   } catch {
     // Private windows may refuse storage. The change still holds until the page closes.
   }
+  for (const listener of listeners) listener();
+}
+
+/** QA only: any speed, such as a quarter for studying motion. Never stored. */
+export function tryPace(speed: number) {
+  settings.speed = speed as Settings['speed'];
   for (const listener of listeners) listener();
 }
 

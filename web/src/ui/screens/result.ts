@@ -6,7 +6,7 @@ import { ACHIEVEMENTS } from '../../achievements';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
 import { reducedMotion } from '../../settings';
-import { heroArt, type HeroId } from '../../content';
+import { heroArt, type HeroId, paintingStyle } from '../../content';
 import { playedMinutes } from '../../runReport';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
@@ -66,7 +66,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const summary = `${battlesWon} ${battlesWon === 1 ? 'battle' : 'battles'} won in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
   host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
-    <div class="key" style="background-image:url(${art})"></div>
+    <div class="key" style="${paintingStyle(art)}"></div>
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}<span>${summary}</span></div>
