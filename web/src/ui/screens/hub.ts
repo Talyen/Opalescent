@@ -303,14 +303,13 @@ export function createHubScreen(
       return `<li class="goal-boss${taken ? ' on' : ''}${met ? '' : ' unmet'}">
         <img src="${portraitPath}" alt="${name}" draggable="false"/>
         <b>Act ${ACTS[i]}</b>
-        ${taken ? DONE : opals(CHEST_OPALS[i])}
-        ${first ? `<small>${first} more the first time</small>` : ''}
+        ${taken ? DONE : opals(CHEST_OPALS[i] + first)}
       </li>`;
     }).join('');
     return `<div class="hub-goals">
-      <div class="goal-lists">${group('Today', 'daily')}${group('This Week', 'weekly')}</div>
-      <section class="goal-bosses"><header><h3>Act Bosses</h3><span>Each pays once a week</span></header><ul>${bosses}</ul></section>
-      <p class="hub-note">Opals arrive when a run ends</p>
+      <div class="goal-lists">${group('Today', 'daily')}${group('This Week', 'weekly')}
+        <p class="hub-note">Opals arrive when a run ends</p></div>
+      <section class="goal-bosses"><header><h3>Act Bosses</h3><span>Each pays once a week${save.clearedActs.length < ACT_BOSSES.length ? ', more the first time' : ''}</span></header><ul>${bosses}</ul></section>
     </div>`;
   }
 

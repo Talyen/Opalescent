@@ -13,6 +13,7 @@ import {
 } from './shaders';
 import { type Motion, type MotionSet, MotionWindow } from './motion';
 
+import { reducedMotion } from './settings';
 import type { AbilityKind, Combatant, SanityTier, VFXStyle } from './types';
 import type { StylisedVFXTextures } from './vfxTextures';
 
@@ -35,6 +36,12 @@ const WINDUP = 0.13;
 export const STRIKE_IMPACT = 0.235;
 const HOLD = 0.06;
 const RECOVERY = 0.34;
+/** A struck figure turns pale for this long, in seconds, fading as it goes. */
+const FLASH = 0.16;
+/** A fallen figure flakes away over this long. */
+const FALL = 0.78;
+/** The engine settles a death before the blow is seen to land. Without a blow to wait for, the figure falls after this. */
+const FALL_ANYWAY = 0.9;
 
 const easeOut = (t: number) => 1 - (1 - t) ** 2;
 const easeIn = (t: number) => t * t * t;
@@ -100,14 +107,16 @@ export class CombatantActor {
   private strikeDistance = 0;
 
   recoilX = 0;
-  hitFlash = 0;
-  supportFlash = 0;
+  private flash = 0;
+  private flashHex = 0xffffff;
   private baseTint = 0xffffff;
   private currentSpotlight = 0;
   private targetSpotlight = 0;
   private focusTintHex = 0xf4e3b8;
 
   isDead = false;
+  private falling = -1;
+  private fallWait = 0;
   isForeground = false;
   isHovered = false;
   private isPressed = false;
@@ -124,6 +133,7 @@ export class CombatantActor {
   isPrimaryTarget = false;
   isActive = false;
   private wispTimer = 0;
+  private flakeTimer = 0;
   private readyMoteTimer = 0;
   private holdTimer: number | null = null;
 
@@ -337,6 +347,76 @@ export class CombatantActor {
     };
   }
 
+  /** Shows a blow or a blessing landing on the figure. */
+  flashWith(hex: number, strength = 1) {
+    this.flashHex = hex;
+    this.flash = strength;
+  }
+
+  /** Starts a dead figure's fall, on the blow that killed it. */
+  fall() {
+    if (this.isDead && this.falling < 0) this.falling = 0;
+  }
+
+  /** For a combatant that was already dead when the stage first drew it. */
+  hideFallen() {
+    this.falling = FALL;
+    this.root.visible = false;
+  }
+
+  private updateFall(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
+    if (this.falling >= FALL) return;
+    this.falling = Math.min(FALL, this.falling + dt);
+    const burn = this.falling / FALL;
+    if (burn >= 1) {
+      this.root.visible = false;
+      this.resetMotion();
+      return;
+    }
+    this.recoilOffset += (this.recoilX - this.recoilOffset) * approach(12, dt);
+    this.recoilX *= 0.001 ** dt;
+    this.root.x = this.targetX + this.recoilOffset;
+    this.flash = Math.max(0, this.flash - dt / FLASH);
+    this.feet.alpha = 1 - burn;
+    this.sanityHalo.visible = false;
+    setGroundedShadowAlpha(this.shadowFilter, this.castOpacity * (1 - burn));
+    updateCharacterGIFilter(this.giFilter, { spotlight: 0, focusTintHex: this.focusTintHex, flash: this.flash * 0.8, flashHex: this.flashHex, burn });
+    if (reducedMotion()) return;
+    this.flakeTimer += dt;
+    while (this.flakeTimer > 0.018) {
+      this.flakeTimer -= 0.018;
+      this.spawnFlake(burn, vfxTex, particles, fxParent);
+    }
+  }
+
+  /** A flake of ink lifts from the edge the fall has reached. */
+  private spawnFlake(burn: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
+    const height = this.baseHeight * this.currentScale;
+    const width = Math.min(this.staticArt.width * this.baseSpriteScale, this.baseHeight * 0.7) * this.currentScale;
+    const lit = Math.random() < 0.4;
+    const flake = new Sprite(vfxTex.shard);
+    flake.anchor.set(0.5);
+    flake.tint = lit ? [0xf6d9ef, 0xc9f0ea, 0xfbe8c4][Math.floor(Math.random() * 3)] : 0x15101c;
+    flake.blendMode = lit ? 'add' : 'normal';
+    flake.rotation = Math.random() * Math.PI * 2;
+    flake.position.set(
+      this.root.x + (Math.random() - 0.5) * width * 0.62,
+      this.root.y - height * (1 - burn) + (Math.random() - 0.4) * height * 0.24
+    );
+    fxParent.addChild(flake);
+    particles.push({
+      sprite: flake,
+      vx: (this.isHero ? -1 : 1) * (18 + Math.random() * 60),
+      vy: -(30 + Math.random() * 90),
+      vRot: (Math.random() - 0.5) * 7,
+      scaleStart: 0.12 + Math.random() * 0.2,
+      scaleEnd: 0.02,
+      alphaStart: lit ? 0.9 : 0.8,
+      life: 0,
+      maxLife: 0.5 + Math.random() * 0.5
+    });
+  }
+
   resetMotion() {
     this.strikeTime = -1;
     this.showBlend(null, 0);
@@ -515,20 +595,21 @@ export class CombatantActor {
       this.baseTint = unit.isBoss && unit.bossPhaseTwo ? 0xf5b8c7 : 0xffffff;
     }
 
-    if (this.hitFlash <= 0 && this.supportFlash <= 0) {
-      this.sprite.tint = this.baseTint;
-    }
+    this.sprite.tint = this.baseTint;
   }
 
   update(dt: number, vfxTex: StylisedVFXTextures, particles: VFXSpriteParticle[], fxParent: Container) {
     const spill = this.isActive && !this.isDead ? 0.5 : 0;
     this.turnLight.alpha += (spill - this.turnLight.alpha) * approach(9, dt);
     if (this.isDead) {
-      if (this.root.alpha <= 0 && this.sprite.texture !== this.staticArt) this.resetMotion();
-      if (this.root.alpha > 0) {
-        this.root.alpha = Math.max(0, this.root.alpha - dt * 2.1);
+      if (this.falling < 0) {
+        this.fallWait += dt;
+        if (this.fallWait > FALL_ANYWAY) this.fall();
       }
-      return;
+      if (this.falling >= 0) {
+        this.updateFall(dt, vfxTex, particles, fxParent);
+        return;
+      }
     }
 
     this.recoilOffset += (this.recoilX - this.recoilOffset) * approach(12, dt);
@@ -575,19 +656,15 @@ export class CombatantActor {
     setGroundedShadowAlpha(this.shadowFilter, this.castOpacity);
 
     this.recoilX *= 0.001 ** dt;
-    if (this.hitFlash > 0) {
-      this.hitFlash -= dt;
-      if (this.hitFlash <= 0) this.sprite.tint = this.baseTint;
-    }
-    if (this.supportFlash > 0) {
-      this.supportFlash -= dt;
-      if (this.supportFlash <= 0) this.sprite.tint = this.baseTint;
-    }
+    this.flash = Math.max(0, this.flash - dt / FLASH);
 
     // Pure 2.5D GI Lighting & Hover Spotlight (ZERO glowing outline borders!)
     updateCharacterGIFilter(this.giFilter, {
       spotlight: this.currentSpotlight,
-      focusTintHex: this.hoverBlend > 0.25 ? 0xf7e8c6 : this.focusTintHex
+      focusTintHex: this.hoverBlend > 0.25 ? 0xf7e8c6 : this.focusTintHex,
+      flash: this.flash * (reducedMotion() ? 0.35 : 0.8),
+      flashHex: this.flashHex,
+      burn: 0
     });
 
     if (this.readyKind === 'skill' || this.readyKind === 'ultimate') {

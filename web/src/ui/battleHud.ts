@@ -1,6 +1,6 @@
 // Battle HUD: turn ribbon, Auto Battle and the pause menu button at the top right,
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
-import { reducedMotion } from '../settings';
+import { cycleSpeed, onSettings, reducedMotion, settings } from '../settings';
 import { sound } from '../audio';
 import { chooseTactically } from '../autoplay';
 import type { AbilityKind } from '../types';
@@ -32,7 +32,17 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const autoBtn = el('button', 'auto-btn', 'Auto');
   autoBtn.type = 'button';
   autoBtn.setAttribute('aria-label', 'Auto Battle');
-  util.append(autoBtn, menuBtn);
+  // Battle speed follows the same setting as the Game page.
+  const speedBtn = el('button', 'auto-btn speed');
+  speedBtn.type = 'button';
+  const syncSpeed = () => {
+    speedBtn.textContent = `${settings.speed}×`;
+    speedBtn.classList.toggle('on', settings.speed > 1);
+    speedBtn.setAttribute('aria-label', `Battle Speed ${settings.speed}×`);
+  };
+  syncSpeed();
+  onSettings(syncSpeed);
+  util.append(speedBtn, autoBtn, menuBtn);
 
   const actionBar = createActionBar(ctx);
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
@@ -65,6 +75,13 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     playAuto();
   };
   autoBtn.addEventListener('click', toggleAuto);
+  const changeSpeed = () => {
+    if (!autoReady()) return;
+    sound.unlock();
+    cycleSpeed();
+    sound.playTargetTick();
+  };
+  speedBtn.addEventListener('click', changeSpeed);
   /** Choosing an ability or a target takes the turn back. */
   const takeOver = () => { if (auto) setAuto(false); };
   actionBar.el.addEventListener('pointerdown', takeOver, { capture: true });
@@ -242,7 +259,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     renderRail();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
     actionBar.arm(armed());
-    autoBtn.hidden = !autoReady();
+    autoBtn.hidden = speedBtn.hidden = !autoReady();
     playAuto();
     lesson?.render(modals().anyOpen, modals().profiled?.isHero === false);
     worldBars.trackAnimationEvent();
@@ -253,6 +270,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     render,
     pressKey: (kind: AbilityKind) => { takeOver(); actionBar.pressKey(kind); },
     toggleAuto,
+    changeSpeed,
     takeOver,
     pulseSelected: actionBar.pulseSelected,
     hideTip: actionBar.hideTip,

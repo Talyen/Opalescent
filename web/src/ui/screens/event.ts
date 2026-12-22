@@ -19,10 +19,10 @@ import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../ty
 
 interface EventOffer {
   id: Offering;
-  icon: IconName;
   title: string;
   cta: string;
-  art?: string;
+  /** A painting: a 3:4 card, a hero's figure or, for walking away, the road ahead. */
+  art: string;
   outcome?: string;
   changes?: Change[];
   unavailable?: boolean;
@@ -35,7 +35,8 @@ interface EventDefinition {
   backdrop: string | null;
   heading: (engine: CombatEngine) => string;
   continueLabel: string;
-  offers: (engine: CombatEngine) => EventOffer[];
+  /** `road` is the landscape of the battle just won, which every other path leads back to. */
+  offers: (engine: CombatEngine, road: string) => EventOffer[];
   choose: (engine: CombatEngine, id: string) => void;
   finish: (engine: CombatEngine) => void;
   /** Keep the offer's effect beneath the chosen card on the outcome screen. */
@@ -48,7 +49,7 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string, showTrait = fa
   engine.heroModifier?.(hero);
   const trait = showTrait && hero.leaderTrait ? `\n${hero.leaderTrait.name}: ${hero.leaderTrait.description}` : '';
   return {
-    id, icon: 'swords', title: hero.name, cta, art: hero.spritePath,
+    id, title: hero.name, cta, art: hero.spritePath,
     detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health${trait}`
   };
 }
@@ -93,11 +94,11 @@ export async function prepareChoiceArt() {
   }
 }
 
-const ROADS: Record<RouteKind, { icon: IconName; title: string; detail: string }> = {
-  battle: { icon: 'swords', title: 'Battle', detail: 'Fight a pack, then recover with its spoils' },
-  elite: { icon: 'flagBanner', title: 'Elite', detail: 'Fight a stronger pack for a curio\nHeroes lose 1 Sanity' },
-  event: { icon: 'eye', title: 'Event', detail: 'A choice with a cost' },
-  camp: { icon: 'campfire', title: 'Camp', detail: 'Rest or retreat' }
+const ROADS: Record<RouteKind, { title: string; detail: string }> = {
+  battle: { title: 'Battle', detail: 'Fight a pack, then recover with its spoils' },
+  elite: { title: 'Elite', detail: 'Fight a stronger pack for a curio\nHeroes lose 1 Sanity' },
+  event: { title: 'Event', detail: 'A choice with a cost' },
+  camp: { title: 'Camp', detail: 'Rest or retreat' }
 };
 
 const ROUTE: EventDefinition = {
@@ -139,7 +140,7 @@ const CAMP: EventDefinition = {
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     return [
       {
-        id: 'brazier', art: offerArt('brazier'), icon: 'campfire', title: 'Kindle the Brazier', cta: 'Kindle',
+        id: 'brazier', art: offerArt('brazier'), title: 'Kindle the Brazier', cta: 'Kindle',
         unavailable: brazierFull,
         detail: brazierFull
           ? 'Health and Sanity are full'
@@ -149,7 +150,6 @@ const CAMP: EventDefinition = {
       },
       {
         id: 'rations', art: offerArt('rations'),
-        icon: 'bowlFood',
         title: 'Share Rations',
         cta: fallenHero ? 'Revive' : 'Rest',
         unavailable: fullHealth,
@@ -159,7 +159,7 @@ const CAMP: EventDefinition = {
         outcome: recoveryOutcome(engine, 'rations')
       },
       {
-        id: 'retreat', art: offerArt('retreat'), icon: 'door', title: 'Retreat', cta: 'Retreat',
+        id: 'retreat', art: offerArt('retreat'), title: 'Retreat', cta: 'Retreat',
         detail: 'End the run and keep what you earned'
       }
     ];
@@ -180,7 +180,7 @@ export function eventArt(id: EventId) {
   return `assets/cards/event_${id}.webp`;
 }
 
-type Encounter = { heading: string; offer: (engine?: CombatEngine) => EventOffer };
+type Encounter = { heading: string; offer: (engine?: CombatEngine) => Omit<EventOffer, 'art'> };
 function storyEncounter(id: StoryId): Encounter {
   const { heading, title, cta, rule } = storyFor(id);
   return {
@@ -188,7 +188,7 @@ function storyEncounter(id: StoryId): Encounter {
     offer(engine) {
       const changes = engine && planStory(id, engine.heroes, SANITY_MAX);
       return {
-        id, icon: 'book', title, cta, changes, unavailable: changes?.length === 0,
+        id, title, cta, changes, unavailable: changes?.length === 0,
         detail: changes ? changes.map(storyDetail).join('\n') : rule
       };
     }
@@ -200,14 +200,14 @@ export const EVENTS: Record<EventId, Encounter> = {
   reliquary: {
     heading: 'The Reliquary',
     offer: () => ({
-      id: 'shatter', icon: 'crown', title: 'Shatter the Reliquary', cta: 'Shatter',
+      id: 'shatter', title: 'Shatter the Reliquary', cta: 'Shatter',
       detail: `${CROWN_DESCRIPTION}\nHeroes lose 2 Sanity`
     })
   },
   font: {
     heading: 'The Still Font',
     offer: (engine) => ({
-      id: 'drink', icon: 'drop', title: 'Give Blood to the Font', cta: 'Offer',
+      id: 'drink', title: 'Give Blood to the Font', cta: 'Offer',
       detail: `Heroes restore ${FONT_SANITY} Sanity, or ${FONT_SANITY + 1} if Frayed\nHeroes lose ${FONT_COST} Health`,
       outcome: engine ? recoveryOutcome(engine, 'drink') ?? 'Nothing changes' : undefined
     })
@@ -215,7 +215,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   hearth: {
     heading: 'The Ash Hearth',
     offer: (engine) => ({
-      id: 'warm', icon: 'campfire', title: 'Burn a Keepsake for Warmth', cta: 'Burn',
+      id: 'warm', title: 'Burn a Keepsake for Warmth', cta: 'Burn',
       detail: `Heroes restore ${HEARTH_HEAL} Health\nHeroes lose 2 Sanity`,
       outcome: engine ? recoveryOutcome(engine, 'warm') ?? 'Nothing changes' : undefined
     })
@@ -223,7 +223,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   bell: {
     heading: 'The Cracked Bell',
     offer: () => ({
-      id: 'ring', icon: 'shieldChevron', title: 'Ring the Bell', cta: 'Ring',
+      id: 'ring', title: 'Ring the Bell', cta: 'Ring',
       detail: `${SALT_WARD_DESCRIPTION}\nHeroes lose ${BELL_COST} Health`
     })
   },
@@ -232,7 +232,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     offer: (engine) => {
       const bearer = engine && healthiestHero(engine.heroes);
       return {
-        id: 'gaze', icon: 'eye', title: 'Trade a Reflection', cta: 'Trade',
+        id: 'gaze', title: 'Trade a Reflection', cta: 'Trade',
         detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health`,
         outcome: engine ? recoveryOutcome(engine, 'gaze') ?? 'Nothing changes' : undefined
       };
@@ -241,7 +241,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   cairn: {
     heading: 'The Iron Cairn',
     offer: () => ({
-      id: 'vow', icon: 'fire', title: 'Rob the Cairn', cta: 'Rob',
+      id: 'vow', title: 'Rob the Cairn', cta: 'Rob',
       detail: `${CINDER_LENS_DESCRIPTION}\nHeroes lose 2 Sanity`
     })
   }
@@ -252,9 +252,9 @@ const EVENT: EventDefinition = {
   heading: (engine) => EVENTS[engine.eventId].heading,
   continueLabel: 'Press On',
   summarize: true,
-  offers: (engine) => [
+  offers: (engine, road) => [
     { ...EVENTS[engine.eventId].offer(engine), art: eventArt(engine.eventId) },
-    { id: 'leave', icon: 'footprints', title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
+    { id: 'leave', art: road, title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
   ],
   choose: (engine, id) => engine.chooseEvent(id as EventChoice),
   finish: (engine) => engine.continueFromEvent()
@@ -308,7 +308,7 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
       }
       outcome = gains.join('\n') || detail;
     }
-    return { id, art: offerArt(id), icon: REWARD_ICONS[id], title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
+    return { id, art: offerArt(id), title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
   });
 }
 
@@ -404,13 +404,9 @@ function partyStrip(engine: CombatEngine): string {
 }
 
 function cardFace(offer: EventOffer) {
-  if (offer.art?.startsWith('assets/cards/')) {
-    return `<span class="offer-face" aria-hidden="true"><img src="${offer.art}" alt=""/></span>`;
-  }
-  const face = offer.art
-    ? `<span class="offer-figure">${heroFigure(offer.art)}</span>`
-    : `<span class="offer-seal">${iconSvg(offer.icon, { size: 84 })}</span>`;
-  return `<span class="offer-face" aria-hidden="true">${face}</span>`;
+  const painting = /^assets\/(cards|bg)\//.test(offer.art);
+  return `<span class="offer-face" aria-hidden="true">${painting
+    ? `<img src="${offer.art}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
@@ -636,7 +632,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       if (!engine.choiceResult) {
         // Preserve the won battlefield and the original offers as the next battle loads.
         scene = event.backdrop ?? battleBackdrop();
-        offers = event.offers(engine);
+        offers = event.offers(engine, battleBackdrop());
       }
       render();
     }

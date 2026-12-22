@@ -1590,21 +1590,39 @@ button:focus-visible {
   .resolve * { animation: none !important; }
 }
 
+/* One screen gives way to the next as a sheet of ink drawn aside on the angle of the opal's light.
+   It only ever moves, so the browser never repaints it. */
 .screen-veil {
   position: absolute;
-  inset: 0;
+  /* The slant leans half the height times tan 22° past each side. */
+  inset: 0 -21vh;
+  display: none;
+  transform: skewX(-22deg);
   background: var(--ink-page);
-  opacity: 0;
   pointer-events: none;
+  will-change: transform;
 }
-
-.screen-veil.flash {
-  animation: screen-veil .38s var(--ease) forwards;
+.screen-veil::before {
+  content: '';
+  position: absolute;
+  inset: 0 100% 0 auto;
+  width: 22vw;
+  background: linear-gradient(90deg, transparent, var(--ink-page) 92%);
 }
-
+.screen-veil::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -2px;
+  width: 4px;
+  background: url('/assets/opal_rim.webp') center / 600px;
+}
+/* Only shown where it can move: a still one would cover the screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .screen-veil.flash { display: block; animation: screen-veil .5s cubic-bezier(.3, .1, .3, 1) forwards; }
+}
 @keyframes screen-veil {
-  0%, 14% { opacity: 0.96; }
-  100% { opacity: 0; }
+  from { transform: skewX(-22deg); }
+  to { transform: translateX(calc(100% + 24vw)) skewX(-22deg); visibility: hidden; }
 }
 
 .phase {
@@ -2171,18 +2189,6 @@ button:focus-visible {
   color: var(--text-bright);
 }
 
-/* Leave It Be is footprints on bare ink. */
-.offer-seal {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  inset: 0;
-  color: var(--text-dim);
-  background: linear-gradient(180deg, var(--ink-3), var(--ink-well));
-}
-.offer.sel .offer-seal { color: var(--opal); }
-.offer-seal svg { filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .7)); }
-
 .shrine-cap .detail {
   position: absolute;
   z-index: 2;
@@ -2563,7 +2569,6 @@ button:focus-visible {
   .shrine-cap:is([data-many="five"], [data-many="wide"]) :is(.offer-face, .offer-face-out) { width: min(100%, 31dvh); }
   .offer, .offer-out, .offer-result { width: calc(var(--spacing) - 12px); }
   .offer-face, .offer-face-out { width: min(100%, 31dvh); }
-  .offer-seal svg { width: 51%; height: auto; }
   .offer.sel .offer-face, .offer-result .offer-face { transform: translateY(-5px); }
   .shrine-cap .detail {
     --tip-width: min(390px, 60vw);
@@ -2634,8 +2639,7 @@ button:focus-visible {
   .menu-actions .armed,
   .resolve,
   .ult.leaving,
-  .phase-veil.leaving,
-  .screen-veil {
+  .phase-veil.leaving {
     animation: none !important;
   }
   .card-tip,
@@ -2715,8 +2719,9 @@ button:focus-visible {
   text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
 }
 .result-spoils span { display: flex; align-items: center; gap: 6px; }
-.result-spoils .goal-done { display: flex; align-items: center; gap: 5px; }
+.result-spoils :is(.goal-done, .feat-done) { display: flex; align-items: center; gap: 5px; }
 .result-spoils .goal-done svg { color: var(--ally-hi); }
+.result-spoils .feat-done svg { color: var(--gold-light); }
 .result-spoils strong {
   color: var(--gold-pale);
   font-weight: 600;
@@ -2867,8 +2872,10 @@ button:focus-visible {
 @keyframes hub-enter { from { opacity: 0; transform: translateX(-26px); } }
 @keyframes hub-grew { 25% { opacity: 1; filter: brightness(2.6); transform: scale(1.06); } }
 
-.hub-side { display: flex; flex-direction: column; min-height: 0; padding-bottom: 20px; }
-.hub-sections { display: flex; border-radius: 13px 13px 0 0; corner-shape: bevel; overflow: hidden; background: color-mix(in srgb, var(--ink-3) 88%, transparent); }
+/* No box: the room falls into ink toward the edge of the screen, and the words stand in it. */
+.hub-side { position: relative; display: flex; flex-direction: column; min-height: 0; padding-bottom: 20px; }
+.hub-side::before { content: ''; position: absolute; z-index: -1; inset: -90px -60px 0 -150px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink-page) 78%, transparent) 26%, color-mix(in srgb, var(--ink-page) 95%, transparent) 62%); pointer-events: none; }
+.hub-sections { display: flex; }
 .hub-sections button {
   position: relative;
   flex: 1;
@@ -2894,8 +2901,6 @@ button:focus-visible {
   padding: 18px 22px;
   overflow-y: auto;
   scrollbar-width: thin;
-  border-radius: 0 0 13px 13px; corner-shape: bevel;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink-3) 88%, transparent), color-mix(in srgb, var(--ink) 94%, transparent));
 }
 .hub-panel-hd { display: flex; align-items: center; gap: 12px; }
 .hub-panel-hd h4 { margin: 0; font: 500 var(--fs-xl)/1.1 var(--serif); color: var(--text-bright); }
@@ -2982,8 +2987,8 @@ button:focus-visible {
 
 /* Goals: what starts over on the left, the three bosses who hold the chests on the right. */
 .screen.hub[data-page="goals"] .dark { background: color-mix(in srgb, var(--ink-page) 80%, transparent); }
-.hub-goals { display: grid; grid-template-columns: 1fr 1.35fr; align-content: center; gap: 30px 72px; width: min(1116px, 100% - 48px); height: 100%; margin: 0 auto; padding-bottom: 40px; }
-.goal-lists { display: grid; align-content: space-between; gap: 30px; }
+.hub-goals { display: grid; grid-template-columns: 1fr 1.35fr; align-content: center; gap: 44px 72px; width: min(1116px, 100% - 48px); height: 100%; margin: 0 auto; padding-bottom: 40px; }
+.goal-lists { display: grid; align-content: start; gap: 44px; }
 .hub-goals header { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-bottom: 10px; }
 .hub-goals h3 { margin: 0; font: italic 500 44px/1.1 var(--serif); color: var(--text-bright); white-space: nowrap; }
 .hub-goals header span { font-size: var(--fs-sm); color: var(--text-muted); }
@@ -3005,8 +3010,6 @@ button:focus-visible {
 .goal-boss.on img { filter: brightness(.5) saturate(.6); }
 /* As in Collections, a boss not yet met has no color. */
 .goal-boss.unmet img { filter: grayscale(1) brightness(.7); }
-.goal-boss small { font-size: var(--fs-xs); color: var(--text-muted); text-align: center; }
-.hub-goals .hub-note { grid-column: 1 / -1; }
 
 .hub-banner-actions { display: flex; gap: 26px; padding-top: 8px; }
 .hub-banner-actions > div { display: grid; justify-items: center; gap: 8px; }
@@ -3033,6 +3036,7 @@ button:focus-visible {
   .hub-top { flex-wrap: wrap; }
   .hub-roster { grid-template: minmax(0, 1fr) 640px / 112px minmax(0, 1fr); }
   .hub-side { grid-column: 1 / -1; }
+  .hub-side::before { inset: -110px -60px 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-page) 94%, transparent) 110px); }
   .screen.hub[data-page="banner"] .key { background-position: var(--focus, 74%) center; }
   .screen.hub[data-page="banner"] .dark { background: linear-gradient(0deg, var(--ink-page) 34%, transparent 74%); }
   .hub-banner { place-items: end center; padding-inline: 26px; }
@@ -3079,22 +3083,25 @@ button:focus-visible {
 .sheet {
   position: relative;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  width: min(920px, calc(100vw / var(--ui) - 32px));
-  height: min(600px, calc(100dvh / var(--ui) - 32px));
-  border-radius: var(--cut-lg); corner-shape: bevel;
+  grid-template-columns: 290px minmax(0, 1fr);
+  width: min(1080px, calc(100vw / var(--ui) - 32px));
+  height: min(610px, calc(100dvh / var(--ui) - 32px));
   overflow: hidden;
+  text-shadow: 0 1px 3px var(--ink-deep);
   animation: modal-in .2s var(--ease) both;
 }
+/* Like Pause, a sheet is words over the darkened scene. What it covers steps aside, so nothing is cut off behind it. */
+.backdrop:has(> .sheet) { background: color-mix(in srgb, var(--ink-deep) 86%, transparent); }
+#ui-layer:has(.backdrop:not(.closing) > .sheet) :is(.title-lockup, .screen-menu, .hub-shell, .result-center) { visibility: hidden; }
 .sheet.solo { grid-template-columns: minmax(0, 1fr); width: min(760px, calc(100vw / var(--ui) - 32px)); }
-.sheet h2 { margin: 0; font: italic 500 40px/1.1 var(--serif); color: var(--text-bright); }
-.sheet-nav { display: flex; flex-direction: column; gap: 2px; padding: 26px 0 20px 30px; border-right: 1px solid var(--hairline); overflow-y: auto; scrollbar-width: none; }
-.sheet-nav h2 { margin-bottom: 14px; }
-.sheet-nav button { min-height: 46px; padding-left: 14px; border-left: 3px solid transparent; text-align: left; font: 500 var(--fs-md) var(--serif); color: var(--text-muted); transition: color .18s; }
+.sheet h2 { margin: 0; font: italic 500 64px/1.1 var(--serif); color: var(--text-bright); }
+.sheet-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 20px 14px; overflow-y: auto; scrollbar-width: none; }
+.sheet-nav h2 { margin: 0 0 18px -4px; }
+.sheet-nav button { min-height: 50px; padding-left: 14px; border-left: 3px solid transparent; text-align: left; font: 500 var(--fs-lg) var(--serif); color: var(--text-muted); transition: color .18s; }
 .sheet-nav button:hover { color: var(--text-bright); }
 .sheet-nav .on { color: var(--text-bright); border-left-color: var(--opal); }
 .sheet-body { padding: 30px 40px 34px; overflow-y: auto; scrollbar-width: thin; outline: none; }
-.sheet:not(.solo) > .sheet-body { padding-top: 66px; }
+.sheet:not(.solo) > .sheet-body { padding-top: 72px; }
 .sheet-body:focus-visible { box-shadow: inset 0 0 0 2px var(--opal); }
 .sheet-close { position: absolute; top: 14px; right: 16px; display: grid; place-items: center; width: 48px; height: 48px; font: 40px/1 var(--serif); color: var(--text-muted); }
 .sheet-close:hover { color: var(--text-bright); }
@@ -3191,7 +3198,7 @@ button:focus-visible {
 @media (max-width: 659px) and (orientation: portrait) {
   .sheet:not(.solo, .results) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: min(900px, calc(100dvh / var(--ui) - 32px)); }
   .sheet-nav { flex-flow: row wrap; gap: 0 14px; padding: 22px 26px 12px; border-right: 0; border-bottom: 1px solid var(--hairline); }
-  .sheet-nav h2 { width: 100%; margin-bottom: 4px; }
+  .sheet-nav h2 { width: 100%; margin: 0 0 4px; font-size: 52px; }
   .sheet-nav button { padding: 0 6px; border-left: 0; border-bottom: 3px solid transparent; }
   .sheet-nav .on { border-bottom-color: var(--opal); }
   .sheet:not(.solo) > .sheet-body { padding-top: 24px; }

@@ -2,8 +2,10 @@ import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type
 import { reducedMotion, settings } from './settings';
 import { formationFor, slotX, stageSlot } from './staging';
 import { isPaused } from './ui/pause';
+import { rumble } from './ui/rumble';
 import { sound } from './audio';
 import { approach, CombatantActor, STRIKE_IMPACT, type VFXSpriteParticle } from './CombatantActor';
+import { HitStop } from './hitStop';
 import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
 import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
@@ -76,6 +78,7 @@ export class BattleStage {
   private ambientTimer = 0;
   private shakeTime = 0;
   private shakeIntensity = 0;
+  private readonly hitStop = new HitStop();
   private punchTime = 0;
   private punchY = 0;
   private punchZoom = 1;
@@ -379,13 +382,13 @@ export class BattleStage {
 
   private clearTransientEffects() {
     this.scheduledBeats = [];
+    this.hitStop.clear();
     this.shakeTime = 0;
     this.punchTime = 0;
     for (const actor of this.actors.values()) {
       actor.resetMotion();
       actor.recoilX = 0;
-      actor.hitFlash = 0;
-      actor.supportFlash = 0;
+      actor.flashWith(0xffffff, 0);
     }
     for (const p of this.particles) p.sprite.destroy();
     this.particles = [];
@@ -461,6 +464,7 @@ export class BattleStage {
           (id) => this.onRightClickUnit?.(id)
         );
         this.unitLayer.addChild(actor.root);
+        if (unit.currentHP <= 0) actor.hideFallen();
         this.actors.set(unit.id, actor);
       }
 
@@ -575,13 +579,12 @@ export class BattleStage {
         const tActor = this.actors.get(tid);
         if (!tActor) continue;
         if (isSupport) {
-          tActor.supportFlash = 0.25;
-          tActor.sprite.tint = 0xfff0b3;
+          tActor.flashWith(0xfff0b3, 0.6);
         } else {
           tActor.recoilX = 36 * dir;
-          tActor.hitFlash = 0.14;
-          tActor.sprite.tint = 0xffffff;
+          tActor.flashWith(0xfff4e2);
         }
+        tActor.fall();
       }
 
       for (const spec of ev.floatingTexts) {
@@ -590,6 +593,11 @@ export class BattleStage {
 
       if (ev.bossPhaseShift) {
         this.phaseFlash.alpha = 0.55;
+      }
+      if (!isSupport && firstTarget) {
+        const heavy = ev.isUltimate || ev.bossPhaseShift || ev.targetIds.some((id) => this.actors.get(id)?.isDead);
+        this.hitStop.hit(heavy ? 0.1 : 0.055);
+        rumble(heavy ? 1 : 0.5, heavy ? 220 : 110);
       }
     }, impact?.ready);
   }
@@ -600,8 +608,8 @@ export class BattleStage {
       for (const tid of ev.targetIds) {
         const tActor = this.actors.get(tid);
         if (!tActor) continue;
-        tActor.hitFlash = 0.12;
-        tActor.sprite.tint = 0xffffff;
+        tActor.flashWith(0xfff4e2, 0.6);
+        tActor.fall();
       }
       this.shakeIntensity = settings.shake && !reducedMotion() ? ev.screenShake : 0;
       this.shakeTime = 0.16;
@@ -775,8 +783,10 @@ export class BattleStage {
       }
     }
 
+    // The camera and the numbers keep moving through a hit. Only the figures and their effects hold.
+    const acting = this.hitStop.advance(dt);
     for (const actor of this.actors.values()) {
-      actor.update(dt, this.vfxTextures, this.particles, this.fxLayer);
+      actor.update(acting, this.vfxTextures, this.particles, this.fxLayer);
     }
 
     if (this.phaseFlash.alpha > 0) {
@@ -832,7 +842,7 @@ export class BattleStage {
       });
     }
 
-    this.stepParticles(this.particles, dt);
+    this.stepParticles(this.particles, acting);
     this.stepParticles(this.ambientMotes, dt);
 
     for (let i = this.floatingLabels.length - 1; i >= 0; i--) {

@@ -9,6 +9,7 @@ export const KEY_ACTIONS = [
   { id: 'next', name: 'Next Target', key: 'd' },
   { id: 'profile', name: 'Inspect Hero', key: 'p' },
   { id: 'auto', name: 'Auto Battle', key: 'q' },
+  { id: 'speed', name: 'Battle Speed', key: 'e' },
   { id: 'mute', name: 'Mute', key: 'm' }
 ] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number]['id'];
@@ -28,13 +29,15 @@ export interface Settings {
   /** Null follows the device. */
   reduceMotion: boolean | null;
   shake: boolean;
+  /** Controller rumble. */
+  vibration: boolean;
   keys: KeyBindings;
 }
 
 export const defaultKeys = () => Object.fromEntries(KEY_ACTIONS.map(({ id, key }) => [id, key])) as KeyBindings;
 
 export const defaultSettings = (): Settings => ({
-  master: 1, music: 1, effects: 1, muted: false, speed: 1, textSize: 'standard', reduceMotion: null, shake: true, keys: defaultKeys()
+  master: 1, music: 1, effects: 1, muted: false, speed: 1, textSize: 'standard', reduceMotion: null, shake: true, vibration: true, keys: defaultKeys()
 });
 
 /** Keys that always do the same thing, so a player can never lock themselves out of a menu. */
@@ -75,6 +78,7 @@ export function readSettings(raw: unknown): Settings {
     textSize: r.textSize === 'large' ? 'large' : 'standard',
     reduceMotion: typeof r.reduceMotion === 'boolean' ? r.reduceMotion : null,
     shake: r.shake !== false,
+    vibration: r.vibration !== false,
     // Two actions on one key would leave one of them unreachable.
     keys: new Set(Object.values(keys)).size === KEY_ACTIONS.length ? keys : base.keys
   };
@@ -101,6 +105,11 @@ export function changeSettings(change: Partial<Settings>) {
     // Private windows may refuse storage. The change still holds until the page closes.
   }
   for (const listener of listeners) listener();
+}
+
+/** The next battle speed up, and back to the slowest after the fastest. */
+export function cycleSpeed() {
+  changeSettings({ speed: SPEEDS[(SPEEDS.indexOf(settings.speed) + 1) % SPEEDS.length] });
 }
 
 export function reducedMotion(): boolean {

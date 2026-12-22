@@ -81,6 +81,7 @@ test('a finished run pays its goals once and names them on the result', async ({
   });
   await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
   await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
+  await expect(page.locator('.result-spoils .feat-done')).toHaveText(['First Light']);
   await page.locator('.result-hero').first().click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Duelist');
   await page.locator('.hub-tab[data-tab="goals"]').click();

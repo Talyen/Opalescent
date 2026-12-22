@@ -11,7 +11,7 @@ test('a new player gets one short lesson at a time, and each only once', async (
   await expect(lesson).toHaveText('Choose an ability, then press it again to use it');
   // Auto Battle waits until the player has taken a turn.
   await page.keyboard.press('q');
-  await expect(page.locator('.auto-btn')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Auto Battle' })).toBeHidden();
 
   // Clear of the ribbon above and the combatants' tooltip below.
   const [line, rail] = await Promise.all([lesson.boundingBox(), page.locator('.rail').boundingBox()]);
@@ -22,7 +22,7 @@ test('a new player gets one short lesson at a time, and each only once', async (
   await waitForPlayerTurn(page, 'hero_duelist');
   await expect(lesson).toHaveText('Right-click an enemy to learn what it can do');
   expect(await page.evaluate(learned)).toEqual(['cast']);
-  await expect(page.locator('.auto-btn')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Auto Battle' })).toBeVisible();
 
   await page.evaluate(() => window.__OPALESCENT_STAGE__.onRightClickUnit!(window.__OPALESCENT_ENGINE__.enemies[0].id));
   await expect(page.locator('.profile')).toBeVisible();

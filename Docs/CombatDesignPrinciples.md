@@ -146,7 +146,7 @@ Visit each event at most once per descent, including events declined. A personal
 
 Use the same interaction for the leader, recruits, forks, spoils, curios, events and Camps. The party stays above the choices, where each hero previews what the shown choice changes: gains in green, losses in red. The act's road appears only at a fork, beside its heading, because that is the one choice it informs. Dim the entire landscape evenly. Recruits, spoils, curios and forks keep the battlefield just won. The leader, events and Camps keep their own backdrop.
 
-- Present up to three 3:4 portrait cards with art alone, centered as a row. Heroes have no card. They stand full height in the room at the scale a cropped portrait would have, so the face still reads at a glance. The one you name is lit and the others wait in shadow. The tooltip gives one line on what the hero does, their Health with upgrades applied and, for a leader, their trait. Forks and events offer two. Show the full painting for roads, spoils, curios, Camp actions and events. Leave It Be uses the footprints seal. Show the selected name and effect together beneath the card, set on the scene over a soft shade with no frame. Gray out choices with no benefit and keep their tooltips available to explain why. Disable the action for those choices. If every choice is ineffective, allow the party to press on without taking one. On short landscape touch screens the tooltip may overlap the lower edges of the cards, so there it keeps a solid ground. Keep the symbols and action visible. In narrow desktop windows center that tooltip below the row and wrap more than five leaders into rows of four.
+- Present up to three 3:4 portrait cards with art alone, centered as a row. Heroes have no card. They stand full height in the room at the scale a cropped portrait would have, so the face still reads at a glance. The one you name is lit and the others wait in shadow. The tooltip gives one line on what the hero does, their Health with upgrades applied and, for a leader, their trait. Forks and events offer two. Show the full painting for roads, spoils, curios, Camp actions and events. Leave It Be shows the landscape of the battle just won, the road the party would go back to. Show the selected name and effect together beneath the card, set on the scene over a soft shade with no frame. Gray out choices with no benefit and keep their tooltips available to explain why. Disable the action for those choices. If every choice is ineffective, allow the party to press on without taking one. On short landscape touch screens the tooltip may overlap the lower edges of the cards, so there it keeps a solid ground. Keep the symbols and action visible. In narrow desktop windows center that tooltip below the row and wrap more than five leaders into rows of four.
 - Start with the first effective choice. Hover, focus, tap, left/right arrows or A/D select and update the party preview. Keep the selection when the pointer leaves. Tapping a card always inspects it, including a second tap. Commit only with the named action button, Enter or Space.
 - Center the chosen card alone on confirmation. For recovery spoils summarize who actually benefited. Retain the effect for other spoils. Elsewhere, center the short outcome heading, chosen card and action vertically below the party. Omit story text. A fresh press continues. A fork has no outcome screen: its action walks straight into the stop.
 
@@ -155,7 +155,7 @@ Use the same interaction for the leader, recruits, forks, spoils, curios, events
 The Victory and Defeat screens tell the run with the same marks instead of totals: every stop passed is gold, and the stop where the party fell is marked in red. Defeat shows the darkened landscape of the battle that was lost. Victory and Defeat sit bottom left, where the title does, clear of the art. Enter or Space presses Play on the title and Play Again on a result. Copy Report, under Progress in Settings, puts a plain-text account of the last run on the clipboard for playtesters: party, curios, every stop with its enemies and rounds, Resolve checks, play time and build. Nothing is sent anywhere.
 
 ## 2. HUD Information Architecture
-Give each player question one home on screen. Limit persistent controls to the turn ribbon, the player-turn action bar, and Auto beside the pause glyph at the top right. Sound lives in Settings and on `M`, never as its own button.
+Give each player question one home on screen. Limit persistent controls to the turn ribbon, the player-turn action bar, and the battle speed and Auto beside the pause glyph at the top right. Sound lives in Settings and on `M`, never as its own button.
 
 | Question | Home | Shown |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Every number starts low so a player can do the arithmetic at a glance. Ability a
 ## 3. Style System & Readability Standards
 Follow the existing Reliquary interface design. All HUD elements share tokens (colors in `web/src/palette.ts`, mirrored as CSS variables in `web/src/styles.css`; see [Palette](Palette.md); icon sizes in `web/src/ui/dom.ts`) to keep legibility and craft consistent:
 - **Minimum font size:** `18px` (`--fs-xs`) is the strict floor across the entire app (at `1280×720` design scale, scaling cleanly with `--ui`) so players never squint at fine print.
-- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right pause menu glyph (a bare engraved icon on a `56×56px` target, no plate); `84px` for the Leave It Be seal; `54px` height for text buttons.
+- **Minimum button & icon sizes (resolution-scaled with `--ui`):** `24px` (`ICON_SM` in `web/src/ui/dom.ts`) is the strict minimum icon size across the entire UI (status icons, cooldown hourglass, lethal markers); `28px` (`ICON_MD`) for the top-right pause menu glyph (a bare engraved icon on a `56×56px` target, no plate); `54px` height for text buttons.
 - **Cut corners:** Surfaces are cut evenly at all four corners, like an emerald. Buttons and Health bars are long stones with pointed ends. Use the shared scale `--cut-sm`, `--cut-md`, `--cut-lg`, `--cut-gem` and `--cut-bar` with `corner-shape: bevel`. Browsers without `corner-shape` round the same corners. Ability medallions stay circular, and the selected one gains an opal rim, like an eclipse, with a soft glow and no second border.
 - **Minimum artwork & thumbnail sizes:** Portrait thumbnails must be large enough to read faces at a glance — `46px` upcoming / `62px` active on the turn ribbon, `48px` on the Pick 3 party strip, `72×90px`+ in modals/drawers, and `96px` / `108px` for circular ability medallions.
 - **Instant, anchored tooltips:** Ability tooltips respond immediately on hover (zero hover delay) with a brief, quiet ink-settle and fade-out, centered directly above the hovered medallion with a pointer caret, short, left-aligned lines without periods, `25px` titles, `20px` body copy, and keyword colors defined once in `web/src/keywords.ts` (Alchemy's palette, plus Sanity violet).
@@ -254,6 +254,18 @@ Auto plays each hero's turn as a careful player would. It is one word beside the
 - It weighs only what the player can see: ready abilities and their previews. It never reads an enemy's plan, so watching it reveals nothing.
 - It shows each choice before casting. Choosing an ability or an enemy takes the turn back and switches it off. Opening the pause menu or a Profile only holds it.
 - It plays battles, never roads, spoils, events or Camps. It switches off when the run ends or the player leaves for the title.
+
+### Battle speed
+
+The speed sits beside Auto and arrives with it. Each press moves on through 1×, 1.5× and 2×, underlined in opal above 1×. It is the same setting as Battle Speed on the Game page.
+
+### Impacts and falls
+
+A hit has to be felt in one glance, and nothing about it may show before it lands.
+
+- On the blow the struck figure turns pale and every figure and effect holds still, 55 ms for a hit and 100 ms for an Ultimate, a kill or a boss changing phase. The figures then run slightly fast until that time is repaid, so the engine never waits (`hitStop.ts`). The camera and numbers keep moving.
+- The engine settles a death as the attack begins. The figure stays whole until the blow that killed it lands, then flakes away from the head down with opal light on the torn edge.
+- A controller shakes on the same beat. Reduced motion softens the flash and drops the loose flakes. It keeps the hold.
 
 ### First-run lessons
 

@@ -1,14 +1,13 @@
 .collections {
   display: flex;
   flex-direction: column;
-  padding: 0 max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  padding: 0 max(48px, env(safe-area-inset-left), env(safe-area-inset-right));
   background:
     radial-gradient(ellipse at 50% 5%, color-mix(in srgb, var(--bronze) 70%, transparent), transparent 70%),
     linear-gradient(color-mix(in srgb, var(--ink-page) 86%, transparent), var(--ink-page)),
     url('/assets/bg/bg_shrine.webp') center / cover;
   font-size: var(--fs-md);
   color: var(--text);
-
 }
 .collections header, .collections nav, .collections footer, .collections .filters, .collections .pager {
   display: flex;
@@ -20,7 +19,7 @@
   justify-content: space-between;
 }
 .collections header > :first-child, .collections header > :last-child { min-width: 94px; }
-.collections header > button:first-child { margin-left: -14px; text-align: left; }
+.collections header > button:first-child { margin-left: -38px; text-align: left; color: var(--text-muted); }
 .collections header > div { text-align: right; }
 .collections h1, .collections h2, .collections h3 { font-weight: 500; margin: 0; }
 .collections h1 { font-size: clamp(30px, 6vh, 56px); font-style: italic; color: var(--text-bright); }
@@ -127,12 +126,16 @@
 }
 .collections :is(.art-plane, .exhibit) .piece > img { scale: var(--still-scale, 1); }
 .collections .figure .piece > img { inset: 4%; width: 92%; height: 92%; }
+.collections .figure .hero-frame > :is(img, canvas) { --body: min(84cqh, 116cqw); top: calc(95% + var(--body) * var(--dy)); }
 .collections .tile:not(.figure, .print) .piece > img { object-fit: cover; }
 .collections .grayscale { filter: grayscale(1) brightness(.78); }
 .collections .tile:is(:hover, :focus-visible) .piece {
   translate: 0 -4px;
-  box-shadow: 0 0 0 2px var(--opal), 0 5px 14px var(--ink-deep);
+  box-shadow: 0 8px 20px var(--ink-deep);
 }
+/* The light catches the cut edge, as it does on a chosen card. */
+.collections .tile .piece::after { content: ''; position: absolute; inset: 0; border: 3px solid transparent; border-radius: inherit; corner-shape: inherit; background: var(--opal-rim) border-box; mask: linear-gradient(black, black) padding-box, linear-gradient(black, black); mask-composite: exclude; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.collections .tile:is(:hover, :focus-visible) .piece::after { opacity: 1; }
 .collections .piece-name {
   display: flex;
   gap: 7px;
@@ -223,6 +226,7 @@
 }
 @media (max-width: 980px), (max-height: 510px) {
   .collections { font-size: 18px; padding-inline: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .collections header > button:first-child { margin-left: -8px; }
   .collections nav, .collections footer, .collections .filters { gap: 5px; }
   .collections nav button, .collections button { padding: 4px 8px; }
   .collections .shelves { gap: 12px; }
@@ -264,3 +268,21 @@
 @media (max-width: 600px) {
   .runs li { grid-template-columns: 1fr auto; gap: 8px; padding: 12px 0; }
 }
+
+/* Achievements: a painting that takes its color when it is earned. */
+.feats { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 10px 36px; margin: 0; padding: 0 6px 36px 0; list-style: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.feats li { display: flex; align-items: center; gap: 18px; min-height: 124px; border-bottom: 1px solid var(--hairline); color: var(--text-muted); }
+.feats li > div { flex: 1; }
+.feats img { width: 78px; height: 104px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); filter: grayscale(1) brightness(.75); }
+.feats b { display: block; font: italic 500 28px/1.15 var(--serif); }
+.feats .done { color: var(--text); }
+.feats .done b { color: var(--text-bright); }
+.feats .done img { filter: none; }
+.feats svg { flex: none; color: var(--ally-hi); }
+@media (max-width: 980px), (max-height: 510px) {
+  .feats { grid-template-columns: repeat(2, 1fr); gap: 6px 22px; }
+  .feats li { min-height: 88px; gap: 12px; }
+  .feats img { width: 54px; height: 72px; }
+  .feats b { font-size: 23px; }
+}
+@media (max-width: 600px) { .feats { grid-template-columns: 1fr; } }

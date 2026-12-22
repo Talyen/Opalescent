@@ -176,3 +176,38 @@ test.describe('touch', () => {
     await expect(page.locator('.sheet-nav button').last()).toBeInViewport({ ratio: 1 });
   });
 });
+
+test('battle speed cycles beside Auto and shares its setting with the Game page', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  const speed = page.locator('.auto-btn.speed');
+  await expect(speed).toHaveText('1×');
+  await speed.click();
+  await expect(speed).toHaveText('1.5×');
+  await page.keyboard.press('e');
+  await expect(speed).toHaveText('2×');
+  expect(await stored(page)).toMatchObject({ speed: 2 });
+  await page.keyboard.press('Escape');
+  await page.locator('#m-settings').click();
+  await page.locator('[data-choice="speed"][data-value="1"]').click();
+  await expect(speed).toHaveText('1×');
+});
+
+test('losing the controller in battle pauses, but only for someone playing with it', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  const drop = () => page.evaluate(() => { window.dispatchEvent(new Event('gamepaddisconnected')); });
+  await drop();
+  await expect(page.locator('#m-resume')).toHaveCount(0);
+  await page.evaluate(() => document.documentElement.classList.add('pad'));
+  await drop();
+  await expect(page.locator('#m-resume')).toBeVisible();
+});
+
+test('screens change without the ink wipe under reduced motion, and never stay covered', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-heroes').click();
+  await expect(page.locator('.screen-veil')).toBeHidden();
+  await page.locator('#t-back, .hub-back').first().click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#t-heroes').click();
+  await expect(page.locator('.screen-veil')).toHaveCSS('display', 'none');
+});

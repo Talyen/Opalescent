@@ -42,6 +42,21 @@ uniform vec3 uAmbientColor;
 uniform vec3 uFocusTint;
 uniform float uLightDir;      // +1.0 = light from right, -1.0 = light from left
 uniform float uSpotlight;     // 0.0 = neutral, 0.2..0.55 = targeted / hovered warm lighting lift
+uniform vec3 uFlashColor;
+uniform float uFlash;         // 1.0 = the figure is one flat color for the frame a blow lands
+uniform float uBurn;          // 0.0 = whole, 1.0 = gone
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float grain(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
+             mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 void main(void) {
   vec4 own = texture(uTexture, vTextureCoord);
@@ -74,7 +89,20 @@ void main(void) {
     col += lift * uSpotlight * smoothstep(vec3(0.0), vec3(0.44), room);
   }
 
-  finalColor = vec4(col * own.a, own.a);
+  col = mix(col, uFlashColor, uFlash);
+
+  // 4. A fallen figure flakes away from the head down, with opal light along the torn edge
+  float a = own.a;
+  if (uBurn > 0.001) {
+    float torn = grain(vLocalUv * vec2(11.0, 17.0)) * 0.3 + grain(vLocalUv * vec2(31.0, 47.0)) * 0.14 + vLocalUv.y * 0.56;
+    float left = torn - uBurn * 1.12;
+    float edge = 1.0 - smoothstep(0.0, 0.085, left);
+    vec3 opal = 0.72 + 0.28 * cos(6.2832 * (vLocalUv.y * 1.3 + vLocalUv.x * 0.8 + vec3(0.0, 0.33, 0.62)));
+    col = mix(col * (1.0 - uBurn * 0.55), opal * 1.15, edge);
+    a *= smoothstep(-0.012, 0.012, left);
+  }
+
+  finalColor = vec4(col * a, a);
 }
 `;
 
@@ -137,7 +165,10 @@ export function createCharacterGIFilter(): Filter {
         uAmbientColor: { value: new Float32Array([0.62, 0.68, 0.86]), type: 'vec3<f32>' },
         uFocusTint: { value: new Float32Array([0.96, 0.88, 0.72]), type: 'vec3<f32>' },
         uLightDir: { value: 1, type: 'f32' },
-        uSpotlight: { value: 0.0, type: 'f32' }
+        uSpotlight: { value: 0.0, type: 'f32' },
+        uFlashColor: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
+        uFlash: { value: 0, type: 'f32' },
+        uBurn: { value: 0, type: 'f32' }
       }
     }
   });
@@ -148,11 +179,17 @@ export function updateCharacterGIFilter(
   opts: {
     spotlight: number;
     focusTintHex: number;
+    flash: number;
+    flashHex: number;
+    burn: number;
   }
 ) {
   const u = filter.resources.giUniforms.uniforms;
   u.uSpotlight = opts.spotlight;
   setColor(u.uFocusTint, opts.focusTintHex);
+  u.uFlash = opts.flash;
+  setColor(u.uFlashColor, opts.flashHex);
+  u.uBurn = opts.burn;
 }
 
 export function createGroundedShadowFilter(): Filter {

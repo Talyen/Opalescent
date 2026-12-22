@@ -43,7 +43,7 @@ export function openOdds(save: SaveState, banner: BannerKind) {
   ];
   openDialog({
     label: `${NAMES[banner]} Details`,
-    html: `<section class="sheet solo panel z">
+    html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>${NAMES[banner]} Details</h2>
         <ul class="odds-rules">${rules.map((rule) => `<li>${rule}</li>`).join('')}</ul>
@@ -64,7 +64,7 @@ export function openHistory(save: SaveState) {
     <strong>${heroId ? `${heroName(heroId)}${duplicate ? `, +${materials} Materials` : ''}` : `${materials} Materials`}</strong></li>`);
   openDialog({
     label: 'Summon History',
-    html: `<section class="sheet solo panel z">
+    html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>Summon History</h2>
         ${rows.length ? `<ul class="history">${rows.join('')}</ul>${rows.length === SUMMON_HISTORY ? `<p class="sheet-note">Only the last ${SUMMON_HISTORY} are kept.</p>` : ''}` : '<p class="sheet-note">Nothing summoned yet.</p>'}
@@ -112,7 +112,7 @@ export function openResults(save: SaveState, results: readonly PullResult[]) {
   });
   openDialog({
     label: 'Summoned',
-    html: `<section class="sheet results panel z">
+    html: `<section class="sheet results z">
       <h2>Summoned</h2>
       <ul class="summoned">${cells.join('')}</ul>
       <footer><span class="hub-cost">${resourceIcon('materials')}+${materials} Materials</span><button type="button" class="btn" data-close data-autofocus>Continue</button></footer>

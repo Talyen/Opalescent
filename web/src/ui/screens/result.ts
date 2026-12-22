@@ -1,6 +1,7 @@
 // Victory / Defeat / Retreat screen: the word, the path and the rewards banked for later.
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
+import { ACHIEVEMENTS } from '../../achievements';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
 import { reducedMotion } from '../../settings';
@@ -33,6 +34,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     }
     for (const goal of GOALS) {
       if (spoils.goals.includes(goal.id)) parts.push(`<span class="goal-done">${iconSvg('check')}${goal.title}</span>`);
+    }
+    for (const { id, name } of ACHIEVEMENTS) {
+      if (spoils.achievements.includes(id)) parts.push(`<span class="feat-done">${iconSvg('crown')}${name}</span>`);
     }
     if (spoils.charmFound) {
       const c = charmById(spoils.charmFound);

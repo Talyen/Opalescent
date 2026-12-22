@@ -130,7 +130,7 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | Act boss chests | 40, 80 and 160 by act | Once each per week |
 | First clear of an act | 40 | Once |
 
-A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page shows Today and This Week beside the three act bosses, whose portraits stay gray until their weekly chest is earned, and says when each list starts over. Summon links there, and a result names any goal the run completed.
+A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page shows Today and This Week beside the three act bosses, whose portraits stay gray until their weekly chest is earned, and says when each list starts over. Each boss shows what its next win pays, with the first-clear bonus already added. Summon links there, and a result names any goal the run completed.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -174,6 +174,8 @@ It follows the character screen players know from other hero collectors.
 ## Collections
 
 Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, Resolve outcomes, events and locations. Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
+
+**Achievements** lists 12 things to have done, each a painting that takes its color once earned. They pay nothing, so nobody has to play a way they dislike. A result names the ones that run earned. They live in `achievements.ts`.
 
 **Runs**, the last tab, keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. Runs finished before this existed cannot be reconstructed.
 

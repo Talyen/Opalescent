@@ -71,10 +71,11 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
 | Shared UI context built once in `main.ts` | `ui/context.ts` |
-| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Set `EventOffer.art` to a portrait illustration path when available. |
+| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Every `EventOffer` needs `art`. |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
-| Rendering effects and sound | `shaders.ts`, `vfxTextures.ts`, `audio.ts` |
+| Rendering effects, impact timing and sound | `shaders.ts`, `vfxTextures.ts`, `hitStop.ts`, `audio.ts`, `ui/rumble.ts` |
+| Install manifest and app icons, PNG because iOS needs it | `../public/manifest.webmanifest`, `../public/icons/` |
 
 ## Collections QA
 

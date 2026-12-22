@@ -8,7 +8,7 @@ import { type Direction, focusOn, moveFocus } from './focusNav';
 import type { Modals } from './modals';
 import { isPickScreen } from './screens/event';
 
-const BUTTONS = { confirm: 0, back: 1, inspect: 2, auto: 3, left: 4, right: 5, pause: 9 } as const;
+const BUTTONS = { confirm: 0, back: 1, inspect: 2, auto: 3, left: 4, right: 5, speed: 7, pause: 9 } as const;
 const STICK = 0.55;
 /** Holding a direction repeats it, slowly at first. */
 const REPEAT_AFTER = 380;
@@ -89,6 +89,7 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
     },
     [BUTTONS.inspect]: () => { if (!modals.anyOpen) key(settings.keys.profile); },
     [BUTTONS.auto]: () => { if (!modals.anyOpen && engine.screen === 'battle') key(settings.keys.auto); },
+    [BUTTONS.speed]: () => { if (!modals.anyOpen && engine.screen === 'battle') key(settings.keys.speed); },
     [BUTTONS.left]: () => shoulder(-1),
     [BUTTONS.right]: () => shoulder(1),
     [BUTTONS.pause]: () => {
@@ -133,6 +134,17 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
     requestAnimationFrame(read);
   };
   window.addEventListener('gamepadconnected', start);
+  // A controller that runs flat or drops out stops the battle instead of leaving it unattended.
+  window.addEventListener('gamepaddisconnected', () => {
+    if (!root.classList.contains('pad')) return;
+    root.classList.remove('pad');
+    held = new Set();
+    direction = null;
+    if (engine.screen === 'battle' && !dialogOpen()) {
+      if (modals.profileOpen) modals.closeProfile();
+      modals.openMenu();
+    }
+  });
   if (navigator.getGamepads?.().some(Boolean)) start();
   // The mouse takes over again as soon as it moves.
   window.addEventListener('pointermove', () => root.classList.remove('pad'), { passive: true });

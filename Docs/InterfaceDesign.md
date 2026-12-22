@@ -81,10 +81,13 @@ Menus follow what players know from other games. Save invention for the battle.
 
 - **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
 - **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp. The scene darkens and the act, its path and the actions stand on it without a panel: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. An opal diamond marks the action in hand. Held curios sit opposite with their paintings. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do. A battle also holds still while another tab is in front.
+- **Sheets have no box.** Settings, summon details, history and results are words over the darkened scene, like Pause. What they cover steps aside, so no title or button is cut off behind them. The Heroes page follows the same rule: the room falls into ink toward the edge and the upgrades stand in it.
+- **Screens change with one wipe.** A sheet of ink is drawn aside at the angle of the opal's light, with a thin opal edge. It only moves, never blocks input and is still under reduced motion.
 - **Settings is one sheet** with Game, Sound, Controls, How to Play, Progress and Credits. Every change applies and saves at once, with no Apply button. Settings belong to the device and stay out of the save file.
 - **Replacing progress asks twice.** An import says what the file holds before it replaces anything, and a reset asks again in place.
 - **How to Play explains rules, never plans.** List only keywords a player can meet today. Add a new keyword to `GLOSSARY` in `ui/guide.ts` when its mechanic ships.
-- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen.
+- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen. Losing the controller in battle pauses it. Vibration can be turned off under Controls.
+- **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
 - **A result shows who fought,** the XP they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
 
 Leave out a permanent currency bar, red notification badges, login pop-ups and locked modes marked “coming soon”.

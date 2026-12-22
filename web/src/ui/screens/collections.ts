@@ -2,6 +2,7 @@ import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { RESOLVE_MS } from '../../afflictions';
 import { resolveReveal } from '../resolveReveal';
+import { ACHIEVEMENTS, earnAchievements } from '../../achievements';
 import { sound } from '../../audio';
 import { type HeroId, makeHero } from '../../content';
 import { curioArt, currentCurio } from '../../rewards';
@@ -17,7 +18,8 @@ import { ultimateBanner } from '../overlays';
 
 const gallery = 'All Artwork';
 const past = 'Runs';
-type Tab = Category | typeof gallery | typeof past;
+const feats = 'Achievements';
+type Tab = Category | typeof gallery | typeof feats | typeof past;
 const button = (action: string, label: string, extra = '') =>
   `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
 const select = (label: string, value: string, choices: string[]) =>
@@ -42,6 +44,15 @@ function runHistory(runs: readonly RunRecord[]) {
   </li>`).join('');
   return `<div class="filters"><span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span></div>
     <ul class="runs" data-scroll tabindex="0">${rows}</ul>`;
+}
+
+/** Every achievement, painted in color once earned. */
+function achievements(earned: readonly string[]) {
+  return `<div class="filters"><span>${earned.length} / ${ACHIEVEMENTS.length} earned</span></div>
+    <ul class="feats" data-scroll tabindex="0">${ACHIEVEMENTS.map(({ id, name, how, art }) => {
+      const done = earned.includes(id);
+      return `<li class="${done ? 'done' : ''}"><img src="${art}" alt="" loading="lazy"><div><b>${name}</b><span>${how}</span></div>${done ? iconSvg('check', { size: 24 }) : ''}</li>`;
+    }).join('')}</ul>`;
 }
 
 export function createCollections(engine: CombatEngine, host: HTMLElement, save: SaveState, showHero: (id: HeroId) => void) {
@@ -114,7 +125,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   function grid() {
     const list = visible();
     const all = rows();
-    const tabs = [...categories, gallery, past].map(t => button(`tab:${t}`, t, `aria-pressed="${t === tab}"`)).join('');
+    const tabs = [...categories, gallery, feats, past].map(t => button(`tab:${t}`, t, `aria-pressed="${t === tab}"`)).join('');
     const cards = list.map(({ entry, name, art }, i) => {
       const portrait = tab === 'Heroes' || tab === 'Enemies';
       const kind = portrait ? 'figure' : tab === 'Locations' ? 'landscape' : tab === gallery ? 'print' : '';
@@ -123,6 +134,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         `class="tile ${kind} ${fresh(entry) ? 'discovered' : ''}"`);
     }).join('');
     const top = `<header>${button('back', '‹ Menu')}<h1>Collections</h1><div>${tools()}</div></header><nav>${tabs}</nav>`;
+    if (tab === feats) return top + achievements(save.achievements);
     if (tab === past) return top + runHistory(save.runs);
     return `${top}
       <div class="filters">${missing ? '<strong>Missing artwork</strong>' : ''}
@@ -347,6 +359,8 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   }
   return {
     open() {
+      earnAchievements(save);
+      persistSave(save);
       entries = catalog(journal);
       history = [];
       viewer = undefined;

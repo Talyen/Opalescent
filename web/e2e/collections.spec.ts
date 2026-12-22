@@ -142,3 +142,14 @@ test('a finished run joins Runs, which stays in view in a narrow window', async 
   await expect(page.locator('.runs li')).toHaveCount(1);
   await expect(page.locator('.runs li')).toContainText('2 battles won');
 });
+
+test('achievements take their color once earned', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1], heroLevels: { hero_duelist: 5 } }));
+  });
+  await open(page);
+  await page.locator('#t-collections').click();
+  await page.getByRole('button', { name: 'Achievements', exact: true }).click();
+  await expect(page.locator('.feats li')).toHaveCount(12);
+  await expect(page.locator('.feats .done b')).toHaveText(['First Light', 'Proven']);
+});

@@ -70,6 +70,10 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       if (!e.repeat) hud.toggleAuto();
       return;
     }
+    if (action === 'speed') {
+      if (!e.repeat) hud.changeSpeed();
+      return;
+    }
     if (!engine.isPlayerTurn) return;
 
     if (action === 'profile' && engine.activeHero) {

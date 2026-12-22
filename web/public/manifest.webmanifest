@@ -1,0 +1,19 @@
+{
+  "name": "Opalescent",
+  "short_name": "Opalescent",
+  "description": "A turn-based dark fantasy. Gather a party, descend three acts and keep your nerve.",
+  "start_url": "./",
+  "scope": "./",
+  "id": "opalescent",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#050407",
+  "theme_color": "#050407",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

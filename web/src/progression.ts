@@ -1,5 +1,7 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
+import { MAX_HERO_LEVEL, MAX_WEAPON_TIER } from './limits';
+import { earnAchievements, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
@@ -12,8 +14,7 @@ import type { Rng } from './rng';
 import type { BattleStartBonus, Combatant } from './types';
 
 export const SAVE_KEY = 'opalescent_save_v1';
-export const MAX_HERO_LEVEL = 5;
-export const MAX_WEAPON_TIER = 3;
+export { MAX_HERO_LEVEL, MAX_WEAPON_TIER };
 export const MAX_HERO_RANK = 5;
 export const PULL_COST = 80;
 export const PITY_LIMIT = 50;
@@ -426,6 +427,8 @@ export interface SaveState {
   lastReport: string;
   /** Finished runs, newest first. */
   runs: RunRecord[];
+  /** Ids of achievements earned. */
+  achievements: string[];
 }
 
 export interface RunRecord {
@@ -469,6 +472,7 @@ export interface RunSpoilsSummary {
   chests: number[];
   goals: GoalId[];
   charmFound?: CharmId;
+  achievements: string[];
 }
 
 export function defaultSave(): SaveState {
@@ -491,6 +495,7 @@ export function defaultSave(): SaveState {
     summons: [],
     lastReport: '',
     runs: [],
+    achievements: [],
     run: null,
     goals: emptyGoals(),
     runsCompleted: 0
@@ -548,6 +553,7 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     summons: readSummons(parsed.summons),
     lastReport: typeof parsed.lastReport === 'string' ? parsed.lastReport : '',
     runs: readRuns(parsed.runs),
+    achievements: readAchievements(parsed.achievements),
     journal: readJournal(parsed.journal),
     lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
     run: readRun(parsed.run),
@@ -811,12 +817,14 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   save.opals += opals;
   save.runsCompleted += 1;
   const party = engine.heroes.map((h) => h.id as HeroId);
+  let achievements: string[] = [];
   if (party.length) {
     const leader = engine.leaderId ?? party[0];
     save.runs = [{
       at: now.getTime(), outcome, act: Math.min(3, engine.act), party: [leader, ...party.filter((id) => id !== leader)],
       curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats)
     }, ...save.runs].slice(0, RUN_HISTORY);
+    achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }
-  return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound };
+  return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound, achievements };
 }

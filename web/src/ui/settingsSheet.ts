@@ -38,7 +38,7 @@ const FIXED_KEYS = [
 ] as const;
 const PAD = [
   ['Move or Change Target', 'D-Pad or Left Stick'], ['Confirm', 'A or Cross'], ['Go Back', 'B or Circle'],
-  ['Inspect Hero', 'X or Square'], ['Auto Battle', 'Y or Triangle'], ['Change Ability or Hero', 'L1 and R1'], ['Pause', 'Menu or Options']
+  ['Inspect Hero', 'X or Square'], ['Auto Battle', 'Y or Triangle'], ['Battle Speed', 'R2'], ['Change Ability or Hero', 'L1 and R1'], ['Pause', 'Menu or Options']
 ] as const;
 const pairs = (list: readonly (readonly [string, string])[]) => list.map(([name, key]) => row(name, `<kbd>${key}</kbd>`)).join('');
 
@@ -52,7 +52,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
   const dialog = openDialog({
     label: 'Settings',
     onClose: () => document.removeEventListener('fullscreenchange', renderBody),
-    html: `<section class="sheet panel z">
+    html: `<section class="sheet z">
       <nav class="sheet-nav" aria-label="Settings">
         <h2>Settings</h2>
         ${TABS.map(({ id, name }) => `<button type="button" data-tab="${id}">${name}</button>`).join('')}
@@ -80,7 +80,8 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
       ${pairs(FIXED_KEYS)}
       <div class="sheet-actions"><button type="button" class="sheet-btn" data-do="keys">Restore Defaults</button></div>
       <h3 class="sheet-group">Controller</h3>
-      ${pairs(PAD)}`,
+      ${pairs(PAD)}
+      ${toggle('vibration', 'Vibration', settings.vibration)}`,
     guide: guideHtml,
     progress: () => `
       <p class="sheet-note">Progress is stored in this browser. Clearing its data erases it, so keep an exported copy somewhere safe.</p>
@@ -153,6 +154,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
   const flip: Record<string, () => void> = {
     reduceMotion: () => changeSettings({ reduceMotion: !reducedMotion() }),
     shake: () => changeSettings({ shake: !settings.shake }),
+    vibration: () => changeSettings({ vibration: !settings.vibration }),
     sound: () => { sound.toggleMute(); },
     fullscreen: () => {
       if (document.fullscreenElement) void document.exitFullscreen();
