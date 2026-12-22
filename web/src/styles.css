@@ -247,12 +247,15 @@ button:focus-visible {
   70% { translate: -2px 0; }
 }
 
-/* Where the light stands on a piece of opal, from its left edge to its right. */
+/* Where the slow passing light stands on a piece of opal, from its left edge to its right. */
 @property --glance { syntax: '<percentage>'; inherits: true; initial-value: -30%; }
+/* Where the mouse's light falls on it, and how close it is, from 0 to 1 (ui/light.ts). */
+@property --light { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --near { syntax: '<number>'; inherits: true; initial-value: 0; }
 @keyframes glance { 0%, 80% { --glance: -30%; } 100% { --glance: 130%; } }
 @keyframes glance-once { from { --glance: -30%; } to { --glance: 130%; } }
 @media (prefers-reduced-motion: no-preference) {
-  .btn:not(:hover, :disabled, .btn-quiet) { animation: glance 7s ease-in-out -4.2s infinite; }
+  .btn:not(:disabled, .btn-quiet) { animation: glance 7s ease-in-out -4.2s infinite; }
 }
 
 /* ---------- Shared Dark-Ink Surface & Button ---------- */
@@ -277,12 +280,13 @@ button:focus-visible {
   isolation: isolate;
   background: var(--opal-cut);
   border-radius: var(--cut-gem); corner-shape: bevel;
-  box-shadow: 0 0 0 3px var(--ink-deep), 0 8px 22px rgba(0, 0, 0, 0.72);
-  transition: --glance .4s var(--ease), transform .12s var(--ease), box-shadow .2s var(--ease), color .2s, filter .18s var(--ease), opacity .2s var(--ease);
+  /* The halo grows as the mouse comes near. It never eases on its own, or it would trail behind. */
+  box-shadow: 0 0 0 3px var(--ink-deep), 0 0 calc(12px + 14px * var(--near)) color-mix(in srgb, var(--opal-glow) calc(60% * var(--near)), transparent), 0 8px 22px rgba(0, 0, 0, 0.74);
+  transition: transform .12s var(--ease), filter .18s var(--ease), opacity .2s var(--ease);
 }
 
 /* Light crossing the stone. Each shard it touches turns to its other color (opal_fire.webp),
-   with one bright edge. It passes now and then, and follows the pointer (ui/light.ts). */
+   with one bright edge. A slow pass crosses now and then, and gives way as the mouse's light arrives. */
 .btn::after {
   content: '';
   position: absolute;
@@ -290,17 +294,16 @@ button:focus-visible {
   z-index: -1;
   border-radius: inherit;
   corner-shape: inherit;
+  --pass: calc(1 - var(--near));
   background:
-    linear-gradient(112deg, transparent calc(var(--glance) - 5%), white var(--glance), transparent calc(var(--glance) + 2%)),
+    linear-gradient(112deg, transparent calc(var(--light) - 5%), rgb(255 255 255 / var(--near)) var(--light), transparent calc(var(--light) + 2%)),
+    linear-gradient(112deg, transparent calc(var(--glance) - 5%), rgb(255 255 255 / var(--pass)) var(--glance), transparent calc(var(--glance) + 2%)),
     url('/assets/opal_fire.webp') center / 240px;
-  mask-image: linear-gradient(112deg, transparent calc(var(--glance) - 26%), black calc(var(--glance) - 8%), black var(--glance), transparent calc(var(--glance) + 14%));
+  mask-image:
+    linear-gradient(112deg, transparent calc(var(--light) - 30%), rgb(0 0 0 / var(--near)) calc(var(--light) - 8%), rgb(0 0 0 / var(--near)) var(--light), transparent calc(var(--light) + 18%)),
+    linear-gradient(112deg, transparent calc(var(--glance) - 26%), rgb(0 0 0 / var(--pass)) calc(var(--glance) - 8%), rgb(0 0 0 / var(--pass)) var(--glance), transparent calc(var(--glance) + 14%));
 }
 .btn:disabled::after { content: none; }
-
-.btn:hover:not(:disabled) {
-  --glance: var(--pointer, 50%);
-  box-shadow: 0 0 0 3px var(--ink-deep), 0 0 26px color-mix(in srgb, var(--opal-glow) 60%, transparent), 0 8px 22px rgba(0, 0, 0, 0.8);
-}
 
 .btn:active:not(:disabled) {
   transform: translateY(1px) scale(0.985);
@@ -310,7 +313,7 @@ button:focus-visible {
 .btn:disabled { cursor: default; color: var(--text-dim); background: var(--ink-3); }
 
 .btn.nudge:not(:disabled) { animation: btn-nudge .36s var(--ease); }
-.btn.nudge:not(:hover, :disabled) { animation: btn-nudge .36s var(--ease), glance 7s ease-in-out -4.2s infinite; }
+.btn.nudge:not(:disabled, .btn-quiet) { animation: btn-nudge .36s var(--ease), glance 7s ease-in-out -4.2s infinite; }
 
 @keyframes btn-nudge {
   35% { filter: brightness(1.12); box-shadow: 0 0 0 3px var(--ink-deep), 0 0 30px color-mix(in srgb, var(--opal-glow) 80%, transparent); }
@@ -471,7 +474,7 @@ button:focus-visible {
   border-radius: var(--r-pill);
   display: grid;
   place-items: center;
-  color: var(--text-muted);
+  color: var(--text);
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
   transition: color .18s, transform .22s var(--ease);
 }
@@ -1190,7 +1193,7 @@ button:focus-visible {
 }
 
 .profile-right > header { margin-bottom: 12px; }
-.profile-right h3 { margin: 0; font: italic 500 58px/1 var(--serif); color: var(--text-bright); }
+.profile-right h3 { margin: 0 0 8px; font: italic 500 58px/1 var(--serif); color: var(--text-bright); }
 .profile-right .habit { margin-top: 8px; font-size: var(--fs-body); line-height: 1.2; color: var(--gold-light); }
 .profile-right .sub { margin-top: 4px; font-size: var(--fs-md); color: var(--text-2); }
 .profile-health { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
@@ -1689,23 +1692,26 @@ button:focus-visible {
 }
 
 
-/* The same light in the wordmark. It follows the pointer anywhere on the title. */
-.title-lockup h1 { position: relative; transition: --glance .5s var(--ease); }
+/* The same light in the wordmark. It answers the mouse anywhere on the title. */
+.title-lockup h1 { position: relative; }
 .title-lockup h1::after {
   content: 'Opalescent' / '';
   position: absolute;
   inset: 0;
   padding: inherit;
+  --pass: calc(1 - var(--near));
   background:
-    linear-gradient(112deg, transparent calc(var(--glance) - 3%), white var(--glance), transparent calc(var(--glance) + 1%)),
+    linear-gradient(112deg, transparent calc(var(--light) - 3%), rgb(255 255 255 / var(--near)) var(--light), transparent calc(var(--light) + 1%)),
+    linear-gradient(112deg, transparent calc(var(--glance) - 3%), rgb(255 255 255 / var(--pass)) var(--glance), transparent calc(var(--glance) + 1%)),
     url('/assets/opal_fire.webp') 0 0 / 300px;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  mask-image: linear-gradient(112deg, transparent calc(var(--glance) - 24%), black calc(var(--glance) - 6%), black var(--glance), transparent calc(var(--glance) + 10%));
+  mask-image:
+    linear-gradient(112deg, transparent calc(var(--light) - 24%), rgb(0 0 0 / var(--near)) calc(var(--light) - 6%), rgb(0 0 0 / var(--near)) var(--light), transparent calc(var(--light) + 10%)),
+    linear-gradient(112deg, transparent calc(var(--glance) - 24%), rgb(0 0 0 / var(--pass)) calc(var(--glance) - 6%), rgb(0 0 0 / var(--pass)) var(--glance), transparent calc(var(--glance) + 10%));
 }
-.title-lockup h1.lit { --glance: var(--pointer); }
 @media (prefers-reduced-motion: no-preference) {
-  .title-lockup h1:not(.lit) { animation: glance 9s ease-in-out -6s infinite; }
+  .title-lockup h1 { animation: glance 9s ease-in-out -6s infinite; }
 }
 
 /* ---------- Pick 3 and party strip ---------- */
@@ -1804,7 +1810,7 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 15px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -2195,7 +2201,9 @@ button:focus-visible {
   padding-top: 80px;
 }
 .shrine-cap:not(:has(.detail)) .btn {
-  position: static;
+  /* Placed by the column, and still the box its light is drawn in. */
+  position: relative;
+  inset: auto;
   translate: none;
   margin-top: 32px;
 }
@@ -2342,7 +2350,7 @@ button:focus-visible {
   .title-lockup .actions { flex-wrap: wrap; justify-content: center; }
   .title-lockup h1 { font-size: 88px; }
 
-  .rail, .util, .action-bar, .profile {
+  .rail, .util, .action-bar, .profile, .lesson {
     zoom: var(--hand-scale);
   }
   .rail, .util { margin-top: env(safe-area-inset-top); }
@@ -2396,7 +2404,7 @@ button:focus-visible {
   .shrine-cap[data-many="wide"] .detail { top: 640px; max-width: 580px; }
   .shrine-cap .tip-line { font-size: 23px; line-height: 1.24; text-wrap: balance; }
   .offer-name { font-size: 32px; }
-  .shrine-cap .btn { bottom: 36px; height: 78px; font-size: 26px; padding: 0 22px; }
+  .shrine-cap .btn { bottom: 36px; height: 72px; font-size: 26px; padding: 0 52px; }
 }
 
 #rotate { display: none; }
@@ -2453,7 +2461,7 @@ button:focus-visible {
     font-size: 26px;
     padding-inline: 46px;
   }
-  :is(.title-lockup, .result-center) .btn-quiet { padding-inline: 24px; }
+  :is(.title-lockup, .result-center) .btn-quiet { --pad: 24px; padding-inline: var(--pad); }
   .title-lockup .actions { margin-top: 24px; }
   .profile {
     zoom: .78;
@@ -2464,7 +2472,7 @@ button:focus-visible {
   }
   .profile-browse button { width: 54px; }
   .profile-figure { height: calc((100dvh - 40px) / .78); }
-  .profile-right h3 { font-size: 40px; }
+  .profile-right h3 { margin: 0; font-size: 40px; }
   .profile-right > header { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; margin-bottom: 4px; }
   .profile-right > header > :is(.profile-health, .habit) { grid-column: 1 / -1; margin-top: 4px; }
   .profile-ab .ab-head { flex-wrap: wrap; }
@@ -2638,18 +2646,20 @@ button:focus-visible {
 .actions .btn { white-space: nowrap; }
 
 /* One plated action per screen. The others are engraved words beside it. */
-.btn-quiet, .btn-quiet:is(:hover, :active):not(:disabled) {
-  padding-inline: 20px;
+.btn-quiet, .btn-quiet:active:not(:disabled) {
+  --pad: 20px;
+  padding-inline: var(--pad);
   background: none;
   box-shadow: none;
   text-shadow: 0 1px 2px var(--ink-deep), 0 0 8px var(--ink-deep), 0 0 18px var(--ink-deep);
 }
-.btn-quiet { color: var(--text); font-weight: 500; }
-.btn-quiet:hover { color: var(--text-bright); }
+/* The word warms as the mouse nears, and is underlined once held. */
+.btn-quiet { color: color-mix(in srgb, var(--text-bright) calc(100% * var(--near)), var(--text)); font-weight: 500; }
 .btn-quiet::after {
   content: '';
   position: absolute;
-  inset: auto 20px 9px;
+  /* As wide as the word, whatever the button's padding. */
+  inset: auto var(--pad) 9px;
   height: 1px;
   border-radius: 0;
   mask: none;
@@ -2659,7 +2669,7 @@ button:focus-visible {
 }
 .btn-quiet:hover::after { scale: 1; }
 /* A page of the menu where something can be spent now. */
-.btn-quiet .hub-dot { position: static; width: 10px; height: 10px; margin-left: 2px; }
+.btn-quiet .hub-dot { inset: auto calc(var(--pad) - 17px) auto auto; width: 9px; height: 9px; }
 
 .result-spoils {
   display: flex;
@@ -2854,19 +2864,18 @@ button:focus-visible {
 /* No box: the room falls into ink toward the edge of the screen, and the words stand in it. */
 .hub-side { position: relative; display: flex; flex-direction: column; min-height: 0; padding-bottom: 20px; }
 .hub-side::before { content: ''; position: absolute; z-index: -1; inset: -90px -60px 0 -150px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink-page) 78%, transparent) 26%, color-mix(in srgb, var(--ink-page) 95%, transparent) 62%); pointer-events: none; }
-.hub-sections { display: flex; }
+.hub-sections { display: flex; justify-content: space-between; margin: 0 22px; border-bottom: 1px solid var(--hairline); }
+/* The line under a chosen word is exactly as wide as the word. Its reach for the pointer is wider and unseen. */
 .hub-sections button {
   position: relative;
-  flex: 1;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
+  margin-bottom: -2px;
   padding: 12px 0 11px;
-  border-bottom: 2px solid var(--hairline);
+  border-bottom: 3px solid transparent;
   font: 500 var(--fs-md) var(--serif);
   color: var(--text-muted);
   cursor: pointer;
 }
+.hub-sections button::before { content: ''; position: absolute; inset: 0 -12px; }
 .hub-sections button:hover { color: var(--text-bright); }
 .hub-sections .on { border-image: var(--opal-line); color: var(--text-bright); }
 /* A page where something can be spent is written in opal, and a hero who can grow carries it on their plate. */
@@ -2893,8 +2902,6 @@ button:focus-visible {
 .hub-track { margin: 0; padding: 0; list-style: none; }
 .hub-track li { position: relative; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 4px 0; opacity: .6; }
 .hub-track li:is(.on, .next) { opacity: 1; }
-.hub-track li:not(:last-child)::after { content: ''; position: absolute; left: 17px; top: calc(50% + 18px); width: 2px; height: calc(100% - 36px); background: var(--hairline); }
-.hub-track li.on:not(:last-child)::after { background: var(--opal); }
 .hub-track b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: var(--ink-well); font: 600 var(--fs-xs) var(--serif); color: var(--text-muted); }
 .hub-track .on b { background: var(--opal-rim) border-box; border-color: transparent; color: var(--ink-deep); }
 /* Small steady gains read as a line of text. Only a step that changes how the hero fights gets a ring. */
@@ -2909,7 +2916,7 @@ button:focus-visible {
   /* The light runs around the rim and leaves the words alone. */
   background:
     linear-gradient(var(--ink-3), var(--ink)) padding-box,
-    linear-gradient(112deg, transparent calc(var(--glance) - 22%), white var(--glance), transparent calc(var(--glance) + 10%)) border-box,
+    linear-gradient(112deg, transparent calc(var(--light) - 26%), rgb(255 255 255 / var(--near)) var(--light), transparent calc(var(--light) + 14%)) border-box,
     var(--opal-rim) border-box;
 }
 .hub-shell :is(.hub-panel, .hub-banner-actions) .btn { animation: none; }
@@ -2920,8 +2927,8 @@ button:focus-visible {
 .hub-cost.short { color: var(--foe-bright); }
 .hub-max { font: 500 var(--fs-md) var(--serif); color: var(--gold-light); }
 
-.hub-weapon { align-self: center; height: 190px; aspect-ratio: 3 / 4; border-radius: var(--cut-md); corner-shape: bevel; overflow: hidden; box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 28%, transparent); }
-.hub-weapon img { width: 100%; height: 100%; object-fit: cover; }
+.hub-weapon { display: flex; align-items: center; gap: 24px; }
+.hub-weapon img { flex: none; height: 190px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--cut-md); corner-shape: bevel; box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 28%, transparent); }
 
 .hub-charms { display: grid; gap: 7px; }
 .hub-charm { position: relative; display: flex; align-items: center; gap: 14px; padding: 7px 10px; text-align: left; border-radius: var(--cut-sm); corner-shape: bevel; border: 1.5px solid transparent; cursor: pointer; }
@@ -3017,7 +3024,7 @@ button:focus-visible {
   .hub-side { grid-column: 1 / -1; }
   .hub-side::before { inset: -110px -60px 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-page) 94%, transparent) 110px); }
   .screen.hub[data-page="banner"] .key { background-position: var(--focus, 74%) center; }
-  .screen.hub[data-page="banner"] .dark { background: linear-gradient(0deg, var(--ink-page) 34%, transparent 74%); }
+  .screen.hub[data-page="banner"] .dark { background: linear-gradient(color-mix(in srgb, var(--ink-page) 86%, transparent), transparent 13%), linear-gradient(0deg, var(--ink-page) 34%, transparent 74%); }
   .hub-banner { place-items: end center; padding-inline: 26px; }
 }
 
@@ -3079,14 +3086,17 @@ button:focus-visible {
 .sheet-nav button { min-height: 50px; padding-left: 14px; border-left: 3px solid transparent; text-align: left; font: 500 var(--fs-lg) var(--serif); color: var(--text-muted); transition: color .18s; }
 .sheet-nav button:hover { color: var(--text-bright); }
 .sheet-nav .on { color: var(--text-bright); border-left-color: var(--opal); }
-.sheet-body { padding: 30px 40px 34px; overflow-y: auto; scrollbar-width: thin; outline: none; }
-.sheet:not(.solo) > .sheet-body { padding-top: 72px; }
+/* What runs past the end fades out, so a sheet that scrolls says so. */
+.sheet-body { padding: 30px 40px 44px; overflow-y: auto; scrollbar-width: thin; outline: none; mask-image: linear-gradient(black calc(100% - 44px), transparent); }
+/* The first row stands level with the first name beside it. */
+.sheet:not(.solo) > .sheet-body { padding-top: 93px; }
 .sheet-body:focus-visible { box-shadow: inset 0 0 0 2px var(--opal); }
 .sheet-close { position: absolute; top: 14px; right: 16px; display: grid; place-items: center; width: 48px; height: 48px; font: 40px/1 var(--serif); color: var(--text-muted); }
 .sheet-close:hover { color: var(--text-bright); }
 .sheet-group { margin: 26px 0 4px; font: italic 500 var(--fs-lg)/1.2 var(--serif); color: var(--text-muted); }
-.sheet-group:first-child { margin-top: 0; }
+.sheet-group:first-child { margin-top: 12px; }
 .sheet-note { margin: 0 0 12px; font-size: var(--fs-body); line-height: 1.35; color: var(--text-muted); text-wrap: pretty; }
+.sheet-body > .sheet-note:first-child { margin-top: 14px; }
 .sheet-status { min-height: 28px; margin: 14px 0 0; font-size: var(--fs-body); color: var(--gold-light); }
 .sheet-actions { display: flex; justify-content: flex-end; padding-top: 14px; }
 .sheet-btn, .set-key {
@@ -3103,7 +3113,7 @@ button:focus-visible {
 .sheet-btn:disabled { color: var(--text-dim); border-color: var(--hairline); cursor: default; }
 .sheet-btn.danger { color: var(--foe-soft); border-color: var(--foe); background: color-mix(in srgb, var(--foe-lo) 42%, var(--ink-2)); }
 
-.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-md); color: var(--text-bright); }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; box-sizing: border-box; padding: 9px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-md); color: var(--text-bright); }
 .set-row small { display: block; font-size: var(--fs-xs); color: var(--text-muted); }
 .set-choice { display: flex; gap: 24px; }
 .set-key { min-width: 104px; }
@@ -3130,7 +3140,8 @@ button:focus-visible {
 .guide-words > div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .guide-words dt { font-size: var(--fs-md); }
 .guide-words dd { margin: 0; }
-.credits h3 { margin: 0; font: italic 500 44px/1 var(--serif); color: var(--text-bright); }
+.sheet-body :is(.set-row, .guide-topic, .guide-words > div, .odds-rules li, .history li):last-child { border-bottom: 0; }
+.credits h3 { margin: 0 0 12px; font: italic 500 44px/1 var(--serif); color: var(--text-bright); }
 .credits h4 { margin: 22px 0 2px; font: italic 500 var(--fs-md) var(--serif); color: var(--text-muted); }
 .credits p { margin: 0; font-size: var(--fs-body); line-height: 1.35; color: var(--text); }
 
@@ -3175,10 +3186,12 @@ button:focus-visible {
 .pad :is(button, input, select, [tabindex]):focus { outline: 2px solid var(--opal); outline-offset: 4px; }
 
 @media (max-width: 659px) and (orientation: portrait) {
+  /* The gear keeps the place and size it has in battle. */
+  .screen-menu { top: 14px; right: 16px; zoom: var(--hand-scale); }
   .sheet:not(.solo, .results) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: min(900px, calc(100dvh / var(--ui) - 32px)); }
-  .sheet-nav { flex-flow: row wrap; gap: 0 14px; padding: 22px 26px 12px; border-right: 0; border-bottom: 1px solid var(--hairline); }
-  .sheet-nav h2 { width: 100%; margin: 0 0 4px; font-size: 52px; }
-  .sheet-nav button { padding: 0 6px; border-left: 0; border-bottom: 3px solid transparent; }
+  .sheet-nav { flex-flow: row wrap; gap: 0 26px; padding: 22px 26px 12px; border-right: 0; border-bottom: 1px solid var(--hairline); }
+  .sheet-nav h2 { width: 100%; margin: 0 0 12px; font-size: 52px; }
+  .sheet-nav button { padding: 0; border-left: 0; border-bottom: 3px solid transparent; }
   .sheet-nav .on { border-bottom-color: var(--opal); }
   .sheet:not(.solo) > .sheet-body { padding-top: 24px; }
   .hub-goals { grid-template-columns: 1fr; padding: 0 26px 26px; width: 100%; }
@@ -3189,6 +3202,7 @@ button:focus-visible {
   .title-run { left: 0; right: 0; text-align: center; }
 }
 @media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 560px) {
+  .screen-menu { top: 6px; right: calc(12px + env(safe-area-inset-right)); zoom: .82; }
   .title-run { top: calc(100% + 4px); }
   .result-party { margin-bottom: 14px; }
 }

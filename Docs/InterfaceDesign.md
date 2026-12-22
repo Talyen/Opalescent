@@ -18,13 +18,13 @@ Let interface objects behave consistently too. A raised card invites attention. 
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
-**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline, never a box. State a fact once: a tab that names the page needs no heading repeating it, and a track that shows its steps needs no pips.
+**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline exactly as wide as the word, never a box or the width of the cell. Widen the area that takes a press with an unseen `::before`. Where a list or a row of tabs runs past its edge, fade that edge. State a fact once: a tab that names the page needs no heading repeating it, and a track that shows its steps needs no pips.
 
 ## Ink and opal
 
 The interface borrows two things from the paintings. **Ink** makes every surface: frameless, near-black and cut evenly like a stone. **Opal** is the only ornament, and it always means something: this is chosen, or this is the one thing to press. If two unrelated things on a screen are opal, one of them is wrong.
 
-**Opal answers light.** Each shard turns to a second color where the light crosses it. The light stands under the pointer on a plate or the wordmark. Without a pointer it crosses a plate once every seven seconds and rests between passes. A rim glints once as its piece is chosen, then stays still. Nothing in battle glints on its own. Reduced motion keeps only the light under the pointer.
+**Opal answers light.** Each shard turns to a second color where the light crosses it. One light follows the pointer for every plate and the wordmark, easing after it rather than snapping. A plate starts to catch it about 150px away, so it brightens on approach and dims the same way on leaving. Away from the pointer a slow pass crosses each plate every seven seconds, and it gives way as the pointer nears. A rim glints once as its piece is chosen, then stays still. Nothing in battle glints on its own. Reduced motion keeps only the light under the pointer.
 
 **Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for XP and Level, copper for Materials and Weapon, jade for Charm, ruby for Skills, gold for Rank, amethyst for Opals.
 

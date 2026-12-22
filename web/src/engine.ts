@@ -1071,7 +1071,7 @@ export class CombatEngine {
         break;
     }
     if (def.curio) this.curios.push(def.curio);
-    this.choiceResult = def.curio ? def.title : 'Spoils Taken';
+    this.choiceResult = def.curio ? 'Curio Claimed' : 'Spoils Taken';
     this.recordChoice(def.title);
     this.mark('proceed');
     this.emit();

@@ -320,9 +320,10 @@
 .shrine[data-scene="event"] .shrine-cap .btn { position: relative; inset: auto; translate: none; margin: 16px 0 0; }
 
 @media (max-aspect-ratio: 1/1) {
-  .event-art { inset: 0 0 auto; width: 100%; height: 54vh; mask-image: linear-gradient(black 60%, transparent); }
+  /* Between the party and the words, so neither covers the painting. */
+  .event-art { inset: 20vh 0 auto; width: 100%; height: 30vh; mask-image: linear-gradient(transparent, black 22% 70%, transparent); }
   .shrine[data-scene="event"] .shrine-party { left: 50%; translate: -50% 0; }
-  .shrine[data-scene="event"] .shrine-cap { top: 47vh; translate: none; width: calc(100vw / var(--pick-scale) - 80px); max-width: none; padding: 0; }
+  .shrine[data-scene="event"] .shrine-cap { top: calc(49vh / var(--pick-scale)); translate: none; width: calc(100vw / var(--pick-scale) - 80px); max-width: none; padding: 0; }
 }
 @media (max-aspect-ratio: 1/1) {
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 158px; }

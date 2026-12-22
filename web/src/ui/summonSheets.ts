@@ -67,7 +67,7 @@ export function openHistory(save: SaveState) {
     html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>Summon History</h2>
-        ${rows.length ? `<ul class="history">${rows.join('')}</ul>${rows.length === SUMMON_HISTORY ? `<p class="sheet-note">Only the last ${SUMMON_HISTORY} are kept.</p>` : ''}` : '<p class="sheet-note">Nothing summoned yet.</p>'}
+        ${rows.length ? `<ul class="history">${rows.join('')}</ul>${rows.length === SUMMON_HISTORY ? `<p class="sheet-note">Only the last ${SUMMON_HISTORY} are kept.</p>` : ''}` : '<p class="sheet-note">Nothing summoned yet</p>'}
       </div>${CLOSE}
     </section>`
   });

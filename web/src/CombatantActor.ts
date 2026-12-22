@@ -1,3 +1,4 @@
+import { approach } from './easing';
 import { battleArt, heroMeasurements } from './heroScale';
 import { CENTRE_GAP, MIDLINE } from './staging';
 import { Container, type Filter, Graphics, MeshPlane, Rectangle, Sprite, type Texture } from 'pixi.js';
@@ -47,8 +48,6 @@ const FALL_ANYWAY = 0.9;
 const easeOut = (t: number) => 1 - (1 - t) ** 2;
 const easeIn = (t: number) => t * t * t;
 const easeInOut = (t: number) => t * t * (3 - 2 * t);
-/** Moves a value toward its goal at the same speed on every display, whatever its refresh rate. */
-export const approach = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 /** Reach of a strike over time: -1 is fully drawn back and 1 is full extension. */
 export function strikeReach(t: number): number {

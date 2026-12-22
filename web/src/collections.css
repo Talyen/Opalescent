@@ -38,8 +38,21 @@
   flex: none;
   justify-content: space-between;
   overflow-x: auto;
+  scroll-padding-inline: 52px;
   scrollbar-width: thin;
   border-bottom: 1px solid var(--hairline);
+  /* Where more tabs wait past an edge, that edge fades. */
+  mask-image: linear-gradient(90deg, transparent, black var(--before), black calc(100% - var(--after)), transparent);
+}
+@property --before { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --after { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .collections nav { animation: more-tabs linear both; animation-timeline: scroll(self inline); }
+}
+@keyframes more-tabs {
+  from { --before: 0px; --after: 44px; }
+  12%, 86% { --before: 44px; --after: 44px; }
+  97%, to { --before: 44px; --after: 0px; }
 }
 .collections nav button {
   flex: none;
@@ -47,11 +60,16 @@
   border: none;
   border-radius: 0;
   color: var(--text-muted);
-  padding: 8px 10px;
+  --drop: 8px;
+  padding: var(--drop) 10px;
 }
+.collections nav button:first-child { padding-left: 0; }
+.collections nav button:last-child { padding-right: 0; }
 .collections nav [aria-pressed=true] {
   color: var(--text-bright);
-  background: url('/assets/opal_rim.webp') bottom / 100% 3px no-repeat;
+  /* As wide as the word, whatever room stands around it. */
+  background: url('/assets/opal_rim.webp') 0 calc(100% + var(--drop)) / 100% 3px no-repeat;
+  background-origin: content-box;
 }
 .collections .filters { margin: clamp(6px, 2vh, 24px) 0; }
 .collections .filters strong { font-size: var(--fs-lg); font-weight: 500; }
@@ -142,6 +160,9 @@
   justify-content: center;
 }
 .collections .tile .piece-name { margin-top: 9px; }
+/* A name on two lines keeps its lock beside the words. */
+.collections .tile .piece-name { display: block; text-align: center; text-wrap: balance; }
+.collections .tile .piece-name :is(span, i) { margin-left: 7px; vertical-align: -2px; }
 .collections .piece-name svg, .collections .piece-name i { color: var(--gold-light); font-style: normal; }
 .collections small, .collections .subtitle { color: var(--text-muted); font-size: var(--fs-xs); }
 .collections .inspection {
@@ -165,7 +186,9 @@
 .collections .exhibit div { display: flex; gap: 12px; }
 .collections article {
   overflow: auto;
-  padding: 4vh 18px 24px 5px;
+  padding: 4vh 18px 44px 5px;
+  /* What runs past the end fades out, as it does on a sheet. */
+  mask-image: linear-gradient(black calc(100% - 44px), transparent);
   scrollbar-color: var(--gold-deep) transparent;
 }
 .collections h2 { font-size: clamp(34px, 6vh, 62px); color: var(--text-bright); margin: 5px 0 16px; font-style: italic; }
@@ -227,7 +250,8 @@
   .collections { font-size: 18px; padding-inline: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right)); }
   .collections header > button:first-child { margin-left: -8px; }
   .collections nav, .collections footer, .collections .filters { gap: 5px; }
-  .collections nav button, .collections button { padding: 4px 8px; }
+  .collections button { padding: 4px 8px; }
+  .collections nav button { --drop: 4px; padding: var(--drop) 8px; }
   .collections .shelves { gap: 12px; }
   .collections .inspection { gap: 2vw; grid-template-columns: 2fr 3fr; }
   .collections article { padding-top: 0; }
@@ -238,7 +262,8 @@
   .collections footer { flex-wrap: wrap; }
   .collections .inspection { display: block; overflow-y: auto; }
   .collections .exhibit { height: 45vh; margin-bottom: 20px; }
-  .title-lockup .actions .btn { padding-inline: 14px; }
+  .title-lockup .actions .btn { padding-inline: 26px; }
+  .title-lockup .actions .btn-quiet { --pad: 14px; padding-inline: var(--pad); }
 }
 
 .collections .tile > code { position: static; display: block; }

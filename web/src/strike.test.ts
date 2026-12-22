@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { approach, STRIKE_IMPACT, strikeReach } from './CombatantActor';
+import { STRIKE_IMPACT, strikeReach } from './CombatantActor';
+import { approach } from './easing';
 
 describe('strike motion', () => {
   it('draws back, lands at the impact beat and returns without a jump', () => {

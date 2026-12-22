@@ -113,8 +113,7 @@ export function createHubScreen(
 
   function weaponPanel(): string {
     const tier = weaponTier(save, selectedHero);
-    return `<h4>${SIGNATURE_WEAPONS[selectedHero]}</h4>
-      <div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/></div>
+    return `<div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/><h4>${SIGNATURE_WEAPONS[selectedHero]}</h4></div>
       ${track(weaponGrowth(selectedHero), tier, 'Tier')}
       ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'materials', tier >= MAX_WEAPON_TIER)}`;
   }
