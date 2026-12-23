@@ -1,6 +1,6 @@
 # Main character variants, 23 December 2026
 
-The favorite from the [first six](MainCharacter-2026-12-23.md) is **A, The Waker**, first take. These variants refine her. **None is final yet.** A [third round](MainCharacterRound3-2026-12-23.md) carries 1 and 6 further. A male version waits until she is.
+The favorite from the [first six](MainCharacter-2026-12-23.md) is **A, The Waker**, first take. These variants refine her. **6, second take, is final.** A [third round](MainCharacterRound3-2026-12-23.md) carried 1 and 6 further, but the original was kept. Her [male version](MainCharacterMale-2026-12-23.md) follows.
 
 ## What stays
 

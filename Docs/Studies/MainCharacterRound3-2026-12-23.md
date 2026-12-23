@@ -1,6 +1,6 @@
 # Main character, third round, 23 December 2026
 
-The [variants](MainCharacterVariants-2026-12-23.md) left two directions: **1, Refined** with the opal seams of 6, and **6, Unfinished**, improved. **None is final yet.** The male version still waits.
+The [variants](MainCharacterVariants-2026-12-23.md) left two directions: **1, Refined** with the opal seams of 6, and **6, Unfinished**, improved. **None was taken.** The original [6, second take](MainCharacterVariants-2026-12-23.md) is final.
 
 The idea they share: she broke along with her sword and was mended the same way. The seams are healed and calm, never wounds, and stay few enough to read at party size.
 
