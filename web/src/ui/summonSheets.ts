@@ -1,6 +1,6 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
-import { sound } from '../audio';
-import { heroArt, makeHero, paintingStyle, ROSTER, weaponArt } from '../content';
+import { type RiftId, sound } from '../audio';
+import { heroArt, makeHero, paintingFace, paintingStyle, ROSTER, weaponArt } from '../content';
 import {
   averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
   type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_MATERIALS, SUMMON_HISTORY, weaponGrowth
@@ -9,8 +9,7 @@ import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
 import { openDialog } from './dialogs';
 import { resourceIcon } from './resources';
-import { dealCards } from './summonCards';
-import { nextScene, playScene, type SceneId } from './summonScenes';
+import { openRift, type Rift, riftId } from './summonRift';
 
 const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
 const percent = (chance: number) => `${(chance * 100).toFixed(chance < 1 && chance * 100 % 1 ? 1 : 0)}%`;
@@ -104,42 +103,50 @@ export function tell(save: SaveState, results: readonly PullResult[]): Told[] {
 }
 const gained = (materials: number) => (materials ? `<span>${resourceIcon('materials')}+${materials} Materials</span>` : '');
 
-const heroHtml = ({ hero, name, outcome, materials, result }: Told) => `<i class="reveal-stone"></i>
-  <div class="reveal-art" style="${paintingStyle(heroArt(result.heroId!))}"></div>
-  <div class="reveal-words z"><h2>${name}</h2><p>${hero!.title}</p>
-    <p class="reveal-gain">${outcome}${gained(materials)}</p></div>`;
+/** The banner's own hero, then heroes met for the first time, then the rest, and weapons after them all. */
+const place = ({ hero, result }: Told) =>
+  (!hero ? 3 : result.banner === 'limited' && result.heroId === LIMITED_FEATURED_HERO ? 0 : result.duplicate ? 2 : 1);
+const inOrder = (told: readonly Told[]) => [...told].sort((a, b) => place(a) - place(b));
 
 /** How long a weapon among ten is shown before the next. A hero always waits for the player. */
 const WEAPON_MS = 1500;
 /** Presses this soon after something appears were meant for what came before. */
 const SETTLE_MS = 350;
 
-/** Lights gather, the way opens, and each result is shown in turn: weapons first, heroes last. */
-export function reveal(save: SaveState, results: readonly PullResult[], done: (seen: boolean) => void, scene?: SceneId) {
-  const id = scene ?? nextScene();
-  const told = tell(save, results);
-  const order = [...told.filter((r) => !r.hero), ...told.filter((r) => r.hero)];
+/** The player cuts a rift that opens onto the first result. Heroes come first, each cut out of the one before, then weapons. */
+export function reveal(save: SaveState, results: readonly PullResult[], done: () => void, id: RiftId = riftId()) {
+  const order = inOrder(tell(save, results));
   const many = order.length > 1;
-  let at = -1;
+  const paintings = new Map<string, HTMLImageElement>();
+  for (const { hero, image, result } of order) {
+    const path = hero ? heroArt(result.heroId!) : image;
+    if (paintings.has(path)) continue;
+    const painting = new Image();
+    painting.src = path;
+    paintings.set(path, painting);
+  }
+  let at = 0;
   let shown = performance.now();
   let timer = 0;
   let finished = false;
+  /** The skin still covers the result at `at`. */
+  let cutting = true;
+  let rift: Rift | undefined;
 
   const finish = () => {
     if (finished) return;
     finished = true;
     if (!many) sound.playModalClose();
     dialog.close();
-    // Cards leave every result face up on the table, so no sheet repeats them.
-    done(!!table);
+    done();
   };
   const dialog = openDialog({
     label: 'Summoning',
     back: () => { skip(); return true; },
-    onClose: () => { window.clearTimeout(timer); play?.stop(); table?.stop(); },
-    html: `<section class="summoning gathering">
-      <canvas aria-hidden="true"></canvas>
+    onClose: () => { window.clearTimeout(timer); rift?.stop(); },
+    html: `<section class="summoning gathering waiting">
       <div class="reveal" aria-live="polite"></div>
+      <canvas aria-hidden="true"></canvas>
       <footer class="z"><button type="button" class="btn" id="summon-next">Continue</button><button type="button" class="btn-quiet" id="summon-skip" data-autofocus>Skip</button></footer>
     </section>`
   });
@@ -149,103 +156,105 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: (s
   const nextKey = wrap.querySelector<HTMLButtonElement>('#summon-next')!;
   const skipKey = wrap.querySelector<HTMLButtonElement>('#summon-skip')!;
 
-  function show(i: number) {
+  /** Puts a result on the page, whether or not the skin still covers it. */
+  function build(i: number) {
     window.clearTimeout(timer);
-    play?.stop();
-    const now = order[i];
-    if (!now) { finish(); return; }
-    // Light still fills the screen as the first result appears.
-    const first = at < 0 && section.classList.contains('gathering');
     at = i;
-    shown = performance.now();
-    section.classList.remove('gathering');
-    wrap.setAttribute('aria-label', now.name);
+    const now = order[i];
     if (now.hero) {
-      const alone = first ? ' alone' : '';
-      stage.className = `reveal of-hero${alone}`;
-      stage.innerHTML = heroHtml(now);
-      sound.playResolveBell(true);
-    } else {
-      const id = now.result.weapon ?? ROSTER[0];
-      const owner = heroName(id);
-      const step = weaponGrowth(id).find((growth) => growth.at === now.result.tier);
-      stage.className = 'reveal of-weapon';
-      stage.innerHTML = `<div class="reveal-haze" style="background-image:url(${now.image})"></div>
-        <img class="reveal-weapon" src="${now.image}" alt="" draggable="false"/>
-        <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(id) ? `${owner}’s weapon` : `Waits for ${owner}`}</p>
-          <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.materials)}</p></div>`;
-      sound.playSummon('weapon');
-      if (many && !reducedMotion()) timer = window.setTimeout(() => show(i + 1), WEAPON_MS);
+      stage.className = 'reveal of-hero';
+      stage.innerHTML = `<div class="reveal-art" style="${paintingStyle(heroArt(now.result.heroId!))}"></div>
+        <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
+          <p class="reveal-gain">${now.outcome}${gained(now.materials)}</p></div>`;
+      return;
     }
-    if (first) stage.insertAdjacentHTML('beforeend', '<i class="reveal-flash"></i>');
-    skipKey.hidden = i === order.length - 1;
+    const owner = now.result.weapon ?? ROSTER[0];
+    const step = weaponGrowth(owner).find((growth) => growth.at === now.result.tier);
+    stage.className = 'reveal of-weapon';
+    stage.innerHTML = `<div class="reveal-haze" style="background-image:url(${now.image})"></div>
+      <img class="reveal-weapon" src="${now.image}" alt="" draggable="false"/>
+      <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
+        <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.materials)}</p></div>`;
+  }
+
+  /** The result stands clear and says who or what it is. One the rift opened onto has already made its entrance. */
+  function land(torn = false) {
+    const now = order[at];
+    cutting = false;
+    shown = performance.now();
+    rift?.halt();
+    section.classList.remove('gathering', 'waiting', 'opening');
+    section.classList.toggle('torn', torn);
+    wrap.setAttribute('aria-label', now.name);
+    if (!now.hero) {
+      sound.playSummon('weapon', id);
+      if (many && !reducedMotion()) timer = window.setTimeout(() => show(at + 1), WEAPON_MS);
+    }
+    skipKey.hidden = at === order.length - 1;
     nextKey.focus({ preventScroll: true });
+  }
+
+  /** Shows a result at once. */
+  function show(i: number) {
+    if (!order[i]) { finish(); return; }
+    if (i !== at || !stage.firstChild) build(i);
+    if (order[i].hero) sound.playSummon('reveal', id);
+    land();
+  }
+
+  /** On to the next result. A hero's painting is cut open onto what follows it. */
+  function next() {
+    const last = order[at];
+    const art = last.hero ? paintings.get(heroArt(last.result.heroId!)) : undefined;
+    if (!order[at + 1] || !rift || !art?.naturalWidth || reducedMotion()) { show(at + 1); return; }
+    cutting = true;
+    shown = performance.now();
+    rift.turn({ image: art, face: paintingFace(last.result.heroId!) }, !!order[at + 1].hero);
   }
 
   /** Straight to the next hero, or past everything when none is left. */
   function skip() {
-    if (table) { if (meeting) meeting(); else if (table.left()) table.turnAll(); else finish(); return; }
-    const hero = order.findIndex((r, i) => i > at && r.hero);
+    const hero = order.findIndex((r, i) => (cutting ? i >= at : i > at) && r.hero);
     if (hero >= 0) show(hero);
-    else if (at < 0 && !many) show(0);
+    else if (cutting && !many) show(0);
     else finish();
   }
   const settled = () => performance.now() - shown > SETTLE_MS;
   let from: [number, number] | undefined;
   section.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; });
   section.addEventListener('click', (e) => {
-    if (table) {
-      const card = (e.target as Element).closest<HTMLElement>('.deal-card');
-      if (meeting) { if (settled()) meeting(); }
-      else if (card) table.turn(Number(card.dataset.i));
-      else if ((e.target as Element).closest('button')) skip();
-      return;
-    }
     const skips = (e.target as Element).closest('#summon-skip');
-    // The keyboard rests on Skip, so its first press makes the cut too. Escape still skips.
+    // The keyboard rests on Skip, so its presses cut too. Escape still skips.
     const keyed = e.detail === 0;
-    if (at < 0 && play?.press && (keyed || !skips)) {
+    if (cutting && rift && (keyed || !skips)) {
       const middle: [number, number] = [innerWidth / 2, innerHeight / 2];
       const [x, y] = keyed ? middle : from ?? middle;
       const [x2, y2] = keyed ? middle : [e.clientX, e.clientY];
-      if (play.press(x, y, x2, y2)) { shown = performance.now(); return; }
+      if (rift.press(x, y, x2, y2)) { shown = performance.now(); return; }
     }
     // Aiming at Skip is always meant. A key held since Summon is not.
-    if (skips ? e.detail || settled() : settled()) {
-      if (skips) skip();
-      else show(at + 1);
-    }
+    if (skips ? !(e.detail || settled()) : !settled()) return;
+    if (skips) skip();
+    else if (cutting) show(at);
+    else next();
   });
 
-  // Every painting is fetched while the lights gather.
-  for (const { hero, image, result } of order) new Image().src = hero ? heroArt(result.heroId!) : image;
-  let play: ReturnType<typeof playScene> | undefined;
-  /** Set while a hero turned from a card fills the screen: puts the cards back. */
-  let meeting: (() => void) | undefined;
-  let table: ReturnType<typeof dealCards> | undefined;
-  if (id === 'cards') {
-    section.classList.replace('gathering', 'dealing');
-    const label = (left: number) => {
-      nextKey.textContent = left ? (many ? 'Turn All' : 'Turn') : 'Continue';
-      if (!left) nextKey.focus({ preventScroll: true });
-    };
-    skipKey.hidden = true;
-    label(order.length);
-    table = dealCards(stage, told, (told, then) => {
-      const over = document.createElement('div');
-      over.innerHTML = heroHtml(told);
-      over.className = 'reveal of-hero alone';
-      over.insertAdjacentHTML('beforeend', '<i class="reveal-flash"></i>');
-      section.insertBefore(over, section.querySelector('footer'));
-      shown = performance.now();
-      sound.playResolveBell(true);
-      nextKey.textContent = 'Continue';
-      nextKey.focus({ preventScroll: true });
-      meeting = () => { if (!many) { finish(); return; } meeting = undefined; over.remove(); shown = performance.now(); then(); };
-    }, label);
-    nextKey.focus({ preventScroll: true });
-  } else if (reducedMotion()) show(0);
-  else play = playScene(wrap.querySelector('canvas')!, id, order.map((r) => ({ hero: !!r.hero })), (cue, rate) => sound.playSummon(cue, rate), () => show(0));
+  if (reducedMotion()) { show(0); return; }
+  let first = true;
+  rift = openRift(wrap.querySelector('canvas')!, id, {
+    hear: (cue, rate) => sound.playSummon(cue, id, rate),
+    covered() {
+      build(first ? 0 : at + 1);
+      first = false;
+      section.classList.remove('waiting');
+      section.classList.add('gathering');
+    },
+    opening: () => section.classList.add('opening'),
+    done: () => land(true)
+  });
+  if (!rift) { show(0); return; }
+  // Heroes cut last, so the light turns opal as the skin gives way.
+  rift.begin(order.map((r) => ({ hero: !!r.hero })).reverse());
 }
 
 /** Everything ten summons brought, heroes first. */
@@ -253,7 +262,7 @@ export function openResults(save: SaveState, results: readonly PullResult[]) {
   sound.playModal();
   const materials = results.reduce((sum, r) => sum + r.materials, 0);
   const told = tell(save, results);
-  const cards = [...told.filter((r) => r.hero), ...told.filter((r) => !r.hero)].map(({ hero, name, image, outcome }, i) =>
+  const cards = inOrder(told).map(({ hero, name, image, outcome }, i) =>
     `<li class="${hero ? 'hero' : 'weapon'}" style="--i:${i}"><img src="${image}" alt=""/><span>${name}</span><small>${outcome}</small></li>`);
   openDialog({
     label: 'Summoned',

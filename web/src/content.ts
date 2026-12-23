@@ -713,6 +713,9 @@ const FACES: Readonly<Record<HeroId, number>> = {
 };
 
 /** The inline style for a full-screen painting. Any other scenery stays centered. */
+/** The same place as a part of the painting's width, from 0 to 1. */
+export const paintingFace = (id: HeroId) => FACES[id] / 100;
+
 export function paintingStyle(path: string): string {
   const hero = ROSTER.find((id) => heroArt(id) === path);
   return `background-image:url(${path})${hero ? `;--face:${FACES[hero]}%` : ''}`;

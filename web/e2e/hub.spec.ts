@@ -194,7 +194,7 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await expect(page.locator('.odds-heroes li')).toHaveCount(ROSTER.length);
 });
 
-test('ten summons cost ten, show weapons then the hero, and end on every result', async ({ page }) => {
+test('ten summons cost ten, show the hero then weapons, and end on every result', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 900, pity: 45 })));
   await open(page);
   await page.locator('#t-summon').click();
@@ -202,15 +202,16 @@ test('ten summons cost ten, show weapons then the hero, and end on every result'
   // Only the guaranteed summon brings a hero.
   await rollSummons(page, 0.99);
   await page.locator('#h-pull10').click();
-  // Left alone, the build-up ends by itself on the first weapon, and weapons follow one another.
-  await expect(page.locator('.reveal.of-weapon h2')).toHaveText('Low Moon Scythe', { timeout: 15_000 });
-  await expect(page.locator('#summon-next')).toBeFocused();
-  // Skip passes the weapons but never a hero.
-  await page.locator('#summon-skip').click();
+  // Left alone, the rift cuts itself and opens onto the hero, who waits for the player.
+  await expect(page.locator('.reveal.of-hero .reveal-words')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.reveal.of-hero')).toContainText('Joins You');
-  await expect(page.locator('#summon-skip')).toBeHidden();
+  await expect(page.locator('#summon-next')).toBeFocused();
+  // The hero is cut open in turn onto the first weapon, and Skip passes the rest.
   await page.waitForTimeout(400);
   await page.keyboard.press('Enter');
+  await expect(page.locator('.reveal.of-weapon h2')).toBeVisible();
+  await expect(page.locator('.reveal.of-weapon h2')).toHaveText('Low Moon Scythe');
+  await page.locator('#summon-skip').click();
   const results = page.getByRole('dialog', { name: 'Summoned' });
   await expect(results.locator('.summoned li')).toHaveCount(10);
   await expect(results.locator('.summoned .hero')).toHaveCount(1);
@@ -261,7 +262,7 @@ test('a hero who answers is met on their own painting, then waits in Heroes', as
   await page.locator('#t-summon').click();
   await rollSummons(page, 0.001);
   await page.locator('#h-pull').click();
-  // The lights gather first, and a press moves past them.
+  // The dark waits to be cut, and Skip goes straight to the hero.
   await expect(page.locator('.summoning.gathering')).toBeVisible();
   await page.locator('#summon-skip').click();
   const hero = page.getByRole('dialog', { name: 'Ondine' });

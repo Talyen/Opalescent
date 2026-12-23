@@ -3,7 +3,7 @@
 import { closedOffers, openedSince } from '../../achievements';
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
-import { sound } from '../../audio';
+import { type RiftId, sound } from '../../audio';
 import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, paintingStyle, ROSTER } from '../../content';
 import { ACT_BOSSES } from '../../enemies';
 import { PLACES } from '../../discoveries';
@@ -22,8 +22,6 @@ import { play } from '../modes';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
-import type { SceneId } from '../summonScenes';
-import { prepareScenes } from '../summonScenes';
 import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
 
 const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
@@ -422,7 +420,6 @@ export function createHubScreen(
   }
 
   function render() {
-    if (tab === 'banner') prepareScenes();
     const shown = host.querySelector<HTMLElement>('.screen.hub')?.dataset.page;
     if (shown && shown !== tab) turn(draw);
     else draw();
@@ -503,7 +500,7 @@ export function createHubScreen(
   }
 
   /** Shows summons already in the save. One leaves its outcome on the page. Ten are gathered on a sheet. */
-  function land(results: readonly PullResult[], scene?: SceneId) {
+  function land(results: readonly PullResult[], rift?: RiftId) {
     const several = results.length > 1;
     landed = several ? [] : results;
     bannerKind = results[0].banner;
@@ -511,7 +508,7 @@ export function createHubScreen(
     // Where the player returns to once the reveal closes: the same button, or whatever can still be pressed.
     const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
     back.find(Boolean)?.focus({ preventScroll: true });
-    reveal(save, results, (seen) => { if (several && !seen) openResults(save, results); }, scene);
+    reveal(save, results, () => { if (several) openResults(save, results); }, rift);
   }
 
   function showHero(id: HeroId) {

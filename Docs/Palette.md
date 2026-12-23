@@ -30,7 +30,7 @@ Translucent variants are written as `color-mix(in srgb, var(--token) N%, transpa
 - `opal_rim.webp` (`--opal-rim`) has deeper color, because a thin rim shows so little of it. It edges the selected card, medallion, acting portrait and tab.
 - `opal_fire.webp` has the same shards as `opal.webp` in the colors they turn when light crosses them. `--glance` in `styles.css` says where the light stands and `ui/light.ts` moves it with the pointer.
 
-`opal` is the flat stand-in where a texture cannot go, such as an underline or a focus ring. `opalGlow` is the light around a selection. Never replace either with a rainbow gradient. The light in a summon's build-up (`ui/summonScenes.ts`) is the one place opal is made of separate colored lights, because there it shines instead of filling a surface.
+`opal` is the flat stand-in where a texture cannot go, such as an underline or a focus ring. `opalGlow` is the light around a selection. Never replace either with a rainbow gradient. The light in a summon's rift (`ui/summonRift.ts`) is the one place opal is made of separate colored lights, because there it shines instead of filling a surface.
 
 ## Content-owned colors
 

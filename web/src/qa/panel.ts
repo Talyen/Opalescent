@@ -16,7 +16,8 @@ import { catalog } from '../ui/catalog';
 import { cap, copyText, el } from '../ui/dom';
 import { EVENTS } from '../ui/screens/event';
 import { QA } from './mode';
-import { type SceneId, TRIAL_IDS, tryScene } from '../ui/summonScenes';
+import { RIFT_IDS, type RiftId } from '../audio';
+import { chooseRift } from '../ui/summonRift';
 import { forget, PRESETS, type Preset, presetSave, pullSet } from './saves';
 import { ALL_CURIOS, defaultSetup, HERO_KEYS, heroName, readSetup, writeSetup } from './setup';
 
@@ -24,7 +25,7 @@ interface Game {
   engine: CombatEngine;
   stage: BattleStage;
   save: SaveState;
-  hub: { open: (page: 'roster' | 'banner' | 'goals') => void; land: (results: readonly PullResult[], scene?: SceneId) => void };
+  hub: { open: (page: 'roster' | 'banner' | 'goals') => void; land: (results: readonly PullResult[], rift?: RiftId) => void };
   sync: () => void;
   clear: () => void;
   draw: () => void;
@@ -76,42 +77,41 @@ function go(screen: Screen) {
 }
 
 /** Shows summons that land as asked. One result is shown alone; more end on the sheet of results. */
-function summoned(wanted: readonly (HeroId | null)[], scene?: SceneId) {
+function summoned(wanted: readonly (HeroId | null)[], rift?: RiftId) {
   const { save } = game;
   const results = pullSet(save, wanted.includes(LIMITED_FEATURED_HERO) ? 'limited' : 'standard', wanted);
   persistSave(save);
   game.sync();
   go('summon');
-  game.hub.land(results, scene);
+  game.hub.land(results, rift);
 }
 
-const TRIAL_NAMES: Record<SceneId, string> = {
-  opal: 'Opal', eclipse: 'Eclipse', descent: 'Descent', rift: 'Rift', cards: 'Cards', stars: 'Stars (now)', gate: 'Gate (now)', stone: 'Stone (now)'
-};
+const RIFT_NAMES: Record<RiftId, string> = { flurry: 'Flurry', slice: 'Slice', tear: 'Tear', shatter: 'Shatter', burn: 'Burn' };
+const TRIAL_HEROES = ['No Hero', 'One Hero', 'Three Heroes'];
 
-/** A strip for judging summon animations: press a name to play it, for one summon or ten, with or without a hero. */
+/** A strip for judging the rifts: press a name to play it, for one summon or ten, with as many heroes as asked. */
 function trialStrip() {
   let ten = true;
-  let hero = true;
+  let heroes = 1;
   const strip = el('nav', 'qa-trial');
-  strip.setAttribute('aria-label', 'Summon animations');
+  strip.setAttribute('aria-label', 'Rifts');
   const render = (now?: string) => {
-    strip.innerHTML = `${TRIAL_IDS.map((id) => `<button type="button" data-scene="${id}" aria-pressed="${id === now}">${TRIAL_NAMES[id]}</button>`).join('')}
-      <i></i><button type="button" data-flip="ten">${ten ? 'Ten' : 'One'}</button><button type="button" data-flip="hero">${hero ? 'Hero' : 'No Hero'}</button>`;
+    strip.innerHTML = `${RIFT_IDS.map((id) => `<button type="button" data-rift="${id}" aria-pressed="${id === now}">${RIFT_NAMES[id]}</button>`).join('')}
+      <i></i><button type="button" data-flip="ten">${ten ? 'Ten' : 'One'}</button><button type="button" data-flip="heroes">${TRIAL_HEROES[heroes]}</button>`;
   };
-  let now: SceneId | undefined;
+  let now: RiftId | undefined;
   strip.addEventListener('click', (e) => {
-    const { scene, flip } = (e.target as Element).closest<HTMLElement>('button')?.dataset ?? {};
+    const { rift, flip } = (e.target as Element).closest<HTMLElement>('button')?.dataset ?? {};
     if (flip === 'ten') ten = !ten;
-    if (flip === 'hero') hero = !hero;
-    if (scene) now = scene as SceneId;
+    if (flip === 'heroes') heroes = (heroes + 1) % TRIAL_HEROES.length;
+    if (rift) now = rift as RiftId;
     render(now);
     if (!now) return;
     // Real summons made between trials use the same one.
-    tryScene(now);
-    const who = ROSTER[Math.floor(Math.random() * ROSTER.length)];
-    const place = Math.floor(Math.random() * 10);
-    summoned(ten ? Array.from({ length: 10 }, (_, i) => (hero && i === place ? who : null)) : [hero ? who : null], now);
+    chooseRift(now);
+    const others = ROSTER.filter((id) => id !== LIMITED_FEATURED_HERO).sort(() => Math.random() - 0.5);
+    const who = [[], [ROSTER[Math.floor(Math.random() * ROSTER.length)]], [others[0], LIMITED_FEATURED_HERO, others[1]]][heroes];
+    summoned(ten ? Array.from({ length: 10 }, (_, i) => who[i - 4] ?? null) : [who.at(-1) ?? null], now);
   });
   strip.addEventListener('keydown', (e) => e.stopPropagation());
   render();
@@ -127,7 +127,7 @@ export function openAddress(): boolean {
   if (params.has('trial')) { go('summon'); trialStrip(); return true; }
   const names = params.get('reveal')?.split(',');
   if (names) {
-    summoned(names.slice(0, 10).map((name) => HERO_KEYS[name.toLowerCase()] ?? null), TRIAL_IDS.find((id) => id === params.get('scene')));
+    summoned(names.slice(0, 10).map((name) => HERO_KEYS[name.toLowerCase()] ?? null), RIFT_IDS.find((id) => id === params.get('rift')));
     return true;
   }
   const screen = SCREENS.find((s) => s === params.get('screen'));

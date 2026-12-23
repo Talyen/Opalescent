@@ -67,7 +67,7 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Settings, their storage and what they change on the page | `settings.ts`, `ui/settingsSheet.ts`, `ui/display.ts` |
 | Stacked dialogs, the pause clock and How to Play | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
 | Summon details, history, the reveal and ten results | `ui/summonSheets.ts` |
-| The build-up before a summon is shown | `ui/summonScenes.ts`, with candidates to choose from in `ui/summonLight.ts` and `ui/summonCards.ts` |
+| The rift a summon is cut out of, with versions to choose from | `ui/summonRift.ts` |
 | Controller input and arrow-key focus | `ui/gamepad.ts`, `ui/focusNav.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
@@ -101,8 +101,8 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 | `/?qa&stop=burden&act=1` | The burden an act boss leaves. Act 2 lays it down |
 | `/?qa&stop=descent` | The choice of a deeper road |
 | `/?qa&stop=elite&act=2&deep=drowned_kings` | A fight on a deeper road |
-| `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. Add `&scene=stars`, `gate` or `stone` to choose the build-up, or a candidate: `opal`, `eclipse`, `descent`, `rift`, `cards` |
-| `/?qa&trial` | A strip over the Summon screen that plays each build-up at a press, for one or ten, with or without a hero. The Summon buttons then use the last one played |
+| `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. Add `&rift=flurry`, `slice`, `tear`, `shatter` or `burn` to choose the version |
+| `/?qa&trial` | A strip over the Summon screen that plays each rift at a press, for one or ten and none, one or three heroes. The Summon buttons then use the last one played |
 | `/?qa&screen=goals` | A menu |
 
 Add `&clean` to hide the QA button for pictures. The first name in `party` leads. The chosen place is not part of the link. [setup.ts](../web/src/qa/setup.ts) reads the addresses. Add a stop to `TEST_STOPS` in the engine and the menu, links and tests pick it up. The menu must never show an enemy's chosen move or target.
@@ -136,7 +136,7 @@ Check that turn and target changes leave every slot in place. Observe brief UI c
 
 Startup prepares sound, fonts, the selected backdrop, and only the active battle participants (or starter heroes on the title and Heroes) instead of preloading all 22 enemies upfront. Additional enemy and recruited-hero sprites, HUD art, and motion strips load on demand when those units enter battle. Release enemy decoders and compressed strips when their pack leaves. Keep the two-strip limit in [battle animation](BattleIdleAnimation.md).
 
-[Sound](../web/src/audio.ts) prepares the 34 recorded effects under `web/public/audio/` once and shares each decoded buffer across plays, falling back to synthesis if any file fails to decode. One press makes one sound, so a second interface cue within 45 ms is dropped. The first player gesture unlocks playback and starts the score.
+[Sound](../web/src/audio.ts) prepares the 56 recorded effects under `web/public/audio/` once and shares each decoded buffer across plays, falling back to synthesis if any file fails to decode. One press makes one sound, so a second interface cue within 45 ms is dropped. The first player gesture unlocks playback and starts the score.
 
 [sound_library.py](../Scripts/sound_library.py) cuts 26 of them, the interface, summon and newer battle sounds, from the shared library in Google Drive and sets their levels. To change one, name another file in its row, run it again and reload the game.
 

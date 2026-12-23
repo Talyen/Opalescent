@@ -3209,62 +3209,21 @@ button:focus-visible {
 }
 
 /* ---------- A hero answers ----------
-   A stone turns in the dark, then opens on the hero's painting. */
+   A rift is cut in the dark, and opens on the hero's painting. */
 .backdrop:has(.reveal) { background: var(--ink-deep); }
 /* Dark at once, so the result written behind it is never glimpsed first. */
 .backdrop:has(.reveal):not(.closing) { animation: none; }
 .summoning { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
-.summoning canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.summoning canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .summoning:not(.gathering) canvas { visibility: hidden; }
 .summoning footer { position: absolute; left: min(82px, calc(6vw / var(--ui))); right: min(82px, calc(6vw / var(--ui))); bottom: 76px; display: flex; align-items: center; justify-content: space-between; }
 .summoning.gathering #summon-next { visibility: hidden; }
 .summoning [hidden] { display: none; }
 .reveal { position: absolute; inset: 0; overflow: hidden; }
-.reveal-flash { position: absolute; inset: 0; background: var(--opal); pointer-events: none; }
 .reveal-haze { position: absolute; inset: -60px; background: center / cover; filter: blur(34px) brightness(.38) saturate(1.2); }
 .reveal-weapon { position: absolute; top: 9%; right: 13%; height: 82%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--cut-lg, 18px); corner-shape: bevel; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
-/* Cards dealt face down on dark cloth, turned by the player. */
-.summoning.dealing { cursor: default; }
-.of-cards { --card: min(190px, 15.4vw, 27vh); background: radial-gradient(ellipse at 50% 42%, #1a1626, var(--ink-page) 68%); }
-.of-cards.one { --card: min(330px, 60vw, 44vh); }
-.deal { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; perspective: 1500px; }
-.deal li { position: absolute; left: 50%; top: 42%; width: var(--card); aspect-ratio: 3 / 4; margin: calc(var(--card) * -2 / 3) 0 0 calc(var(--card) / -2); transform: translate(calc(var(--col) * var(--card) * 1.12), calc(var(--row) * var(--card) * 1.46)); }
-.deal-card { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: var(--text-bright); cursor: pointer; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.3, 1.25, .5, 1); }
-.deal-card.up { transform: rotateY(180deg); cursor: default; }
-.deal-card:not(.up):is(:hover, :focus-visible) { transform: translateY(-3%) rotateX(9deg) rotateY(-11deg) scale(1.05); outline: none; }
-.deal-back, .deal-face { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; corner-shape: bevel; backface-visibility: hidden; }
-.deal-back { background: linear-gradient(150deg, #cfd8ea, #56607a 38%, #aab6d0 62%, #3d4559); box-shadow: 0 18px 40px #000a; }
-.deal-back::before { content: ''; position: absolute; inset: 3px; border-radius: 14px; corner-shape: bevel; background: repeating-conic-gradient(from 45deg at 50% 50%, #17141f 0 25%, #100e17 0 50%) 0 0 / 26px 26px; }
-.deal-back::after { content: ''; position: absolute; inset: 11px; border: 1px solid #aab6d055; border-radius: 10px; corner-shape: bevel; }
-.deal-back i { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 2 / 3; transform: translate(-50%, -50%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(150deg, #dfe7f6, #6d7893 45%, #c3cde0 52%, #48516a); }
-.deal-face { transform: rotateY(180deg); background: var(--ink); box-shadow: inset 0 0 0 2px #8f9bb5; }
-.deal-face img { width: 100%; height: 100%; object-fit: cover; }
-.deal-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-deep) 92%, transparent) 8%, transparent 52%); border-radius: inherit; corner-shape: bevel; box-shadow: inset 0 0 0 2px #8f9bb5; }
-.deal-face b, .deal-face small { position: absolute; z-index: 1; left: 6px; right: 6px; text-align: center; text-shadow: 0 1px 3px var(--ink-deep); }
-.deal-face b { bottom: calc(var(--card) * .17); font: 500 clamp(12px, calc(var(--card) * .1), 32px)/1.05 var(--serif); }
-.deal-face small { bottom: calc(var(--card) * .06); font-size: clamp(11px, calc(var(--card) * .078), 20px); line-height: 1; color: var(--gold-light); }
-/* A hero cannot be hidden: the card's edge and stone are opal, and light escapes from under it. */
-.hero .deal-back { background: var(--opal-cut); }
-.hero .deal-back i { background: var(--opal-cut); background-size: 190px; }
-.hero .deal-face::after { box-shadow: inset 0 0 0 3px var(--opal); }
-.deal-card.hero::before { content: ''; position: absolute; inset: -34%; transform: translateZ(-1px); border-radius: 50%; background: conic-gradient(from 0deg, #7fe9d2, #9bbcff, #b79bff, #ff9fca, #ffcf9a, #7fe9d2); filter: blur(26px); opacity: .5; pointer-events: none; }
-.deal-card.hero.up::before { transform: translateZ(1px); }
-/* The light falls on the table, under the cards beside it. */
-.deal li { z-index: 1; }
-.deal li:has(.hero) { z-index: 0; }
-.deal li:has(.steps, :hover, :focus-visible) { z-index: 2; }
-@media (max-aspect-ratio: 1/1) { .deal li { top: 45%; } .of-cards:not(.one) { --card: min(27vw, 15.5vh, 190px); } .of-cards:not(.one) .deal li { transform: translate(calc((mod(var(--i), 3) - 1 + max(0, var(--i) - 8)) * var(--card) * 1.12), calc((round(down, var(--i) / 3, 1) - 1.5) * var(--card) * 1.42)); } }
-@media (prefers-reduced-motion: no-preference) {
-  .deal li { animation: deal .5s cubic-bezier(.2, .8, .25, 1) calc(var(--i) * 90ms + .05s) both; }
-  .deal-card.hero::before { animation: seep 1.5s ease-in-out calc(var(--n) * 90ms + .6s) infinite alternate both; }
-  .deal-card.hero:not(.up) .deal-back { animation: strain 1.4s ease-in-out calc(var(--n) * 90ms + .9s) infinite; }
-}
-@keyframes deal { from { opacity: 0; transform: translate(0, 90vh) rotate(calc(var(--col) * 22deg + 14deg)) scale(1.3); } }
-@keyframes seep { from { opacity: 0; } to { opacity: .62; } }
-@keyframes strain { 0%, 58%, 100% { transform: none; } 64%, 76%, 88% { transform: translate(1.5px, -1px) rotate(.8deg); } 70%, 82% { transform: translate(-1.5px, 1px) rotate(-.8deg); } }
 @media (max-aspect-ratio: 1/1) { .reveal-weapon { top: 7%; right: 13%; width: 74%; height: auto; } }
-.reveal-stone, .reveal-art { position: absolute; inset: 0; }
-.reveal-stone { background: linear-gradient(112deg, transparent calc(var(--glance) - 12%), white var(--glance), transparent calc(var(--glance) + 6%)), var(--opal-cut); }
+.reveal-art { position: absolute; inset: 0; }
 .reveal-art { background: var(--face, 50%) center / cover; }
 .reveal-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 90%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 62%, transparent), transparent 52%); }
 .reveal-words { position: absolute; left: min(82px, calc(6vw / var(--ui))); bottom: 164px; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
@@ -3273,33 +3232,17 @@ button:focus-visible {
 .of-weapon h2 { max-width: 7.5em; font-size: 84px; line-height: .98; text-wrap: balance; }
 .reveal .reveal-gain { display: flex; align-items: center; gap: 22px; margin: 12px 0 0; color: var(--gold-light); font-weight: 600; }
 .reveal-gain span { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 400; }
+.waiting .reveal, .gathering .reveal-words { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .reveal-stone { animation: stone 1.5s both, glance-once 1s .1s ease-in-out both; }
-  .reveal-art { animation: stone-open .7s .95s cubic-bezier(.6, 0, .2, 1) both; }
-  .reveal-words > * { animation: title-rise .5s var(--ease) 1.35s both; }
-  .reveal-words > :nth-child(2) { animation-delay: 1.45s; }
-  .reveal-words > :nth-child(n + 3) { animation-delay: 1.6s; }
-  /* Straight from the light, so the stone has nothing left to say. */
-  .alone .reveal-stone { display: none; }
-  .alone .reveal-art { animation: reveal-near 1.6s cubic-bezier(.2, .7, .2, 1) both; }
-  .alone .reveal-words > * { animation-delay: .5s; }
-  .alone .reveal-words > :nth-child(n + 2) { animation-delay: .68s; }
-  .reveal-flash { animation: reveal-flash .8s ease-out both; }
-  .reveal-haze { animation: reveal-fade .3s both; }
-  .reveal-weapon { animation: weapon-in .55s cubic-bezier(.2, .8, .2, 1) both; }
-  .of-weapon .reveal-words > * { animation: title-rise .34s var(--ease) .1s both; }
-  .of-weapon .reveal-words > :nth-child(n + 2) { animation-delay: .2s; }
+  /* What stands behind the skin comes a step closer as the skin goes. */
+  .of-hero .reveal-art, .of-weapon .reveal-weapon { transition: scale 1.5s cubic-bezier(.2, .7, .2, 1); }
+  .gathering:not(.opening) :is(.reveal-art, .reveal-weapon) { scale: 1.1; transition: none; }
+  .summoning:not(.gathering) .reveal-words > * { animation: title-rise .5s var(--ease) both; }
+  .summoning:not(.gathering) .reveal-words > :nth-child(2) { animation-delay: .1s; }
+  .summoning:not(.gathering) .reveal-words > :nth-child(n + 3) { animation-delay: .2s; }
+  .summoning:not(.gathering, .torn) .reveal-haze { animation: reveal-fade .3s both; }
+  .summoning:not(.gathering, .torn) .reveal-weapon { animation: weapon-in .55s cubic-bezier(.2, .8, .2, 1) both; }
+  .summoning:not(.gathering) .of-weapon .reveal-words > * { animation-duration: .34s; }
 }
-@keyframes reveal-near { from { transform: scale(1.12); } }
 @keyframes reveal-fade { from { opacity: 0; } }
-@keyframes reveal-flash { to { opacity: 0; } }
 @keyframes weapon-in { from { opacity: 0; transform: translateY(26px) scale(1.09); filter: brightness(2.6) saturate(.2); } }
-@keyframes stone {
-  0% { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%); animation-timing-function: var(--spring); }
-  34%, 56% { clip-path: polygon(50% calc(50% - 19vmin), calc(50% + 12vmin) calc(50% - 5vmin), 50% calc(50% + 19vmin), calc(50% - 12vmin) calc(50% - 5vmin)); animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
-  100% { clip-path: polygon(50% -70%, 170% 45%, 50% 170%, -70% 45%); }
-}
-@keyframes stone-open {
-  from { clip-path: polygon(50% 45%, 50% 45%, 50% 45%, 50% 45%); }
-  to { clip-path: polygon(50% -70%, 170% 45%, 50% 170%, -70% 45%); }
-}
