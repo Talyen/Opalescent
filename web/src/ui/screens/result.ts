@@ -10,7 +10,7 @@ import { heroArt, type HeroId, paintingStyle } from '../../content';
 import { playedMinutes } from '../../runReport';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
-  canLevel, canUpgradeWeapon, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
+  canGrow, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
 } from '../../progression';
 import { openingFace } from '../openings';
 import { pathMarks } from './event';
@@ -59,8 +59,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     const level = heroLevel(save, id);
     const cost = level < MAX_HERO_LEVEL ? LEVEL_COSTS[level] : 0;
     const at = (xp: number) => (cost ? Math.min(100, (100 * xp) / cost) : 100);
-    const ready = canLevel(save, id) || canUpgradeWeapon(save, id);
-    return `<button type="button" class="result-hero${h.currentHP <= 0 ? ' fallen' : ''}" data-hero="${id}" aria-label="${h.name}, Level ${level}${ready ? ', upgrade ready' : ''}">
+    const ready = canGrow(save, id);
+    return `<button type="button" class="result-hero${h.currentHP <= 0 ? ' fallen' : ''}${h.gilded ? ' gilded' : ''}" data-hero="${id}" aria-label="${h.name}, Level ${level}${ready ? ', upgrade ready' : ''}">
       <img src="${h.portraitPath}" alt="" draggable="false"/>
       <span>Lv ${level}</span>
       <i class="xp" data-to="${at(save.xp)}" style="--done:${at(save.xp - (spoils?.xp ?? 0))}%"></i>

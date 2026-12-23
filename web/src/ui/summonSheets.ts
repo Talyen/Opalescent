@@ -2,7 +2,7 @@
 import { sound } from '../audio';
 import { heroArt, makeHero, paintingStyle, ROSTER } from '../content';
 import {
-  averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, pullChance, type PullResult,
+  averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
   type SaveState, SOFT_PITY_START, SUMMON_HISTORY
 } from '../progression';
 import { openDialog } from './dialogs';
@@ -39,7 +39,7 @@ export function openOdds(save: SaveState, banner: BannerKind) {
       : ['While heroes are missing from your collection, only they can answer. After that, every hero is equally likely.']),
     'Featured and Standard count separately, and neither count is lost.',
     'A summon without a hero gives 3 Materials.',
-    `A hero you already have gains 1 Rank, up to ${MAX_HERO_RANK}, and gives 4 Materials.`
+    `A hero you already have gains 1 Rank, up to ${MAX_HERO_RANK}, and gives 4 Materials. Past Rank ${MAX_HERO_RANK} it gives ${SPARE_COPY_MATERIALS}.`
   ];
   openDialog({
     label: `${NAMES[banner]} Details`,

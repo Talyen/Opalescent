@@ -12,9 +12,9 @@ import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalProgress, goalPr
 import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canLevel, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
-  heroLevel, heroRank, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL,
-  MAX_WEAPON_TIER, PITY_LIMIT, PULL_COST, type PullResult, pullChance, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
+  applyHeroProgression, type BannerKind, canGrow, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
+  heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
+  MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
 import { TECHNIQUES } from '../../techniques';
 import { playIdle } from '../artwork';
@@ -51,7 +51,6 @@ export function createHubScreen(
   let stopIdle: (() => void) | undefined;
 
   const owns = (id: HeroId) => save.ownedHeroes.includes(id);
-  const canGrow = (id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id);
 
   /** The hero as they would enter a run now. */
   function preview(id: HeroId) {
@@ -65,8 +64,8 @@ export function createHubScreen(
       const { name, portraitPath } = makeHero(id, 0);
       const owned = owns(id);
       const sel = id === selectedHero;
-      const ready = canGrow(id);
-      return `<button type="button" class="hub-hero${ready ? ' ready' : ''}${sel ? ' sel' : ''}${owned ? '' : ' locked'}" data-hero="${id}" aria-pressed="${sel}" aria-label="${name}${owned ? '' : ', not yet summoned'}${ready ? ', upgrade ready' : ''}">
+      const ready = canGrow(save, id);
+      return `<button type="button" class="hub-hero${ready ? ' ready' : ''}${sel ? ' sel' : ''}${owned ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-hero="${id}" aria-pressed="${sel}" aria-label="${name}${owned ? '' : ', not yet summoned'}${ready ? ', upgrade ready' : ''}">
         <img src="${portraitPath}" alt="" draggable="false"/>
         <span class="hub-badge">${owned ? `Lv ${heroLevel(save, id)}` : iconSvg('lock', { size: 18 })}</span>
       </button>`;
@@ -104,13 +103,16 @@ export function createHubScreen(
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
     if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
+    // The honors appear once the choices are complete, in place of the first small step.
     return `<dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
         ${gains.length ? `<div><dt>Battle Start</dt><dd>${highlightKeywords(gains.join(', '))}</dd></div>` : ''}
       </dl>
-      ${track(levelGrowth(selectedHero), lv, 'Level')}
-      ${action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'xp', maxed)}`;
+      ${track(levelGrowth(selectedHero).filter(({ at }) => lv < PROVEN_LEVEL ? at <= PROVEN_LEVEL : at > CHARM_LEVEL), lv, 'Level')}
+      ${canHoldTitle(save, selectedHero)
+        ? `<footer><button type="button" class="btn btn-quiet" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button></footer>`
+        : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'xp', maxed)}`;
   }
 
   function weaponPanel(): string {
@@ -160,8 +162,8 @@ export function createHubScreen(
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
     return `${track(rankGrowth(selectedHero), rank, 'Rank')}
-      <p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again raises Rank by 1</p>
-      ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
+      <p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again also raises Rank by 1</p>
+      ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'materials', rank >= MAX_HERO_RANK)}`;
   }
 
   const PANELS: Record<Section, () => string> = {
@@ -170,7 +172,7 @@ export function createHubScreen(
 
   function renderSections(): string {
     const ready: Partial<Record<Section, boolean>> = {
-      level: canLevel(save, selectedHero), weapon: canUpgradeWeapon(save, selectedHero)
+      level: canLevel(save, selectedHero), weapon: canUpgradeWeapon(save, selectedHero), rank: canRank(save, selectedHero)
     };
     return SECTIONS.map(({ id, name }) => `<button type="button" data-section="${id}" aria-pressed="${id === section}"
       ${ready[id] ? `aria-label="${name}, upgrade ready"` : ''} class="${id === section ? 'on' : ''}${ready[id] ? ' ready' : ''}">${name}</button>`).join('');
@@ -266,6 +268,19 @@ export function createHubScreen(
       grow(upgradeWeapon(save, selectedHero));
       const tier = weaponTier(save, selectedHero);
       celebrate(`Tier ${tier}`, weaponGrowth(selectedHero).find((step) => step.at === tier), closed);
+    });
+    host.querySelector('#h-rank')?.addEventListener('click', () => {
+      if (!canRank(save, selectedHero)) return;
+      grow(raiseRank(save, selectedHero));
+      const rank = heroRank(save, selectedHero);
+      celebrate(`Rank ${rank}`, rankGrowth(selectedHero).find((step) => step.at === rank), closedOffers(save));
+    });
+    host.querySelector('#h-show')?.addEventListener('click', () => {
+      save.titleHero = save.titleHero === selectedHero ? null : selectedHero;
+      sound.playConfirm();
+      onSaveChanged();
+      refresh();
+      host.querySelector<HTMLButtonElement>('#h-show')?.focus({ preventScroll: true });
     });
     host.querySelector('#h-recruit')?.addEventListener('click', () => {
       sound.playConfirm();
@@ -499,5 +514,5 @@ export function createHubScreen(
     engine.openHub();
   }
 
-  return { render, showHero, open, land, ready: () => ({ heroes: save.ownedHeroes.some(canGrow), summon: save.opals >= PULL_COST }) };
+  return { render, showHero, open, land, ready: () => ({ heroes: save.ownedHeroes.some((id) => canGrow(save, id)), summon: save.opals >= PULL_COST }) };
 }

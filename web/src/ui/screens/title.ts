@@ -32,7 +32,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
   function render() {
     const { run } = save;
     // A saved run is shown by the hero who leads it.
-    const keys = (run?.leaderId ? [run.leaderId] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
+    const keys = (run?.leaderId ? [run.leaderId] : save.titleHero ? [save.titleHero] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
     keyIdx %= keys.length;
     const ready = pages.ready();
     host.innerHTML = `<div class="screen title">

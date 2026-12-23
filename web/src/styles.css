@@ -385,6 +385,9 @@ button:focus-visible {
   border-color: var(--foe-mid);
 }
 
+/* A Level 6 hero's portrait is gilded wherever it stands. */
+.coin.gilded:not(.now) { border-color: var(--gold); }
+
 .coin:hover,
 .coin.peeking {
   transform: translateY(-2px);
@@ -1753,6 +1756,7 @@ button:focus-visible {
   transition: transform .16s var(--ease), border-color .16s, box-shadow .16s;
 }
 
+.shrine-hero.gilded img { border-color: var(--gold); }
 .shrine-hero:is(:hover, :focus) img {
   transform: translateY(-2px);
   border-color: var(--opal);
@@ -2779,6 +2783,7 @@ button:focus-visible {
   transition: transform .16s var(--ease), border-color .16s;
 }
 .hub-hero img { width: 100%; height: 100%; border-radius: inherit; corner-shape: inherit; object-fit: cover; object-position: 50% 14%; }
+.hub-hero.gilded { border-color: var(--gold); }
 .hub-hero:hover { border-color: var(--opal); }
 .hub-hero.sel { border-color: transparent; background: var(--opal-rim) border-box; transform: translateX(8px); box-shadow: var(--contour); }
 .hub-hero.locked img { filter: grayscale(1) brightness(.45); }
@@ -2915,6 +2920,8 @@ button:focus-visible {
 .hub-track .on b { background: var(--opal-rim) border-box; border-color: transparent; color: var(--ink-deep); }
 /* Small steady gains read as a line of text. Only a step that changes how the hero fights gets a ring. */
 .hub-track .minor { min-height: 40px; }
+/* On a short screen the longer track of a proven hero gives up its spare height. */
+@media (max-height: 500px) { .hub-track { margin-block: -4px; } .hub-track li { padding-block: 2px; } .hub-track .minor { min-height: 34px; } .hub-track .minor b { width: 32px; height: 32px; margin-inline: 2px; } }
 .hub-track .minor:not(.on) b { border-color: transparent; background: none; }
 .hub-track .next b { border-color: var(--opal); color: var(--text-bright); }
 .hub-track strong:not(.kw) { font: 600 var(--fs-sm)/1.2 var(--serif); color: var(--text-bright); }
@@ -3190,6 +3197,7 @@ button:focus-visible {
 .result-party { display: flex; gap: 14px; margin-bottom: 24px; }
 .result-hero { position: relative; width: 84px; }
 .result-hero img { display: block; width: 84px; height: 84px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-md); corner-shape: bevel; box-shadow: var(--contour); }
+.result-hero.gilded img { box-shadow: none; border: 2px solid var(--gold); box-sizing: border-box; }
 .result-hero:hover img { filter: brightness(1.12); }
 .result-hero.fallen img { filter: grayscale(1) brightness(.6); }
 .result-hero span { position: absolute; right: 0; bottom: 12px; padding: 0 7px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; color: var(--gold-pale); background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }

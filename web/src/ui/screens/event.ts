@@ -455,7 +455,7 @@ function partyStrip(engine: CombatEngine, standing = false): string {
         const dead = h.currentHP <= 0;
         const tier = getEffectiveSanityTier(h);
         const condition = conditionText(h);
-        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}">
+        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}${h.gilded ? ' gilded' : ''}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           ${standing ? `<span class="stander" aria-hidden="true">${heroFigure(h.spritePath)}</span>` : ''}
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
@@ -492,7 +492,7 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
     if (!el) return;
     const dead = h.currentHP <= 0;
     const tier = getEffectiveSanityTier(h);
-    el.className = `shrine-hero ${dead ? 'fallen' : tier}`;
+    el.className = `shrine-hero ${dead ? 'fallen' : tier}${h.gilded ? ' gilded' : ''}`;
     const fill = el.querySelector<HTMLElement>('.bar i:first-child');
     const rec = el.querySelector<HTMLElement>('.recovery');
     if (fill) fill.style.width = `${pct(h)}%`;

@@ -203,7 +203,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       .map((id, i) => {
         const u = engine.unitById(id)!;
         const tick = i === thisRound && i > 0 ? '<i class="rd" aria-hidden="true"></i>' : '';
-        return `${tick}<button type="button" class="coin ${u.isHero ? '' : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" aria-label="${u.name}"><img class="p" src="${u.portraitPath}" alt=""/></button>`;
+        return `${tick}<button type="button" class="coin ${u.isHero ? (u.gilded ? 'gilded' : '') : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" aria-label="${u.name}"><img class="p" src="${u.portraitPath}" alt=""/></button>`;
       })
       .join('');
 

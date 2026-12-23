@@ -134,6 +134,8 @@ export interface Combatant {
   leaderTrait?: LeaderTrait;
   /** Flat permanent bonuses from hero level, signature weapon and equipped charm. */
   battleStartBonus?: BattleStartBonus;
+  /** Shown with a gilded portrait. */
+  gilded?: boolean;
   /** Carries an act boss's burden. See `deeps.ts`. */
   burdened?: boolean;
   slotIndex: number;

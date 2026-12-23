@@ -96,6 +96,37 @@ test('second forms fit beside every ability, and the one chosen goes into the ne
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].abilities[0].description)).toBe('Deal 1 Physical damage\nGain 2 Block');
 });
 
+test('Levels past 5 and Ranks fit on a phone, and a Level 7 hero can hold the title screen', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((heroes) => {
+    if (localStorage.getItem('opalescent_save_v1')) return;
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({
+      ownedHeroes: heroes, xp: 1600, materials: 40, heroLevels: Object.fromEntries(heroes.map((id) => [id, 6]))
+    }));
+  }, [...ROSTER]);
+  await open(page);
+  await page.locator('#t-heroes').click();
+  for (const hero of await page.locator('.hub-hero').all()) {
+    await hero.click();
+    for (const section of ['rank', 'level']) {
+      await page.locator(`[data-section="${section}"]`).click();
+      await expect(page.locator('.hub-panel footer .btn')).toBeInViewport({ ratio: 1 });
+      expect(await page.locator('.hub-panel').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    }
+  }
+  await page.locator('.hub-hero[data-hero="hero_flora"]').click();
+  await page.locator('[data-section="rank"]').click();
+  await page.locator('#h-rank').click();
+  await expect(page.locator('.hub-gain')).toContainText('Rank 2');
+  await page.locator('[data-section="level"]').click();
+  await page.locator('#h-level').click();
+  await page.locator('#h-show').click();
+  await expect(page.locator('#h-show')).toHaveText('Leave Title Screen');
+  await page.reload();
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__?.screen === 'title');
+  await expect(page.locator('.key.a')).toHaveAttribute('style', /flora/);
+});
+
 test('a finished run pays its goals once and names them on the result', async ({ page }) => {
   await open(page, '/?battle=1');
   await waitForPlayerTurn(page);

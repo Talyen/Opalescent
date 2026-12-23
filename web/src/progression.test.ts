@@ -10,8 +10,12 @@ import {
   defaultSave,
   encodeSave,
   equipCharm,
+  canHoldTitle,
+  grantPulledHero,
   heroLevel,
+  heroRank,
   leaderReach,
+  LEVEL_COSTS,
   LIMITED_FEATURED_HERO,
   levelGrowth,
   levelUpHero,
@@ -20,6 +24,8 @@ import {
   pullChance,
   pullLimitedBanner,
   pullStandardBanner,
+  raiseRank,
+  RANK_COSTS,
   rankGrowth,
   readSave,
   RUN_HISTORY,
@@ -110,6 +116,33 @@ describe('progression', () => {
       .toEqual({ hero_flora: ['basic'] });
   });
 
+  it('keeps XP, Materials and spare copies useful once a hero is complete, without adding power', () => {
+    const save = defaultSave();
+    save.heroLevels.hero_crimson = 5;
+    const enter = () => {
+      const hero = makeHero('hero_crimson', 1);
+      applyHeroProgression(save, hero);
+      const { gilded, ...rest } = hero;
+      return { gilded, rest };
+    };
+    const proven = enter();
+    save.xp = LEVEL_COSTS[5] + LEVEL_COSTS[6];
+    expect(levelUpHero(save, 'hero_crimson')).toBe(true);
+    expect(enter()).toEqual({ gilded: true, rest: proven.rest });
+    expect(canHoldTitle(save, 'hero_crimson')).toBe(false);
+    expect(levelUpHero(save, 'hero_crimson')).toBe(true);
+    expect(canHoldTitle(save, 'hero_crimson')).toBe(true);
+    expect([levelUpHero(save, 'hero_crimson'), save.xp]).toEqual([false, 0]);
+
+    save.materials = RANK_COSTS.reduce<number>((sum, cost) => sum + cost, 0);
+    for (let i = 0; i < 4; i++) expect(raiseRank(save, 'hero_crimson')).toBe(true);
+    expect([raiseRank(save, 'hero_crimson'), heroRank(save, 'hero_crimson'), save.materials]).toEqual([false, 5, 0]);
+    // A copy that cannot raise a Rank pays for someone else's first.
+    grantPulledHero(save, 'standard', 'hero_crimson');
+    expect(raiseRank(save, 'hero_duelist')).toBe(true);
+    expect(raiseRank(save, 'hero_ondine'), 'only heroes already recruited').toBe(false);
+  });
+
   it('widens a leader’s offers instead of adding power, and ends ranks with small steps', () => {
     const save = defaultSave();
     const at = (rank: number) => {
@@ -122,7 +155,7 @@ describe('progression', () => {
     expect(at(4)).toEqual({ ...base, health: base.health + 1 });
     expect(at(5)).toEqual({ ...base, health: base.health + 1, block: 1 });
     expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
-    expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
+    expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6, 7]);
 
     const engine = new CombatEngine();
     engine.leaderReach = (id) => leaderReach(save, id);
@@ -281,7 +314,7 @@ describe('exported progress', () => {
     } }))!;
     expect(save.ownedHeroes).toEqual([...ROSTER]);
     expect(save.xp).toBeGreaterThanOrEqual(0);
-    expect(save.heroLevels).toEqual({ hero_duelist: 5 });
+    expect(save.heroLevels).toEqual({ hero_duelist: 7 });
     expect(save.summons).toEqual([]);
   });
 });

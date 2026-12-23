@@ -3,7 +3,7 @@
 import { makeEnemy, ROSTER } from './content';
 import type { CombatEngine } from './engine';
 import { type EnemyKey, ENEMIES } from './enemies';
-import { MAX_HERO_LEVEL, MAX_WEAPON_TIER } from './limits';
+import { PROVEN_LEVEL, MAX_WEAPON_TIER } from './limits';
 import type { RunRecord, SaveState } from './progression';
 import { BURDEN, DEEPS } from './deeps';
 import type { DeepId, EventId, RewardId } from './types';
@@ -65,8 +65,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     // Runs saved before play was timed do not count.
     met: (_, finish) => won(finish) && !!finish!.engine.stats.playedMs && finish!.record.minutes <= QUICK_MINUTES },
   { id: 'roster', name: 'Full Company', how: 'Recruit every hero', art: 'assets/bg/road_camp.webp', met: (s) => ROSTER.every((id) => s.ownedHeroes.includes(id)) },
-  { id: 'level', name: 'Proven', how: `Raise a hero to Level ${MAX_HERO_LEVEL}`, art: card('offer_medal'),
-    met: (s) => Object.values(s.heroLevels).some((level) => level >= MAX_HERO_LEVEL), opens: { curio: 'mirror_shard' } },
+  { id: 'level', name: 'Proven', how: `Raise a hero to Level ${PROVEN_LEVEL}`, art: card('offer_medal'),
+    met: (s) => Object.values(s.heroLevels).some((level) => level >= PROVEN_LEVEL), opens: { curio: 'mirror_shard' } },
   { id: 'weapon', name: 'Masterwork', how: 'Fully upgrade a weapon', art: card('offer_whetstone'),
     met: (s) => Object.values(s.weaponTiers).some((tier) => tier >= MAX_WEAPON_TIER) },
   { id: 'enemies', name: 'Known Faces', how: 'Defeat every enemy', art: card('event_vigil'),

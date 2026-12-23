@@ -121,11 +121,14 @@ No hero is ever lost permanently. A new account starts with about five heroes, e
 | 3 | A second form of the Basic |
 | 4 | As leader, choose from 1 more recruit |
 | 5 | A second form of the Skill |
+| 6 | A gilded portrait, in every place it appears |
+| 7 | Can hold the title screen alone |
 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
 - **Everything bought together moves the scripted player from about 40% wins to about 65%.** Weapons and charms carry nearly all of that. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - Five heroes reach Level 5 after about 15 runs.
+- **Levels 6 and 7 are honors, never power.** They cost 800 and 1,600 XP, so XP stays useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
 ### Equipment
 
@@ -133,7 +136,7 @@ No hero is ever lost permanently. A new account starts with about five heroes, e
 - **Shared slots**, such as a charm, drop from runs. A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
-Duplicate heroes raise a hero's rank, up to 5, which gives small variations rather than large stat gains. Every rank gives something, so no duplicate is wasted.
+A copy of a hero raises their rank, up to 5, which gives small variations rather than large stat gains. **Materials do the same** for 40, 60, 80 and 100, so any hero can be finished by playing and Materials stay useful after the weapons are. Every rank gives something, and a copy past Rank 5 pays 40 Materials, enough for another hero's Rank 2. No duplicate is wasted.
 
 | Rank | Gives |
 | --- | --- |

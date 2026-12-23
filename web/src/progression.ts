@@ -1,6 +1,6 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
-import { MAX_HERO_LEVEL, MAX_WEAPON_TIER } from './limits';
+import { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL } from './limits';
 import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
@@ -18,13 +18,16 @@ import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
 import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
-export { MAX_HERO_LEVEL, MAX_WEAPON_TIER };
+export { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL };
 export const MAX_HERO_RANK = 5;
 /** The level that lets a hero wear a charm. */
 export const CHARM_LEVEL = 2;
 /** The level and rank that widen a leader's offers. */
 const SCOUT_LEVEL = 4;
 const SEEKER_RANK = 3;
+/** Past the last choice, levels are honors: a gilded portrait, then the title screen. */
+const GILDED_LEVEL = 6;
+const TITLE_LEVEL = 7;
 export const PULL_COST = 80;
 export const PITY_LIMIT = 50;
 export const SOFT_PITY_START = 35;
@@ -45,7 +48,9 @@ export function levelGrowth(id: HeroId): Growth[] {
     { at: CHARM_LEVEL, detail: 'Wear a charm' },
     { at: 3, name: basic.name, detail: basic.detail },
     { at: SCOUT_LEVEL, detail: 'As leader, choose from 1 more recruit' },
-    { at: 5, name: skill.name, detail: skill.detail }
+    { at: PROVEN_LEVEL, name: skill.name, detail: skill.detail },
+    { at: GILDED_LEVEL, detail: 'A gilded portrait' },
+    { at: TITLE_LEVEL, detail: 'Can hold the title screen alone' }
   ];
 }
 
@@ -113,7 +118,11 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
   hero_ondine: 'Low Moon Scythe'
 };
 
-export const LEVEL_COSTS = [0, 40, 120, 240, 400] as const; // index = current level (1..4)
+export const LEVEL_COSTS = [0, 40, 120, 240, 400, 800, 1600] as const; // index = current level (1..6)
+export const RANK_COSTS = [0, 40, 60, 80, 100] as const; // index = current rank (1..4)
+/** Materials from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
+const COPY_MATERIALS = 4;
+export const SPARE_COPY_MATERIALS = RANK_COSTS[1];
 export const WEAPON_COSTS = [6, 14] as const; // index = current tier (0..1)
 
 export interface SaveState {
@@ -131,6 +140,8 @@ export interface SaveState {
   pity: number;
   limitedPity: number;
   limitedGuaranteed: boolean;
+  /** The hero chosen to hold the title screen, if any. */
+  titleHero: HeroId | null;
   clearedActs: number[];
   /** Deeper roads open to every later run, and those cleared at least once. */
   deepsOpen: DeepId[];
@@ -213,6 +224,7 @@ export function defaultSave(): SaveState {
     pity: 0,
     limitedPity: 0,
     limitedGuaranteed: false,
+    titleHero: null,
     clearedActs: [],
     deepsOpen: [],
     deepsCleared: [],
@@ -294,6 +306,7 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     goals: readGoals(parsed.goals),
     ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
     ownedCharms,
+    titleHero: isHero(parsed.titleHero) && owned.includes(parsed.titleHero) ? parsed.titleHero : null,
     deepsOpen: readDeeps(parsed.deepsOpen),
     deepsCleared: readDeeps(parsed.deepsCleared),
     clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)].filter((act) => [1, 2, 3].includes(act)) : []
@@ -364,6 +377,23 @@ export const canLevel = (save: SaveState, id: HeroId) =>
   save.ownedHeroes.includes(id) && heroLevel(save, id) < MAX_HERO_LEVEL && save.xp >= LEVEL_COSTS[heroLevel(save, id)];
 export const canUpgradeWeapon = (save: SaveState, id: HeroId) =>
   save.ownedHeroes.includes(id) && weaponTier(save, id) < MAX_WEAPON_TIER && save.materials >= WEAPON_COSTS[weaponTier(save, id)];
+
+export const canRank = (save: SaveState, id: HeroId) =>
+  save.ownedHeroes.includes(id) && heroRank(save, id) < MAX_HERO_RANK && save.materials >= RANK_COSTS[heroRank(save, id)];
+/** Whether anything can be bought for this hero now. */
+export const canGrow = (save: SaveState, id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id) || canRank(save, id);
+
+/** Materials do what another copy would. */
+export function raiseRank(save: SaveState, id: HeroId): boolean {
+  if (!canRank(save, id)) return false;
+  const rank = heroRank(save, id);
+  save.materials -= RANK_COSTS[rank];
+  save.heroRanks[id] = rank + 1;
+  return true;
+}
+
+export const isGilded = (save: SaveState, id: HeroId) => save.ownedHeroes.includes(id) && heroLevel(save, id) >= GILDED_LEVEL;
+export const canHoldTitle = (save: SaveState, id: HeroId) => save.ownedHeroes.includes(id) && heroLevel(save, id) >= TITLE_LEVEL;
 
 export function upgradeWeapon(save: SaveState, id: HeroId): boolean {
   const tier = weaponTier(save, id);
@@ -441,6 +471,7 @@ export function applyHeroProgression(save: SaveState, hero: Combatant) {
   hero.maxHP += maxHP;
   hero.currentHP += maxHP;
   hero.battleStartBonus = battleStart;
+  hero.gilded = isGilded(save, id) || undefined;
   for (const technique of TECHNIQUES[id]) {
     if (usesTechnique(save, id, technique)) applyTechnique(hero, technique);
   }
@@ -462,9 +493,11 @@ export function grantPulledHero(
 ): PullResult {
   const duplicate = save.ownedHeroes.includes(heroId);
   if (duplicate) {
-    save.heroRanks[heroId] = Math.min(MAX_HERO_RANK, heroRank(save, heroId) + 1);
-    save.materials += 4;
-    return { banner, heroId, featured, duplicate: true, materials: 4, pity: 0 };
+    const rank = heroRank(save, heroId);
+    const materials = rank >= MAX_HERO_RANK ? SPARE_COPY_MATERIALS : COPY_MATERIALS;
+    save.heroRanks[heroId] = Math.min(MAX_HERO_RANK, rank + 1);
+    save.materials += materials;
+    return { banner, heroId, featured, duplicate: true, materials, pity: 0 };
   }
   save.ownedHeroes = ROSTER.filter((id) => save.ownedHeroes.includes(id) || id === heroId);
   save.heroRanks[heroId] = 1;
