@@ -1,96 +1,41 @@
-"""Cuts the interface sounds from the shared library and builds a page for comparing them.
+"""Cuts the interface and summon sounds from the shared library into `web/public/audio/<cue>.mp3`.
 
 Run `python3 Scripts/sound_library.py` from the repository root. It needs ffmpeg, numpy and the
-synced Google Drive. It writes two things:
-
-- `web/public/audio/<cue>.mp3` for each cue's pick, trimmed and set to the level listed here.
-- `SoundLibrary/index.html`, a local page that plays every cue beside its alternatives and says
-  where the game uses it. It stays out of git, because it holds samples the game does not use.
-
-To change a sound, put another file first in its list and run it again. `--page` leaves the game's files alone.
+synced Google Drive. To change a sound, name another file in its row and run it again.
 """
-import base64
 import glob
-import html
-import json
 import os
 import re
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 RATE = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO = os.path.join(ROOT, "web/public/audio")
-PAGE = os.path.join(ROOT, "SoundLibrary")
 LIBRARY = os.path.expanduser("~/Library/CloudStorage/GoogleDrive-*/My Drive/Shared Assets/Audio/Source Library")
 
-# Each cue: what it says, every place it plays, how loud it is, how long it may last, and its files.
-# The first file is the one in the game. Loudness is the loudest 50 ms, weighted for the ear, in dB.
-# A sword hit is about -16.
-CUES = [
-    ("Moving around", [
-        ("tab", "Switching menus", -25, 0.55,
-         ["Heroes, Summon, Goals and Collections, from the title or from each other", "Every tab: Heroes, Settings, Collections, Featured and Standard", "Back to the menu"],
-         ["book_pick_up_05", "card_draw_02", "catalogue_page_turn_9", "swoosh_03", "wood_block1", "book_close"]),
-        ("tick", "Shifting focus", -30, 0.15,
-         ["Moving between targets", "The next face in Profile", "A hero in the Heroes list", "Resting the mouse on a card", "Letting go of a slider"],
-         ["wood_block1", "minimalist7", "ui_mechanical_move_40", "thelibrarybymtc_ui_droplet_06", "pop_03", "glass_ding_01"]),
-        ("modal", "Opening a sheet", -26, 0.7,
-         ["Pause, Settings and Profile", "Summon Details and History"],
-         ["book_open", "book_handled_04", "page_turn", "toggle_on_02", "stone_push_short"]),
-        ("modalClose", "Closing a sheet", -28, 0.4,
-         ["The × or Esc on any sheet", "A press outside it", "Continue on the summon results"],
-         ["book_close", "toggle_off_02", "card_draw_03", "wood_block2", "denied"]),
-    ]),
-    ("Choosing", [
-        ("select", "Picking a card", -26, 0.35,
-         ["An ability in battle", "A road, curio, event answer, leader or game mode"],
-         ["card_draw_02", "card_draw_01", "card_fan", "book_pick_up_01", "wood_small_pickup"]),
-        ("confirm", "Pressing a button", -24, 0.4,
-         ["Using an ability", "Confirming a curio, event or Camp choice", "Summon", "A new shortcut in Settings"],
-         ["wood_block3", "metal_blunt_tap", "wood_block2", "hover", "marimba_tone_007", "menu_confirm", "glass_ding_10"]),
-        ("toggle", "Flipping a setting", -28, 0.2,
-         ["Auto and battle speed", "Every switch in Settings", "Skill techniques, the title hero and Mute"],
-         ["light_switch_off", "ui_mechanical_move_40", "minimalist8", "light_switch_on", "decline"]),
-        ("deny", "Not possible", -26, 0.3,
-         ["An ability that is not ready", "A card that cannot be chosen", "The first press on Abandon Run or Erase"],
-         ["denied", "decline", "wood_small_hollow", "cancel", "deny"]),
-    ]),
-    ("Moments", [
-        ("depart", "Setting out", -20, 1.8,
-         ["Play and Continue", "Choosing a leader or a road", "Set Out Again after a run"],
-         ["zither_string_plucks_01_cntct", "harp_02", "zither_string_plucks_10_cntct", "grand_piano_chime_quick", "piano_string_pick_resonant_muted_02", "startselect_ui_set1_strings_ethnic_tonal_plucked_aura_hold_release"]),
-        ("grow", "Growing stronger", -20, 1.8,
-         ["Level Up", "Upgrading a weapon", "Raising a Rank"],
-         ["gem_collect", "success_2a", "harp_01", "music_box_chime_positive", "grand_piano_positive_long"]),
-    ]),
-    ("Summoning", [
-        ("gather", "Lights gather", -21, 2.6,
-         ["Swells under the build-up and peaks as the way opens"],
-         ["glow_med_c_002", "reverse_production_element_bells_001", "long_rising_whoosh", "casting_charge_matter_grow_04"]),
-        ("land", "A weapon’s light lands", -25, 0.6,
-         ["Once for each weapon, a little higher each time"],
-         ["glass_ding_01", "glass_ding_10", "glass_clink_07", "bell_guitar_gliss_up_01", "ice_spell_ice_spell_buff_positive_02"]),
-        ("herald", "A hero’s light turns opal", -18, 1.6,
-         ["Once for each hero, last of all"],
-         ["bell_guitar_gliss_up_01", "ice_cast_spell_soft_01", "success_2a", "harp_01", "magspel_cast_casting_buff_hy_pc_006"]),
-        ("burst", "The way opens", -17, 1.6,
-         ["Light fills the screen before the first result"],
-         ["ice_cast_spell_soft_02", "whoosh_sound_design_airy_full_forceful_soft", "ice_spell_ice_spell_buff_positive_02", "door_stone_long_02"]),
-        ("weapon", "A weapon is shown", -23, 0.9,
-         ["Each weapon among the results"],
-         ["heavy_weapon_unsheathe", "metal_ringout_mkh8060_14", "sword_unsheath_01", "sword_ring_scrape_gleam_02", "sword_slide_swish"]),
-    ]),
-]
-# Heard in battle. Listed so the whole set can be judged together; this script does not cut them.
-BATTLE = [
-    ("hit", "A basic attack or Skill lands"), ("heavy", "An Ultimate lands"), ("ultimate", "An Ultimate’s painting cuts in"),
-    ("support", "A guard or counter"), ("mantle", "Oriel’s Prismatic Mantle"), ("dread", "Dread and judgement effects"),
-    ("virtue", "Resolve holds, and a summoned hero’s painting opens"), ("affliction", "Resolve breaks, and a boss’s second phase"),
-]
+# Each cue: its file, how loud it is, how long it may last and what plays it. Pick a file made for that
+# control: a click for a tab, a switch for a setting. Loudness is the loudest 50 ms, weighted for the ear,
+# in dB. A sword hit is about -16.
+CUES = {
+    "tab": ("minimalist7", -27, 0.15),  # Menus, pages and tabs
+    "tick": ("ui_mechanical_move_40", -31, 0.15),  # Focus or target moves
+    "select": ("minimalist8", -26, 0.15),  # A card or ability is picked
+    "confirm": ("button_assorted_89", -24, 0.3),  # A button commits
+    "toggle": ("light_switch_off", -28, 0.2),  # A setting flips
+    "modal": ("thelibrarybymtc_ui_droplet_06", -27, 0.3),  # A sheet opens
+    "modalClose": ("cancel", -28, 0.2),  # A sheet closes
+    "deny": ("denied", -26, 0.3),  # Not possible
+    "depart": ("startselect_ui_set1_strings_ethnic_tonal_plucked_aura_hold_release", -21, 1.2),  # Play, a leader or a road
+    "grow": ("success_2a", -21, 1.6),  # A level, tier or rank is bought
+    "gather": ("glow_med_c_002", -21, 2.6),  # Lights gather before a summon
+    "land": ("glass_ding_01", -25, 0.6),  # A weapon's light lands
+    "herald": ("bell_guitar_gliss_up_01", -18, 1.6),  # A hero's light turns opal
+    "burst": ("ice_cast_spell_soft_02", -17, 1.6),  # The way opens
+    "weapon": ("heavy_weapon_unsheathe", -23, 0.9),  # A weapon is shown
+}
 
 
 def decode(path):
@@ -142,38 +87,10 @@ def main():
     if not library:
         sys.exit("The shared sound library is not on this computer. Sync Shared Assets/Audio in Google Drive.")
     files = glob.glob(glob.escape(library[0]) + "/*/*")
-    jobs = [(cue, stem, level, longest) for _, cues in CUES for cue, _, level, longest, _, stems in cues for stem in stems]
-    with ThreadPoolExecutor(6) as pool:
-        made = dict(zip([job[:2] for job in jobs], pool.map(lambda job: encode(cut(find(files, job[1]), *job[2:])), jobs)))
-
-    before = {}
-    old = os.environ.get("SOUNDS_BEFORE")  # A folder of earlier files to compare with.
-    if old:
-        before = {os.path.basename(f)[:-4]: open(f, "rb").read() for f in glob.glob(os.path.join(old, "*.mp3"))}
-    if "--page" not in sys.argv:
-        for _, cues in CUES:
-            for cue, *_, stems in cues:
-                with open(os.path.join(AUDIO, f"{cue}.mp3"), "wb") as out:
-                    out.write(made[cue, stems[0]])
-
-    os.makedirs(PAGE, exist_ok=True)
-    data = [{"group": group, "cues": [
-        {"id": cue, "name": name, "where": where, "sounds": [
-            *([{"file": "Before", "old": True, "src": source(before[was])}] if (was := {"tab": "confirm", "toggle": "tick", "depart": "confirm", "grow": "confirm"}.get(cue, cue)) in before else []),
-            *({"file": stem, "src": source(made[cue, stem])} for stem in stems)]}
-        for cue, name, _, _, where, stems in cues]} for group, cues in CUES]
-    data.append({"group": "Battle", "cues": [
-        {"id": cue, "name": where, "where": [], "sounds": [{"file": cue, "src": source(open(os.path.join(AUDIO, f"{cue}.mp3"), "rb").read())}]} for cue, where in BATTLE]})
-    template = open(os.path.join(ROOT, "Scripts/sound_library.html"), encoding="utf-8").read()
-    with open(os.path.join(PAGE, "index.html"), "w", encoding="utf-8") as out:
-        out.write(template.replace("/*DATA*/[]", json.dumps(data).replace("</", "<\\/")))
-    for _, cues in CUES:
-        for cue, name, level, *_, stems in cues:
-            print(f"{cue:11} {level:4} dB  {html.unescape(name)}: {stems[0]}")
-
-
-def source(mp3):
-    return "data:audio/mpeg;base64," + base64.b64encode(mp3).decode()
+    for cue, (stem, level, longest) in CUES.items():
+        with open(os.path.join(AUDIO, f"{cue}.mp3"), "wb") as out:
+            out.write(encode(cut(find(files, stem), level, longest)))
+        print(f"{cue:11} {level} dB  {stem}")
 
 
 if __name__ == "__main__":

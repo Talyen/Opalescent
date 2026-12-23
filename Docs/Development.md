@@ -137,7 +137,7 @@ Startup prepares sound, fonts, the selected backdrop, and only the active battle
 
 [Sound](../web/src/audio.ts) prepares the 23 recorded effects under `web/public/audio/` once and shares each decoded buffer across plays, falling back to synthesis if any file fails to decode. One press makes one sound, so a second interface cue within 45 ms is dropped. The first player gesture unlocks playback and starts the score.
 
-[sound_library.py](../Scripts/sound_library.py) cuts the 15 interface and summon sounds from the shared library in Google Drive and sets their levels. It also builds `SoundLibrary/index.html`, which plays each sound beside its alternatives and says where the game uses it. To change one, put another file first in its list and run it again. The page stays out of git because this repository is public and the page holds library samples the game does not use.
+[sound_library.py](../Scripts/sound_library.py) cuts the 15 interface and summon sounds from the shared library in Google Drive and sets their levels. To change one, name another file in its row, run it again and reload the game.
 
 [Music](../web/src/music.ts) picks a track for each screen and crossfades between them. It loads a track when first needed and holds one decoded track at a time. [compose_music.py](../Scripts/compose_music.py) writes and renders all six loops with NumPy and ffmpeg. To replace one with a recording, keep the file name, repeat the first half second after the loop point and set its length in `TRACKS`.
 

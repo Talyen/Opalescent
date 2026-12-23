@@ -16,6 +16,3 @@ web/playwright-report/
 __pycache__/
 *.pyc
 .venv/
-
-# The sound comparison page holds library samples the game does not use. Built by Scripts/sound_library.py.
-SoundLibrary/

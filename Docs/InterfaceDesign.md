@@ -92,7 +92,7 @@ Menus follow what players know from other games. Save invention for the battle.
   | End | Victory, Defeat and Retreat | The color drains from the last scene before the painting comes |
 
   The new screen takes input from its first frame, and what moves over it is a copy nothing can press. Nobody acts in a battle until it is uncovered. Reduced motion gets a short fade.
-- **Sounds are things being touched: paper, a book, wood, a string.** They are short, and the ones heard most are the quietest. Nothing that plays on every press may ring, beep or be louder than a blow in battle. Each kind of action has one sound, listed in `Scripts/sound_library.py`:
+- **A sound matches the control, not the theme.** A tab clicks and a setting switches. Neither turns a page or draws a card. They are short, and the ones heard most are the quietest. Nothing that plays on every press may ring, beep or be louder than a blow in battle. Each kind of action has one sound, listed in `Scripts/sound_library.py`:
 
   | Sound | When |
   | --- | --- |
