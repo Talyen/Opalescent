@@ -5,6 +5,8 @@ import { closedOffers, earnAchievements, openedSince, readAchievements } from '.
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
+import { DEEPS, readDeeps } from './deeps';
+import { ACT_BOSSES } from './enemies';
 import { emptyGoals, FIRST_CLEAR_OPALS, type GoalId, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
@@ -13,7 +15,7 @@ import { isCurio } from './rewards';
 import { QA } from './qa/mode';
 import type { Rng } from './rng';
 import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
-import type { AbilityKind, BattleStartBonus, Combatant, Reach } from './types';
+import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
 export { MAX_HERO_LEVEL, MAX_WEAPON_TIER };
@@ -130,6 +132,9 @@ export interface SaveState {
   limitedPity: number;
   limitedGuaranteed: boolean;
   clearedActs: number[];
+  /** Deeper roads open to every later run, and those cleared at least once. */
+  deepsOpen: DeepId[];
+  deepsCleared: DeepId[];
   runsCompleted: number;
   goals: GoalRecord;
   /** The run in progress, if any. */
@@ -209,6 +214,8 @@ export function defaultSave(): SaveState {
     limitedPity: 0,
     limitedGuaranteed: false,
     clearedActs: [],
+    deepsOpen: [],
+    deepsCleared: [],
     journal: emptyJournal(),
     lessons: [],
     summons: [],
@@ -287,6 +294,8 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     goals: readGoals(parsed.goals),
     ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
     ownedCharms,
+    deepsOpen: readDeeps(parsed.deepsOpen),
+    deepsCleared: readDeeps(parsed.deepsCleared),
     clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)].filter((act) => [1, 2, 3].includes(act)) : []
   };
 }
@@ -525,25 +534,39 @@ export function averageHeroRate(): number {
   return 1 / expected;
 }
 
+/** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
+export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
+
 /** Banks XP, materials, Opals and boss chests at the end of a run (victory, defeat or retreat). */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
   const chests = [...engine.stats.bossesDefeated];
   const closed = closedOffers(save);
-  let xp = engine.stats.battlesWon * 15;
-  let materials = Math.floor(engine.stats.battlesWon / 2);
+  // A deeper road pays twice for its battles and its boss.
+  const { deepWins = 0, deepsOpened = [], deepsCleared = [] } = engine.stats;
+  const wins = engine.stats.battlesWon + deepWins;
+  let xp = wins * 15;
+  let materials = Math.floor(wins / 2);
   const earned = recordRun(save.goals, { battlesWon: engine.stats.battlesWon, bossesDefeated: chests, leader: engine.leaderId }, now);
   save.goals = earned.record;
   let opals = earned.opals;
 
   for (const act of chests) {
-    xp += act * 20;
-    materials += act * 2;
+    const times = deepsCleared.some((id) => DEEPS[id].act === act) ? 2 : 1;
+    xp += act * 20 * times;
+    materials += act * 2 * times;
     if (!save.clearedActs.includes(act)) {
       save.clearedActs.push(act);
       opals += FIRST_CLEAR_OPALS;
     }
+  }
+
+  save.deepsOpen = [...new Set([...save.deepsOpen, ...deepsOpened])];
+  for (const id of deepsCleared) {
+    if (save.deepsCleared.includes(id)) continue;
+    save.deepsCleared.push(id);
+    opals += FIRST_CLEAR_OPALS;
   }
 
   // Boss chests or winning runs can drop an unowned charm.

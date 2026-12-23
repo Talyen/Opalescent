@@ -5,7 +5,8 @@ import type { CombatEngine } from './engine';
 import { type EnemyKey, ENEMIES } from './enemies';
 import { MAX_HERO_LEVEL, MAX_WEAPON_TIER } from './limits';
 import type { RunRecord, SaveState } from './progression';
-import type { EventId, RewardId } from './types';
+import { BURDEN, DEEPS } from './deeps';
+import type { DeepId, EventId, RewardId } from './types';
 import { EVENT_CURIOS, REWARDS } from './rewards';
 
 /** The run being banked, when there is one. */
@@ -23,7 +24,7 @@ interface Achievement {
   /** How far along the player is, when it takes several steps. */
   steps?: (save: SaveState) => readonly [done: number, of: number];
   /** What it adds to every later run. */
-  opens?: { curio: RewardId } | { event: EventId };
+  opens?: { curio: RewardId } | { event: EventId } | { deep: DeepId };
 }
 
 const counted = (of: number, done: (save: SaveState) => number) => ({
@@ -50,6 +51,10 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'runs_5', name: 'Known on the Road', how: 'Finish 5 runs', art: 'assets/bg/road_event.webp', run: true, ...counted(5, played), opens: { event: 'font' } },
   { id: 'leaders_4', name: 'Trusted by Many', how: 'Defeat an act boss with 4 different leaders', art: card('offer_warden_seal'), run: true,
     ...counted(4, provenLeaders), opens: { curio: 'warden_seal' } },
+  { id: 'sword', name: 'Laid to Rest', how: `Carry ${BURDEN.name} past the second act boss`, art: card('event_cairn'), run: true,
+    met: (s) => s.deepsOpen.includes(BURDEN.opens), opens: { deep: BURDEN.opens } },
+  { id: 'drowned_kings', name: 'Below the Salt', how: `Clear ${DEEPS.drowned_kings.name}`, art: DEEPS.drowned_kings.art, run: true,
+    met: (s) => s.deepsCleared.includes('drowned_kings') },
   { id: 'leaders', name: 'Three Banners', how: 'Win a run with 3 different leaders', art: card('event_roll'), run: true,
     met: (s) => new Set(s.runs.filter((r) => r.outcome === 'victory').map((r) => r.party[0])).size >= 3 },
   { id: 'standing', name: 'None Left Behind', how: 'Win a run with every hero standing', art: card('resolve_stalwart'), run: true,
@@ -76,18 +81,19 @@ export function earnAchievements(save: SaveState, finish?: Finish): string[] {
   return finish ? earned.filter((a) => a.run).map((a) => a.id) : [];
 }
 
+type Offer = RewardId | EventId | DeepId;
 type Opening = Achievement & { opens: NonNullable<Achievement['opens']> };
 export const OPENINGS = ACHIEVEMENTS.filter((a): a is Opening => !!a.opens);
 
-const openingId = (opens: Opening['opens']) => ('curio' in opens ? opens.curio : opens.event);
-const journalId = (opens: Opening['opens']) => ('curio' in opens ? REWARDS.find((r) => r.id === opens.curio)!.curio!.id : opens.event);
+const openingId = (opens: Opening['opens']) => ('curio' in opens ? opens.curio : 'event' in opens ? opens.event : opens.deep);
+const journalId = (opens: Opening['opens']) => ('curio' in opens ? REWARDS.find((r) => r.id === opens.curio)!.curio!.id : openingId(opens));
 
-/** What runs cannot offer yet. Anything the player has already met stays open, so an older save loses nothing. */
-export const closedOffers = (save: SaveState): (RewardId | EventId)[] =>
+/** What runs cannot offer yet, deeper roads included. Anything the player has already met stays open, so an older save loses nothing. */
+export const closedOffers = (save: SaveState): Offer[] =>
   OPENINGS.filter((a) => !save.achievements.includes(a.id) && !save.journal.found.includes(journalId(a.opens))).map((a) => openingId(a.opens));
 
 /** What has opened since `before` was taken. */
-export function openedSince(save: SaveState, before: readonly (RewardId | EventId)[]): Opening[] {
+export function openedSince(save: SaveState, before: readonly Offer[]): Opening[] {
   const now = closedOffers(save);
   return OPENINGS.filter(({ opens }) => before.includes(openingId(opens)) && !now.includes(openingId(opens)));
 }

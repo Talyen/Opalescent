@@ -5,7 +5,7 @@ import { heroFigure } from '../heroFigure';
 import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
-  ACTS, actStopCount, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  ACTS, actStopCount, type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
@@ -15,6 +15,7 @@ import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
+import { BURDEN, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
 import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../types';
 
@@ -120,6 +121,48 @@ const ROUTE: EventDefinition = {
     id: kind, art: roadArt(kind), cta: 'Go', ...ROADS[kind]
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
+  finish: () => undefined
+};
+
+/** The burden an act boss leaves, and where it is laid down. */
+const BURDENED: EventDefinition = {
+  scene: 'event',
+  backdrop: null,
+  heading: (engine) => engine.bearer ? 'A Road Opens' : BURDEN.name,
+  continueLabel: 'Press On',
+  offers: (engine) => {
+    const road = DEEPS[BURDEN.opens];
+    const { bearer } = engine;
+    if (bearer) return [{
+      id: 'rest', art: road.art, title: 'Lay Down the Sword', cta: 'Lay It Down',
+      detail: `${road.name} open to every later run\nA harder Act ${ROMAN[road.act - 1]} that pays more`
+    }];
+    return [
+      ...engine.heroes.filter((h) => h.currentHP > 0).map((h): EventOffer => ({
+        id: `carry:${h.id as HeroId}`, art: BURDEN.art, title: h.name, cta: 'Carry',
+        detail: `${h.name}’s Ultimate charges ${BURDEN.turns} turn slower\nCarry it past the next act boss to open a new road\nLost if ${h.name} falls`
+      })),
+      { id: 'refuse', art: BURDEN.art, title: 'Leave It', cta: 'Leave', detail: 'Nothing changes' }
+    ];
+  },
+  choose: (engine, id) => engine.chooseBurden(id as BurdenChoice),
+  finish: () => undefined
+};
+
+/** The way into an act that a deeper road can replace. The known one comes first and never changes. */
+const DESCENT: EventDefinition = {
+  scene: 'road',
+  backdrop: null,
+  heading: (engine) => `Act ${ROMAN[engine.act - 1]}`,
+  continueLabel: 'Go',
+  offers: (engine) => {
+    const roads = engine.deepRoads.map((id) => ({ id, ...DEEPS[id] }));
+    return [
+      { id: 'known', art: roads[0].known.art, title: roads[0].known.name, cta: 'Go', detail: 'The road you know' },
+      ...roads.map((road): EventOffer => ({ id: road.id, art: road.art, title: road.name, cta: 'Descend', detail: `${road.rule}\n${DEEP_REWARD}` }))
+    ];
+  },
+  choose: (engine, id) => engine.chooseDescent(id as DescentChoice),
   finish: () => undefined
 };
 
@@ -339,7 +382,7 @@ const SPOILS: EventDefinition = {
 const CURIO: EventDefinition = { ...SPOILS, heading: () => 'Curio' };
 
 const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
-  leader: LEADER, recruit: RECRUIT, route: ROUTE, reward: SPOILS, curio: CURIO, event: EVENT, camp: CAMP
+  leader: LEADER, recruit: RECRUIT, burden: BURDENED, descent: DESCENT, route: ROUTE, reward: SPOILS, curio: CURIO, event: EVENT, camp: CAMP
 };
 
 /** Screens that use the Pick 3 row. */
@@ -392,6 +435,11 @@ function htmlToElement(html: string): Element {
 }
 
 function conditionText(h: Combatant) {
+  const mind = mindText(h);
+  return h.burdened ? `${mind}\nCarries ${BURDEN.name}` : mind;
+}
+
+function mindText(h: Combatant) {
   if (h.currentHP <= 0) return 'Fallen';
   const stats = `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
   if (h.virtue) return `${stats}\n${virtueById(h.virtue).name}`;
@@ -551,13 +599,13 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
-      ${event.scene === 'event' ? `<div class="event-art" style="background-image:url(${offers[0].art})"></div>` : ''}
+      ${event.scene === 'event' ? `<div class="event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}" style="background-image:url(${offers[0].art})"></div>` : ''}
       ${engine.screen === 'leader'
         ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
-        ${engine.screen === 'route' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}

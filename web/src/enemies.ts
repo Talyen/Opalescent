@@ -148,7 +148,8 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
 export const PACKS = {
   vigil: [['boar', 'coalhorn'], ['hart', 'wolf'], ['aurochs', 'adder']],
   hunt: [['witch', 'adder'], ['weaver', 'palace_moth'], ['witch', 'reach'], ['weaver', 'scarab']],
-  procession: [['revenant', 'veil_moth'], ['hollow_moon', 'veil_moth'], ['fallen', 'shade'], ['fallen', 'scarab']]
+  procession: [['revenant', 'veil_moth'], ['hollow_moon', 'veil_moth'], ['fallen', 'shade'], ['fallen', 'scarab']],
+  drowned: [['hart', 'veil_moth'], ['revenant', 'wolf'], ['hollow_moon', 'reach']]
 } as const satisfies Record<EncounterId, readonly (readonly [string, string])[]>;
 
 /** Each act's boss and the attendants it may bring, ordered for seeded replays. */

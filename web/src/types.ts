@@ -1,7 +1,7 @@
 import type { DamageType, KeywordStacks } from './keywordRules';
 
 /**
- * Where the run is. Leader, recruit, route, reward, curio, event and camp share the Pick 3 screen.
+ * Where the run is. Leader, recruit, burden, descent, route, reward, curio, event and camp share the Pick 3 screen.
  * Victory, defeat and retreat end the run.
  */
 export type AppScreen =
@@ -12,6 +12,8 @@ export type AppScreen =
   | 'battle'
   | 'recruit'
   | 'route'
+  | 'burden'
+  | 'descent'
   | 'reward'
   | 'curio'
   | 'event'
@@ -132,6 +134,8 @@ export interface Combatant {
   leaderTrait?: LeaderTrait;
   /** Flat permanent bonuses from hero level, signature weapon and equipped charm. */
   battleStartBonus?: BattleStartBonus;
+  /** Carries an act boss's burden. See `deeps.ts`. */
+  burdened?: boolean;
   slotIndex: number;
   baseHeight: number;
 
@@ -265,7 +269,12 @@ export type EventId = import('./stories').StoryId | 'reliquary' | 'font' | 'hear
 export type VirtueId = 'stalwart' | 'vigilant' | 'inspiring' | 'focused' | 'resilient';
 export type AfflictionId = 'haunted' | 'distracted' | 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 
-export type EncounterId = 'vigil' | 'hunt' | 'procession';
+export type EncounterId = 'vigil' | 'hunt' | 'procession' | 'drowned';
+
+/** Harder places that can stand in for an act. See `deeps.ts`. */
+export type DeepId = 'drowned_kings';
+/** What a player's past runs add to the road: the burden an act boss leaves, and the deeper roads already open. */
+export interface Ways { burden: boolean; deeps: readonly DeepId[] }
 
 /** Spoils after a battle restore the party. Curios come from elites and the second act boss. */
 export type RewardId =
@@ -294,6 +303,10 @@ export interface RunStats {
   resolveChecks: number;
   virtues: number;
   afflictions: number;
+  /** Battles won on a deeper road, the deeper roads cleared and those opened for later runs. Missing until there are any. */
+  deepWins?: number;
+  deepsCleared?: DeepId[];
+  deepsOpened?: DeepId[];
   /** Time spent playing, without long pauses. Missing from older saves. */
   playedMs?: number;
 }

@@ -3,6 +3,7 @@ import './qa.css';
 import { AFFLICTIONS, VIRTUES } from '../afflictions';
 import type { BattleStage } from '../BattleStage';
 import { BATTLE_BACKGROUNDS, type HeroId, ROSTER } from '../content';
+import { DEEPS } from '../deeps';
 import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type CombatEngine, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
 import { emptyGoals, recordRun } from '../goals';
@@ -10,7 +11,7 @@ import { addCrowdControl, ccThreshold } from '../keywordRules';
 import { LIMITED_FEATURED_HERO, persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
 import { REWARDS } from '../rewards';
 import { settings, tryPace } from '../settings';
-import type { AfflictionId, Combatant, EventId, RewardId, VirtueId } from '../types';
+import type { AfflictionId, Combatant, DeepId, EventId, RewardId, VirtueId } from '../types';
 import { catalog } from '../ui/catalog';
 import { cap, copyText, el } from '../ui/dom';
 import { EVENTS } from '../ui/screens/event';
@@ -109,7 +110,7 @@ function runForm(): string {
     row(pick('stop', 'Start At', TEST_STOPS.map((s) => [s, cap(s)]), stop) + pick('act', 'Act', ACTS.map((_, i) => [String(i + 1), String(i + 1)]), String(act))),
     row([0, 1, 2].map((i) => pick(`party${i}`, i ? `Hero ${i + 1}` : 'Leader', i ? [none, ...heroes] : heroes, party[i])).join('')),
     FIGHTS.includes(stop) ? row([0, 1, 2].map((i) => pick(`foe${i}`, `Enemy ${i + 1}`, [i ? none : drawn, ...foes], setup.foes?.[i])).join('')) : '',
-    FIGHTS.includes(stop) ? row(pick('place', 'Place', [drawn, ...BATTLE_BACKGROUNDS.map((p): Option => [p, place(p)])], game.stage.fixedBackdrop ?? '')) : '',
+    FIGHTS.includes(stop) ? row(pick('place', 'Place', [drawn, ...BATTLE_BACKGROUNDS.map((p): Option => [p, place(p)])], game.stage.fixedBackdrop ?? '') + pick('deep', 'Road', [['', 'Known'], ...(Object.keys(DEEPS) as DeepId[]).map((id): Option => [id, DEEPS[id].name])], setup.deep)) : '',
     stop === 'event' ? row(pick('event', 'Event', [drawn, ...(Object.keys(EVENTS) as EventId[]).map((id): Option => [id, EVENTS[id].heading])], setup.event)) : '',
     stop === 'curio' ? row([0, 1, 2].map((i) => pick(`offer${i}`, `Curio ${i + 1}`, [i ? none : drawn, ...REWARDS.filter((r) => r.curio).map((r): Option => [r.id, r.title])], setup.offers?.[i])).join('')) : '',
     stop === 'route' ? row([0, 1].map((i) => pick(`road${i}`, `Road ${i + 1}`, [drawn, ...(['battle', 'elite', 'event', 'camp'] as const).map((r): Option => [r, cap(r)])], setup.roads?.[i])).join('')) : '',
@@ -135,6 +136,7 @@ function readForm(form: HTMLElement): TestSetup {
     act: Number(value('act')),
     party: [...new Set(values<HeroId>('party', 3))],
     ...(chosenFoes.length && { foes: chosenFoes }),
+    ...(value('deep') && { deep: value('deep') as DeepId }),
     ...(value('event') && { event: value('event') as EventId }),
     ...(offers.length && { offers }),
     ...(roads.length === 2 && { roads }),

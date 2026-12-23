@@ -108,7 +108,7 @@ export function catalog(journal: Journal) {
     entry.art.push({ path: `assets/cards/${charm.id}.webp`, name: charm.name, owner: charm.id });
     entry.details.push(['Effect', charm.detail]);
   }
-  const opening = (id: string) => OPENINGS.find(({ opens }) => ('curio' in opens ? opens.curio : opens.event) === id);
+  const opening = (id: string) => OPENINGS.find(({ opens }) => !('deep' in opens) && ('curio' in opens ? opens.curio : opens.event) === id);
   for (const { curio, id } of REWARDS) {
     if (!curio) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', opening(id) ? `${opening(id)!.how}, then claim from a curio offer` : 'Claim from a curio offer');

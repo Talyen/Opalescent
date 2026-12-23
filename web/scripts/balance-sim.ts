@@ -1,4 +1,4 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep] [--burden]
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
@@ -15,7 +15,9 @@ const { values } = parseArgs({
     choice: { type: 'string' },
     leader: { type: 'string', default: ROSTER[0] },
     all: { type: 'boolean', default: false },
-    upgrades: { type: 'string', default: 'none' }
+    upgrades: { type: 'string', default: 'none' },
+    deep: { type: 'boolean', default: false },
+    burden: { type: 'boolean', default: false }
   }
 });
 
@@ -49,7 +51,7 @@ const rows = [];
 for (const leader of leaders) {
   for (const campChoice of choices) {
     const results = [];
-    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades }));
+    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades, deep: values.deep, burden: values.burden }));
     const s = summarize(campChoice, results);
     rows.push({
       ...(values.all ? { leader: leader.replace('hero_', '') } : {}),
@@ -58,6 +60,7 @@ for (const leader of leaders) {
       'act I %': (s.actsCleared[0] * 100).toFixed(1),
       'act II %': (s.actsCleared[1] * 100).toFixed(1),
       'win %': (s.winRate * 100).toFixed(1),
+      ...(values.burden ? { 'road opened %': (s.openRate * 100).toFixed(1) } : {}),
       'Resolve %': (s.resolveRate * 100).toFixed(1),
       'checks/run': s.avgChecks.toFixed(2),
       'Afflicted %': (s.afflictionRate * 100).toFixed(1),

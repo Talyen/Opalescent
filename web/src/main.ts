@@ -26,7 +26,7 @@ import { bindLight } from './ui/light';
 import { isPaused } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
-import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, persistSave, type RunSpoilsSummary } from './progression';
+import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
@@ -62,6 +62,7 @@ async function bootstrap() {
     engine.heroModifier = (hero) => applyHeroProgression(save, hero);
     engine.leaderReach = (id) => leaderReach(save, id);
     engine.closedOffers = () => closedOffers(save);
+    engine.openWays = () => openWays(save);
     earnAchievements(save);
     track(engine, stage.settledBackdrop, true);
   };

@@ -1,6 +1,7 @@
 // What a QA address asks for, such as ?qa&stop=elite&act=2&party=ondine,flora,rook. The menu writes the same
 // addresses it reads, so any state it can reach can be reloaded, bookmarked or sent to someone.
 import { type HeroId, makeHero, ROSTER } from '../content';
+import { readDeeps } from '../deeps';
 import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
@@ -29,6 +30,7 @@ export function readSetup(params: URLSearchParams): TestSetup | null {
   const roads = list('roads').filter(has<RouteKind>(ROADS)).slice(0, 2);
   const curios = ALL_CURIOS.filter((c) => list('curios').includes(c.id));
   const event = params.get('event') ?? '';
+  const [deep] = readDeeps([params.get('deep')]);
   const level = (key: string, min: number, max: number) => {
     const value = params.get(key);
     return value && Number.isInteger(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : undefined;
@@ -44,6 +46,7 @@ export function readSetup(params: URLSearchParams): TestSetup | null {
     ...(offers.length && { offers }),
     ...(roads.length === 2 && { roads }),
     ...(curios.length && { curios }),
+    ...(deep && { deep }),
     ...(health !== undefined && { health }),
     ...(sanity !== undefined && { sanity }),
     ...(has<EventId>(Object.keys(EVENTS))(event) && { event })
@@ -61,6 +64,7 @@ export function writeSetup(setup: TestSetup, seed?: string | null): string {
     ['offers', setup.offers?.join(',')],
     ['roads', setup.roads?.join(',')],
     ['curios', setup.curios?.map((c) => c.id).join(',')],
+    ['deep', setup.deep],
     ['health', setup.health?.toString()],
     ['sanity', setup.sanity?.toString()],
     ['seed', seed ?? undefined]

@@ -2,13 +2,14 @@
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
 import { chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
-import { CombatEngine, FINAL_ACT, type RouteKind, SANITY_MAX } from './engine';
+import { DEEPS } from './deeps';
+import { CombatEngine, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
 import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type SaveState } from './progression';
 import { ACHIEVEMENTS, closedOffers } from './achievements';
 import { isStory, planStory } from './stories';
 import { runRng } from './rng';
 import { readRun } from './runSave';
-import type { AbilityKind, RewardId } from './types';
+import type { AbilityKind, DeepId, RewardId } from './types';
 
 /** What the scripted player does at a Camp. It never retreats. */
 export type CampChoice = 'brazier' | 'rations';
@@ -76,6 +77,8 @@ export interface RunResult {
   /** Battles fought and rounds played over the whole run, for pacing. */
   battles: number;
   rounds: number;
+  /** Whether the run opened a deeper road for later ones. */
+  opened: boolean;
   /** The kind of stop the run ended on. */
   lastKind: string;
   /** Estimated minutes at the table: animation the engine waits for, plus thinking time per decision and screen. */
@@ -93,6 +96,10 @@ export interface SimOptions {
   policy?: PolicyName;
   /** Permanent progress. Defaults to none. */
   upgrades?: Upgrades;
+  /** Take the deeper roads, as if every one were open. */
+  deep?: boolean;
+  /** Carry the act boss's burden, as if its road were still closed. */
+  burden?: boolean;
   /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
   reload?: boolean;
   /** Safety cap on player decisions before a run counts as stalled. */
@@ -141,6 +148,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     fresh.heroModifier = (hero) => applyHeroProgression(save, hero);
     fresh.leaderReach = (id) => leaderReach(save, id);
     fresh.closedOffers = () => closedOffers(save);
+    fresh.openWays = () => ({ burden: !!options.burden, deeps: options.deep ? (Object.keys(DEEPS) as DeepId[]) : [] });
     return fresh;
   };
   let engine = makeEngine(seed);
@@ -174,6 +182,17 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       const pick = policy === 'tactical' ? (seed * 7 + engine.act * 3 + engine.heroes.length) % engine.heroOffers.length : 0;
       engine.chooseHero(engine.heroOffers[pick]);
       engine.continueFromHero();
+      continue;
+    }
+    if (engine.screen === 'burden') {
+      screens += 1;
+      const strongest = healthiestHero(engine.heroes)!;
+      engine.chooseBurden(engine.bearer ? 'rest' : `carry:${strongest.id as HeroId}`);
+      continue;
+    }
+    if (engine.screen === 'descent') {
+      screens += 1;
+      engine.chooseDescent(engine.deepRoads[0]);
       continue;
     }
     if (engine.screen === 'route') {
@@ -245,6 +264,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     partyHpRatio: heroes.reduce((s, h) => s + h.currentHP, 0) / heroes.reduce((s, h) => s + h.maxHP, 0),
     battles: engine.path.filter((stop) => !['event', 'camp'].includes(stop.kind)).length,
     rounds: engine.stats.totalRounds,
+    opened: !!engine.stats.deepsOpened?.length,
     lastKind: engine.currentStop.kind,
     minutes: (waitedMs / 1000 + decisions * THINK_SECONDS + (screens + 1) * SCREEN_SECONDS) / 60
   };
@@ -266,6 +286,8 @@ export interface SimSummary {
   avgHeroesAlive: number;
   avgPartyHp: number;
   avgMinutes: number;
+  /** Share of runs that opened a deeper road. */
+  openRate: number;
 }
 
 export function summarize(campChoice: CampChoice, results: RunResult[]): SimSummary {
@@ -287,6 +309,7 @@ export function summarize(campChoice: CampChoice, results: RunResult[]): SimSumm
     avgBossRounds: avg((r) => r.bossRounds, reachedBoss),
     avgHeroesAlive: avg((r) => r.heroesAlive, wins),
     avgPartyHp: avg((r) => r.partyHpRatio, wins),
-    avgMinutes: avg((r) => r.minutes, wins)
+    avgMinutes: avg((r) => r.minutes, wins),
+    openRate: avg((r) => Number(r.opened))
   };
 }

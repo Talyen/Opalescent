@@ -302,6 +302,13 @@
   box-shadow: none;
   color: var(--text-bright);
 }
+/* More choices than an event has stay one line each, so the action below them keeps its place. */
+.shrine[data-scene="event"] [data-many="five"] .offer-words { padding-block: 5px; white-space: nowrap; }
+.shrine[data-scene="event"] .shrine-cap[data-many="five"] .detail { min-height: 84px; }
+@media (min-aspect-ratio: 1/1) and (min-height: 500px) { .shrine[data-scene="event"] .shrine-cap[data-many="five"] { top: 16vh; } }
+/* A landscape is shown from its landmark, and its pale ground sinks into the page. */
+.event-art.wide { background-position: 6% 0; }
+.event-art.wide::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--ink-page) 88%, transparent) 88%); }
 .offer-words::before { content: ''; position: absolute; inset: 6px auto 6px 0; width: 3px; background: var(--hairline); }
 .shrine[data-scene="event"] .offer.sel .offer-words::before { inset-block: 2px; background: url('/assets/opal_rim.webp') center / 600px; }
 .shrine[data-scene="event"] .offer-result { display: none; }
@@ -351,6 +358,8 @@
   .shrine[data-scene="event"] .shrine-cap .detail { min-height: 84px; margin: 0; max-width: 100%; }
   .shrine[data-scene="event"] .shrine-cap .btn { margin: auto 0 0; }
   .offer-face.offer-words { padding-block: 8px; font-size: clamp(20px, 6dvh, 26px); line-height: 1; }
+  .shrine[data-scene="event"] [data-many="five"] .offer-words { padding-block: 5px; }
+  .shrine[data-scene="event"] .shrine-cap[data-many="five"] .detail { min-height: 72px; }
 }
 
 @media (max-aspect-ratio: 1/1) {

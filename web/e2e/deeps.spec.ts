@@ -1,0 +1,37 @@
+import { expect, open, test, waitForPlayerTurn } from './fixtures';
+
+test('a hero carries the sword through Act II and opens the Drowned Kings, whose first fallen enemy rises', async ({ page }) => {
+  await open(page, '?camp=1');
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    e.ways = { burden: true, deeps: [] };
+    e.jumpTo('burden');
+  });
+  await expect(page.locator('.shrine-cap h2')).toHaveText('The Champion’s Sword');
+  await expect(page.locator('.offer')).toHaveCount(4);
+  await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Camp');
+  await page.locator('#s-menu').click();
+  await expect(page.locator('.pause-curios')).toContainText('The Champion’s Sword');
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => { const e = window.__OPALESCENT_ENGINE__; e.act = 2; e.jumpTo('burden'); });
+  await expect(page.locator('.shrine-cap h2')).toHaveText('A Road Opens');
+  await page.keyboard.press('Enter');
+
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('descent'));
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'known');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#offer-detail')).toContainText('The first enemy to fall each battle rises again');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('battle'));
+  await waitForPlayerTurn(page);
+  await page.waitForFunction(() => window.__OPALESCENT_STAGE__.settledBackdrop?.includes('drowned_kings'));
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    for (const enemy of e.enemies) enemy.currentHP = 1;
+    e.endBattle(true);
+  });
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.enemies.some((e) => e.currentHP > 1));
+});

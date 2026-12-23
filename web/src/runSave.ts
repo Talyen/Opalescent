@@ -1,6 +1,7 @@
 // The saved form of a run in progress. `engine.ts` writes one before each stop and after each choice.
 import { type HeroId, ROSTER } from './content';
-import type { Combatant, Curio, EventId, Reach, RewardId, RunStats, RunStop, StopKind } from './types';
+import { NO_WAYS, readDeeps } from './deeps';
+import type { Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
 
 export const NO_REACH: Reach = { recruits: 0, curios: 0 };
 
@@ -22,7 +23,10 @@ export interface RunSnapshot {
   curios: Curio[];
   reach: Reach;
   /** Curios and events this run cannot offer. */
-  closed: (RewardId | EventId)[];
+  closed: (RewardId | EventId | DeepId)[];
+  ways: Ways;
+  /** The deeper road standing in for this act. */
+  deep: DeepId | null;
   heroes: Combatant[];
   stats: RunStats;
   /** Stream positions, so a resumed stop rolls exactly what it would have. */
@@ -43,6 +47,8 @@ export function readRun(raw: unknown): RunSnapshot | null {
   return {
     ...run, packsMet: Array.isArray(run.packsMet) ? run.packsMet : [],
     closed: Array.isArray(run.closed) ? run.closed.filter((id) => typeof id === 'string') : [],
+    ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
+    deep: readDeeps([run.deep])[0] ?? null,
     reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }
   } as RunSnapshot;
 }

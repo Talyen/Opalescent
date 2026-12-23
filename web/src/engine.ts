@@ -11,6 +11,7 @@ import {
   SEALED_IMMUNITY_TURNS, tickDot
 } from './keywordRules';
 import { type Rng, type SeededRng, seededRng } from './rng';
+import { BURDEN, DEEPS, NO_WAYS } from './deeps';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
@@ -24,6 +25,7 @@ import type {
   BattleAnimationEvent,
   Combatant,
   Curio,
+  DeepId,
   DotStatus,
   EffectTarget,
   EncounterId,
@@ -40,7 +42,8 @@ import type {
   TargetPreview,
   UltimateBannerEvent,
   VFXStyle,
-  VirtueId
+  VirtueId,
+  Ways
 } from './types';
 
 /** Encounters never field more than three enemies. */
@@ -79,7 +82,11 @@ export type CampChoice = 'brazier' | 'rations' | 'retreat';
 /** Choices at an event. Every event can be left alone. */
 export type EventChoice = StoryId | 'shatter' | 'drink' | 'warm' | 'ring' | 'gaze' | 'vow' | 'leave';
 /** Anything a Pick 3 screen can offer. */
-export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind;
+export type Offering = RewardId | CampChoice | EventChoice | HeroId | StopKind | BurdenChoice | DescentChoice;
+/** Who bears the act boss's burden, nobody, or its rest at the end of the road. */
+export type BurdenChoice = `carry:${HeroId}` | 'refuse' | 'rest';
+/** The way into an act: the road every run knows, or a deeper one. */
+export type DescentChoice = 'known' | DeepId;
 
 export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (h.currentHP <= 0) {
@@ -270,7 +277,7 @@ export function hpCostOf(hero: Combatant, amount: number): number {
 
 /** Every place a test can start from. The leader, recruit and result screens need more than an arrival. */
 export const TEST_STOPS = [
-  'skirmish', 'battle', 'elite', 'boss', 'recruit', 'spoils', 'curio', 'route', 'event', 'camp', 'victory', 'defeat', 'retreat'
+  'skirmish', 'battle', 'elite', 'boss', 'recruit', 'spoils', 'curio', 'burden', 'descent', 'route', 'event', 'camp', 'victory', 'defeat', 'retreat'
 ] as const;
 export type TestStop = (typeof TEST_STOPS)[number];
 /** What a test may fix instead of drawing. The leader comes first in the party. */
@@ -282,10 +289,26 @@ export interface TestSetup {
   event?: EventId;
   offers?: RewardId[];
   roads?: RouteKind[];
+  /** Fights this act on a deeper road. */
+  deep?: DeepId;
   curios?: Curio[];
   /** Percent of each hero's Health, and Sanity from 0 to 10. */
   health?: number;
   sanity?: number;
+}
+
+type JumpStop = StopKind | 'spoils' | 'curio' | 'burden' | 'descent' | 'route';
+
+/** Puts the burden on a hero or takes it off. Its weight is in their Ultimate, so every cooldown shown is the real one. */
+function shoulder(hero: Combatant, on: boolean) {
+  if (!!hero.burdened === on) return;
+  const ultimate = hero.abilities.find((a) => a.kind === 'ultimate');
+  const turns = on ? BURDEN.turns : -BURDEN.turns;
+  if (ultimate) {
+    ultimate.initialCooldown = (ultimate.initialCooldown ?? 2) + turns;
+    ultimate.cooldownTurns = (ultimate.cooldownTurns ?? 4) + turns;
+  }
+  hero.burdened = on || undefined;
 }
 
 export class CombatEngine {
@@ -304,8 +327,15 @@ export class CombatEngine {
   leaderReach?: (id: HeroId) => Reach;
   reach: Reach = NO_REACH;
   /** Curios and events not opened yet, asked as a run begins and fixed for the whole run. */
-  closedOffers?: () => readonly (RewardId | EventId)[];
-  closed: readonly (RewardId | EventId)[] = [];
+  closedOffers?: () => readonly (RewardId | EventId | DeepId)[];
+  closed: readonly (RewardId | EventId | DeepId)[] = [];
+  /** What past runs add to the road, asked as a run begins and fixed for the whole run. */
+  openWays?: () => Ways;
+  ways: Ways = NO_WAYS;
+  /** The deeper road the party took into this act. */
+  deep: DeepId | null = null;
+  /** The Drowned Kings: whether an enemy has risen this battle. */
+  private risen = false;
   /** Stops reached this run, in order. The last is the current stop. */
   path: RunStop[] = [];
   /** Forks taken in the current act. */
@@ -585,6 +615,7 @@ export class CombatEngine {
   }
 
   private resetBattleCooldowns() {
+    this.risen = false;
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
     this.knuckleboneSpent = false;
@@ -640,7 +671,7 @@ export class CombatEngine {
    * Debug and test entry: the full prototype party at a stop of the given act, skipping the leader and recruits.
    * `spoils` and `route` open those screens as if the party had just won a battle.
    */
-  startWithParty(kind: StopKind | 'spoils' | 'curio' | 'route' = 'battle', act = 1, prepare?: (heroes: Combatant[]) => void) {
+  startWithParty(kind: JumpStop = 'battle', act = 1, prepare?: (heroes: Combatant[]) => void) {
     this.resetRun();
     // The three heroes keep their prototype places: Oriel left, Vespera front, Rook right.
     this.heroes = PROTOTYPE_PARTY.map((id, i) => makeHero(id, i));
@@ -654,11 +685,21 @@ export class CombatEngine {
    * Debug and test entry: moves the current party and curios to a stop of the current act.
    * `spoils`, `curio` and `route` open those screens as if the party had just won a battle.
    */
-  jumpTo(kind: StopKind | 'spoils' | 'curio' | 'route') {
+  jumpTo(kind: JumpStop) {
     this.forksTaken = kind === 'boss' ? ACTS[this.act - 1].forks : Math.min(this.forksTaken, ACTS[this.act - 1].forks - 1);
     if (kind === 'spoils' || kind === 'curio') {
       this.path.push({ kind: 'battle', act: this.act });
       this.showReward(kind === 'curio' ? 'curio' : 'reward');
+    } else if (kind === 'burden') {
+      this.path.push({ kind: 'boss', act: this.act });
+      if (this.act > 1 && !this.bearer) shoulder(this.heroes[0], true);
+      this.showBurden();
+    } else if (kind === 'descent') {
+      const all = Object.keys(DEEPS) as DeepId[];
+      this.ways = { ...this.ways, deeps: all };
+      this.act = DEEPS[all[0]].act;
+      this.path.push({ kind: 'camp', act: this.act - 1 });
+      this.showDescent();
     } else if (kind === 'route') {
       this.path.push({ kind: 'battle', act: this.act });
       this.showRoute();
@@ -682,6 +723,7 @@ export class CombatEngine {
     this.leaderId = party[0];
     this.act = act;
     this.curios = [...(setup.curios ?? [])];
+    this.deep = setup.deep ?? null;
     this.fixed = setup;
     if (stop === 'recruit') {
       this.path.push({ kind: 'skirmish', act });
@@ -765,6 +807,8 @@ export class CombatEngine {
       curios: this.curios,
       reach: this.reach,
       closed: [...this.closed],
+      ways: this.ways,
+      deep: this.deep,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -802,6 +846,8 @@ export class CombatEngine {
     this.curios = saved.curios.map(currentCurio);
     this.reach = saved.reach;
     this.closed = saved.closed;
+    this.ways = saved.ways;
+    this.deep = saved.deep;
     this.heroes = saved.heroes;
     this.stats = saved.stats;
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
@@ -822,6 +868,8 @@ export class CombatEngine {
     this.leaderId = null;
     this.reach = NO_REACH;
     this.closed = [];
+    this.ways = NO_WAYS;
+    this.deep = null;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -900,7 +948,7 @@ export class CombatEngine {
       this.emit();
       return;
     }
-    const pool = ACTS[this.act - 1].pool;
+    const pool = this.deep ? DEEPS[this.deep].pool : ACTS[this.act - 1].pool;
     const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health;
     const { foes } = this.fixed;
     const enemies =
@@ -965,6 +1013,9 @@ export class CombatEngine {
     const kind = this.currentStop.kind;
     if (kind === 'boss') {
       if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
+      if (this.deep) this.stats.deepsCleared = [...new Set([...(this.stats.deepsCleared ?? []), this.deep])];
+      // The road opens with the boss's fall, whatever happens before the sword is laid down.
+      if (this.bearer) this.stats.deepsOpened = [...new Set([...(this.stats.deepsOpened ?? []), BURDEN.opens])];
       if (this.act === FINAL_ACT) {
         this.checkpoint = null;
         this.screen = 'victory';
@@ -985,19 +1036,110 @@ export class CombatEngine {
     this.mark('proceed');
     const stop = this.currentStop;
     if (stop.kind === 'boss') {
-      this.enterStop('camp');
+      if (this.bearer || (this.act === DEEPS[BURDEN.opens].act - 1 && this.ways.burden && !this.ways.deeps.includes(BURDEN.opens))) this.showBurden();
+      else this.enterStop('camp');
       return;
     }
     if (stop.kind === 'camp' && this.path[this.path.length - 2]?.kind === 'boss') {
       this.act += 1;
       this.forksTaken = 0;
       this.packsMet = [];
+      this.deep = null;
+      if (this.deepRoads.length) {
+        this.showDescent();
+        return;
+      }
     }
     if (this.forksTaken < ACTS[this.act - 1].forks) {
       this.showRoute();
     } else {
       this.enterStop('boss');
     }
+  }
+
+  // ---------- Burdens and deeper roads ----------
+
+  /** The hero carrying an act boss's burden. */
+  get bearer(): Combatant | undefined {
+    return this.heroes.find((h) => h.burdened);
+  }
+
+  /** Deeper roads that can stand in for the current act. */
+  get deepRoads(): DeepId[] {
+    return this.ways.deeps.filter((id) => DEEPS[id].act === this.act);
+  }
+
+  private showBurden() {
+    this.clearScreen();
+    this.screen = 'burden';
+    this.emit();
+  }
+
+  /** Takes up the burden, leaves it, or lays it down once its road is open. The Camp follows. */
+  chooseBurden(choice: BurdenChoice) {
+    if (this.screen !== 'burden') return;
+    const { bearer } = this;
+    if (bearer) {
+      if (choice !== 'rest') return;
+      shoulder(bearer, false);
+      this.recordChoice(`${DEEPS[BURDEN.opens].name} opened`);
+    } else if (choice !== 'refuse') {
+      const hero = this.heroes.find((h) => choice === `carry:${h.id}` && h.currentHP > 0);
+      if (!hero) return;
+      shoulder(hero, true);
+      this.recordChoice(`${hero.name} carries ${BURDEN.name}`);
+    }
+    this.enterStop('camp');
+  }
+
+  private showDescent() {
+    this.clearScreen();
+    this.screen = 'descent';
+    this.emit();
+  }
+
+  /** Chooses the way into this act. Its first fork follows. */
+  chooseDescent(choice: DescentChoice) {
+    if (this.screen !== 'descent') return;
+    if (choice !== 'known') {
+      if (!this.deepRoads.includes(choice)) return;
+      this.deep = choice;
+      this.recordChoice(DEEPS[choice].name);
+    }
+    this.showRoute();
+  }
+
+  private get fallsUnanswered(): boolean {
+    if (this.heroes.every((h) => h.currentHP <= 0)) return false;
+    return !!this.bearer && this.bearer.currentHP <= 0
+      || this.deep === 'drowned_kings' && !this.risen && this.enemies.some((e) => e.currentHP <= 0);
+  }
+
+  /** What a fall sets off before the battle goes on: a burden is lost, and the Drowned Kings give their first back. */
+  private async answerFalls(gen: number): Promise<boolean> {
+    const lost = this.bearer;
+    if (lost && lost.currentHP <= 0) {
+      shoulder(lost, false);
+      const ctx = this.liveResolution();
+      ctx.floats.push({ targetId: lost.id, text: 'Sword Lost', colorHex: pixi('floatHurt'), isLarge: false });
+      if (!(await this.playReaction(ctx, lost.id, [], 'dreadMist', gen))) return false;
+    }
+    if (this.deep !== 'drowned_kings' || this.risen) return true;
+    const fallen = this.enemies.filter((e) => e.currentHP <= 0);
+    const riser = fallen.find((e) => !e.isBoss) ?? fallen[0];
+    if (!riser) return true;
+    // Let the fall be seen before it is undone.
+    this.isBusy = true;
+    this.emit();
+    if (!(await this.wait(700, gen))) return false;
+    this.risen = true;
+    riser.currentHP = Math.ceil(riser.maxHP / 2);
+    riser.shield = 0;
+    riser.status = emptyStatus();
+    this.turnQueue = this.turnQueue.filter((id) => id !== riser.id);
+    const ctx = this.liveResolution();
+    ctx.floats.push({ targetId: riser.id, text: 'Rises', colorHex: pixi('floatHeal'), isLarge: false });
+    return this.playReaction(ctx, riser.id, [], 'dreadMist', gen);
   }
 
   // ---------- Leader and recruits ----------
@@ -1029,6 +1171,7 @@ export class CombatEngine {
       this.leaderId = id;
       this.reach = this.leaderReach?.(id) ?? NO_REACH;
       this.closed = this.closedOffers?.() ?? [];
+      this.ways = this.openWays?.() ?? NO_WAYS;
     }
     // The recruit brings supplies: the party already here restores some Health.
     if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
@@ -1559,6 +1702,8 @@ export class CombatEngine {
 
   private async advanceToNextTurn(gen: number) {
     if (gen !== this.runGeneration) return;
+    // Asked first, so a quiet turn starts at once.
+    if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
 
     if (this.enemies.every((e) => e.currentHP <= 0)) {
       this.isBusy = true;
@@ -1566,6 +1711,7 @@ export class CombatEngine {
       if (!(await this.wait(1000, gen))) return;
       this.isBusy = false;
       this.stats.battlesWon += 1;
+      if (this.deep) this.stats.deepWins = (this.stats.deepWins ?? 0) + 1;
       this.recordBattle();
       this.afterBattle();
       return;

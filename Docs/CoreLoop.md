@@ -73,12 +73,31 @@ A new player's runs draw from 8 curios and 13 events. Playing opens the rest for
 | Defeat an act boss with 2, then 4 different leaders | Vigil Bell, Warden’s Seal |
 | Finish 5 runs | The Still Font |
 | Raise a hero to Level 5 | Mirror Shard |
+| Carry the Champion’s Sword past the second act boss | [The Drowned Kings](#burdens-and-deeper-roads) |
 
 - **The first finished run always opens something,** won or lost. A run counts once it has won a battle.
 - Opened things widen what a run can offer. They never make it easier or harder: new and complete pools win at the same rate.
 - Keep at least 8 curios open from the start, so a full party of curios still leaves three to choose from. Keep an event a healthy party can take.
 - A result shows what the run opened with its painting. If it opened nothing, one line names the nearest thing left and how far along it is. Collections shows every one.
 - What is closed is fixed as a run sets out, so a resumed run draws what it would have. Anything already met stays open.
+
+### Burdens and deeper roads
+
+Difficulty comes from where a run goes, never from a setting. A player who has won starts to find harder roads, and each one pays more.
+
+1. **An act boss leaves a burden.** After a first full win, the Last Champion leaves his sword. One hero may carry it through Act II. Their Ultimate charges 1 turn slower, and the sword is lost if they fall. Leaving it costs nothing, and later runs offer it again.
+2. **Carrying it past the next act boss opens a road for good.** The road opens as the boss falls, so a run that ends later still keeps it.
+3. **A deeper road stands in for an act the player knows.** The act opens on the choice between them, with the known road first and selected. A run stays three acts long.
+
+| Road | Act | Rule | Pays |
+| --- | --- | --- | --- |
+| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | Double XP and Materials for the act, and 40 Opals once for the first clear |
+
+- **The known road never gets harder because a player won.** Every deeper road and burden is a choice, shown in full before it is made.
+- One rule for each road, stated in one line. Pause repeats it. A rule changes what happens in the open and never hints at what an enemy will do.
+- A road reuses its act's boss and Health, with its own packs and landscape. The rule is what makes it harder: with careful play the Drowned Kings win about 9 runs in 100 fewer than Gallows Wood.
+- Weekly Opals stay the same on every road, so the harder one is never a chore.
+- The next roads should follow the same shape: a burden from a boss, one rule, one landscape. Burdens and roads live in `deeps.ts`.
 
 ### Leaving and returning
 

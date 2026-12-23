@@ -1,4 +1,5 @@
 // Centered Combatant Profile modal and the pause menu. One open at a time.
+import { BURDEN, DEEP_REWARD, DEEPS } from '../deeps';
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
 import { HABIT } from '../content';
@@ -152,6 +153,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     closeProfile();
     const started = engine.checkpoint !== null;
     setPaused('menu', true);
+    const { bearer, deep } = engine;
+    // The rule of the place and the burden come first: they change how the curios below are used.
+    const carried = [
+      ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
+      ...(bearer ? [{ ...BURDEN, description: `${bearer.name} carries it\nTheir Ultimate charges ${BURDEN.turns} turn slower` }] : []),
+      ...engine.curios.map((c) => ({ name: c.name, description: c.description, art: curioArt(c.id) }))
+    ];
     menu = openDialog({
       label: 'Paused',
       onClose: () => {
@@ -170,8 +178,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
             ${started ? '<button type="button" class="danger" id="m-abandon">Abandon Run</button>' : ''}
           </div>
         </div>
-        ${engine.curios.length ? `<ul class="pause-curios" aria-label="Curios" data-scroll tabindex="0">${engine.curios.map((c) =>
-          `<li><img src="${curioArt(c.id)}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
+        ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
+          `<li><img src="${c.art}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
       </section>`
     });
     const { wrap } = menu;
