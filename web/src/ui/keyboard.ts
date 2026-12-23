@@ -18,7 +18,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       sound.playModal();
       modals.openMenu();
     } else if (screen !== 'title' && screen !== 'collections') {
-      sound.playModalClose();
+      sound.playTab();
       engine.returnToTitle();
     }
   }
@@ -27,9 +27,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     // Choosing whom moves the eye to the stage: the ability's tooltip steps aside.
     hud.hideTip();
     hud.takeOver();
-    const prev = engine.selectedTargetId;
     engine.cycleTarget(step);
-    if (engine.selectedTargetId !== prev) sound.playTargetTick();
   }
 
   window.addEventListener('keydown', (e) => {

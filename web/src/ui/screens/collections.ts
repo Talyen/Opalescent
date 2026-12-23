@@ -353,7 +353,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   root.onclick = event => {
     const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
     if (!action) return;
-    sound.playTargetTick();
+    sound.playTab();
     handle(action);
   };
   root.onchange = event => {

@@ -16,6 +16,7 @@ import { catalog } from '../ui/catalog';
 import { cap, copyText, el } from '../ui/dom';
 import { EVENTS } from '../ui/screens/event';
 import { QA } from './mode';
+import { SCENE_IDS, type SceneId } from '../ui/summonScenes';
 import { forget, PRESETS, type Preset, presetSave, pullSet } from './saves';
 import { ALL_CURIOS, defaultSetup, HERO_KEYS, heroName, readSetup, writeSetup } from './setup';
 
@@ -23,7 +24,7 @@ interface Game {
   engine: CombatEngine;
   stage: BattleStage;
   save: SaveState;
-  hub: { open: (page: 'roster' | 'banner' | 'goals') => void; land: (results: readonly PullResult[]) => void };
+  hub: { open: (page: 'roster' | 'banner' | 'goals') => void; land: (results: readonly PullResult[], scene?: SceneId) => void };
   sync: () => void;
   clear: () => void;
   draw: () => void;
@@ -74,14 +75,14 @@ function go(screen: Screen) {
   else hub.open(({ heroes: 'roster', summon: 'banner', goals: 'goals' } as const)[screen]);
 }
 
-/** Shows summons that land as asked. A single hero is met alone; more end on the sheet of results. */
-function summoned(wanted: readonly (HeroId | null)[]) {
+/** Shows summons that land as asked. One result is shown alone; more end on the sheet of results. */
+function summoned(wanted: readonly (HeroId | null)[], scene?: SceneId) {
   const { save } = game;
   const results = pullSet(save, wanted.includes(LIMITED_FEATURED_HERO) ? 'limited' : 'standard', wanted);
   persistSave(save);
   game.sync();
   go('summon');
-  game.hub.land(results);
+  game.hub.land(results, scene);
 }
 
 /** Opens what the address asks for. False when it asks for nothing. */
@@ -92,7 +93,7 @@ export function openAddress(): boolean {
   if (asked) { start(asked); return true; }
   const names = params.get('reveal')?.split(',');
   if (names) {
-    summoned(names.slice(0, 10).map((name) => HERO_KEYS[name.toLowerCase()] ?? null));
+    summoned(names.slice(0, 10).map((name) => HERO_KEYS[name.toLowerCase()] ?? null), SCENE_IDS.find((id) => id === params.get('scene')));
     return true;
   }
   const screen = SCREENS.find((s) => s === params.get('screen'));

@@ -704,6 +704,7 @@ function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
 }
 
 /** A hero's full-screen painting, used wherever the interface is about one hero. */
+export const weaponArt = (id: HeroId) => `assets/cards/weapon_${id}.webp`;
 export const heroArt = (id: HeroId): string => makeHero(id, 0).ultimateArtPath!;
 
 /** Where a narrow window has to stand across each painting to keep the hero's face, in percent. */

@@ -165,9 +165,12 @@ There are no weapon banners or other banner types.
 - Pity and the guarantee carry between limited banners.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details states the exact odds, the average rate and every rule. History keeps the last 200 summons. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**.
-- **A summoned hero gets the whole screen.** An opal opens on their painting with their name and Joins You, or their new rank. One press moves on. Several heroes appear one at a time, then stand together on one sheet, once each, with the Materials as one sum. One hero or none needs no sheet: the outcome waits under the Summon buttons. Materials never interrupt.
+- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All sixteen tiers together are worth 160 Materials, once.
+- **Something is about to arrive.** Lights gather, a way opens and light fills the screen. Three scenes share every banner, picked at random but never twice running: stars fall on Moonwake Pass, lanterns climb to a shut gate, a dark stone breaks. They use places and opal, never a hero's art or name. One light stands for each result. **Weapons burn silver, and a light that turns opal partway says a hero is coming.** The scene chosen says nothing. One summon takes about 2.5 seconds and ten about 4.
+- **Weapons are shown first and pass by themselves. Heroes come last and wait.** An opal opens on a hero's painting with their name and Joins You, or their new rank. A press moves on at any time. Skip and `Esc` pass the build-up and the weapons but stop at each hero.
+- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Materials as one sum. One summon leaves its outcome under the Summon buttons.
 
-Pulls that do not give a hero give upgrade materials. Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
+Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
 
 ### Opals and earning
 
@@ -261,7 +264,7 @@ Each Virtue or Affliction unlocks on its first verdict. Replay shows the origina
 
 These answer the first round of open questions. Revisit them in playtests.
 
-- **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. Pulls that miss a hero give upgrade materials. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
+- **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. Pulls that miss a hero bring a signature weapon. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
 - **Past limited heroes join the standard banner** about six months after their own banner ends.
 - **Every hero has a leader trait,** shown when choosing a leader beside their Health and one line on what they do. It shapes the run without adding power, such as tilting recruit offers or the curios on offer.
 - **A run offers four to six curios.** Each elite guarantees one, the second act boss offers one and some events trade for one. Curios are not tied to heroes at first.

@@ -22,7 +22,9 @@ import { play } from '../modes';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
-import { heroesMet, openHistory, openOdds, openResults, reveal } from '../summonSheets';
+import type { SceneId } from '../summonScenes';
+import { prepareScenes } from '../summonScenes';
+import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
 
 const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
 const ACTS = ['I', 'II', 'III'];
@@ -226,7 +228,7 @@ export function createHubScreen(
 
   function grow(upgraded: boolean) {
     if (!upgraded) return;
-    sound.playConfirm();
+    sound.playGrow();
     onSaveChanged();
     refresh();
     const stage = host.querySelector<HTMLElement>('.hub-stage')!;
@@ -245,7 +247,7 @@ export function createHubScreen(
   }
 
   function chooseSection(id: Section) {
-    sound.playTargetTick();
+    sound.playTab();
     section = id;
     refresh();
     host.querySelector<HTMLButtonElement>('.hub-sections .on')?.focus({ preventScroll: true });
@@ -280,13 +282,13 @@ export function createHubScreen(
     });
     host.querySelector('#h-show')?.addEventListener('click', () => {
       save.titleHero = save.titleHero === selectedHero ? null : selectedHero;
-      sound.playConfirm();
+      sound.playToggle();
       onSaveChanged();
       refresh();
       host.querySelector<HTMLButtonElement>('#h-show')?.focus({ preventScroll: true });
     });
     host.querySelector('#h-recruit')?.addEventListener('click', () => {
-      sound.playConfirm();
+      sound.playTab();
       tab = 'banner';
       bannerKind = selectedHero === LIMITED_FEATURED_HERO ? 'limited' : 'standard';
       render();
@@ -296,7 +298,7 @@ export function createHubScreen(
         const { form: kind, second } = btn.dataset;
         const technique = TECHNIQUES[selectedHero].find((t) => t.kind === kind)!;
         if (!setTechnique(save, selectedHero, technique, second === 'true')) return;
-        sound.playTargetTick();
+        sound.playToggle();
         onSaveChanged();
         refresh();
         host.querySelector<HTMLButtonElement>(`[data-form="${kind}"][data-second="${second}"]`)?.focus({ preventScroll: true });
@@ -377,12 +379,9 @@ export function createHubScreen(
     const within = PITY_LIMIT - activePity;
     let outcomeHtml = '';
     if (landed[0]?.banner === bannerKind) {
-      const [met] = heroesMet(save, landed);
-      const gained = landed.reduce((sum, r) => sum + r.materials, 0);
-      const materials = `${resourceIcon('materials')}+${gained} Materials`;
-      outcomeHtml = `<div class="hub-pull-result" role="status">${met ? `
-        <img src="${met.hero.portraitPath}" alt=""/>
-        <div><strong>${met.hero.name} ${met.outcome}</strong><span>${gained ? materials : met.hero.title}</span></div>` : `<strong>${materials}</strong>`}</div>`;
+      const [{ hero, name, image, outcome, materials }] = tell(save, landed);
+      outcomeHtml = `<div class="hub-pull-result" role="status"><img src="${image}" alt=""/>
+        <div><strong>${name}${hero ? ` ${outcome}` : ''}</strong><span>${materials ? `${resourceIcon('materials')}+${materials} Materials` : hero ? hero.title : outcome}</span></div></div>`;
     }
     return `<div class="hub-banner">
       <div class="hub-banner-info">
@@ -422,6 +421,7 @@ export function createHubScreen(
   }
 
   function render() {
+    if (tab === 'banner') prepareScenes();
     const shown = host.querySelector<HTMLElement>('.screen.hub')?.dataset.page;
     if (shown && shown !== tab) turn(draw);
     else draw();
@@ -456,23 +456,23 @@ export function createHubScreen(
 
     host.querySelectorAll<HTMLButtonElement>('[data-tab]:is(button)').forEach((btn) => {
       btn.addEventListener('click', () => {
-        sound.playTargetTick();
+        sound.playTab();
         openTab(btn.dataset.tab as HubTab);
       });
     });
     host.querySelectorAll<HTMLButtonElement>('[data-banner]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        sound.playTargetTick();
+        sound.playTab();
         bannerKind = btn.dataset.banner as BannerKind;
         render();
       });
     });
     host.querySelector('#h-title')?.addEventListener('click', () => {
-      sound.playConfirm();
+      sound.playTab();
       engine.returnToTitle();
     });
     host.querySelector('#h-play')?.addEventListener('click', () => {
-      sound.playConfirm();
+      sound.playDepart();
       play(engine, save);
     });
     bindRoster();
@@ -487,13 +487,12 @@ export function createHubScreen(
         sound.playConfirm();
         onSaveChanged();
         land(results);
-        host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`)?.focus({ preventScroll: true });
       });
     }
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
     link('#h-odds', () => { sound.playModal(); openOdds(save, bannerKind); });
     link('#h-history', () => { sound.playModal(); openHistory(save); });
-    link('#h-earn', () => { sound.playTargetTick(); openTab('goals'); });
+    link('#h-earn', () => { sound.playTab(); openTab('goals'); });
   }
 
   function openTab(page: HubTab) {
@@ -502,13 +501,16 @@ export function createHubScreen(
     host.querySelector<HTMLButtonElement>('.hub-tab.on')?.focus({ preventScroll: true });
   }
 
-  /** Shows summons already in the save. What one hero or none leaves fits on the page. More are gathered on a sheet. */
-  function land(results: readonly PullResult[]) {
-    const several = heroesMet(save, results).length > 1;
+  /** Shows summons already in the save. One leaves its outcome on the page. Ten are gathered on a sheet. */
+  function land(results: readonly PullResult[], scene?: SceneId) {
+    const several = results.length > 1;
     landed = several ? [] : results;
     bannerKind = results[0].banner;
     render();
-    reveal(save, results, () => { if (several) openResults(save, results); });
+    // Where the player returns to once the reveal closes: the same button, or whatever can still be pressed.
+    const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
+    back.find(Boolean)?.focus({ preventScroll: true });
+    reveal(save, results, () => { if (several) openResults(save, results); }, scene);
   }
 
   function showHero(id: HeroId) {

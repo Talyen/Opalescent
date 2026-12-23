@@ -172,7 +172,7 @@ describe('progression', () => {
     expect(readRun({ ...JSON.parse(JSON.stringify(engine.checkpoint)), reach: undefined })!.reach).toEqual({ recruits: 0, curios: 0 });
   });
 
-  it('guarantees a hero on pull 50 and awards materials on misses', () => {
+  it('guarantees a hero on pull 50 and gives a weapon otherwise', () => {
     const save = defaultSave();
     save.opals = PULL_COST * 2;
     expect(pullChance(0)).toBeCloseTo(0.02);
@@ -180,7 +180,8 @@ describe('progression', () => {
 
     const miss = pullStandardBanner(save, () => 0.99);
     expect(miss?.heroId).toBeUndefined();
-    expect(miss?.materials).toBe(3);
+    expect(miss).toMatchObject({ weapon: ROSTER.at(-1), tier: 1, materials: 0 });
+    expect(save.weaponTiers[ROSTER.at(-1)!]).toBe(1);
     expect(save.pity).toBe(1);
 
     save.pity = PITY_LIMIT - 1;
@@ -280,6 +281,33 @@ describe('summoning', () => {
     expect(save.summons).toHaveLength(10);
     expect(save.summons.at(-1)).toMatchObject({ at: 5, banner: 'standard', heroId: results[0].heroId });
     expect(save.summons[0].heroId).toBeUndefined();
+  });
+
+  it('raises a weapon to its last tier, then pays Materials, and remembers which came', () => {
+    const save = { ...defaultSave(), opals: PULL_COST * 3 };
+    const last = ROSTER.at(-1)!;
+    // Its hero has not joined, and the weapon waits for them.
+    expect(save.ownedHeroes).not.toContain(last);
+    const results = summon(save, 'standard', 3, () => 0.99, 5)!;
+    expect(results.map((r) => [r.weapon, r.tier, r.materials])).toEqual([[last, 1, 0], [last, 2, 0], [last, undefined, 3]]);
+    expect(save.materials).toBe(defaultSave().materials + 3);
+    const kept = readSave(JSON.stringify({ game: 'opalescent', save }))!.summons;
+    expect(kept).toHaveLength(3);
+    expect(kept.every((r) => r.weapon === last)).toBe(true);
+    // Summons made before weapons could come gave plain Materials.
+    const old = { at: 1, banner: 'standard', materials: 3 };
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], summons: [old] } }))!.summons[0]).toMatchObject(old);
+  });
+
+  it('brings a hero or a weapon every time, each weapon about as often', () => {
+    let seed = 11;
+    const rng = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+    const save = { ...defaultSave(), opals: PULL_COST * 8000 };
+    const results = summon(save, 'limited', 8000, rng)!;
+    expect(results.every((r) => !r.heroId !== !r.weapon)).toBe(true);
+    const weapons = results.filter((r) => r.weapon);
+    expect(weapons.length).toBeGreaterThan(results.length * 0.9);
+    for (const id of ROSTER) expect(weapons.filter((r) => r.weapon === id).length / weapons.length).toBeCloseTo(1 / ROSTER.length, 1);
   });
 
   it('keeps a limited history', () => {

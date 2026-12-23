@@ -66,7 +66,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
     host.querySelector('#t-go')!.addEventListener('click', () => {
       enterLandscape();
       sound.unlock();
-      sound.playConfirm();
+      sound.playDepart();
       play(engine, save);
     });
     host.querySelector('#t-settings')!.addEventListener('click', () => {
@@ -77,14 +77,14 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
     host.querySelector('#t-collections')!.addEventListener('click', () => {
       enterLandscape();
       sound.unlock();
-      sound.playConfirm();
+      sound.playTab();
       engine.openCollections();
     });
     for (const [id, page] of [['#t-heroes', 'roster'], ['#t-summon', 'banner'], ['#t-goals', 'goals']] as const) {
       host.querySelector(id)!.addEventListener('click', () => {
         enterLandscape();
         sound.unlock();
-        sound.playConfirm();
+        sound.playTab();
         pages.open(page);
       });
     }

@@ -69,7 +69,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const toggleAuto = () => {
     if (!autoReady()) return;
     sound.unlock();
-    sound.playTargetTick();
+    sound.playToggle();
     actionBar.hideTip();
     setAuto(!auto);
     playAuto();
@@ -79,7 +79,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     if (!autoReady()) return;
     sound.unlock();
     cycleSpeed();
-    sound.playTargetTick();
+    sound.playToggle();
   };
   speedBtn.addEventListener('click', changeSpeed);
   /** Choosing an ability or a target takes the turn back. */
@@ -176,7 +176,6 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       return;
     }
     if (u.isHero !== !enemyScope || all) return;
-    if (engine.selectedTargetId !== id) sound.playTargetTick();
     engine.tapUnit(id);
   };
 

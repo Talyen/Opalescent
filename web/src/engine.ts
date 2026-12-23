@@ -1594,7 +1594,7 @@ export class CombatEngine {
     const next = pool[(idx + delta + pool.length) % pool.length];
     this.selectedTargetId = next.id;
     this.inspectedUnitId = null;
-    sound.playCardSelect();
+    sound.playTargetTick();
     this.emit();
   }
 
@@ -1612,7 +1612,7 @@ export class CombatEngine {
 
     // Tapping an already-selected/targeted combatant opens the inspection pane!
     if (highlighted.has(id) && (scope === 'allEnemies' || scope === 'allAllies' || this.selectedTargetId === id)) {
-      sound.playCardSelect();
+      sound.playModal();
       this.inspectUnit(this.inspectedUnitId === id ? null : id);
       return;
     }
@@ -1620,7 +1620,7 @@ export class CombatEngine {
     if (scope === 'singleEnemy' && !unit.isHero) {
       this.selectedTargetId = id;
       this.inspectedUnitId = null;
-      sound.playCardSelect();
+      sound.playTargetTick();
       this.emit();
       return;
     }
@@ -1628,13 +1628,13 @@ export class CombatEngine {
     if (scope === 'singleAlly' && unit.isHero) {
       this.selectedTargetId = id;
       this.inspectedUnitId = null;
-      sound.playCardSelect();
+      sound.playTargetTick();
       this.emit();
       return;
     }
 
     // Tapping any non-targetable combatant inspects them
-    sound.playCardSelect();
+    sound.playModal();
     this.inspectUnit(this.inspectedUnitId === id ? null : id);
   }
 

@@ -94,20 +94,20 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     </div>
   </div>`;
   host.querySelector('#r-go')!.addEventListener('click', () => {
-    sound.playConfirm();
+    sound.playDepart();
     begin(engine, save, engine.daily ? 'daily' : 'descent');
   });
   host.querySelector('#r-heroes')?.addEventListener('click', () => {
-    sound.playConfirm();
+    sound.playTab();
     engine.openHub();
   });
   host.querySelector('#r-title')!.addEventListener('click', () => {
-    sound.playConfirm();
+    sound.playTab();
     engine.returnToTitle();
   });
   host.querySelectorAll<HTMLButtonElement>('.result-hero').forEach((button) => {
     button.addEventListener('click', () => {
-      sound.playConfirm();
+      sound.playTab();
       showHero(button.dataset.hero as HeroId);
     });
   });

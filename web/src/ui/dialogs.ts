@@ -13,6 +13,8 @@ export interface Dialog {
 interface Open extends Dialog {
   opener: Element | null;
   onClose?: () => void;
+  /** Takes Esc first. True keeps the dialog open. */
+  back?: () => boolean;
 }
 
 let layer: HTMLElement;
@@ -44,7 +46,7 @@ export function fadeOut(node: HTMLElement) {
   window.setTimeout(() => node.remove(), 180);
 }
 
-export function openDialog(options: { label: string; html: string; onClose?: () => void }): Dialog {
+export function openDialog(options: { label: string; html: string; onClose?: () => void; back?: () => boolean }): Dialog {
   const wrap = el('div', 'backdrop', options.html);
   wrap.setAttribute('role', 'dialog');
   wrap.setAttribute('aria-modal', 'true');
@@ -53,6 +55,7 @@ export function openDialog(options: { label: string; html: string; onClose?: () 
     wrap,
     opener: document.activeElement,
     onClose: options.onClose,
+    back: options.back,
     close() {
       const at = stack.indexOf(entry);
       if (at < 0) return;
@@ -101,7 +104,7 @@ export function bindDialogs(host: HTMLElement, screens: HTMLElement[], onChange:
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat) return;
+      if (e.repeat || stack.at(-1)!.back?.()) return;
       sound.playModalClose();
       stack.at(-1)!.close();
       return;

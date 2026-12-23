@@ -123,6 +123,8 @@ export const RANK_COSTS = [0, 40, 60, 80, 100] as const; // index = current rank
 /** Materials from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
 const COPY_MATERIALS = 4;
 export const SPARE_COPY_MATERIALS = RANK_COSTS[1];
+/** Materials from a weapon that is already finished. */
+export const SPARE_WEAPON_MATERIALS = 3;
 export const WEAPON_COSTS = [6, 14] as const; // index = current tier (0..1)
 
 export interface SaveState {
@@ -189,6 +191,8 @@ export interface SummonRecord {
   at: number;
   banner: BannerKind;
   heroId?: HeroId;
+  /** Whose signature weapon came. Older summons gave plain Materials and have neither. */
+  weapon?: HeroId;
   duplicate?: boolean;
   materials: number;
 }
@@ -197,6 +201,9 @@ export interface PullResult {
   banner: 'standard' | 'limited';
   heroId?: HeroId;
   featured?: boolean;
+  /** Whose signature weapon came, and the tier it reached. A finished weapon pays Materials instead. */
+  weapon?: HeroId;
+  tier?: number;
   duplicate: boolean;
   materials: number;
   pity: number;
@@ -274,8 +281,8 @@ function readTechniques(raw: unknown): SaveState['techniques'] {
 function readSummons(raw: unknown): SummonRecord[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && (r.banner === 'standard' || r.banner === 'limited') &&
-    (r.heroId === undefined || isHero(r.heroId)))
-    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, duplicate: r.duplicate === true, materials: amount(r.materials, 0) }))
+    (r.heroId === undefined || isHero(r.heroId)) && (r.weapon === undefined || isHero(r.weapon)))
+    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, weapon: r.weapon, duplicate: r.duplicate === true, materials: amount(r.materials, 0) }))
     .slice(0, SUMMON_HISTORY);
 }
 
@@ -521,14 +528,25 @@ export function grantPulledHero(
   return { banner, heroId, featured, duplicate: false, materials: 0, pity: 0 };
 }
 
+/** A signature weapon rises a tier, whether or not its hero has joined. Once finished, another pays Materials. */
+export function grantPulledWeapon(save: SaveState, banner: BannerKind, weapon: HeroId, pity = 0): PullResult {
+  const tier = weaponTier(save, weapon) + 1;
+  if (tier > MAX_WEAPON_TIER) {
+    save.materials += SPARE_WEAPON_MATERIALS;
+    return { banner, weapon, duplicate: false, materials: SPARE_WEAPON_MATERIALS, pity };
+  }
+  save.weaponTiers[weapon] = tier;
+  return { banner, weapon, tier, duplicate: false, materials: 0, pity };
+}
+const anyWeapon = (rng: Rng) => ROSTER[Math.floor(rng() * ROSTER.length)];
+
 export function pullStandardBanner(save: SaveState, rng: Rng = Math.random): PullResult | null {
   if (save.opals < PULL_COST) return null;
   save.opals -= PULL_COST;
   const hit = rng() < pullChance(save.pity);
   if (!hit) {
     save.pity += 1;
-    save.materials += 3;
-    return { banner: 'standard', duplicate: false, materials: 3, pity: save.pity };
+    return grantPulledWeapon(save, 'standard', anyWeapon(rng), save.pity);
   }
   save.pity = 0;
   // Favor unowned heroes first so early pulls expand the roster cleanly.
@@ -549,8 +567,7 @@ export function pullLimitedBanner(
   const hit = rng() < pullChance(save.limitedPity);
   if (!hit) {
     save.limitedPity += 1;
-    save.materials += 3;
-    return { banner: 'limited', duplicate: false, materials: 3, pity: save.limitedPity };
+    return grantPulledWeapon(save, 'limited', anyWeapon(rng), save.limitedPity);
   }
   save.limitedPity = 0;
   const wonFeatured = save.limitedGuaranteed || rng() < 0.5;
@@ -568,7 +585,7 @@ export function pullLimitedBanner(
 export function summon(save: SaveState, banner: BannerKind, count: number, rng: Rng = Math.random, at = Date.now()): PullResult[] | null {
   if (save.opals < PULL_COST * count) return null;
   const results = Array.from({ length: count }, () => (banner === 'limited' ? pullLimitedBanner(save, rng) : pullStandardBanner(save, rng))!);
-  const records = results.map(({ heroId, duplicate, materials }) => ({ at, banner, heroId, duplicate, materials }));
+  const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;
 }

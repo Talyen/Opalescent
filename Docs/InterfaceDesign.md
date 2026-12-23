@@ -92,6 +92,19 @@ Menus follow what players know from other games. Save invention for the battle.
   | End | Victory, Defeat and Retreat | The color drains from the last scene before the painting comes |
 
   The new screen takes input from its first frame, and what moves over it is a copy nothing can press. Nobody acts in a battle until it is uncovered. Reduced motion gets a short fade.
+- **Sounds are things being touched: paper, a book, wood, a string.** They are short, and the ones heard most are the quietest. Nothing that plays on every press may ring, beep or be louder than a blow in battle. Each kind of action has one sound, listed in `Scripts/sound_library.py`:
+
+  | Sound | When |
+  | --- | --- |
+  | `tab` | Moving between menus, pages and tabs |
+  | `tick` | Shifting focus or target without choosing |
+  | `select`, then `confirm` | Picking a card or ability, then committing to it |
+  | `toggle` | A setting flips where it stands |
+  | `modal`, `modalClose` | A sheet opens or closes |
+  | `deny` | It cannot be done |
+  | `depart` | Play, a leader or a road |
+  | `grow` | A level, tier or rank is bought |
+
 - **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
 - **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp. The scene darkens and the act, its path and the actions stand on it without a panel: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. An opal diamond marks the action in hand. Held curios sit opposite with their paintings. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do. A battle also holds still while another tab is in front.
 - **Sheets have no box.** Settings, summon details, history and results are words over the darkened scene, like Pause. What they cover steps aside, so no title or button is cut off behind them. The Heroes page follows the same rule: the room falls into ink toward the edge and the upgrades stand in it.

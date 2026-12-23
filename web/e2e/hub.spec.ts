@@ -5,6 +5,16 @@ import type { Page } from '@playwright/test';
 /** Fixes every summon roll: high misses, low brings a hero. */
 const rollSummons = (page: Page, roll: number) => page.evaluate((r) => { Math.random = () => r; }, roll);
 
+/** Goes past the build-up of a single summon and what it brought. */
+const passSummon = async (page: Page) => {
+  const summoning = page.locator('.summoning');
+  await page.locator('#summon-skip').click();
+  await expect(page.locator('.reveal > .reveal-words')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.locator('#summon-next').click();
+  await expect(summoning).toHaveCount(0);
+};
+
 test('hub lets the player inspect roster, level up, pull on banner, and descend with a new hero', async ({ page }) => {
   await open(page);
   await page.locator('#t-heroes').click();
@@ -26,6 +36,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
   await rollSummons(page, 0.99);
   await page.locator('#h-pull').click();
+  await passSummon(page);
   await expect(page.locator('.hub-pull-result')).toBeVisible();
   await page.locator('[data-banner="standard"]').click();
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Every Hero');
@@ -168,12 +179,14 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   const before = (await links.boundingBox())!.y;
   await rollSummons(page, 0.99);
   await page.locator('#h-pull').click();
-  await expect(page.locator('.hub-pull-result')).toBeVisible();
+  await passSummon(page);
+  await expect(page.locator('.hub-pull-result')).toContainText('Low Moon ScytheTier 1');
   expect((await links.boundingBox())!.y).toBeCloseTo(before, 0);
   await expect(page.locator('#h-pull')).toBeFocused();
   await expect(page.locator('#h-pull10')).toBeDisabled();
   await page.locator('#h-history').click();
   await expect(page.locator('.history li')).toHaveCount(1);
+  await expect(page.locator('.history li')).toContainText('Low Moon Scythe');
   await page.keyboard.press('Escape');
   await expect(page.locator('#h-history')).toBeFocused();
   await page.locator('#h-odds').click();
@@ -181,7 +194,7 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await expect(page.locator('.odds-heroes li')).toHaveCount(ROSTER.length);
 });
 
-test('ten summons cost ten, and one hero among them needs no list', async ({ page }) => {
+test('ten summons cost ten, show weapons then the hero, and end on every result', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 900, pity: 45 })));
   await open(page);
   await page.locator('#t-summon').click();
@@ -189,15 +202,28 @@ test('ten summons cost ten, and one hero among them needs no list', async ({ pag
   // Only the guaranteed summon brings a hero.
   await rollSummons(page, 0.99);
   await page.locator('#h-pull10').click();
-  await expect(page.locator('.reveal h2')).toBeVisible();
+  // Left alone, the build-up ends by itself on the first weapon, and weapons follow one another.
+  await expect(page.locator('.reveal.of-weapon h2')).toHaveText('Low Moon Scythe', { timeout: 15_000 });
+  await expect(page.locator('#summon-next')).toBeFocused();
+  // Skip passes the weapons but never a hero.
+  await page.locator('#summon-skip').click();
+  await expect(page.locator('.reveal.of-hero')).toContainText('Joins You');
+  await expect(page.locator('#summon-skip')).toBeHidden();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Enter');
+  const results = page.getByRole('dialog', { name: 'Summoned' });
+  await expect(results.locator('.summoned li')).toHaveCount(10);
+  await expect(results.locator('.summoned .hero')).toHaveCount(1);
+  // Two tiers of one weapon, then seven spares.
+  await expect(results).toContainText('+21 Materials');
+  for (const card of await results.locator('.summoned li').all()) await expect(card).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.hub-outcome')).toContainText('Joins You+27 Materials');
   await expect(page.locator('.hub-banner-actions')).toContainText('100 / 80 Opals');
 });
 
-test('several heroes from ten summons gather on one sheet, once each', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 800 })));
+test('Esc steps past the build-up and each hero, and reduced motion has no build-up', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 1600 })));
   await open(page);
   await page.locator('#t-summon').click();
   await page.locator('[data-banner="standard"]').click();
@@ -206,15 +232,20 @@ test('several heroes from ten summons gather on one sheet, once each', async ({ 
   await page.locator('#h-pull10').click();
   const results = page.getByRole('dialog', { name: 'Summoned' });
   for (let met = 0; met < 10; met++) {
-    await expect(page.locator('.reveal')).toHaveCount(1);
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.backdrop.closing')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.reveal.of-hero')).toHaveCount(1);
   }
-  await expect(results.locator('.summoned li')).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await expect(results.locator('.summoned .hero')).toHaveCount(10);
   await expect(results.locator('small', { hasText: 'Joins You' })).toHaveCount(3);
   await page.keyboard.press('Enter');
   await expect(results).toHaveCount(0);
   await expect(page.locator('.hub-outcome')).toBeEmpty();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await rollSummons(page, 0.99);
+  await page.locator('#h-pull').click();
+  await expect(page.locator('.reveal.of-weapon')).toBeVisible();
+  await expect(page.locator('.summoning.gathering')).toHaveCount(0);
 });
 
 test('a narrow window keeps every hero’s face in the painting', async ({ page }) => {
@@ -230,9 +261,14 @@ test('a hero who answers is met on their own painting, then waits in Heroes', as
   await page.locator('#t-summon').click();
   await rollSummons(page, 0.001);
   await page.locator('#h-pull').click();
+  // The lights gather first, and a press moves past them.
+  await expect(page.locator('.summoning.gathering')).toBeVisible();
+  await page.locator('#summon-skip').click();
   const hero = page.getByRole('dialog', { name: 'Ondine' });
   await expect(hero).toContainText('Joins You');
   await expect(hero.getByRole('button', { name: 'Continue' })).toBeFocused();
+  // A press right after a hero appears was meant for what came before.
+  await page.waitForTimeout(400);
   await page.keyboard.press('Enter');
   await expect(hero).toHaveCount(0);
   await page.locator('.hub-tab[data-tab="roster"]').click();
@@ -283,6 +319,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 500, height: 900 
       for (let i = 0; i < await offers.count(); i++) {
         await offers.nth(i).click();
         await expect(offers.nth(i)).toHaveClass(/sel/);
+        // The words rise into place, so measure them once they have settled.
+        await expect.poll(() => page.locator('#offer-detail').evaluate((el) =>
+          el.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished').length)).toBe(0);
         const words = (await page.locator('#offer-detail').boundingBox())!;
         const lead = (await page.locator('#s-confirm').boundingBox())!;
         for (const face of await page.locator('.offer-face').all()) {
@@ -301,8 +340,10 @@ test('the main menu opens each page, marks what can be spent and comes back', as
   await page.locator('#t-summon').click();
   await expect(page.locator('.hub-banner-info')).toContainText('160 / 80 Opals');
   await rollSummons(page, 0.99);
-  await page.locator('#h-pull').click();
-  await page.locator('#h-pull').click();
+  for (let i = 0; i < 2; i++) {
+    await page.locator('#h-pull').click();
+    await passSummon(page);
+  }
   await expect(page.locator('#h-pull')).toBeDisabled();
   await page.locator('#h-title').click();
   await expect(page.locator('#t-summon .hub-dot')).toHaveCount(0);

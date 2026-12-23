@@ -193,7 +193,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     press('#m-help', () => { sound.playModal(); openSettings(save, 'guide'); });
     // The run is saved, so leaving for the menu needs no question.
     press('#m-title', () => {
-      sound.playConfirm();
+      sound.playTab();
       closeDialogs();
       engine.returnToTitle();
     });
@@ -222,7 +222,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
   function toggleSound() {
     disarm();
     sound.unlock();
-    if (!sound.toggleMute()) sound.playTargetTick();
+    if (!sound.toggleMute()) sound.playToggle();
   }
 
   return {

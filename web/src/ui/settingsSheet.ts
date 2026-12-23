@@ -214,11 +214,11 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
       return;
     }
     if (listening) { stopListening(); renderBody(); }
-    if (page) { sound.playTargetTick(); show(page as SettingsTab); }
-    else if (name) { flip[name]!(); sound.playTargetTick(); renderBody(); }
-    else if (group === 'speed') { changeSettings({ speed: SPEEDS.find((s) => String(s) === value)! }); sound.playTargetTick(); renderBody(); }
-    else if (group === 'textSize') { changeSettings({ textSize: value as Settings['textSize'] }); sound.playTargetTick(); renderBody(); }
-    else if (action) { if (action !== 'reset') sound.playTargetTick(); act[action]!(button); }
+    if (page) { sound.playTab(); show(page as SettingsTab); }
+    else if (name) { flip[name]!(); sound.playToggle(); renderBody(); }
+    else if (group === 'speed') { changeSettings({ speed: SPEEDS.find((s) => String(s) === value)! }); sound.playToggle(); renderBody(); }
+    else if (group === 'textSize') { changeSettings({ textSize: value as Settings['textSize'] }); sound.playToggle(); renderBody(); }
+    else if (action) { if (action !== 'reset') sound.playToggle(); act[action]!(button); }
   });
   body.addEventListener('input', (e) => {
     const input = e.target as HTMLInputElement;

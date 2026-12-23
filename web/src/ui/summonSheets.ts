@@ -1,12 +1,15 @@
-// What stands behind a summon: its exact odds, the last summons made and the results of ten at once.
+// What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
 import { sound } from '../audio';
-import { heroArt, makeHero, paintingStyle, ROSTER } from '../content';
+import { heroArt, makeHero, paintingStyle, ROSTER, weaponArt } from '../content';
 import {
   averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
-  type SaveState, SOFT_PITY_START, SUMMON_HISTORY
+  type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_MATERIALS, SUMMON_HISTORY, weaponGrowth
 } from '../progression';
+import { reducedMotion } from '../settings';
+import type { Combatant } from '../types';
 import { openDialog } from './dialogs';
 import { resourceIcon } from './resources';
+import { nextScene, playScene, type SceneId } from './summonScenes';
 
 const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
 const percent = (chance: number) => `${(chance * 100).toFixed(chance < 1 && chance * 100 % 1 ? 1 : 0)}%`;
@@ -38,7 +41,7 @@ export function openOdds(save: SaveState, banner: BannerKind) {
       ? [`A hero has a 50% chance to be ${featured}. If it is someone else, the next hero from Featured is always ${featured}.`]
       : ['While heroes are missing from your collection, only they can answer. After that, every hero is equally likely.']),
     'Featured and Standard count separately, and neither count is lost.',
-    'A summon without a hero gives 3 Materials.',
+    `Every other summon brings a signature weapon, each hero’s equally likely. It rises 1 Tier, even before its hero joins. A finished weapon gives ${SPARE_WEAPON_MATERIALS} Materials instead.`,
     `A hero you already have gains 1 Rank, up to ${MAX_HERO_RANK}, and gives 4 Materials. Past Rank ${MAX_HERO_RANK} it gives ${SPARE_COPY_MATERIALS}.`
   ];
   openDialog({
@@ -59,9 +62,9 @@ export function openOdds(save: SaveState, banner: BannerKind) {
 
 export function openHistory(save: SaveState) {
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const rows = save.summons.map(({ at, banner, heroId, duplicate, materials }) => `<li class="${heroId ? 'hero' : ''}">
+  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, materials }) => `<li class="${heroId ? 'hero' : ''}">
     <span>${date.format(at)}</span><span>${NAMES[banner]}</span>
-    <strong>${heroId ? `${heroName(heroId)}${duplicate ? `, +${materials} Materials` : ''}` : `${materials} Materials`}</strong></li>`);
+    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : materials) ? `, +${materials} Materials` : ''}` : `${materials} Materials`}</strong></li>`);
   openDialog({
     label: 'Summon History',
     html: `<section class="sheet solo z">
@@ -73,49 +76,136 @@ export function openHistory(save: SaveState) {
   });
 }
 
-/** Each hero who answered, one at a time: a stone turns in the dark and opens on their painting. */
-export function reveal(save: SaveState, results: readonly PullResult[], done: () => void) {
-  const heroes = results.flatMap((r) => (r.heroId ? [{ ...r, heroId: r.heroId }] : []));
-  const show = (at: number) => {
-    const pulled = heroes[at];
-    if (!pulled) { done(); return; }
-    const hero = makeHero(pulled.heroId, 0);
-    // The save already holds every result, so later copies of the same hero are counted back.
-    const later = heroes.slice(at + 1).filter((r) => r.heroId === pulled.heroId).length;
-    sound.playResolveBell(true);
-    const { wrap, close } = openDialog({
-      label: hero.name,
-      onClose: () => window.setTimeout(() => show(at + 1)),
-      html: `<section class="reveal">
-        <i class="reveal-stone"></i>
-        <div class="reveal-art" style="${paintingStyle(heroArt(pulled.heroId))}"></div>
-        <div class="reveal-words z">
-          <h2>${hero.name}</h2>
-          <p>${hero.title}</p>
-          <p class="reveal-gain">${pulled.duplicate ? `Rank ${Math.max(1, heroRank(save, pulled.heroId) - later)}` : 'Joins You'}${pulled.materials ? `<span>${resourceIcon('materials')}+${pulled.materials} Materials</span>` : ''}</p>
-          <button type="button" class="btn" data-close data-autofocus>Continue</button>
-        </div>
-      </section>`
-    });
-    wrap.querySelector('.reveal')!.addEventListener('click', (e) => { if (!(e.target as Element).closest('button')) close(); });
-  };
-  show(0);
+/** One result in words and pictures, as the reveal, the results and the Summon page all tell it. */
+export interface Told {
+  hero?: Combatant;
+  name: string;
+  /** A small picture of it: a face or the weapon. */
+  image: string;
+  outcome: string;
+  materials: number;
+  result: PullResult;
 }
 
-/** Everyone who answered, once each, with what it came to. */
-export function heroesMet(save: SaveState, results: readonly PullResult[]) {
-  return [...new Set(results.flatMap((r) => r.heroId ?? []))].map((id) => {
-    const rank = heroRank(save, id);
-    const joined = results.some((r) => r.heroId === id && !r.duplicate);
-    return { hero: makeHero(id, 0), outcome: !joined ? `Rank ${rank}` : rank > 1 ? `Joins at Rank ${rank}` : 'Joins You' };
+export function tell(save: SaveState, results: readonly PullResult[]): Told[] {
+  return results.map((result, i) => {
+    const { heroId, weapon, tier, duplicate, materials } = result;
+    if (heroId) {
+      const hero = makeHero(heroId, 0);
+      // The save already holds every result, so later copies of the same hero are counted back.
+      const later = results.slice(i + 1).filter((r) => r.heroId === heroId).length;
+      const outcome = duplicate ? `Rank ${Math.max(1, heroRank(save, heroId) - later)}` : 'Joins You';
+      return { hero, name: hero.name, image: hero.portraitPath, outcome, materials, result };
+    }
+    const id = weapon ?? ROSTER[0];
+    return { name: SIGNATURE_WEAPONS[id], image: weaponArt(id), outcome: tier ? `Tier ${tier}` : 'Finished', materials, result };
   });
 }
+const gained = (materials: number) => (materials ? `<span>${resourceIcon('materials')}+${materials} Materials</span>` : '');
 
-/** Several heroes from one summons, side by side, with everything else as one sum. */
+/** How long a weapon among ten is shown before the next. A hero always waits for the player. */
+const WEAPON_MS = 1500;
+/** Presses this soon after something appears were meant for what came before. */
+const SETTLE_MS = 350;
+
+/** Lights gather, the way opens, and each result is shown in turn: weapons first, heroes last. */
+export function reveal(save: SaveState, results: readonly PullResult[], done: () => void, scene?: SceneId) {
+  const told = tell(save, results);
+  const order = [...told.filter((r) => !r.hero), ...told.filter((r) => r.hero)];
+  const many = order.length > 1;
+  let at = -1;
+  let shown = performance.now();
+  let timer = 0;
+  let finished = false;
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    dialog.close();
+    done();
+  };
+  const dialog = openDialog({
+    label: 'Summoning',
+    back: () => { skip(); return true; },
+    onClose: () => { window.clearTimeout(timer); play?.stop(); },
+    html: `<section class="summoning gathering">
+      <canvas aria-hidden="true"></canvas>
+      <div class="reveal" aria-live="polite"></div>
+      <footer class="z"><button type="button" class="btn" id="summon-next">Continue</button><button type="button" class="btn-quiet" id="summon-skip" data-autofocus>Skip</button></footer>
+    </section>`
+  });
+  const { wrap } = dialog;
+  const section = wrap.querySelector<HTMLElement>('.summoning')!;
+  const stage = wrap.querySelector<HTMLElement>('.reveal')!;
+  const nextKey = wrap.querySelector<HTMLButtonElement>('#summon-next')!;
+  const skipKey = wrap.querySelector<HTMLButtonElement>('#summon-skip')!;
+
+  function show(i: number) {
+    window.clearTimeout(timer);
+    play?.stop();
+    const now = order[i];
+    if (!now) { finish(); return; }
+    // Light still fills the screen as the first result appears.
+    const first = at < 0 && section.classList.contains('gathering');
+    at = i;
+    shown = performance.now();
+    section.classList.remove('gathering');
+    wrap.setAttribute('aria-label', now.name);
+    if (now.hero) {
+      const alone = first ? ' alone' : '';
+      stage.className = `reveal of-hero${alone}`;
+      stage.innerHTML = `<i class="reveal-stone"></i>
+        <div class="reveal-art" style="${paintingStyle(heroArt(now.result.heroId!))}"></div>
+        <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
+          <p class="reveal-gain">${now.outcome}${gained(now.materials)}</p></div>`;
+      sound.playResolveBell(true);
+    } else {
+      const id = now.result.weapon ?? ROSTER[0];
+      const owner = heroName(id);
+      const step = weaponGrowth(id).find((growth) => growth.at === now.result.tier);
+      stage.className = 'reveal of-weapon';
+      stage.innerHTML = `<div class="reveal-haze" style="background-image:url(${now.image})"></div>
+        <img class="reveal-weapon" src="${now.image}" alt="" draggable="false"/>
+        <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(id) ? `${owner}’s weapon` : `Waits for ${owner}`}</p>
+          <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.materials)}</p></div>`;
+      sound.playSummon('weapon');
+      if (many && !reducedMotion()) timer = window.setTimeout(() => show(i + 1), WEAPON_MS);
+    }
+    if (first) stage.insertAdjacentHTML('beforeend', '<i class="reveal-flash"></i>');
+    skipKey.hidden = i === order.length - 1;
+    nextKey.focus({ preventScroll: true });
+  }
+
+  /** Straight to the next hero, or past everything when none is left. */
+  function skip() {
+    const hero = order.findIndex((r, i) => i > at && r.hero);
+    if (hero >= 0) show(hero);
+    else if (at < 0 && !many) show(0);
+    else finish();
+  }
+  const settled = () => performance.now() - shown > SETTLE_MS;
+  section.addEventListener('click', (e) => {
+    const skips = (e.target as Element).closest('#summon-skip');
+    // Aiming at Skip is always meant. A key held since Summon is not.
+    if (skips ? e.detail || settled() : settled()) {
+      if (skips) skip();
+      else show(at + 1);
+    }
+  });
+
+  // Every painting is fetched while the lights gather.
+  for (const { hero, image, result } of order) new Image().src = hero ? heroArt(result.heroId!) : image;
+  let play: ReturnType<typeof playScene> | undefined;
+  if (reducedMotion()) show(0);
+  else play = playScene(wrap.querySelector('canvas')!, scene ?? nextScene(), order.map((r) => ({ hero: !!r.hero })), (cue, rate) => sound.playSummon(cue, rate), () => show(0));
+}
+
+/** Everything ten summons brought, heroes first. */
 export function openResults(save: SaveState, results: readonly PullResult[]) {
   const materials = results.reduce((sum, r) => sum + r.materials, 0);
-  const cards = heroesMet(save, results).map(({ hero, outcome }, i) =>
-    `<li style="--i:${i}"><img src="${hero.portraitPath}" alt=""/><span>${hero.name}</span><small>${outcome}</small></li>`);
+  const told = tell(save, results);
+  const cards = [...told.filter((r) => r.hero), ...told.filter((r) => !r.hero)].map(({ hero, name, image, outcome }, i) =>
+    `<li class="${hero ? 'hero' : 'weapon'}" style="--i:${i}"><img src="${image}" alt=""/><span>${name}</span><small>${outcome}</small></li>`);
   openDialog({
     label: 'Summoned',
     html: `<section class="sheet results z">

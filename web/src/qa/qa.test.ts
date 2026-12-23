@@ -3,7 +3,7 @@ import { AFFLICTIONS, VIRTUES } from '../afflictions';
 import { CombatEngine, TEST_STOPS } from '../engine';
 import { seededRng } from '../rng';
 import { defaultSave, heroRank, readSave, encodeSave } from '../progression';
-import { heroesMet } from '../ui/summonSheets';
+import { tell } from '../ui/summonSheets';
 import { forget, presetSave, pullSet } from './saves';
 import { ALL_CURIOS, defaultSetup, readSetup, writeSetup } from './setup';
 
@@ -84,7 +84,7 @@ describe('QA progress', () => {
     const results = pullSet(save, 'standard', ['hero_ondine', null, 'hero_ondine', 'hero_duelist'], 1);
     expect(results.map((r) => r.heroId)).toEqual(['hero_ondine', undefined, 'hero_ondine', 'hero_duelist']);
     expect(heroRank(save, 'hero_ondine')).toBe(2);
-    expect(heroesMet(save, results).map((m) => [m.hero.name, m.outcome])).toEqual([['Ondine', 'Joins at Rank 2'], ['Oriel', 'Rank 2']]);
+    expect(tell(save, results).map((r) => [r.name, r.outcome])).toEqual([['Ondine', 'Joins You'], [expect.any(String), 'Tier 1'], ['Ondine', 'Rank 2'], ['Oriel', 'Rank 2']]);
     expect(save.summons).toHaveLength(4);
     forget(save, 'hero_ondine');
     expect(pullSet(save, 'standard', ['hero_ondine'])[0].duplicate).toBe(false);

@@ -3150,8 +3150,9 @@ button:focus-visible {
 .sheet.results { display: flex; flex-direction: column; gap: 22px; width: min(820px, calc(100vw / var(--ui) - 32px)); height: auto; max-height: calc(100dvh / var(--ui) - 32px); padding: 28px 34px; }
 .summoned { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; min-height: 0; }
 .summoned li { position: relative; box-sizing: border-box; display: grid; place-content: end center; justify-items: center; gap: 4px; flex: 0 0 calc((100% - 56px) / 5); height: 164px; overflow: hidden; border-radius: var(--cut-md); corner-shape: bevel; border: 3px solid transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, var(--opal-rim) border-box; font-size: var(--fs-md); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 10px var(--ink-deep); }
-/* A few heroes stand taller, in the room a second row would take. */
-.summoned:not(:has(:nth-child(4))) li { flex-basis: calc((100% - 28px) / 3); height: 300px; }
+.summoned .weapon { border-color: transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, color-mix(in srgb, var(--text-muted) 34%, var(--ink)) border-box; }
+.summoned .weapon img { object-position: 50% 42%; }
+.summoned .weapon span { font-weight: 400; color: var(--text); text-align: center; line-height: 1.1; }
 .summoned img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; mask-image: linear-gradient(black 55%, transparent); }
 .summoned li > :not(img) { z-index: 1; }
 .summoned span { font-weight: 600; color: var(--text-bright); }
@@ -3212,15 +3213,26 @@ button:focus-visible {
 .backdrop:has(.reveal) { background: var(--ink-deep); }
 /* Dark at once, so the result written behind it is never glimpsed first. */
 .backdrop:has(.reveal):not(.closing) { animation: none; }
-.reveal { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
+.summoning { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
+.summoning canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.summoning:not(.gathering) canvas { visibility: hidden; }
+.summoning footer { position: absolute; left: min(82px, calc(6vw / var(--ui))); right: min(82px, calc(6vw / var(--ui))); bottom: 76px; display: flex; align-items: center; justify-content: space-between; }
+.summoning.gathering #summon-next { visibility: hidden; }
+.summoning [hidden] { display: none; }
+.reveal { position: absolute; inset: 0; overflow: hidden; }
+.reveal-flash { position: absolute; inset: 0; background: var(--opal); pointer-events: none; }
+.reveal-haze { position: absolute; inset: -60px; background: center / cover; filter: blur(34px) brightness(.38) saturate(1.2); }
+.reveal-weapon { position: absolute; top: 9%; right: 13%; height: 82%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--cut-lg, 18px); corner-shape: bevel; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+@media (max-aspect-ratio: 1/1) { .reveal-weapon { top: 7%; right: 13%; width: 74%; height: auto; } }
 .reveal-stone, .reveal-art { position: absolute; inset: 0; }
 .reveal-stone { background: linear-gradient(112deg, transparent calc(var(--glance) - 12%), white var(--glance), transparent calc(var(--glance) + 6%)), var(--opal-cut); }
 .reveal-art { background: var(--face, 50%) center / cover; }
 .reveal-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 90%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 62%, transparent), transparent 52%); }
-.reveal-words { position: absolute; left: min(82px, calc(6vw / var(--ui))); bottom: 76px; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
+.reveal-words { position: absolute; left: min(82px, calc(6vw / var(--ui))); bottom: 164px; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
 .reveal h2 { margin: 0 0 0 -6px; font: italic 500 124px/1 var(--serif); color: var(--text-bright); text-shadow: 0 5px 30px var(--ink-deep); }
 .reveal p { margin: 14px 0 0; font-size: var(--fs-lg); color: var(--text); }
-.reveal .reveal-gain { display: flex; align-items: center; gap: 22px; margin: 12px 0 26px; color: var(--gold-light); font-weight: 600; }
+.of-weapon h2 { max-width: 7.5em; font-size: 84px; line-height: .98; text-wrap: balance; }
+.reveal .reveal-gain { display: flex; align-items: center; gap: 22px; margin: 12px 0 0; color: var(--gold-light); font-weight: 600; }
 .reveal-gain span { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) {
   .reveal-stone { animation: stone 1.5s both, glance-once 1s .1s ease-in-out both; }
@@ -3228,8 +3240,21 @@ button:focus-visible {
   .reveal-words > * { animation: title-rise .5s var(--ease) 1.35s both; }
   .reveal-words > :nth-child(2) { animation-delay: 1.45s; }
   .reveal-words > :nth-child(n + 3) { animation-delay: 1.6s; }
-  .reveal .reveal-words > button.btn { animation: title-rise .5s var(--ease) 1.6s both; }
+  /* Straight from the light, so the stone has nothing left to say. */
+  .alone .reveal-stone { display: none; }
+  .alone .reveal-art { animation: reveal-near 1.6s cubic-bezier(.2, .7, .2, 1) both; }
+  .alone .reveal-words > * { animation-delay: .5s; }
+  .alone .reveal-words > :nth-child(n + 2) { animation-delay: .68s; }
+  .reveal-flash { animation: reveal-flash .8s ease-out both; }
+  .reveal-haze { animation: reveal-fade .3s both; }
+  .reveal-weapon { animation: weapon-in .55s cubic-bezier(.2, .8, .2, 1) both; }
+  .of-weapon .reveal-words > * { animation: title-rise .34s var(--ease) .1s both; }
+  .of-weapon .reveal-words > :nth-child(n + 2) { animation-delay: .2s; }
 }
+@keyframes reveal-near { from { transform: scale(1.12); } }
+@keyframes reveal-fade { from { opacity: 0; } }
+@keyframes reveal-flash { to { opacity: 0; } }
+@keyframes weapon-in { from { opacity: 0; transform: translateY(26px) scale(1.09); filter: brightness(2.6) saturate(.2); } }
 @keyframes stone {
   0% { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%); animation-timing-function: var(--spring); }
   34%, 56% { clip-path: polygon(50% calc(50% - 19vmin), calc(50% + 12vmin) calc(50% - 5vmin), 50% calc(50% + 19vmin), calc(50% - 12vmin) calc(50% - 5vmin)); animation-timing-function: cubic-bezier(.6, 0, .2, 1); }

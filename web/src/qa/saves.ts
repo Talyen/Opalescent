@@ -4,7 +4,7 @@ import { type HeroId, ROSTER } from '../content';
 import { FINAL_ACT } from '../engine';
 import { LESSONS } from '../lessons';
 import {
-  type BannerKind, CHARMS, defaultSave, grantPulledHero, MAX_HERO_LEVEL, MAX_HERO_RANK, MAX_WEAPON_TIER, type PullResult, type RunRecord,
+  type BannerKind, CHARMS, defaultSave, grantPulledHero, grantPulledWeapon, MAX_HERO_LEVEL, MAX_HERO_RANK, MAX_WEAPON_TIER, type PullResult, type RunRecord,
   type SaveState, SUMMON_HISTORY
 } from '../progression';
 import { ALL_CURIOS } from './setup';
@@ -43,14 +43,10 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
   };
 }
 
-/** Summons that land exactly as asked: a hero, or null for Materials. Ranks, Materials and history follow the real rules. */
+/** Summons that land exactly as asked: a hero, or null for a weapon. Ranks, Materials and history follow the real rules. */
 export function pullSet(save: SaveState, banner: BannerKind, wanted: readonly (HeroId | null)[], at = Date.now()): PullResult[] {
-  const results = wanted.map((id): PullResult => {
-    if (id) return grantPulledHero(save, banner, id);
-    save.materials += 3;
-    return { banner, duplicate: false, materials: 3, pity: 0 };
-  });
-  const records = results.map(({ heroId, duplicate, materials }) => ({ at, banner, heroId, duplicate, materials }));
+  const results = wanted.map((id, i): PullResult => (id ? grantPulledHero(save, banner, id) : grantPulledWeapon(save, banner, ROSTER[(i * 3) % ROSTER.length])));
+  const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;
 }
