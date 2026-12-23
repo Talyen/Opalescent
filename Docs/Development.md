@@ -104,6 +104,7 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 | `/?qa&stop=elite&act=2&deep=drowned_kings` | A fight on a deeper road |
 | `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. |
 | `/?qa&screen=goals` | A menu |
+| `/?qa&screen=leader&heroes=50` | A menu as it stands with fifty heroes, repeating the roster. Also for `screen=heroes` |
 
 Add `&clean` to hide the QA button for pictures. The first name in `party` leads. The chosen place is not part of the link. [setup.ts](../web/src/qa/setup.ts) reads the addresses. Add a stop to `TEST_STOPS` in the engine and the menu, links and tests pick it up. The menu must never show an enemy's chosen move or target.
 

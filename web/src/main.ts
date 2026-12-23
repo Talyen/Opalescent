@@ -3,7 +3,8 @@ import '@fontsource-variable/eb-garamond/wght-italic.css';
 import './styles.css';
 import './collections.css';
 import './scenes.css';
-import { closedOffers, earnAchievements } from './achievements';
+import { closedOffers } from './achievements';
+import { syncClaims } from './claims';
 import { trackDiscoveries } from './discoveries';
 import { createCollections } from './ui/screens/collections';
 import { sound } from './audio';
@@ -46,6 +47,9 @@ import { createTitleScreen } from './ui/screens/title';
    Screens and HUD pieces live in ui/; this file wires them to the engine.
    ===================================================================== */
 
+/** The smallest a page is drawn: 16px reading text and 44px buttons. */
+const MENU_FLOOR = 0.8;
+
 async function bootstrap() {
   const params = new URLSearchParams(window.location.search);
   // ?seed=<int> replays the same variance and enemy targeting.
@@ -66,7 +70,7 @@ async function bootstrap() {
     engine.leaderReach = (id) => leaderReach(save, id);
     engine.closedOffers = () => closedOffers(save);
     engine.openWays = () => openWays(save);
-    earnAchievements(save);
+    syncClaims(save);
     track(engine, stage.settledBackdrop, true);
   };
   // Independent scenery rolls keep combat replays unchanged.
@@ -94,6 +98,8 @@ async function bootstrap() {
     const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
     const ui = Math.max(0.62, Math.min(1.5, s));
     root.style.setProperty('--ui', ui.toFixed(3));
+    // Pages are read, not watched, so their words never shrink below what a hand-held screen can carry.
+    root.style.setProperty('--menu', Math.max(MENU_FLOOR, ui).toFixed(3));
     // In portrait the HUD and dialogs can use the space above and below the formation.
     const narrow = window.innerWidth < 660;
     const portrait = narrow && window.innerHeight >= window.innerWidth;
@@ -240,7 +246,7 @@ async function bootstrap() {
           save.lastReport = runReport(engine, __BUILD__);
           syncSaveToEngine();
         }
-        renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero);
+        renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero, hubScreen.open);
       }
     }
     // After banking, so a finished run and its rewards are stored together.

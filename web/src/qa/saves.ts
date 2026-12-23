@@ -28,6 +28,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
   ];
   // Someone who has played has met the lessons already.
   save.lessons = [...LESSONS];
+  save.seen = ROSTER.map((id) => `hero:${id}`);
   if (preset === 'mid') {
     return {
       ...save, xp: 320, materials: 18, opals: 1200, runs: runs.slice(1), runsCompleted: 2, clearedActs: [1],

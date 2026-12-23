@@ -296,22 +296,3 @@
 @media (max-width: 600px) {
   .runs li { grid-template-columns: 1fr auto; gap: 8px; padding: 12px 0; }
 }
-
-/* Achievements: a painting that takes its color when it is earned. */
-.feats { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 10px 36px; margin: 0; padding: 0 6px 36px 0; list-style: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
-.feats li { display: flex; align-items: center; gap: 18px; min-height: 124px; border-bottom: 1px solid var(--hairline); color: var(--text-muted); }
-.feats li > div { flex: 1; }
-.feats img { width: 78px; height: 104px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); filter: grayscale(1) brightness(.75); }
-.feats b { display: block; font: italic 500 28px/1.15 var(--serif); }
-.feats small { display: block; margin-top: 2px; font: italic var(--fs-body)/1.25 var(--serif); color: var(--gold-light); }
-.feats .done { color: var(--text); }
-.feats .done b { color: var(--text-bright); }
-.feats .done img { filter: none; }
-.feats svg { flex: none; color: var(--ally-hi); }
-@media (max-width: 980px), (max-height: 510px) {
-  .feats { grid-template-columns: repeat(2, 1fr); gap: 6px 22px; }
-  .feats li { min-height: 88px; gap: 12px; }
-  .feats img { width: 54px; height: 72px; }
-  .feats b { font-size: 23px; }
-}
-@media (max-width: 600px) { .feats { grid-template-columns: 1fr; } }

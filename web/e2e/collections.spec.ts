@@ -143,20 +143,9 @@ test('a finished run joins Runs, which stays in view in a narrow window', async 
   await page.locator('#r-title').click();
   await page.locator('#t-collections').click();
   await page.setViewportSize({ width: 500, height: 900 });
-  await section(page, 'Records', 'Runs');
-  const runs = page.locator('[data-action="tab:Runs"]');
+  await section(page, 'Runs');
+  const runs = page.locator('[data-action="group:Runs"]');
   await expect(runs).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.runs li')).toHaveCount(1);
   await expect(page.locator('.runs li')).toContainText('2 battles won');
-});
-
-test('achievements take their color once earned', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1], heroLevels: { hero_duelist: 5 } }));
-  });
-  await open(page);
-  await page.locator('#t-collections').click();
-  await section(page, 'Records');
-  await expect(page.locator('.feats li')).toHaveCount(20);
-  await expect(page.locator('.feats .done b')).toHaveText(['First Light', 'Proven']);
 });

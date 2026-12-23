@@ -16,6 +16,7 @@ import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { heroLevel, type SaveState } from '../../progression';
+import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder } from '../heroPicker';
 import { begin, type Mode, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
@@ -532,6 +533,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   let offers: EventOffer[] = [];
   let selected = 0;
   let skip = false;
+  /** Too many leaders to stand together: they are chosen from a grid, and the chosen one stands at the gate. */
+  let gathered = false;
   let scene = '';
   const mouse = { x: -1, y: -1 };
 
@@ -554,6 +557,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelector<HTMLElement>('.shrine')!.dataset.at = String(index);
     host.querySelector<HTMLElement>('.shrine-cap')!.style.setProperty('--slot', String(slotOf(index, offers.length)));
     detail.innerHTML = offerDetail(offer);
+    if (gathered) {
+      host.querySelector('.leader-figure')!.innerHTML = heroFigure(offer.art, offer.title);
+      host.querySelectorAll('.offer')[index]?.scrollIntoView({ block: 'nearest' });
+    }
     if (animateDetail) {
       const inner = detail.firstElementChild;
       inner?.classList.add('swap');
@@ -590,8 +597,12 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       // Keep the party strip alive so Health bars fill into their recovery preview.
       syncPartyStrip(host, engine);
       existingCap.closest('.shrine')!.classList.add('resolved');
+      if (gathered) {
+        existingCap.removeAttribute('data-gathered');
+        existingCap.setAttribute('data-many', 'wide');
+      }
       const reduced = reducedMotion();
-      const ghosts = reduced || !chosen
+      const ghosts = reduced || !chosen || gathered
         ? ''
         : offers
             .map((o, i) =>
@@ -601,7 +612,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
             )
             .join('');
       const chosenCard = chosen
-        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
+        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
         : '';
       existingCap.innerHTML = `
         <h2 class="heading-swap">${result}</h2>${quote}
@@ -621,8 +632,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     }
 
     const cards = chosen
-      ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
-      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o, event.scene)}${event.scene === 'event' ? '' : nameTag(o, save)}</button>`).join('');
+      ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${event.scene === 'event' || gathered ? '' : nameTag(o, save)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
@@ -631,8 +642,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
-      <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
+      <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
         ${event.scene === 'road' ? `<div class="road-head${engine.daily ? ' long' : ''}"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
+        ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}
@@ -660,6 +672,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     // Whoever led last is the likeliest to lead again.
     const led = engine.screen === 'leader' ? offers.findIndex((offer) => offer.id === save.runs.find((r) => !r.daily)?.party[0]) : -1;
     select(led >= 0 ? led : skip ? 0 : first, false);
+    if (gathered) {
+      const tiles = () => host.querySelectorAll<HTMLElement>('.offer');
+      bindFilter(host, save, tiles, (tile) => tile.dataset.id as HeroId, () => {
+        sound.playTab();
+        const shown = [...tiles()].findIndex((tile) => !tile.hidden);
+        if ([...tiles()][selected].hidden && shown >= 0) select(shown);
+      });
+    }
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
       // A screen can open under a resting mouse. Only a mouse that has moved is choosing.
       let resting = false;
@@ -675,7 +695,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       };
       // A tap always inspects, even on the initial card. Only the named action commits.
       card.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse') return;
+        // The mouse crosses other faces on its way to Lead, so in a grid only a press chooses.
+        if (e.pointerType !== 'mouse' || gathered) return;
         if (e.clientX === mouse.x && e.clientY === mouse.y) resting = true;
         else hover();
       });
@@ -730,7 +751,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const step = e.key === 'ArrowRight' || action === 'next' ? 1 : e.key === 'ArrowLeft' || action === 'previous' ? -1 : 0;
     if (step) {
       e.preventDefault();
-      const next = (selected + step + offers.length) % offers.length;
+      const cards = [...host.querySelectorAll<HTMLElement>('.offer')];
+      let next = selected;
+      do next = (next + step + offers.length) % offers.length; while (cards[next].hidden && next !== selected);
       sound.playCardSelect();
       select(next);
       host.querySelector<HTMLButtonElement>('.offer.sel')!.focus({ preventScroll: true });
@@ -745,6 +768,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         // Preserve the won battlefield and the original offers as the next battle loads.
         scene = event.backdrop ?? battleBackdrop();
         offers = event.offers(engine);
+        gathered = event === LEADER && crowded(engine.heroOffers).length > COMPANY;
+        if (gathered) offers = crowded(inOrder(save, engine.heroOffers, true)).map((id) => offers.find((o) => o.id === id)!);
         selected = 0;
       }
       render();

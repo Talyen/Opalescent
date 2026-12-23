@@ -27,6 +27,7 @@ export function createLessonLine({ engine }: UiContext, save: SaveState, learn: 
         if (shown) finish(shown);
         turn = now;
         shown = save.lessons.length < LESSONS.length ? lessonFor(engine, save.lessons) : null;
+        line.dataset.lesson = shown ?? '';
         if (shown) line.innerHTML = formatLines(lessonText(shown, engine, matchMedia('(hover: none)').matches));
       }
     } else if (shown && engine.isBusy) finish(shown);

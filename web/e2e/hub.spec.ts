@@ -138,7 +138,7 @@ test('Levels past 5 and Ranks fit on a phone, and a Level 7 hero can hold the ti
   await expect(page.locator('.key.a')).toHaveAttribute('style', /flora/);
 });
 
-test('a finished run pays its goals once and names them on the result', async ({ page }) => {
+test('a finished run leaves its rewards to claim, and dots lead to them and go out', async ({ page }) => {
   await open(page, '/?battle=1');
   await waitForPlayerTurn(page);
   await page.evaluate(() => {
@@ -147,17 +147,103 @@ test('a finished run pays its goals once and names them on the result', async ({
     engine.stats.bossesDefeated = [1];
     engine.abandonRun();
   });
-  await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
-  await expect(page.locator('.result-deeds .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
+  await expect(page.locator('.result-spoils')).not.toContainText('Opals');
   await expect(page.locator('.result-opened strong')).toContainText(['Iron Rose', 'The Mirror Altar']);
-  await expect(page.locator('.result-deeds .feat-done')).toHaveCount(0);
-  await page.locator('.result-hero').first().click();
-  await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
-  await page.locator('.hub-tab[data-tab="goals"]').click();
-  // Both daily goals and the Act I boss.
-  await expect(page.locator('.hub-goals li.on')).toHaveCount(3);
+  await expect(page.locator('#r-goals .hub-dot')).toBeVisible();
+  await page.locator('#r-goals').click();
+
+  // One claim pays what it says, and the list moves on.
+  const opals = page.locator('.hub-wallet [data-held="opals"]');
+  await expect(opals).toHaveText('160');
+  await page.locator('.goal-rows .ready', { hasText: 'Defeat an act boss' }).locator('.goal-claim').click();
+  await expect(opals).toHaveText('320');
+  await page.locator('[data-goals="weekly"]').click();
   await expect(page.locator('.goal-leaders')).toHaveAttribute('aria-label', '1 of 3');
+  await expect(page.locator('.goal-boss.ready')).toHaveCount(1);
+
+  // Claim All takes the rest: both daily goals, the act boss and two achievements.
+  await page.locator('#g-all').click();
+  await expect(opals).toHaveText(String(320 + 80 + 80 + 40));
+  await expect(page.locator('.flight')).toHaveCount(0);
+  await expect(page.locator('.goal-claim, #g-all, .goal-tabs .hub-dot, .hub-nav [data-tab="goals"] .hub-dot')).toHaveCount(0);
+
+  // An unfinished step leads to where it is done, and looking there puts its dot out.
+  await page.locator('[data-goals="steps"]').click();
+  await page.locator('[data-way="level"]').click();
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
+  await expect(page.locator('[data-section="level"]')).toHaveClass(/on/);
+  await page.locator('#h-level').click();
+  await expect(page.locator('.hub-nav [data-tab="goals"] .hub-dot')).toBeVisible();
+  await expect(page.locator('[data-section="charm"] .hub-dot')).toBeVisible();
+  await page.locator('[data-section="charm"]').click();
+  await expect(page.locator('[data-section="charm"] .hub-dot')).toHaveCSS('opacity', '0');
 });
+
+test('achievements stand on Goals and take their color once earned', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1], heroLevels: { hero_duelist: 5 } }));
+  });
+  await open(page);
+  await page.locator('#t-goals').click();
+  await page.locator('[data-goals="feats"]').click();
+  await expect(page.locator('.feats li')).toHaveCount(20);
+  await expect(page.locator('.feats .ready b')).toHaveText(['First Light', 'Proven']);
+});
+
+/** A save with every hero, before its first run. */
+const everyHero = (page: Page) => page.addInitScript((heroes) => {
+  if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', JSON.stringify({ ownedHeroes: heroes }));
+}, [...ROSTER]);
+
+test('a large roster chooses its leader from a grid and opens in full beside the hero', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await everyHero(page);
+  await open(page);
+  await page.locator('#t-heroes').click();
+  await page.locator('#h-all').click();
+  await expect(page.locator('.pick')).toHaveCount(ROSTER.length);
+  await page.locator('.pick', { hasText: 'Ondine' }).click();
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Ondine');
+  await expect(page.locator('.hub-hero.sel')).toBeInViewport();
+
+  await page.locator('#h-play').click();
+  await expect(page.locator('.shrine-cap[data-gathered] .offer')).toHaveCount(ROSTER.length);
+  await page.locator('.offer[data-id="hero_flora"]').click();
+  // Crossing another face on the way to Lead changes nothing.
+  await page.locator('.offer[data-id="hero_rook"], .offer[data-id="hero_bodyguard"]').first().hover();
+  await expect(page.locator('#offer-detail .offer-name')).toHaveText('Flora');
+  await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 1 });
+  await page.locator('#s-confirm').click();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].id)).toBe('hero_flora');
+  await expect(page.locator('#s-go')).toBeInViewport({ ratio: 1 });
+  await page.locator('#s-go').click();
+  await waitForPlayerTurn(page, 'hero_flora');
+});
+
+for (const [width, height] of [[844, 390], [667, 375]] as const) {
+  test(`menus keep readable words and controls a finger can press at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await everyHero(page);
+    await open(page);
+    for (const way of ['#t-heroes', '.hub-tab[data-tab="banner"]', '.hub-tab[data-tab="goals"]', '#h-play']) {
+      await page.locator(way).click();
+      await page.waitForTimeout(700);
+      const small = await page.evaluate(() => {
+        const scale = (el: Element) => { let z = 1; for (let e: Element | null = el; e; e = e.parentElement) z *= Number(getComputedStyle(e).zoom) || 1; return z; };
+        const found: string[] = [];
+        for (const el of document.querySelectorAll<HTMLElement>('#ui *, .screen *')) {
+          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          const words = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+          const size = parseFloat(getComputedStyle(el).fontSize) * scale(el);
+          if (words && size < 13.5) found.push(`${el.className || el.tagName} ${size.toFixed(1)}px`);
+          if (el.matches('.btn, .hub-nav button, .hub-sections button, .goal-tabs button, .hub-hero, .offer') && el.getBoundingClientRect().height < 43.5) found.push(`${el.className} ${el.getBoundingClientRect().height}`);
+        }
+        return [...new Set(found)];
+      });
+      expect(small, way).toEqual([]);
+    }
+  });
+}
 
 test('an offer previews the change on each hero it touches, and on no one else', async ({ page }) => {
   await open(page, '/?camp=1');
@@ -285,7 +371,9 @@ for (const roster of [5, 8]) {
     await page.locator('#t-go').click();
     await expect(page.locator('.offer')).toHaveCount(roster);
     for (const card of await page.locator('.offer').all()) {
-      await expect(card).toBeInViewport({ ratio: 1 });
+      // Past five the faces are a grid that scrolls under the one chosen.
+      if (roster > 5) await card.scrollIntoViewIfNeeded();
+      await expect(card).toBeInViewport({ ratio: roster > 5 ? 0.9 : 1 });
       await card.click();
       await expect.poll(() => page.evaluate(() => document.querySelector('#s-confirm')!.getBoundingClientRect().top -
         document.querySelector('#offer-detail')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
@@ -335,7 +423,10 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 500, height: 900 
   }
 }
 
-test('the main menu opens each page, marks what can be spent and comes back', async ({ page }) => {
+test('the main menu opens each page, marks what is new and comes back', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1] }));
+  });
   await open(page);
   await expect(page.locator('#t-summon .hub-dot')).toBeVisible();
   await page.locator('#t-summon').click();

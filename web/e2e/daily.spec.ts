@@ -42,8 +42,14 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
     e.endBattle(true);
   });
   await expect(page.locator('.result-path')).toContainText('Won in 21 rounds');
-  await expect(page.locator('.result-spoils')).toContainText('+10 Materials');
-  await page.locator('#r-title').click();
+  // Its prize waits on Goals.
+  await page.locator('#r-goals').click();
+  await page.locator('[data-goals="daily"]').click();
+  const prize = page.locator('.goal-rows li', { hasText: 'Win Today’s Road' });
+  await expect(prize).toContainText('10');
+  await prize.locator('.goal-claim').click();
+  await expect(prize.locator('.goal-check')).toBeVisible();
+  await page.locator('#h-title').click();
   await page.locator('#t-go').click();
   await expect(page.locator('#offer-detail')).toContainText('Won in 21 rounds today');
   await page.locator('.offer[data-id="descent"]').click();

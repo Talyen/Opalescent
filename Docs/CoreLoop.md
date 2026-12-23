@@ -194,7 +194,17 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | Act boss chests | 40, 80 and 160 by act | Once each per week |
 | First clear of an act | 40 | Once |
 
-A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page shows Today and This Week beside the three act bosses, whose portraits stay gray until their weekly chest is earned, and says when each list starts over. Each boss shows what its next win pays, with the first-clear bonus already added. Today’s Road joins Today once it is open, with what its first win pays. Summon links there, and a result names any goal the run completed.
+A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
+
+**Opals are claimed, not banked.** XP, Materials and equipment arrive as a run ends. Goals, act chests and the prize for Today’s Road wait on Goals until the player claims them, and never expire: yesterday’s finished goal can still be claimed today. The rules live in `claims.ts`.
+
+Goals holds four lists:
+
+- **First Steps** is a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win Today’s Road. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus XP and Materials that pay for the step after.
+- **Today** and **This Week** say when they start over. This Week has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
+- **Achievements** pay 20 Opals each, once. Finishing a deeper road pays 40.
+
+First Steps and Achievements come to 920 Opals over a player’s whole time with the game, beside the 1,000 a full week pays. A save from before them receives what it has already earned.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -244,7 +254,7 @@ It follows the character screen players know from other hero collectors.
 - **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills holds the choice between forms on each ability’s own line.
 - **An upgrade is an event.** The new level or tier lands large on the stage with what it gave, holds for two seconds and leaves. It never blocks the next press.
 - **One action per tab,** beside what it costs. What the player has stands at the top of the page. A hero not yet recruited shows the same tabs, and the action leads to Summon.
-- **Opal marks what can be afforded now:** a diamond on a portrait and the word on a tab.
+- **A [dot](InterfaceDesign.md) marks what is new and can be done now,** on a portrait and on its tab, until the player has looked.
 - Up and down change hero. Left and right change tab. Everything fits without scrolling at 1280×720.
 
 ## Collections
@@ -257,11 +267,11 @@ Open **Collections** from the title. It has five tabs, and the sections of a tab
 | World | Enemies, Events, Locations |
 | Curios | |
 | Artwork | |
-| Records | Achievements, Runs |
+| Runs | Runs |
 
 Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
 
-**Achievements** lists 20 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
+**Achievements** lists 20 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play. Each pays a few Opals once, claimed on [Goals](#opals-and-earning), where the list stands. They live in `achievements.ts`.
 
 **Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed.
 

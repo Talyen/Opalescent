@@ -28,6 +28,8 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await expect(page.locator('.title-run')).toHaveText('Act I with Oriel');
   await page.locator('#t-go').click();
   await waitForPlayerTurn(page, 'hero_duelist');
+  // The menu left a moment ago is still fading.
+  await expect(page.locator('.backdrop')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.locator('#m-abandon').click();
   await expect(page.locator('#m-abandon')).toHaveText('Abandon this run?');

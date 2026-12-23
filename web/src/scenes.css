@@ -385,7 +385,7 @@
     white-space: nowrap;
     transition: color .18s;
   }
-  .offer-tag small { margin-left: 4px; font-size: .78em; color: var(--gold-pale); opacity: .8; }
+  .offer-tag small { margin-left: 4px; font-size: max(14px, .78em); color: var(--gold-pale); }
   .offer:hover .offer-tag { color: var(--text-bright); }
   .offer.sel .offer-tag { color: var(--text-bright); font-weight: 600; }
 
@@ -419,4 +419,56 @@
   .shrine:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"]) .shrine-cap #offer-detail { --tip-width: min(560px, 84vw); bottom: 46px; background: none; box-shadow: none; }
   .shrine:is([data-scene="road"], [data-scene="camp"]) .offer-tag { font-size: 20px; }
   .shrine[data-scene="road"] .offer-tag { bottom: 60px; }
+}
+
+/* ---------- Many leaders ----------
+   Past five they no longer fit side by side. Their faces fill a grid, and the one chosen stands at the gate beside it. */
+.shrine .shrine-cap[data-gathered] {
+  --ui: var(--menu);
+  zoom: var(--menu);
+  inset: 0;
+  width: auto;
+  height: auto;
+  translate: none;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 0 40px;
+  padding: 16px max(34px, env(safe-area-inset-right) / var(--menu)) 26px max(34px, env(safe-area-inset-left) / var(--menu));
+  box-sizing: border-box;
+}
+.shrine .shrine-cap[data-gathered] {
+  h2 { grid-area: 1 / 1; justify-self: start; margin: 34px 0 6px; font-size: 48px; line-height: 1.1; }
+  :is(.pick-filter, .offer-row) { pointer-events: auto; }
+  .pick-filter { grid-area: 2 / 1; mask-image: linear-gradient(90deg, black calc(100% - 40px), transparent); padding-right: 40px; }
+  .offer-row { grid-area: 3 / 1 / -1 / 2; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 12px; height: auto; min-height: 0; margin: 0; padding: 8px 6px 30px 2px; overflow-y: auto; scrollbar-width: thin; mask-image: linear-gradient(transparent, black 8px calc(100% - 30px), transparent); }
+  .offer { translate: none; animation: none; }
+  .leader-figure { position: relative; grid-area: 1 / 2 / 4 / 3; min-height: 0; }
+  .leader-figure .hero-frame { position: absolute; inset: 0; overflow: visible; }
+  .leader-figure .hero-frame > img { --body: min(88cqh, 120cqw); top: calc(100% + var(--body) * var(--dy)); }
+  #offer-detail { position: static; grid-area: 4 / 2; justify-self: center; translate: none; max-width: 420px; margin: 0; padding: 14px 0 12px; background: none; box-shadow: none; text-align: center; font-size: var(--fs-body); }
+  #offer-detail .offer-name { display: block !important; font-size: 40px; font-style: italic; font-weight: 500; }
+  #offer-detail .tip-line { font-size: var(--fs-body); }
+  .btn { position: relative; inset: auto; grid-area: 5 / 2; justify-self: center; translate: none; height: 56px; padding-inline: 52px; font-size: var(--fs-lg); }
+}
+/* The wall behind the grid falls into ink, so the faces and words read on it. */
+.shrine:has([data-gathered]) .dark { background: linear-gradient(90deg, color-mix(in srgb, var(--ink-deep) 84%, transparent) 30%, transparent 66%), linear-gradient(transparent 50%, color-mix(in srgb, var(--ink-deep) 90%, transparent) 88%) !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .leader-figure > .hero-frame { animation: hub-enter .3s var(--ease) both; }
+}
+@media (max-height: 520px) {
+  .shrine .shrine-cap[data-gathered] { padding-block: 8px 10px; }
+  .shrine .shrine-cap[data-gathered] h2 { margin: 0 0 2px 110px; font-size: 36px; line-height: 50px; }
+  .shrine .shrine-cap[data-gathered] #offer-detail { padding: 4px 0 8px; }
+  .shrine .shrine-cap[data-gathered] #offer-detail .offer-name { font-size: 32px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .shrine .shrine-cap[data-gathered] { grid-template: auto minmax(0, .8fr) auto auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .shrine .shrine-cap[data-gathered] {
+    h2 { justify-self: center; }
+    .leader-figure { grid-area: 2 / 1; }
+    #offer-detail { grid-area: 3 / 1; }
+    .btn { grid-area: 4 / 1; }
+    .pick-filter { grid-area: 5 / 1; margin-top: 14px; }
+    .offer-row { grid-area: 6 / 1; }
+  }
 }

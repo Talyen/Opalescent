@@ -28,7 +28,17 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for XP and Level, copper for Materials and Weapon, jade for Charm, ruby for Skills, gold for Rank, amethyst for Opals.
 
-**Show a resource where it is spent.** Each page shows only what it spends, at the top beside Play: XP and Materials on Heroes, Opals on Summon and Goals. The button carries the price alone, and when the player is short it says how many more they need. One small opal diamond means something can be bought now, on a hero’s portrait, the main menu and the run results. A tab’s word turns opal for the same reason.
+**Show a resource where it is spent.** Each page shows only what it spends, at the top beside Play: XP and Materials on Heroes, Opals on Summon and all three on Goals, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
+
+**On a small screen say less, never smaller.** Battles scale with the window, but pages never draw below 80% (`--menu` in `main.ts`), so reading text stays near 16px and no word falls under about 13px. Everything a finger can press is at least 44px across. When a page no longer fits, drop what is already done, put numbers side by side and let the middle scroll under a fixed action. Do not shrink the type.
+
+**A dot leads, then leaves.** One small opal diamond means “there is something here for you now”. It leads from the main menu to the page, the hero and the tab, and fades once the player has looked. A dot over a reward stays until the reward is claimed. Dots follow only the last party led out and any hero who has just joined, so a roster of fifty never lights up at once, and nothing points anywhere until the first battle is won. The rules live in `attention.ts`. Never add a dot for something the player cannot act on.
+
+**Rewards are taken, not announced.** What a run finishes waits on Goals as a Claim button. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done.
+
+**Teach by leading, never by taking over.** First Steps on Goals pays a new player for each part of the game in turn, and each reward pays for the next step. No screen is ever covered to explain another. In the first battle a dot on the ability shows what to press, with words only for a screen reader.
+
+**Design every list for fifty heroes.** Up to five leaders stand side by side. Past that their faces fill a grid beside the one chosen. The Heroes rail scrolls and offers All once it overflows, and a grid of more than twelve can be narrowed by keyword. Lists run recent leaders first, then highest level. Use `heroPicker.ts` for any new list of heroes and try it with `/?qa&screen=leader&heroes=50`.
 
 Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 

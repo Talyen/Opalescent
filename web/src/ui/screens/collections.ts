@@ -2,7 +2,7 @@ import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { RESOLVE_MS } from '../../afflictions';
 import { resolveReveal } from '../resolveReveal';
-import { ACHIEVEMENTS, earnAchievements } from '../../achievements';
+import { earnAchievements } from '../../achievements';
 import { sound } from '../../audio';
 import { type HeroId, makeHero } from '../../content';
 import { curioArt, currentCurio } from '../../rewards';
@@ -11,7 +11,6 @@ import { iconSvg } from '../../icons';
 import { heroMeasurements } from '../../heroScale';
 import { motionClips } from '../../motion';
 import { persistSave, type RunRecord, type SaveState } from '../../progression';
-import { openingFace } from '../openings';
 import { bindViewer, playIdle } from '../artwork';
 import { type Art, catalog, type Category, type Entry } from '../catalog';
 import { el, formatLines } from '../dom';
@@ -19,15 +18,14 @@ import { ultimateBanner } from '../overlays';
 
 const gallery = 'All Artwork';
 const past = 'Runs';
-const feats = 'Achievements';
-type Tab = Category | typeof gallery | typeof feats | typeof past;
+type Tab = Category | typeof gallery | typeof past;
 /** Five places to look, each holding the sections that belong together. */
 const groups: Record<string, readonly Tab[]> = {
   Heroes: ['Heroes', 'Abilities', 'Equipment', 'Resolve'],
   World: ['Enemies', 'Events', 'Locations'],
   Curios: ['Curios'],
   Artwork: [gallery],
-  Records: [feats, past]
+  Runs: [past]
 };
 const button = (action: string, label: string, extra = '') =>
   `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
@@ -55,16 +53,6 @@ function runHistory(runs: readonly RunRecord[], sections: string) {
   </li>`).join('');
   return `<div class="filters">${sections}<span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span></div>
     <ul class="runs" data-scroll tabindex="0">${rows}</ul>`;
-}
-
-/** Every achievement, painted in color once earned. */
-function achievements(earned: readonly string[], sections: string) {
-  return `<div class="filters">${sections}<span>${earned.length} / ${ACHIEVEMENTS.length} earned</span></div>
-    <ul class="feats" data-scroll tabindex="0">${ACHIEVEMENTS.map(({ id, name, how, art, opens }) => {
-      const done = earned.includes(id);
-      const gift = opens ? `<small>${done ? 'Opened' : 'Opens'} ${openingFace({ opens }).name}</small>` : '';
-      return `<li class="${done ? 'done' : ''}"><img src="${art}" alt="" loading="lazy"><div><b>${name}</b><span>${how}</span>${gift}</div>${done ? iconSvg('check', { size: 24 }) : ''}</li>`;
-    }).join('')}</ul>`;
 }
 
 export function createCollections(engine: CombatEngine, host: HTMLElement, save: SaveState, showHero: (id: HeroId) => void) {
@@ -149,7 +137,6 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         `class="tile ${kind} ${fresh(entry) ? 'discovered' : ''}"`);
     }).join('');
     const top = `<header>${button('back', '‹ Menu')}<h1>Collections</h1><div>${tools()}</div></header><nav>${tabs}</nav>`;
-    if (tab === feats) return top + achievements(save.achievements, sections);
     if (tab === past) return top + runHistory(save.runs, sections);
     return `${top}
       <div class="filters">${sections}${missing ? '<strong>Missing artwork</strong>' : ''}

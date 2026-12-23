@@ -235,17 +235,16 @@ describe('progression', () => {
     const summary = bankRunRewards(save, engine, () => 0);
     expect(summary.outcome).toBe('retreat');
     expect(summary.xp).toBeGreaterThan(0);
-    expect(summary.opals).toBeGreaterThan(0);
     expect(summary.chests).toEqual([1]);
-    // Chest, first clear and both daily goals. The same run again pays XP but no Opals.
-    expect(summary.opals).toBe(40 + 40 + 80);
-    expect(summary.goals).toEqual(['battles', 'boss']);
+    // Both daily goals, then the chest with its first clear. They wait to be claimed, and the same run again adds none.
+    const opals = (id: string) => summary.claims.find((c) => c.id === id)?.pay.opals;
+    expect(['goal:battles', 'goal:boss', 'chest:1'].map(opals)).toEqual([40, 40, 80]);
     expect(summary.charmFound).toBeTruthy();
     expect(save.xp).toBe(startXp + summary.xp);
-    expect(save.opals).toBe(startOpals + summary.opals);
+    expect(save.opals).toBe(startOpals);
     const again = bankRunRewards(save, engine, () => 0);
     expect(again.xp).toBe(summary.xp);
-    expect(again.opals).toBe(0);
+    expect(again.claims).toEqual([]);
   });
 
   it('keeps the latest finished runs, leader first, and drops damaged ones', () => {

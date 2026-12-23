@@ -15,11 +15,11 @@ const FIRST: HeroId = 'hero_crimson';
 
 export interface MenuPages {
   open: (page: HubTab) => void;
-  /** Pages where the player can spend something now. */
-  ready: () => { heroes: boolean; summon: boolean };
+  /** Pages with something there for the player now. */
+  dots: () => Record<HubTab, boolean>;
 }
 
-const READY = '<i class="hub-dot" role="img" aria-label="Ready"></i>';
+const READY = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
 
 export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, pages: MenuPages) {
   let keyIdx = 0;
@@ -30,7 +30,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
     // A saved run is shown by the hero who leads it.
     const keys = (run?.leaderId ? [run.leaderId] : save.titleHero ? [save.titleHero] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
     keyIdx %= keys.length;
-    const ready = pages.ready();
+    const dots = pages.dots();
     host.innerHTML = `<div class="screen title">
       <div class="key a on"></div>
       <div class="key b"></div>
@@ -39,9 +39,9 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
         <h1>Opalescent</h1>
         <div class="actions">
           <button type="button" class="btn" id="t-go"${run ? ' aria-describedby="t-run"' : ''}>${run ? 'Continue' : 'Play'}</button>
-          <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${ready.heroes ? READY : ''}</button>
-          <button type="button" class="btn btn-quiet" id="t-summon">Summon${ready.summon ? READY : ''}</button>
-          <button type="button" class="btn btn-quiet" id="t-goals">Goals</button>
+          <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${dots.roster ? READY : ''}</button>
+          <button type="button" class="btn btn-quiet" id="t-summon">Summon${dots.banner ? READY : ''}</button>
+          <button type="button" class="btn btn-quiet" id="t-goals">Goals${dots.goals ? READY : ''}</button>
           <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
         </div>
         ${run ? `<p class="title-run" id="t-run">${runLine(run)}</p>` : ''}

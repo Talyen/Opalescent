@@ -4,32 +4,30 @@ import { closedOffers, openedSince } from '../../achievements';
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
-import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, paintingStyle, ROSTER } from '../../content';
-import { ACT_BOSSES } from '../../enemies';
+import { heroArt, HERO_ROLES, type HeroId, makeHero, paintingStyle, ROSTER } from '../../content';
 import { PLACES } from '../../discoveries';
-import { DAILY_NAME, today } from '../../daily';
+import { heroDot, type HeroSection as Section, lookAtHero, lookAtSummon, menuDots, sectionDot } from '../../attention';
+import { type Claim, takeClaims } from '../../claims';
 import type { CombatEngine } from '../../engine';
-import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalProgress, goalProgress, resetsIn } from '../../goals';
 import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, DAILY_PRIZE, dailyOpen, canGrow, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
+  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
 import { TECHNIQUES } from '../../techniques';
 import { playIdle } from '../artwork';
-import { play } from '../modes';
+import { begin, play } from '../modes';
+import { land as landClaims, lift } from '../flight';
+import { crowded, inOrder, openRoster } from '../heroPicker';
+import { firstTab, type GoalTab, goalTabs, renderGoals, type Way } from './goals';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
 import { amount, type Resource, RESOURCES, resourceIcon } from '../resources';
 import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
 
-const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
-const ACTS = ['I', 'II', 'III'];
-
 export type HubTab = 'roster' | 'banner' | 'goals';
-type Section = 'level' | 'weapon' | 'charm' | 'skills' | 'rank';
 const SECTIONS: readonly { id: Section; name: string }[] = [
   { id: 'level', name: 'Level' },
   { id: 'weapon', name: 'Weapon' },
@@ -37,6 +35,9 @@ const SECTIONS: readonly { id: Section; name: string }[] = [
   { id: 'skills', name: 'Skills' },
   { id: 'rank', name: 'Rank' }
 ];
+
+/** Faces of missing heroes on Summon. Details lists the rest. */
+const MISSING_SHOWN = 5;
 
 export function createHubScreen(
   engine: CombatEngine,
@@ -52,6 +53,9 @@ export function createHubScreen(
   /** The last summons, while their outcome still stands on the page. */
   let landed: readonly PullResult[] = [];
   let section: Section = 'level';
+  let goalTab: GoalTab = 'daily';
+  /** The order heroes stand in, kept while the page is open so a level gained never moves one. */
+  let order: HeroId[] = [];
   let stopIdle: (() => void) | undefined;
 
   const owns = (id: HeroId) => save.ownedHeroes.includes(id);
@@ -64,15 +68,15 @@ export function createHubScreen(
   }
 
   function renderRail(): string {
-    return ROSTER.map((id) => {
+    return order.map((id) => {
       const { name, portraitPath } = makeHero(id, 0);
       const owned = owns(id);
       const sel = id === selectedHero;
-      const ready = canGrow(save, id);
-      return `<button type="button" class="hub-hero${ready ? ' ready' : ''}${sel ? ' sel' : ''}${owned ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-hero="${id}" aria-pressed="${sel}" aria-label="${name}${owned ? '' : ', not yet summoned'}${ready ? ', upgrade ready' : ''}">
+      const dot = heroDot(save, id);
+      return `<button type="button" class="hub-hero${sel ? ' sel' : ''}${owned ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-hero="${id}" aria-pressed="${sel}" aria-label="${name}${owned ? '' : ', not yet summoned'}${dot ? ', something new' : ''}">
         <img src="${portraitPath}" alt="" draggable="false"/>
         <span class="hub-badge">${owned ? `Lv ${heroLevel(save, id)}` : iconSvg('lock', { size: 18 })}</span>
-        ${ready ? '<i class="hub-dot"></i>' : ''}
+        ${dot ? '<i class="hub-dot"></i>' : ''}
       </button>`;
     }).join('');
   }
@@ -86,8 +90,27 @@ export function createHubScreen(
   }
 
   /** What each page can spend, held once in the corner where players of the genre look for it. */
-  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['xp', 'materials'], banner: ['opals'], goals: ['opals'] };
-  const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}">${resourceIcon(key)}${amount(save[key])}</span>`).join('');
+  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['xp', 'materials'], banner: ['opals'], goals: ['xp', 'materials', 'opals'] };
+  const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}" data-held="${key}" data-amount="${save[key]}">${resourceIcon(key)}<b>${amount(save[key])}</b></span>`).join('');
+
+  const PAGES: readonly (readonly [HubTab, string])[] = [['roster', 'Heroes'], ['banner', 'Summon'], ['goals', 'Goals']];
+  function nav(): string {
+    const dots = menuDots(save);
+    return PAGES.map(([id, name]) => `<button type="button" class="hub-tab${tab === id ? ' on' : ''}" data-tab="${id}"${dots[id] ? ` aria-label="${name}, something new"` : ''}>${name}${dots[id] ? '<i class="hub-dot"></i>' : ''}</button>`).join('');
+  }
+
+  /** The dot goes out a moment after what it pointed at has been seen. */
+  function dim(on: ParentNode | null) {
+    for (const dot of on?.querySelectorAll('.hub-dot') ?? []) dot.classList.add('seen');
+  }
+  /** What the player is looking at stops asking for their attention. */
+  function looked() {
+    if (!(tab === 'roster' ? lookAtHero(save, selectedHero, section) : tab === 'banner' && lookAtSummon(save))) return;
+    onSaveChanged();
+    dim(host.querySelector('.hub-sections .on'));
+    if (!heroDot(save, selectedHero)) for (const tile of host.querySelectorAll(`.hub-hero[data-hero="${selectedHero}"]`)) dim(tile);
+    if (!menuDots(save)[tab]) dim(host.querySelector('.hub-nav .on'));
+  }
 
   /** A price, and how far off it is when the player cannot pay it yet. */
   const costLine = (resource: Resource, cost: number) => {
@@ -181,19 +204,28 @@ export function createHubScreen(
     level: levelPanel, weapon: weaponPanel, charm: charmPanel, skills: skillsPanel, rank: rankPanel
   };
 
+  /** What is said scrolls when it must. The action under it never leaves the screen. */
+  function panel(): string {
+    const html = PANELS[section]();
+    const at = html.lastIndexOf('<footer>');
+    return at < 0 ? `<div class="hub-scroll">${html}</div>` : `<div class="hub-scroll">${html.slice(0, at)}</div>${html.slice(at)}`;
+  }
+
   function renderSections(): string {
-    const ready: Partial<Record<Section, boolean>> = {
-      level: canLevel(save, selectedHero), weapon: canUpgradeWeapon(save, selectedHero), rank: canRank(save, selectedHero)
-    };
-    return SECTIONS.map(({ id, name }) => `<button type="button" data-section="${id}" aria-pressed="${id === section}"
-      ${ready[id] ? `aria-label="${name}, upgrade ready"` : ''} class="${id === section ? 'on' : ''}${ready[id] ? ' ready' : ''}">${name}</button>`).join('');
+    return SECTIONS.map(({ id, name }) => {
+      const dot = sectionDot(save, selectedHero, id);
+      return `<button type="button" data-section="${id}" aria-pressed="${id === section}"${dot ? ` aria-label="${name}, something new"` : ''} class="${id === section ? 'on' : ''}">${name}${dot ? '<i class="hub-dot"></i>' : ''}</button>`;
+    }).join('');
   }
 
   function renderRoster(): string {
     const hero = makeHero(selectedHero, 0);
     const accent = `#${hero.abilities[0].accentHex.toString(16).padStart(6, '0')}`;
     return `<div class="hub-roster" style="--accent:${accent}">
-      <nav class="hub-rail" aria-label="Heroes">${renderRail()}</nav>
+      <div class="hub-side-rail">
+        <button type="button" class="hub-chip hub-all" id="h-all" hidden>All ${order.length}</button>
+        <nav class="hub-rail" aria-label="Heroes">${renderRail()}</nav>
+      </div>
       <div class="hub-stage${owns(selectedHero) ? '' : ' locked'}">
         <div class="hub-detail-title">
           <h3>${hero.name}</h3>
@@ -204,7 +236,7 @@ export function createHubScreen(
       </div>
       <div class="hub-side">
         <nav class="hub-sections" aria-label="${hero.name}">${renderSections()}</nav>
-        <section class="hub-panel" aria-live="polite">${PANELS[section]()}</section>
+        <section class="hub-panel" aria-live="polite">${panel()}</section>
       </div>
     </div>`;
   }
@@ -214,8 +246,11 @@ export function createHubScreen(
     host.querySelector('.hub-wallet')!.innerHTML = wallet();
     host.querySelector('.hub-rail')!.innerHTML = renderRail();
     host.querySelector('.hub-sections')!.innerHTML = renderSections();
-    host.querySelector('.hub-panel')!.innerHTML = PANELS[section]();
+    host.querySelector('.hub-panel')!.innerHTML = panel();
+    host.querySelector('.hub-nav')!.innerHTML = nav();
+    bindNav();
     bindRoster();
+    looked();
   }
 
   /** An upgrade is met on the hero, in the middle of the stage: what was reached, then what it gave. */
@@ -259,6 +294,15 @@ export function createHubScreen(
     section = id;
     refresh();
     host.querySelector<HTMLButtonElement>('.hub-sections .on')?.focus({ preventScroll: true });
+  }
+
+  /** Keeps the chosen hero in sight, and offers the full roster once it runs past the edge. */
+  function fitRail() {
+    const rail = host.querySelector<HTMLElement>('.hub-rail');
+    if (!rail) return;
+    const all = host.querySelector<HTMLElement>('#h-all')!;
+    all.hidden = rail.scrollHeight <= rail.clientHeight + 4;
+    rail.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
   function bindRoster() {
@@ -326,7 +370,7 @@ export function createHubScreen(
   window.addEventListener('keydown', (e) => {
     if (engine.screen !== 'hub' || tab !== 'roster' || e.ctrlKey || e.metaKey || e.altKey) return;
     const turn = <T,>(list: readonly T[], at: T, by: number) => list[(list.indexOf(at) + by + list.length) % list.length];
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') chooseHero(turn(ROSTER, selectedHero, e.key === 'ArrowUp' ? -1 : 1));
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') chooseHero(turn([...new Set(order)], selectedHero, e.key === 'ArrowUp' ? -1 : 1));
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') chooseSection(turn(SECTIONS.map((s) => s.id), section, e.key === 'ArrowLeft' ? -1 : 1));
     else return;
     e.preventDefault();
@@ -338,45 +382,58 @@ export function createHubScreen(
     tab = 'roster';
   });
 
-  /** How Opals are earned: goals that start over, and act bosses whose chests refill each week. */
-  function renderGoals(): string {
-    const now = new Date();
-    const goals = goalProgress(save.goals, now);
-    const { chests, leaders } = currentGoals(save.goals, now);
-    const opals = (amount: number) => `<strong>${resourceIcon('opals', 20)}${amount}</strong>`;
-    const goal = ({ id, title, opals: pays, progress, target }: GoalProgress) => {
-      const done = progress >= target;
-      // The leader goal shows who has already won. A single step needs no count.
-      const steps = id === 'leaders'
-        ? `<span class="goal-leaders" role="img" aria-label="${progress} of ${target}">${Array.from({ length: target }, (_, i) =>
-            leaders[i] ? `<img src="${makeHero(leaders[i], 0).portraitPath}" alt=""/>` : '<i></i>').join('')}</span>`
-        : target > 1 && !done ? `<span class="goal-count">${progress} of ${target}</span>` : '';
-      return `<li${done ? ' class="on"' : ''}><span>${title}</span>${steps}${done ? DONE : opals(pays)}</li>`;
+  /** Where an unfinished goal leads: the page, the hero and the tab where it can be done. */
+  function follow(way: Way) {
+    sound.playTab();
+    if (way === 'road') { sound.playDepart(); begin(engine, save, 'daily'); return; }
+    if (way === 'summon') { openTab('banner'); return; }
+    if (way === 'play' || way === 'battle' || way === 'boss') { sound.playDepart(); play(engine, save); return; }
+    const best = inOrder(save, save.ownedHeroes, true);
+    const can: Record<'level' | 'weapon' | 'charm' | 'form', (id: HeroId) => boolean> = {
+      level: (id) => canLevel(save, id), weapon: (id) => canUpgradeWeapon(save, id), charm: (id) => heroLevel(save, id) >= CHARM_LEVEL,
+      form: (id) => TECHNIQUES[id].some((t) => techniqueOpen(save, id, t))
     };
-    // Everything that starts over each day is listed in one place, whatever it pays.
-    const wonToday = save.daily.day === today() && save.daily.rounds !== null;
-    const road = dailyOpen(save) ? `<li${wonToday ? ' class="on"' : ''}><span>Win ${DAILY_NAME}</span>${wonToday ? DONE
-      : `<strong>${resourceIcon('xp', 20)}${DAILY_PRIZE.xp}</strong><strong>${resourceIcon('materials', 20)}${DAILY_PRIZE.materials}</strong>`}</li>` : '';
-    const group = (title: string, period: 'daily' | 'weekly') => `<section>
-      <header><h3>${title}</h3><span>Starts over in ${resetsIn(period, now)}</span></header>
-      <ul>${goals.filter((g) => g.period === period).map(goal).join('')}${period === 'daily' ? road : ''}</ul></section>`;
-    const bosses = ACT_BOSSES.map(({ boss }, i) => {
-      const act = i + 1;
-      const { id, name, portraitPath } = makeEnemy(boss, 0);
-      const taken = chests.includes(act);
-      const first = save.clearedActs.includes(act) ? 0 : FIRST_CLEAR_OPALS;
-      const met = save.journal.found.includes(id);
-      return `<li class="goal-boss${taken ? ' on' : ''}${met ? '' : ' unmet'}">
-        <img src="${portraitPath}" alt="${name}" draggable="false"/>
-        <b>Act ${ACTS[i]}</b>
-        ${taken ? DONE : opals(CHEST_OPALS[i] + first)}
-      </li>`;
-    }).join('');
-    return `<div class="hub-goals">
-      <div class="goal-lists">${group('Today', 'daily')}${group('This Week', 'weekly')}
-        <p class="hub-note">Opals arrive when a run ends</p></div>
-      <section class="goal-bosses"><header><h3>Act Bosses</h3><span>Each pays once a week${save.clearedActs.length < ACT_BOSSES.length ? ', more the first time' : ''}</span></header><ul>${bosses}</ul></section>
-    </div>`;
+    const able = best.find(can[way]);
+    selectedHero = able ?? best[0];
+    // A charm and a second form both wait on a level.
+    section = way === 'weapon' ? 'weapon' : !able || way === 'level' ? 'level' : way === 'charm' ? 'charm' : 'skills';
+    openTab('roster');
+  }
+
+  function bindGoals() {
+    const press = (selector: string, act: (btn: HTMLButtonElement) => void) => {
+      for (const btn of host.querySelectorAll<HTMLButtonElement>(selector)) btn.addEventListener('click', () => act(btn));
+    };
+    press('[data-goals]', (btn) => {
+      sound.playTab();
+      goalTab = btn.dataset.goals as GoalTab;
+      redrawGoals();
+      host.querySelector<HTMLButtonElement>('.goal-tabs .on')?.focus({ preventScroll: true });
+    });
+    press('[data-way]', (btn) => follow(btn.dataset.way as Way));
+    press('[data-claim]', (btn) => claim([save.claims.ready[Number(btn.dataset.claim)]], btn.closest('li')!.querySelectorAll('[data-pays] svg')));
+    press('#g-all', () => claim([...save.claims.ready], host.querySelectorAll('.ready [data-pays] svg')));
+  }
+
+  function redrawGoals() {
+    host.querySelector('.hub-body')!.innerHTML = renderGoals(save, goalTab);
+    bindGoals();
+  }
+
+  function claim(which: readonly Claim[], icons: NodeListOf<Element>) {
+    const before = { xp: save.xp, materials: save.materials, opals: save.opals };
+    const lifted = lift(icons);
+    takeClaims(save, which);
+    sound.playGrow();
+    onSaveChanged();
+    // The list a player stands on stays, even once it is empty, unless every step has been claimed.
+    if (!goalTabs(save).includes(goalTab)) goalTab = firstTab(save);
+    redrawGoals();
+    host.querySelector('.hub-wallet')!.innerHTML = wallet();
+    host.querySelector('.hub-nav')!.innerHTML = nav();
+    bindNav();
+    landClaims(lifted, host.querySelector<HTMLElement>('.hub-wallet')!, before);
+    host.querySelector<HTMLButtonElement>('.goal-claim, .goal-tabs button:has(.hub-dot), .goal-tabs .on')?.focus({ preventScroll: true });
   }
 
   const missing = () => ROSTER.filter((id) => !save.ownedHeroes.includes(id));
@@ -407,10 +464,10 @@ export function createHubScreen(
             ? save.limitedGuaranteed ? `The next hero is always ${featured.name}` : `The next hero has a 50% chance to be ${featured.name}. If not, the one after always is`
             : missing().length ? 'Heroes you do not have come first' : 'Every hero is equally likely'
         }</p>
-        ${isLimited ? '' : `<div class="hub-missing">${missing().map((id) => {
+        ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
-        }).join('')}</div>`}
+        }).join('')}${missing().length > MISSING_SHOWN ? `<span>+${missing().length - MISSING_SHOWN}</span>` : ''}</div>`}
         <div class="hub-rates">
           <span>Chance of a hero <strong>${rate}%</strong></span>
           <span>${within === 1 ? 'Guaranteed <strong>next summon</strong>' : `Guaranteed within <strong>${within} summons</strong>`}</span>
@@ -447,32 +504,24 @@ export function createHubScreen(
     }
     stopIdle?.();
     stopIdle = undefined;
+    if (tab === 'roster' && !order.length) order = crowded(inOrder(save, ROSTER));
     host.innerHTML = `<div class="screen hub" data-page="${tab}">
       <div class="key" style="${paintingStyle(tab === 'banner' ? heroArt(bannerHero()) : tab === 'goals' ? PLACES.hall : PLACES.loft)}"></div>
       <div class="dark"></div>
       <div class="hub-shell z" data-tab="${tab}">
         <header class="hub-top">
           <button type="button" class="hub-tab hub-back" id="h-title">‹ Menu</button>
-          <div class="hub-nav">
-            <button type="button" class="hub-tab${tab === 'roster' ? ' on' : ''}" data-tab="roster">Heroes</button>
-            <button type="button" class="hub-tab${tab === 'banner' ? ' on' : ''}" data-tab="banner">Summon</button>
-            <button type="button" class="hub-tab${tab === 'goals' ? ' on' : ''}" data-tab="goals">Goals</button>
-          </div>
+          <div class="hub-nav">${nav()}</div>
           <div class="hub-wallet">${wallet()}</div>
           <button type="button" class="btn" id="h-play">${save.run ? 'Continue' : 'Play'}</button>
         </header>
         <div class="hub-body">
-          ${{ roster: renderRoster, banner: renderBanner, goals: renderGoals }[tab]()}
+          ${tab === 'roster' ? renderRoster() : tab === 'banner' ? renderBanner() : renderGoals(save, goalTab)}
         </div>
       </div>
     </div>`;
 
-    host.querySelectorAll<HTMLButtonElement>('[data-tab]:is(button)').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        sound.playTab();
-        openTab(btn.dataset.tab as HubTab);
-      });
-    });
+    bindNav();
     host.querySelectorAll<HTMLButtonElement>('[data-banner]').forEach((btn) => {
       btn.addEventListener('click', () => {
         sound.playTab();
@@ -489,6 +538,10 @@ export function createHubScreen(
       play(engine, save);
     });
     bindRoster();
+    if (tab === 'goals') bindGoals();
+    host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), chooseHero); });
+    fitRail();
+    looked();
     const figure = host.querySelector<HTMLImageElement>('.hub-stage .hero-frame img');
     if (figure && owns(selectedHero) && !reducedMotion()) {
       stopIdle = playIdle(figure, makeHero(selectedHero, 0).spritePath);
@@ -502,7 +555,26 @@ export function createHubScreen(
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
     link('#h-odds', () => { sound.playModal(); openOdds(save, bannerKind); });
     link('#h-history', () => { sound.playModal(); openHistory(save); });
-    link('#h-earn', () => { sound.playTab(); openTab('goals'); });
+    link('#h-earn', () => { sound.playTab(); arrive('goals'); openTab('goals'); });
+  }
+
+  function bindNav() {
+    host.querySelectorAll<HTMLButtonElement>('.hub-nav [data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.playTab();
+        const page = btn.dataset.tab as HubTab;
+        if (page !== tab) arrive(page);
+        openTab(page);
+      });
+    });
+  }
+
+  /** Coming to a page from elsewhere lands on what its dot was for. */
+  function arrive(page: HubTab) {
+    if (page === 'goals') goalTab = firstTab(save);
+    if (page !== 'roster') return;
+    order = [];
+    if (!heroDot(save, selectedHero)) selectedHero = save.ownedHeroes.find((id) => heroDot(save, id)) ?? selectedHero;
   }
 
   function openTab(page: HubTab) {
@@ -522,6 +594,7 @@ export function createHubScreen(
   /** From Summon to everything a hero can do, before or after they join. */
   function viewHero(id: HeroId) {
     selectedHero = id;
+    order = [];
     section = owns(id) ? 'level' : 'skills';
     openTab('roster');
   }
@@ -542,14 +615,16 @@ export function createHubScreen(
 
   function showHero(id: HeroId) {
     selectedHero = id;
+    order = [];
     tab = 'roster';
     engine.openHub();
   }
 
   function open(page: HubTab) {
+    arrive(page);
     tab = page;
     engine.openHub();
   }
 
-  return { render, showHero, open, land, ready: () => ({ heroes: save.ownedHeroes.some((id) => canGrow(save, id)), summon: save.opals >= PULL_COST }) };
+  return { render, showHero, open, land, dots: () => menuDots(save) };
 }

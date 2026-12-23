@@ -84,26 +84,28 @@ export function goalProgress(record: GoalRecord, now: Date): GoalProgress[] {
   ));
 }
 
-/** Adds a finished run. Returns the new record, the Opals it earned and the goals it completed. */
+/** Adds a finished run. Returns the new record, the Opals it earned, the goals it completed and the chests it opened. */
 export function recordRun(
   record: GoalRecord,
   run: { battlesWon: number; bossesDefeated: readonly number[]; leader: HeroId | null; /** Acts whose weekly chest it can open. */ chests?: readonly number[] },
   now: Date
-): { record: GoalRecord; opals: number; completed: GoalId[] } {
+): { record: GoalRecord; opals: number; completed: { id: GoalId; period: 'daily' | 'weekly'; opals: number }[]; chests: number[] } {
   const next = currentGoals(record, now);
   const before = GOALS.map((g) => g.progress(next) >= g.target);
   let opals = 0;
+  const chests: number[] = [];
   next.battles += run.battlesWon;
   next.bosses += run.bossesDefeated.length;
   if (run.leader && run.bossesDefeated.length && !next.leaders.includes(run.leader)) next.leaders.push(run.leader);
   for (const act of run.chests ?? run.bossesDefeated) {
     if (next.chests.includes(act)) continue;
     next.chests.push(act);
+    chests.push(act);
     opals += CHEST_OPALS[act - 1] ?? 0;
   }
   const completed = GOALS.filter((g, i) => !before[i] && g.progress(next) >= g.target);
   for (const g of completed) opals += g.opals;
-  return { record: next, opals, completed: completed.map((g) => g.id) };
+  return { record: next, opals, completed: completed.map(({ id, period, opals: pays }) => ({ id, period, opals: pays })), chests };
 }
 
 const count = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0);

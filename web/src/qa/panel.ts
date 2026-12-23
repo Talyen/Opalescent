@@ -6,7 +6,7 @@ import { BATTLE_BACKGROUNDS, type HeroId, ROSTER } from '../content';
 import { DEEPS } from '../deeps';
 import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type CombatEngine, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
-import { emptyGoals, recordRun } from '../goals';
+import { CHEST_OPALS, emptyGoals, recordRun } from '../goals';
 import { addCrowdControl, ccThreshold } from '../keywordRules';
 import { LIMITED_FEATURED_HERO, persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
 import { REWARDS } from '../rewards';
@@ -273,7 +273,13 @@ function act(name: string, value: string) {
     pity: () => { save.pity = PITY_LIMIT - 1; save.limitedPity = PITY_LIMIT - 1; stored(); },
     goals: () => {
       save.goals = emptyGoals();
-      if (value === 'done') for (const leader of ROSTER.slice(0, 3)) save.goals = recordRun(save.goals, { battlesWon: 3, bossesDefeated: [1, 2, 3], leader }, new Date()).record;
+      save.claims.ready = save.claims.ready.filter((c) => !c.on);
+      if (value === 'done') for (const leader of ROSTER.slice(0, 3)) {
+        const { record, completed, chests } = recordRun(save.goals, { battlesWon: 3, bossesDefeated: [1, 2, 3], leader }, new Date());
+        save.goals = record;
+        save.claims.ready.push(...completed.map(({ id, period, opals }) => ({ id: `goal:${id}`, on: period === 'daily' ? record.day : record.week, pay: { opals } })),
+          ...chests.map((act) => ({ id: `chest:${act}`, on: record.week, pay: { opals: CHEST_OPALS[act - 1] } })));
+      }
       stored();
     },
     speed: () => { tryPace(Number(value)); draw(); }

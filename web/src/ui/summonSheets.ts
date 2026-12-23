@@ -61,17 +61,17 @@ export function openOdds(save: SaveState, banner: BannerKind) {
     html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>${NAMES[banner]} Details</h2>
-        <h3 class="sheet-group">Your next hero</h3>
-        <ul class="odds-heroes">${shares(save, banner).map(({ id, share }) => {
-          const hero = makeHero(id, 0);
-          return `<li class="${share ? '' : 'none'}"><img src="${hero.portraitPath}" alt=""/><span>${hero.name}</span><strong>${percent(share)}</strong></li>`;
-        }).join('')}</ul>
         <h3 class="sheet-group">Chances</h3>
         ${table(chances)}
         <h3 class="sheet-group">What you receive</h3>
         ${table(gains)}
         <h3 class="sheet-group">Good to know</h3>
         <ul class="odds-rules">${rules.map((rule) => `<li>${rule}</li>`).join('')}</ul>
+        <h3 class="sheet-group">Your next hero</h3>
+        <ul class="odds-heroes">${shares(save, banner).filter(({ share }) => share > 0).sort((a, b) => b.share - a.share).map(({ id, share }) => {
+          const hero = makeHero(id, 0);
+          return `<li><img src="${hero.portraitPath}" alt=""/><span>${hero.name}</span><strong>${percent(share)}</strong></li>`;
+        }).join('')}</ul>
       </div>${CLOSE}
     </section>`
   });

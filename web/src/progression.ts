@@ -1,13 +1,15 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
 import { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL } from './limits';
+import { type Claim, type Claims, emptyClaims, readClaims, syncClaims } from './claims';
+import { readSeen } from './attention';
 import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
 import { DEEPS, readDeeps } from './deeps';
 import { ACT_BOSSES } from './enemies';
-import { emptyGoals, FIRST_CLEAR_OPALS, type GoalId, type GoalRecord, readGoals, recordRun } from './goals';
+import { CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import { playedMinutes } from './runReport';
@@ -150,6 +152,10 @@ export interface SaveState {
   deepsCleared: DeepId[];
   runsCompleted: number;
   goals: GoalRecord;
+  /** Rewards waiting to be claimed. */
+  claims: Claims;
+  /** What the small dots have already shown the player. */
+  seen: string[];
   /** The run in progress, if any. */
   run: RunSnapshot | null;
   /** The daily run in progress, kept apart, and the day's best win in rounds. */
@@ -213,13 +219,13 @@ export interface RunSpoilsSummary {
   outcome: 'victory' | 'defeat' | 'retreat';
   xp: number;
   materials: number;
-  opals: number;
+  /** Rewards this run left to claim on Goals. */
+  claims: Claim[];
   chests: number[];
   /** A won daily run: its rounds, the day's best, and whether it was the first win today. */
   daily?: { rounds: number; best: number; first: boolean };
   /** Whether this run opened Today's Road. */
   dailyOpened: boolean;
-  goals: GoalId[];
   charmFound?: CharmId;
   achievements: string[];
   /** Achievements that opened a curio or event with this run. */
@@ -256,6 +262,8 @@ export function defaultSave(): SaveState {
     daily: { day: '', rounds: null },
     lastMode: 'descent',
     goals: emptyGoals(),
+    claims: emptyClaims(),
+    seen: STARTER_ROSTER.map((id) => `hero:${id}`),
     runsCompleted: 0
   };
 }
@@ -303,6 +311,7 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
   const base = defaultSave();
   const owned = Array.isArray(parsed.ownedHeroes) ? parsed.ownedHeroes.filter(isHero) : base.ownedHeroes;
   const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
+  const ownedHeroes = owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes;
   const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
   return {
     xp: amount(parsed.xp, base.xp),
@@ -328,7 +337,9 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     daily: { day: typeof parsed.daily?.day === 'string' ? parsed.daily.day : '', rounds: amount(parsed.daily?.rounds, 0) || null },
     lastMode: parsed.lastMode === 'daily' ? 'daily' : 'descent',
     goals: readGoals(parsed.goals),
-    ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
+    claims: readClaims(parsed.claims, readDeeps(parsed.deepsCleared)),
+    seen: readSeen(parsed.seen, { ownedHeroes, ownedCharms }),
+    ownedHeroes,
     ownedCharms,
     titleHero: isHero(parsed.titleHero) && owned.includes(parsed.titleHero) ? parsed.titleHero : null,
     deepsOpen: readDeeps(parsed.deepsOpen),
@@ -626,7 +637,7 @@ export const DAILY_PRIZE = { xp: 100, materials: 10 };
 /** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
 export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
 
-/** Banks XP, materials, Opals and boss chests at the end of a run (victory, defeat or retreat). */
+/** Banks XP and Materials at the end of a run (victory, defeat or retreat). Goals, chests and achievements wait to be claimed. */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
@@ -635,6 +646,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   // A set party on a set road opens no act chest, clears no act and proves no leader.
   const chests = day ? [] : [...engine.stats.bossesDefeated];
   const closed = closedOffers(save);
+  const waiting = [...save.claims.ready];
   // A deeper road pays twice for its battles and its boss.
   const { deepWins = 0, deepsOpened = [], deepsCleared = [] } = engine.stats;
   const wins = engine.stats.battlesWon + deepWins;
@@ -644,16 +656,17 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     battlesWon: engine.stats.battlesWon, bossesDefeated: engine.stats.bossesDefeated, leader: day ? null : engine.leaderId, chests
   }, now);
   save.goals = earned.record;
-  let opals = earned.opals;
+  const claim = (id: string, pay: Claim['pay'], on?: string) => save.claims.ready.push({ id, pay, ...(on && { on }) });
+  for (const { id, period, opals } of earned.completed) claim(`goal:${id}`, { opals }, period === 'daily' ? earned.record.day : earned.record.week);
 
   for (const act of chests) {
     const times = deepsCleared.some((id) => DEEPS[id].act === act) ? 2 : 1;
     xp += act * 20 * times;
     materials += act * 2 * times;
-    if (!save.clearedActs.includes(act)) {
-      save.clearedActs.push(act);
-      opals += FIRST_CLEAR_OPALS;
-    }
+    const first = !save.clearedActs.includes(act);
+    if (first) save.clearedActs.push(act);
+    const opals = (earned.chests.includes(act) ? CHEST_OPALS[act - 1] : 0) + (first ? FIRST_CLEAR_OPALS : 0);
+    if (opals) claim(`chest:${act}`, { opals }, earned.record.week);
   }
 
   let daily: RunSpoilsSummary['daily'];
@@ -663,17 +676,13 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     const best = Math.min(rounds, before ?? rounds);
     daily = { rounds, best, first: before === null };
     save.daily = { day, rounds: best };
-    if (daily.first) {
-      xp += DAILY_PRIZE.xp;
-      materials += DAILY_PRIZE.materials;
-    }
+    if (daily.first) claim('road', { ...DAILY_PRIZE }, day);
   }
 
   save.deepsOpen = [...new Set([...save.deepsOpen, ...deepsOpened])];
   for (const id of deepsCleared) {
     if (save.deepsCleared.includes(id)) continue;
     save.deepsCleared.push(id);
-    opals += FIRST_CLEAR_OPALS;
   }
 
   // Boss chests or winning runs can drop an unowned charm.
@@ -686,7 +695,6 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
 
   save.xp += xp;
   save.materials += materials;
-  save.opals += opals;
   save.runsCompleted += 1;
   const party = engine.heroes.map((h) => h.id as HeroId);
   let achievements: string[] = [];
@@ -698,5 +706,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     }, ...save.runs].slice(0, RUN_HISTORY);
     achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }
-  return { outcome, xp, materials, opals, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), goals: earned.completed, charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  syncClaims(save);
+  const claims = save.claims.ready.filter((c) => !waiting.includes(c));
+  return { outcome, xp, materials, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }
