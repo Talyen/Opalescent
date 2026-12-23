@@ -1,5 +1,12 @@
 import { heroMeasurements } from '../src/heroScale';
+import type { Page } from '@playwright/test';
 import { expect, open, test } from './fixtures';
+
+/** Opens a section, by way of the tab that holds it. */
+async function section(page: Page, tab: string, name = '') {
+  await page.locator(`[data-action="group:${tab}"]`).click();
+  if (name) await page.locator(`[data-action="tab:${name}"]`).click();
+}
 
 test('Collections respects locks, cross-links, animation, replay and gallery navigation', async ({ page }) => {
   await open(page);
@@ -47,8 +54,8 @@ test('discoveries persist through reload, with scrollable artwork on short scree
   await page.setViewportSize({ width: 812, height: 375 });
   await open(page);
   await page.locator('#t-collections').click();
-  for (const category of ['Equipment', 'Curios', 'Events', 'Abilities', 'Locations', 'Enemies']) {
-    await page.getByRole('button', { name: category, exact: true }).click();
+  for (const [tab, name] of [['Heroes', 'Equipment'], ['Heroes', 'Abilities'], ['Curios'], ['World', 'Events'], ['World', 'Locations'], ['World', 'Enemies']]) {
+    await section(page, tab, name);
     const tiles = page.locator('.tile');
     expect(await tiles.count()).toBeGreaterThan(1);
     await tiles.last().click();
@@ -61,7 +68,7 @@ test('discoveries persist through reload, with scrollable artwork on short scree
   await expect(page.locator('article')).toContainText('Encountered');
   await expect(page.locator('article')).toContainText('Defeated 0');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'All Artwork' }).click();
+  await section(page, 'Artwork');
   await page.locator('.tile').first().click();
   await page.locator('.art-surface').click();
   await expect(page.locator('.art-view footer')).toBeHidden();
@@ -136,8 +143,8 @@ test('a finished run joins Runs, which stays in view in a narrow window', async 
   await page.locator('#r-title').click();
   await page.locator('#t-collections').click();
   await page.setViewportSize({ width: 500, height: 900 });
-  const runs = page.getByRole('button', { name: 'Runs', exact: true });
-  await runs.click();
+  await section(page, 'Records', 'Runs');
+  const runs = page.locator('[data-action="tab:Runs"]');
   await expect(runs).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.runs li')).toHaveCount(1);
   await expect(page.locator('.runs li')).toContainText('2 battles won');
@@ -149,7 +156,7 @@ test('achievements take their color once earned', async ({ page }) => {
   });
   await open(page);
   await page.locator('#t-collections').click();
-  await page.getByRole('button', { name: 'Achievements', exact: true }).click();
+  await section(page, 'Records');
   await expect(page.locator('.feats li')).toHaveCount(18);
   await expect(page.locator('.feats .done b')).toHaveText(['First Light', 'Proven']);
 });

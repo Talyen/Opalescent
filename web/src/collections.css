@@ -36,7 +36,7 @@
 .collections .related:hover { border-color: var(--gold-base); }
 .collections nav {
   flex: none;
-  justify-content: space-between;
+  justify-content: flex-start;
   overflow-x: auto;
   scroll-padding-inline: 52px;
   scrollbar-width: thin;
@@ -71,6 +71,10 @@
   background: url('/assets/opal_rim.webp') 0 calc(100% + var(--drop)) / 100% 3px no-repeat;
   background-origin: content-box;
 }
+/* The sections within a tab, quieter than the tabs above them. */
+.collections .sections { display: flex; margin: 0 14px 0 -10px; }
+.collections .sections button { padding-inline: 10px; color: var(--text-muted); font-size: var(--fs-body); }
+.collections .sections [aria-pressed=true] { color: var(--text-bright); }
 .collections .filters { margin: clamp(6px, 2vh, 24px) 0; }
 .collections .filters strong { font-size: var(--fs-lg); font-weight: 500; }
 .collections .filters span, .collections .pager span { font: var(--fs-body) var(--serif); color: var(--text-muted); }

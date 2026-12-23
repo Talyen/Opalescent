@@ -236,11 +236,21 @@ It follows the character screen players know from other hero collectors.
 
 ## Collections
 
-Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, Resolve outcomes, events and locations. Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
+Open **Collections** from the title. It has five tabs, and the sections of a tab share the row with its count and filters. Put a new kind of entry in one of these before adding a tab:
 
-**Achievements** lists 16 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
+| Tab | Sections |
+| --- | --- |
+| Heroes | Heroes, Abilities, Equipment, Resolve |
+| World | Enemies, Events, Locations |
+| Curios | |
+| Artwork | |
+| Records | Achievements, Runs |
 
-**Runs**, the last tab, keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. Runs finished before this existed cannot be reconstructed.
+ Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
+
+**Achievements** lists 18 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
+
+**Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed.
 
 - Ownership reveals a hero, their abilities and signature weapon together. Shared charms appear in color once owned. Older saves inherit these discoveries.
 - Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because landscapes are drawn independently. Only static kits and general habits appear here.

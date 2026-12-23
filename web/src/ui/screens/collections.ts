@@ -13,7 +13,7 @@ import { motionClips } from '../../motion';
 import { persistSave, type RunRecord, type SaveState } from '../../progression';
 import { openingFace } from '../openings';
 import { bindViewer, playIdle } from '../artwork';
-import { type Art, catalog, categories, type Category, type Entry } from '../catalog';
+import { type Art, catalog, type Category, type Entry } from '../catalog';
 import { el, formatLines } from '../dom';
 import { ultimateBanner } from '../overlays';
 
@@ -21,6 +21,14 @@ const gallery = 'All Artwork';
 const past = 'Runs';
 const feats = 'Achievements';
 type Tab = Category | typeof gallery | typeof feats | typeof past;
+/** Five places to look, each holding the sections that belong together. */
+const groups: Record<string, readonly Tab[]> = {
+  Heroes: ['Heroes', 'Abilities', 'Equipment', 'Resolve'],
+  World: ['Enemies', 'Events', 'Locations'],
+  Curios: ['Curios'],
+  Artwork: [gallery],
+  Records: [feats, past]
+};
 const button = (action: string, label: string, extra = '') =>
   `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
 const select = (label: string, value: string, choices: string[]) =>
@@ -32,24 +40,26 @@ const OUTCOMES = { victory: 'Victory', defeat: 'Defeat', retreat: 'Retreat' } as
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Finished runs, newest first: how each ended, who went and what they carried. */
-function runHistory(runs: readonly RunRecord[]) {
-  if (!runs.length) return '<div class="runs"><p>Finished runs are kept here</p></div>';
+function runHistory(runs: readonly RunRecord[], sections: string) {
+  if (!runs.length) return `<div class="filters">${sections}</div><div class="runs"><p>Finished runs are kept here</p></div>`;
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
   const wins = runs.filter((r) => r.outcome === 'victory');
-  const best = wins.length ? `, fastest in ${count(Math.min(...wins.map((r) => r.minutes)), 'minute')}` : '';
+  // A daily run is one act, so it would always be the fastest.
+  const full = wins.filter((r) => !r.daily);
+  const best = full.length ? `, fastest in ${count(Math.min(...full.map((r) => r.minutes)), 'minute')}` : '';
   const rows = runs.map((r) => `<li class="${r.outcome}">
-    <div><b>${OUTCOMES[r.outcome]}</b><small>Act ${['I', 'II', 'III'][r.act - 1]}</small></div>
+    <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? 'Daily' : `Act ${['I', 'II', 'III'][r.act - 1]}`}</small></div>
     <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`; }).join('')}</div>
     <div class="run-curios">${r.curios.map((id) => `<img src="${curioArt(id)}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>
   </li>`).join('');
-  return `<div class="filters"><span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span></div>
+  return `<div class="filters">${sections}<span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span></div>
     <ul class="runs" data-scroll tabindex="0">${rows}</ul>`;
 }
 
 /** Every achievement, painted in color once earned. */
-function achievements(earned: readonly string[]) {
-  return `<div class="filters"><span>${earned.length} / ${ACHIEVEMENTS.length} earned</span></div>
+function achievements(earned: readonly string[], sections: string) {
+  return `<div class="filters">${sections}<span>${earned.length} / ${ACHIEVEMENTS.length} earned</span></div>
     <ul class="feats" data-scroll tabindex="0">${ACHIEVEMENTS.map(({ id, name, how, art, opens }) => {
       const done = earned.includes(id);
       const gift = opens ? `<small>${done ? 'Opened' : 'Opens'} ${openingFace({ opens }).name}</small>` : '';
@@ -127,7 +137,10 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   function grid() {
     const list = visible();
     const all = rows();
-    const tabs = [...categories, gallery, feats, past].map(t => button(`tab:${t}`, t, `aria-pressed="${t === tab}"`)).join('');
+    const tabs = Object.entries(groups).map(([name, held]) => button(`group:${name}`, name, `aria-pressed="${held.includes(tab)}"`)).join('');
+    const held = Object.values(groups).find(g => g.includes(tab))!;
+    const sections = held.length < 2 ? '' :
+      `<div class="sections">${held.map(t => button(`tab:${t}`, t, `aria-pressed="${t === tab}"`)).join('')}</div>`;
     const cards = list.map(({ entry, name, art }, i) => {
       const portrait = tab === 'Heroes' || tab === 'Enemies';
       const kind = portrait ? 'figure' : tab === 'Locations' ? 'landscape' : tab === gallery ? 'print' : '';
@@ -136,10 +149,10 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         `class="tile ${kind} ${fresh(entry) ? 'discovered' : ''}"`);
     }).join('');
     const top = `<header>${button('back', '‹ Menu')}<h1>Collections</h1><div>${tools()}</div></header><nav>${tabs}</nav>`;
-    if (tab === feats) return top + achievements(save.achievements);
-    if (tab === past) return top + runHistory(save.runs);
+    if (tab === feats) return top + achievements(save.achievements, sections);
+    if (tab === past) return top + runHistory(save.runs, sections);
     return `${top}
-      <div class="filters">${missing ? '<strong>Missing artwork</strong>' : ''}
+      <div class="filters">${sections}${missing ? '<strong>Missing artwork</strong>' : ''}
         <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>
         ${select('Filter', filter, ['All', 'Unlocked', 'Locked'])}
         ${select('Sort', sort, ['Default order', 'Name', 'Unlocked first'])}</div>
@@ -309,8 +322,8 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       }
       viewer = { list, index: key === 'cut' ? list.findIndex(a => a.cutIn) : 0 };
     }
-    if (key === 'tab') {
-      tab = value as Tab;
+    if (key === 'tab' || key === 'group') {
+      tab = key === 'tab' ? value as Tab : groups[value][0];
       scroll = 0;
       focus = '';
       dev = replay = false;
@@ -335,7 +348,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         filter = 'All';
       }
     }
-    render(key === 'tab' ? 'nav [aria-pressed=true]' : key === 'motion' ? '[data-action=motion]' : '');
+    render(key === 'tab' ? '.sections [aria-pressed=true]' : key === 'group' ? 'nav [aria-pressed=true]' : key === 'motion' ? '[data-action=motion]' : '');
   }
   root.onclick = event => {
     const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
