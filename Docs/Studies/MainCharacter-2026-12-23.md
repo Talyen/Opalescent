@@ -24,6 +24,21 @@ You wake on the road with no name and a splinter of opal in your hand. The splin
 
 A, C and D are women, B and E are men, and F is drawn to suit either.
 
+## Results
+
+![The six designs](MainCharacter-2026-12-23.jpg)
+
+| | Flow | What came out |
+| --- | --- | --- |
+| A | [Shown](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/82e2f7fb-20ef-44a5-a6b1-e6af76a608f8), [second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/3d595274-e25a-4175-ba7b-17484880b098) | The broken iron and the opal that finishes it read at once, and the scarf gives movement. Her face is the easiest to step into. The sword points away from the enemy. |
+| B | [Shown](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/3400f66a-6459-4f34-956a-1fd27b186fc0), [second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/407b0541-859c-462f-9266-0c506eced027) | The slanted blade is unlike any other weapon in the cast and points at the enemy. Brown leather sits close to Oriel, and he is more a tradesman than a mystery. |
+| C | [Shown](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/38671eb7-c78d-4154-b12c-09042a70878d), [second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/2c1d5edf-a7f6-4e42-bc4d-ec4bffe60a34) | The tallest shape and the clearest light. She looks like someone with a past, which leaves less room for the player. The pole does not look as if it cuts. |
+| D | [Shown](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/8639c8ee-55ae-4a64-80b0-cf8b62c49724), [second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/d7908cb2-5ec7-4e63-84f2-eb8100c5f52b) | The opal inside the hood frames the face well. The rest is a familiar rogue, and dark cloth will sink into dark battlefields. |
+| E | [Shown](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/b7f75e1b-d7c8-41e5-b9c4-046cc58da95b), [second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/0726d692-fe9a-4a16-a36d-395ca43b4875) | The warmest bearing and the most original weapon. He is very much his own person, so he may suit a summoned hero better than a stand-in. |
+| F | [Shown](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/a50dfed4-e727-4ca7-8ad4-d7b872a1e833), [second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/4772b5c2-02d1-4b2e-a27b-734d1237ff49) | The most feeling in the face, and light falling on the tunic from the blade. Looks the youngest. Fear is a strong thing to give every player. |
+
+**Recommended: A.** She is the plainest person with the clearest idea, a broken thing mended with opal. F is the one to choose for a more emotional story.
+
 ## Prompts
 
 Each opening goes in front of the full CHARACTER DESIGN, STYLE FUSION and framing paragraphs of the [character prompt](../ArtStylePromptGuide.md#character-prompt), unchanged. Text only, 4:3, on the latest Nano Banana.
@@ -68,4 +83,4 @@ Each opening goes in front of the full CHARACTER DESIGN, STYLE FUSION and framin
 
 | Date | Model | State |
 | --- | --- | --- |
-| 23 December 2026 | Not run | Briefs written. Flow was signed out, so all six are waiting. |
+| 23 December 2026 | Nano Banana 3, 2k, medium thinking, 4:3 | All six done, two takes each. Text only. |
