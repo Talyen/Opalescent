@@ -1,6 +1,6 @@
 # Main character, male version, 23 December 2026
 
-**The female design is final:** [6, Unfinished, second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/89afe435-2367-4615-b223-e38eaa06c826) from the [variants](MainCharacterVariants-2026-12-23.md). This study looks for a male counterpart. **He is not final yet.** Animation follows once he is.
+**The female design is final:** [6, Unfinished, second take](https://flow.google.com/project/d18b5593-d822-4efb-a1b0-0e38d4b8d6c1/edit/89afe435-2367-4615-b223-e38eaa06c826) from the [variants](MainCharacterVariants-2026-12-23.md). This study looks for a male counterpart. **None was taken.** They copy her outfit too literally. A [second round](MainCharacterMaleRound2-2026-12-23.md) gives him his own clothing.
 
 ## What the two share
 
