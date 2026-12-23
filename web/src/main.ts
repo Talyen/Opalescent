@@ -31,6 +31,7 @@ import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
 import { renderResult } from './ui/screens/result';
+import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
 
 /* =====================================================================
@@ -49,10 +50,12 @@ async function bootstrap() {
   const params = new URLSearchParams(window.location.search);
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
+  let arriving: Promise<void> | null = null;
   const engine = new CombatEngine({
     // Always seeded, so a resumed run cannot reroll what it already met.
     ...runRng(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]),
-    delay: battleDelay,
+    // Nobody acts behind the screen being left.
+    delay: (ms) => (arriving ? arriving.then(() => battleDelay(ms)) : battleDelay(ms)),
     actionMs: duelistActionMs
   });
   const save = loadSave();
@@ -112,14 +115,8 @@ async function bootstrap() {
   const modalL = el('div', 'layer');
   const screens = el('div', 'layer');
   const overlay = el('div', 'layer pass');
-  const veil = el('div', 'screen-veil pass');
-  ui.append(worldL, lbT, lbB, hud, screens, overlay, modalL, veil);
-
-  const flashVeil = () => {
-    veil.classList.remove('flash');
-    void veil.offsetWidth;
-    veil.classList.add('flash');
-  };
+  ui.append(worldL, lbT, lbB, hud, screens, overlay, modalL);
+  const passages = createTransitions(screens, stageHost, [hud, worldL]);
 
   const ctx: UiContext = { engine, stage, root, gate: { suppressUntil: 0 } };
   let modals: Modals | null = null;
@@ -133,7 +130,7 @@ async function bootstrap() {
   bindDialogs(modalL, [screens], onLayoutChange);
   modals = createModals(ctx, modalL, save, { onLayoutChange });
   const renderOverlays = createOverlays(engine, stage, overlay);
-  const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine);
+  const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine, passages.turn);
   const titleScreen = createTitleScreen(engine, screens, save, hubScreen);
   const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
@@ -172,6 +169,25 @@ async function bootstrap() {
   }
   let lastTick = performance.now();
   function renderUI() {
+    if (lastScreen === null || lastScreen === engine.screen) { draw(); return; }
+    const from = lastScreen;
+    // Copied before anything moves on: the stage starts loading the next battlefield as soon as it hears of it.
+    const held = passages.hold(from === 'battle' ? stage.snapshot() : undefined);
+    const ground = from === 'battle' ? new URL(stage.currentBackdrop, document.baseURI).href : held?.from;
+    draw();
+    const { screen } = engine;
+    const same = !!ground && ground === passages.painting();
+    const passed = passages.pass(held, ['victory', 'defeat', 'retreat'].includes(screen) ? 'end' : screen === 'title' ? 'back' : same ? 'same' : 'forward',
+      screen === 'battle' ? stage.ready() : undefined);
+    if (screen !== 'battle') return;
+    // A page nobody is looking at draws no frames, so this never waits on one for long.
+    const seen = Promise.race([passed, new Promise<void>((done) => window.setTimeout(done, 1600))]).then(() => {
+      if (arriving === seen) arriving = null;
+    });
+    arriving = seen;
+  }
+
+  function draw() {
     const now = performance.now();
     if (isRunScreen(engine.screen) && !isPaused()) addPlayTime(engine, now - lastTick);
     lastTick = now;
@@ -184,7 +200,6 @@ async function bootstrap() {
     hud.style.display = battle ? '' : 'none';
     worldL.style.display = battle ? '' : 'none';
     root.classList.toggle('watching', engine.inEnemySequence);
-    if (lastScreen !== null && lastScreen !== engine.screen) flashVeil();
     lastScreen = engine.screen;
     if (battle) {
       wonBackdrop = stage.currentBackdrop;

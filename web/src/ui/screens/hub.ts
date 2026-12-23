@@ -41,7 +41,9 @@ export function createHubScreen(
   engine: CombatEngine,
   host: HTMLElement,
   save: SaveState,
-  onSaveChanged: () => void
+  onSaveChanged: () => void,
+  /** Moves from one page to another in place. */
+  turn: (draw: () => void) => void
 ) {
   let tab: HubTab = 'roster';
   let bannerKind: BannerKind = 'limited';
@@ -420,6 +422,12 @@ export function createHubScreen(
   }
 
   function render() {
+    const shown = host.querySelector<HTMLElement>('.screen.hub')?.dataset.page;
+    if (shown && shown !== tab) turn(draw);
+    else draw();
+  }
+
+  function draw() {
     if (tab === 'goals' && !save.journal.found.includes(PLACES.hall)) {
       save.journal.found.push(PLACES.hall);
       save.journal.fresh.push(PLACES.hall);

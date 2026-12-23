@@ -202,12 +202,18 @@ test('losing the controller in battle pauses, but only for someone playing with 
   await expect(page.locator('#m-resume')).toBeVisible();
 });
 
-test('screens change without the ink wipe under reduced motion, and never stay covered', async ({ page }) => {
+test('a new screen can be used at once, and nothing of the last one stays over it', async ({ page }) => {
   await open(page);
   await page.locator('#t-heroes').click();
-  await expect(page.locator('.screen-veil')).toBeHidden();
-  await page.locator('#t-back, .hub-back').first().click();
+  await page.locator('.hub-back').click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#t-heroes').click();
-  await expect(page.locator('.screen-veil')).toHaveCSS('display', 'none');
+  await expect(page.locator('.hub-back')).toBeVisible();
+  await expect(page.locator('.passage')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('.hub-back').click();
+  await expect(page.locator('#t-go')).toBeVisible();
+  await expect(page.locator('.passage')).toHaveCount(0);
+  // Nothing keeps a style from the journey.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length)).toBe(0);
 });

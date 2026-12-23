@@ -123,6 +123,23 @@ export class BattleStage {
     return this.backdropPath;
   }
 
+  /** The battlefield as it stands, for a screen that is about to leave it. */
+  snapshot(): HTMLCanvasElement {
+    this.app.render();
+    const { canvas } = this.app;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d')!.drawImage(canvas, 0, 0);
+    return copy;
+  }
+
+  /** Resolves once the coming battlefield and everyone on it can be drawn. */
+  async ready() {
+    await this.ensureUnitSprites(this.engine.allUnits);
+    while (this.pendingBackdrop) await new Promise(requestAnimationFrame);
+  }
+
   actor(id: string) {
     return this.actors.get(id);
   }

@@ -1556,40 +1556,11 @@ button:focus-visible {
   .resolve * { animation: none !important; }
 }
 
-/* One screen gives way to the next as a sheet of ink drawn aside on the angle of the opal's light.
-   It only ever moves, so the browser never repaints it. */
-.screen-veil {
-  position: absolute;
-  /* The slant leans half the height times tan 22° past each side. */
-  inset: 0 -21vh;
-  display: none;
-  transform: skewX(-22deg);
-  background: var(--ink-page);
-  pointer-events: none;
-  will-change: transform;
-}
-.screen-veil::before {
-  content: '';
-  position: absolute;
-  inset: 0 100% 0 auto;
-  width: 22vw;
-  background: linear-gradient(90deg, transparent, var(--ink-page) 92%);
-}
-.screen-veil::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 -2px;
-  width: 4px;
-  background: url('/assets/opal_rim.webp') center / 600px;
-}
-/* Only shown where it can move: a still one would cover the screen. */
-@media (prefers-reduced-motion: no-preference) {
-  .screen-veil.flash { display: block; animation: screen-veil .5s cubic-bezier(.3, .1, .3, 1) forwards; }
-}
-@keyframes screen-veil {
-  from { transform: skewX(-22deg); }
-  to { transform: translateX(calc(100% + 24vw)) skewX(-22deg); visibility: hidden; }
-}
+/* The screen being left, as a copy over the new one (transitions.ts). */
+.passage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.passing { will-change: transform, opacity; }
+.passing * { pointer-events: none !important; }
+.passing-field { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .phase {
   position: absolute;

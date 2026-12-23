@@ -82,6 +82,16 @@ Menus follow what players know from other games. Save invention for the battle.
 - **Every page is somewhere.** Heroes is an armory loft, Goals a bounty hall, Collections an archive, and a run is led out of the dawn gate. Give a new page its own painting (`PLACES` in `discoveries.ts`) and keep the middle of it quiet enough to read on. Never reuse one room for two purposes.
 - **Profile has no box either.** The battle dims and the full figure steps forward with the words beside them.
 
+- **The paintings carry the player between screens** (`transitions.ts`). Never cut to black or wipe. The words leave first, the picture moves, and the next words arrive once the place is in view:
+
+  | Passage | When | What moves |
+  | --- | --- | --- |
+  | Forward | Into a page, a road, a battle or a fork | The old painting is walked into and opens like spreading ink from the road or card chosen |
+  | Back | To the title, and between Heroes, Summon and Goals | The old page slips past and the view settles |
+  | Same | The next screen stands on the ground already shown, as Spoils do after a battle | Only people and words change |
+  | End | Victory, Defeat and Retreat | The color drains from the last scene before the painting comes |
+
+  The new screen takes input from its first frame, and what moves over it is a copy nothing can press. Nobody acts in a battle until it is uncovered. Reduced motion gets a short fade.
 - **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
 - **One pause menu serves the whole run.** The gear opens it in battle, on roads, spoils, events and Camp. The scene darkens and the act, its path and the actions stand on it without a panel: Resume, Settings, How to Play, Main Menu, then Abandon Run apart in red. An opal diamond marks the action in hand. Held curios sit opposite with their paintings. Leaving for the menu keeps the run, so it asks nothing. Abandoning asks once, in place. Pausing holds the battle still, enemy turns included, and must never expose what an enemy is about to do. A battle also holds still while another tab is in front.
 - **Sheets have no box.** Settings, summon details, history and results are words over the darkened scene, like Pause. What they cover steps aside, so no title or button is cut off behind them. The Heroes page follows the same rule: the room falls into ink toward the edge and the upgrades stand in it.
