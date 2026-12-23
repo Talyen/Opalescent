@@ -34,7 +34,9 @@ preview_dir="$(mktemp -d)" &&
 3. When changing a hero cutout, record the trimmed width, height and crown Y in [heroScale.ts](../web/src/heroScale.ts). Check the still and idle together in Collections and in both battle rows. Heroes, hero choices and Collections use the same body measurements.
 4. Follow the [browser checks](Development.md#browser-checks) for visible changes. Commit only the intended sources and corresponding outputs.
 
-All eight heroes have three illustrated ability cards and a 16:9 Ultimate cut-in each. The action bar, Profile and Collections read the same card WebP. Collections also exposes the cut-in for replay.
+All nine heroes have three illustrated ability cards and a 16:9 Ultimate cut-in each. The action bar, Profile and Collections read the same card WebP. Collections also exposes the cut-in for replay.
+
+Morrow has a sprite, portrait, cut-in and clips for each look. The second look adds `_man` to the name: `hero_morrow_man`, `ult_morrow_man`, `morrow_man_idle.mp4`. Their cards, weapon and event are shared, so paint those without showing the face. Until their own paintings are made, the three cards are cropped from the sprite and cut-ins, the weapon from his cut-in and the event from Moonwake Pass. The [batch log](Studies/MainCharacterArt-2026-12-23.md) has the briefs.
 
 The five Virtues and seven Afflictions use 3:4 animal allegories. Map the original Flow downloads in `PORTRAITS` to `RawAssets/resolve_<id>.jpg` using the IDs in `afflictions.ts`. Battle verdicts, Profile and Collections share `assets/cards/resolve_<id>.webp`. Keep the animal near the center so the soft mask leaves it readable.
 
@@ -46,4 +48,4 @@ Roads use square `RawAssets/road_<kind>.jpg` and stage to `assets/bg/road_<kind>
 
 Signature weapons, shared charms and the two event-only curios use their Collections entry IDs for the filename, e.g. `RawAssets/weapon_hero_ondine.jpg` stages to `assets/cards/weapon_hero_ondine.webp`. Keep the event scene separate from the curio painting.
 
-All 16 dedicated 3:4 event paintings use `RawAssets/event_<eventId>.jpg` and stage to `assets/cards/event_<eventId>.webp`. The eight personal encounters and two party crises in `stories.ts` have their Flow filenames in `PORTRAITS`. Event cards and Collections share the same file, with a separate gallery entry for each scene. The event action uses the full painting and Leave It Be keeps the footprints seal. The Last Champion and Hollow Witness use dedicated 2K PNGs under their sprite keys. The download names in `SOURCE_MAP` are for imports.
+All 17 dedicated 3:4 event paintings use `RawAssets/event_<eventId>.jpg` and stage to `assets/cards/event_<eventId>.webp`. The nine personal encounters and two party crises in `stories.ts` have their Flow filenames in `PORTRAITS`. Event cards and Collections share the same file, with a separate gallery entry for each scene. The event action uses the full painting and Leave It Be keeps the footprints seal. The Last Champion and Hollow Witness use dedicated 2K PNGs under their sprite keys. The download names in `SOURCE_MAP` are for imports.

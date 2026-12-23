@@ -1,5 +1,5 @@
 import { expect, ondineWeek, open, test, waitForPlayerTurn } from './fixtures';
-import { ROSTER } from '../src/content';
+import { ROSTER, SUMMONABLE } from '../src/content';
 import type { Page } from '@playwright/test';
 
 /** Fixes every summon roll: high misses, low brings a hero. */
@@ -20,7 +20,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   await open(page);
   await page.locator('#t-heroes').click();
   await expect(page.locator('.screen.hub')).toBeVisible();
-  await expect(page.locator('.hub-hero')).toHaveCount(8);
+  await expect(page.locator('.hub-hero')).toHaveCount(9);
 
   // Select Flora and level her up with starting XP.
   await page.locator('.hub-hero[data-hero="hero_flora"]').click();
@@ -72,7 +72,7 @@ test('the roster fits every hero, moves by arrow keys and sends a locked hero to
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
   await page.locator('.hub-tab[data-tab="roster"]').click();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Morrow');
   await page.locator('[data-section="level"]').click();
   await page.locator('#h-level').click();
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');
@@ -279,7 +279,7 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await expect(page.locator('#h-history')).toBeFocused();
   await page.locator('#h-odds').click();
   await expect(page.locator('.odds-table').first()).toContainText('The 50th summon without a heroAlways a hero');
-  await expect(page.locator('.odds-heroes li')).toHaveCount(ROSTER.length);
+  await expect(page.locator('.odds-heroes li')).toHaveCount(SUMMONABLE.length);
 });
 
 test('ten summons cost ten, show the hero then weapons, and end on every result', async ({ page }) => {
@@ -316,7 +316,7 @@ test('Esc steps past the build-up and each hero, and reduced motion has no build
   await open(page);
   await page.locator('#t-summon').click();
   await page.locator('[data-banner="standard"]').click();
-  // Every summon is a hero: the three missing ones, then the first hero again and again.
+  // Every summon is a hero: the four missing ones, then the first hero again and again.
   await rollSummons(page, 0.001);
   await page.locator('#h-pull10').click();
   const results = page.getByRole('dialog', { name: 'Summoned' });
@@ -326,7 +326,7 @@ test('Esc steps past the build-up and each hero, and reduced motion has no build
   }
   await page.keyboard.press('Escape');
   await expect(results.locator('.summoned .hero')).toHaveCount(10);
-  await expect(results.locator('small', { hasText: 'Joins You' })).toHaveCount(3);
+  await expect(results.locator('small', { hasText: 'Joins You' })).toHaveCount(4);
   await page.keyboard.press('Enter');
   await expect(results).toHaveCount(0);
   await expect(page.locator('.hub-outcome')).toBeEmpty();
@@ -365,11 +365,11 @@ test('a hero who answers is met on their own painting, then waits in Heroes', as
   await expect(page.locator('.hub-hero[data-hero="hero_ondine"]')).toContainText('Lv 1');
 });
 
-for (const roster of [5, 8]) {
+for (const roster of [5, 9]) {
   test(`a narrow window holds ${roster} leaders and Heroes`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript((heroes) => localStorage.setItem('opalescent_save_v1', JSON.stringify({ ownedHeroes: heroes })),
-      ['duelist', 'crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine'].slice(0, roster).map((id) => `hero_${id}`));
+      ['morrow', 'duelist', 'crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine'].slice(0, roster).map((id) => `hero_${id}`));
     await open(page);
     await page.locator('#t-go').click();
     await expect(page.locator('.offer')).toHaveCount(roster);

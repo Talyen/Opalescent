@@ -1,6 +1,8 @@
 # Main character, male version, round six, 23 December 2026
 
-The favorite from [round five](MainCharacterMaleRound5-2026-12-23.md) is **R2, first take**. It is still a bit plain. He is not final yet.
+The favorite from [round five](MainCharacterMaleRound5-2026-12-23.md) is **R2, first take**. It is still a bit plain.
+
+**Final: S1, second take.** The dark gray coat is the male look of [Morrow](../CoreLoop.md#the-main-character).
 
 **What stays:** the man, his open front and long clean lines, one belt, the fine crack on his cheek and the calm.
 

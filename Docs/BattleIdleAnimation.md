@@ -51,9 +51,11 @@ python3 Scripts/stage_duelist_motion.py
 
 ### Matching-frame hero idles
 
-Run `python3 Scripts/stage_starter_idles.py` to rebuild Vespera, Rook, Flora, Melanthe, Ysabel, Sevra and Ondine from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in Veo 3.1 Lite. Check the actual first and last frames against the PNG before baking. Vespera keeps her arms folded, Rook squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
+Run `python3 Scripts/stage_starter_idles.py` to rebuild Vespera, Rook, Flora, Melanthe, Ysabel, Sevra, Ondine and both looks of Morrow from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in Veo 3.1 Lite. Check the actual first and last frames against the PNG before baking. Vespera keeps her arms folded, Rook squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
 
 Use `--hero ysabel --hero sevra --hero ondine` to rebuild only the three banner heroes. Ysabel lifts her bouquet, Sevra squares her shoulders over the planted blade and Ondine looks up beneath the scythe. Their centered key sizes are 614 × 774, 552 × 1136 and 614 × 826 respectively. Ysabel uses blue (`#1839fa`) to preserve the green dress. The other two use green (`#15df54`). The bake softens four pixels at the left edge where the outer leaves brush the frame and eases all three clips back to frame zero over the final five frames.
+
+Morrow’s keys place the sprite 600 pixels wide on green. She raises a closed hand with her eyes shut and lowers it again. He turns his palm up and glances down at the blade. Ask for the free hand to stay below the belt: in his first take the sword vanished as he raised it. Ask for a closed mouth and no breath too: her take has a puff of mist in its first half, so the bake plays the clean second half backwards and then forwards from the still point at frame 108. Her loop is 168 frames.
 
 Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Rook needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
 
@@ -106,9 +108,9 @@ The cuts are specific to these takes. Review them drawing by drawing on a dark a
 
 The source videos run at 24 fps. The actions play faster using the original drawings, and slower devices can skip frames. Lock the foreground for the clip duration plus 80 ms of recovery. Check actual presentation intervals during a cold first attack and a later counter.
 
-### Seven short basic attacks
+### Nine short basic attacks
 
-Rook throws a cross, Vespera claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward and Ondine cuts down with both hands. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
+Rook throws a cross, Vespera claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward Ondine cuts down with both hands and Morrow swings the mended sword across. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
 
 The matching start and end plates are `RawAssets/animations/<hero>_basic_key.png`. Center the standing cutout at x=510 with the sole line at y=652 on a 1280 × 720 plate. Use green (#15df54) or blue (#1839fa) for Ysabel’s green dress. The first value of each entry in `CUTS` is the placed height. The matching eight-second Veo 3.1 Lite originals are `<hero>_basic.mp4`.
 

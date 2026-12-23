@@ -21,6 +21,8 @@ export const FOOTING: Record<string, Footing> = {
   'assets/sprites/hero_ysabel.webp': { contacts: [['leftBoot', 211, 12, 35], ['rightBoot', 483, 0, 26]] },
   'assets/sprites/hero_sevra.webp': { contacts: [['leftBoot', 97, 1, 24], ['rightBoot', 270, 11, 43]] },
   'assets/sprites/hero_ondine.webp': { contacts: [['leftBoot', 205, 13, 52], ['rightBoot', 447, 1, 52]] },
+  'assets/sprites/hero_morrow.webp': { contacts: [['leftBoot', 82, 0, 30], ['rightBoot', 372, 22, 45]] },
+  'assets/sprites/hero_morrow_man.webp': { contacts: [['leftBoot', 112, 0, 30], ['rightBoot', 312, 27, 45]] },
   'assets/sprites/enemy_aurochs.webp': { contacts: [['contact1', 100, 15, 41], ['contact2', 466, 54, 31], ['contact3', 556, 0, 38], ['contact4', 747, 42, 28]] },
   'assets/sprites/enemy_scarab.webp': { contacts: [['contact1', 51, 83, 27], ['contact2', 298, 1, 22], ['contact3', 616, 43, 27], ['contact4', 756, 117, 22]] },
   'assets/sprites/enemy_shade.webp': { contacts: [['contact1', 145, 21, 54], ['contact2', 410, 0, 36]], spectral: true, castStrength: 0.55, softness: 1.5 },

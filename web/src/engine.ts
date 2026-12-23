@@ -15,6 +15,7 @@ import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS }
 import { DAILY_NAME, type DailyPlan } from './daily';
 import type { Trial } from './trial';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
+import { dress } from './look';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
 import { pixi } from './palette';
@@ -934,7 +935,7 @@ export class CombatEngine {
     this.ways = saved.ways;
     this.deep = saved.deep;
     this.daily = saved.daily;
-    this.heroes = saved.heroes;
+    this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
     if (saved.packRng !== null && 'position' in this.packRng) (this.packRng as SeededRng).position = saved.packRng;
@@ -1316,6 +1317,8 @@ export class CombatEngine {
       w.event = 3.5;
     } else if (this.leaderId === 'hero_sevra') {
       w.elite = 3;
+    } else if (this.leaderId === 'hero_morrow') {
+      w.battle = 1.8;
     }
     return w;
   }

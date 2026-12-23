@@ -13,16 +13,16 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
   await page.locator('#t-collections').focus();
   await page.keyboard.press('Enter');
   const tiles = page.locator('.tile');
-  await expect(tiles).toHaveCount(8);
-  await expect(page.locator('.filters')).toContainText('5 / 8');
+  await expect(tiles).toHaveCount(9);
+  await expect(page.locator('.filters')).toContainText('5 / 9');
   await expect(page.locator('[data-action=dev], .qa-open, .qa-panel')).toHaveCount(0);
   await page.getByLabel('Filter').selectOption('Locked');
-  await expect(tiles).toHaveCount(3);
+  await expect(tiles).toHaveCount(4);
   await page.getByLabel('Sort').selectOption('Name');
   await tiles.first().click();
-  await expect(page.locator('h2')).toContainText('Ondine');
+  await expect(page.locator('h2')).toContainText('Melanthe');
   await expect(page.locator('.exhibit .grayscale')).toBeVisible();
-  await page.locator('[data-action="entry:ondine_ult"]').click();
+  await page.locator('[data-action="entry:melanthe_ult"]').click();
   await expect(page.locator('[data-action=ultimate]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -76,7 +76,7 @@ test('discoveries persist through reload, with scrollable artwork on short scree
   await page.mouse.down();
   await page.mouse.move(190, 180);
   await page.mouse.up();
-  await expect(page.locator('.art-view img')).toHaveAttribute('src', /portrait_hero_duelist/);
+  await expect(page.locator('.art-view img')).toHaveAttribute('src', /portrait_hero_morrow/);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.locator('#t-collections')).toBeFocused();
@@ -116,8 +116,11 @@ test('an idle plays when its first frame is stamped before the art finished load
 test('full figures use the same body height even with overhead gear', async ({ page }) => {
   await open(page);
   await page.locator('#t-collections').click();
+  // Morrow is measured in both looks and shown in one.
   const figures = page.locator('.tile .hero-frame img');
-  await expect(figures).toHaveCount(heroMeasurements.size);
+  await expect(figures).toHaveCount(heroMeasurements.size - 1);
+  // Tiles below the fold load once they are scrolled to.
+  await figures.last().scrollIntoViewIfNeeded();
   const sizes = await figures.evaluateAll(images => Promise.all(images.map(async node => {
     const img = node as HTMLImageElement;
     await img.decode();

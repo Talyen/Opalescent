@@ -69,7 +69,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       sound.unlock();
       sound.playDepart();
       if (save.opening) { play(engine, save); return; }
-      playOpening(() => {
+      playOpening(save, () => {
         save.opening = true;
         persist();
         play(engine, save);

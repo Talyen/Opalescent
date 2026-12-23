@@ -67,11 +67,11 @@ A single line above a hero accompanies the first drop from Lucid to Frayed in ba
 
 A survivor speaks on the reward after a boss or at Victory. A cured hero can speak on the result of a recovery choice. Personal events give the hero a line before commitment. Dialogue is text only. It never describes an enemy’s plans. Draw each hero’s lines without replacement per cue, keep the rotation across descents in a session, and never repeat a spoken line within a descent.
 
-Keep Oriel quick with a retort, Vespera formal and transactional, Rook practical and protective, and Flora tender and familiar with the rituals of death. Melanthe reads tracks and weather in few words. Ysabel brings a widow’s dry humour to gardening. Sevra speaks in orders and takes responsibility for losses. Ondine reads tides, stars and ships.
+Keep Oriel quick with a retort, Vespera formal and transactional, Rook practical and protective, and Flora tender and familiar with the rituals of death. Melanthe reads tracks and weather in few words. Ysabel brings a widow’s dry humour to gardening. Sevra speaks in orders and takes responsibility for losses. Ondine reads tides, stars and ships. Morrow remembers nothing, notices what is broken and is kind about it.
 
 ## 1c. The run
 
-**The prototype plays the run from the [core loop](CoreLoop.md)** with the heroes the player owns: five starters and three more to recruit. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
+**The prototype plays the run from the [core loop](CoreLoop.md)** with the heroes the player owns: five starters and four more to recruit. Its rules live in `engine.ts`: `ACTS` sets each act's enemy pool and forks, and `startNewRun` begins at the choice of a leader.
 
 1. **Leader.** Every owned hero is offered. The leader stands at the front of the formation and fights the opening skirmish alone.
 2. **Recruits.** The skirmish and the first act boss each end with a recruit, offered from heroes not yet in the party. The first recruit takes the left flank and the second the right. A recruit arrives at full Health and its supplies restore 4 Health to every living hero already in the party. The recruit card says so.
@@ -141,6 +141,7 @@ Visit each event at most once per descent, including events declined. A personal
 | The Wedding Orchard | Ysabel loses 3 Sanity to restore 3 Health to each survivor. |
 | The Missing Company | Sevra loses 2 Sanity to restore 3 Sanity to each other living hero. |
 | The Ferryman’s Toll | Ondine loses 3 Sanity to revive a fallen ally at 5 Health. With no fallen ally she can restore 5 Health and 2 Sanity to the ally with the least Health. |
+| The Dark Milestone | Morrow loses 3 Health to restore 2 Health and 2 Sanity to each other living hero. |
 | The Last Keepsake | The healthiest survivor pays 4 Health to revive a fallen hero at 4 Health. Both kinds of revival clear the previous Resolve outcome and give at least 4 Sanity. |
 | The Whispering Glass | The steadiest other survivor loses 3 Sanity to cure the least steady living Afflicted hero and restore 2 Sanity to them. |
 

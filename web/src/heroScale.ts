@@ -14,7 +14,9 @@ export const heroMeasurements = new Map([
   ['assets/sprites/hero_melanthe.webp', measure(423, 775, 19)],
   ['assets/sprites/hero_ysabel.webp', measure(614, 774, 35)],
   ['assets/sprites/hero_sevra.webp', measure(377, 775, 18)],
-  ['assets/sprites/hero_ondine.webp', measure(574, 773, 122)]
+  ['assets/sprites/hero_ondine.webp', measure(574, 773, 122)],
+  ['assets/sprites/hero_morrow.webp', measure(523, 774, 19)],
+  ['assets/sprites/hero_morrow_man.webp', measure(520, 775, 20)]
 ]);
 
 /** Heroes who fight from a guard. The menus keep the painting, and both share its scale and ground line. */

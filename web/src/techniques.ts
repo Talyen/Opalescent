@@ -135,6 +135,20 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'heal', amount: 1, target: 'side' },
       { type: 'sanity', amount: 1, target: 'side' }
     ]]
+  ),
+  hero_morrow: forms(
+    ['Bright Splinter', 'Splinter deals Holy damage and nothing more when Frayed', 'Deal 3 Holy damage', [
+      { type: 'damage', amount: 3, damageType: 'holy' }
+    ]],
+    ['Gilded Seam', 'Mend grants 2 Block instead of Forge', 'A hero restores 2 Health and 1 Sanity, and gains 2 Block', [
+      { type: 'heal', amount: 2, target: 'targets' },
+      { type: 'sanity', amount: 1, target: 'targets' },
+      { type: 'shield', amount: 2, target: 'targets' }
+    ]],
+    ['White Light', 'Prism leaves Bleed, Burn and Poison to run and grants 1 Forge to every hero', 'Deal 3 Holy damage to all enemies\nEvery hero gains 1 Forge', [
+      { type: 'damage', amount: 3, damageType: 'holy' },
+      { type: 'forge', amount: 1, target: 'side' }
+    ]]
   )
 };
 

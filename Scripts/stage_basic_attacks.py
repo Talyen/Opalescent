@@ -1,4 +1,5 @@
 """Cut individual attack drawings from matched Veo takes. Run from the repo root."""
+import argparse
 import json
 
 import cv2
@@ -25,6 +26,11 @@ CUTS = {
         0, 10, 16, 20, 25, 29, 32, 35, 38, 40, 43, 51, 68, 89, 100, 104, 108, 114, 122, 160]),
     'sevra': (560, 186, 1020, 8, [
         0, 12, 18, 24, 33, 38, 42, 45, 48, 49, 51, 59, 77, 108, 119, 125, 130, 135, 140, 155]),
+    # Her blade leaves the top of the picture between 43 and 53. A ghost of his crosses his coat from 47 to 57.
+    'morrow': (560, 113, 1053, 9, [
+        0, 14, 20, 24, 28, 31, 43, 53, 59, 63, 65, 72, 96, 120, 128, 133, 138, 144, 150, 160, 170, 186]),
+    'morrow_man': (560, 96, 1010, 9, [
+        0, 11, 16, 20, 25, 29, 36, 43, 45, 59, 61, 65, 80, 110, 126, 132, 137, 141, 146, 152, 172, 188]),
 }
 
 
@@ -33,6 +39,7 @@ RELEASE = {
     'bodyguard': (834, 222), 'crimson': (886, 273), 'flora': (843, 235),
     'melanthe': (882, 224), 'ysabel': (844, 230), 'ondine': (886, 380),
     'sevra': (868, 285),
+    'morrow': (1030, 95), 'morrow_man': (948, 48),
 }
 
 
@@ -57,13 +64,17 @@ def stage(hero):
             raise ValueError(f'Invalid frame {hero} {i}')
         if hero == 'crimson':
             frame[:, 955:] = (84, 223, 21)  # Discard the detached speed streak.
-        rgba = extract(frame, 48 if hero == 'bodyguard' else 23, 2 if hero == 'ysabel' else 1, (1280, 720))
+        # Nothing Morrow wears is green, so more of the key's spill can go.
+        rgba = extract(frame, 48 if hero == 'bodyguard' else 6 if hero.startswith('morrow') else 23, 2 if hero == 'ysabel' else 1, (1280, 720))
         # Remove disconnected generator debris, retaining details on the figure.
         n, labels, stats, _ = cv2.connectedComponentsWithStats((rgba[:, :, 3] > 120).astype('uint8'))
         keep = np.flatnonzero(stats[:, cv2.CC_STAT_AREA] > 180)
         keep = keep[keep != 0]
         mask = cv2.dilate(np.isin(labels, keep).astype('uint8'), np.ones((5, 5), np.uint8))
         rgba[mask == 0] = 0
+        if hero == 'morrow' and i == 59:
+            # The blade's tip grazes the top edge in the middle of the swing.
+            rgba[:10] *= np.linspace(0, 1, 10, dtype=np.float32)[:, None, None]
         alpha = rgba[:, :, 3]
         y, x = np.where(alpha > 128)
         if x.min() <= left or x.max() >= right - 1 or y.min() == 0 or y.max() >= 719:
@@ -108,5 +119,11 @@ def stage(hero):
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     cv2.setNumThreads(1)
-    clips = {hero: stage(hero) for hero in CUTS}
-    (ROOT / 'web/src/basicMotion.json').write_text(json.dumps(clips, indent=2) + '\n')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--hero', choices=CUTS, action='append', help='rebuild only these, keeping the rest')
+    chosen = parser.parse_args().hero
+    path = ROOT / 'web/src/basicMotion.json'
+    clips = json.loads(path.read_text()) if chosen else {}
+    for hero in chosen or CUTS:
+        clips[hero] = stage(hero)
+    path.write_text(json.dumps(clips, indent=2) + '\n')

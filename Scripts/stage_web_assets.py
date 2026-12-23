@@ -26,6 +26,10 @@ DEFAULT_WEB_ASSETS = PROJECT_ROOT / "web" / "public" / "assets"
 
 # Ability cards by original Flow download name.
 CARDS = {
+    # Cropped from her sprite and the two cut-ins until their own paintings are made.
+    "card_morrow_basic": "",
+    "card_morrow_skill": "",
+    "card_morrow_ult": "",
     "card_duelist_basic": "silver-rapier-piercing1.jpg",
     "card_duelist_skill": "rapier-guard-deflectin2.jpg",
     "card_duelist_ult": "garnet-velvet-theater-2.jpg",
@@ -53,6 +57,9 @@ CARDS = {
 }
 
 PORTRAITS = {
+    # Stand-ins: the sword from his cut-in, and the standing stone of Moonwake Pass.
+    "weapon_hero_morrow": "",
+    "event_milestone": "",
     "event_gate": "Bodyguard_bracing_door_against_c…_c1894a76.jpg",
     "event_confession": "Companions_sharing_smoke_through…_1e338629.jpg",
     "event_challenge": "Fencing_master_lowers_her_rapier_22430257.jpg",
@@ -162,7 +169,7 @@ def main():
 
     events = ("reliquary", "font", "hearth", "bell", "altar", "cairn")
     for key in [*PORTRAITS, *(f"event_{event}" for event in events)]:
-        if args.input_dir and key in PORTRAITS and (args.input_dir / PORTRAITS[key]).exists():
+        if args.input_dir and PORTRAITS.get(key) and (args.input_dir / PORTRAITS[key]).exists():
             shutil.copy2(args.input_dir / PORTRAITS[key], raw_dir / f"{key}.jpg")
         im = Image.open(raw_dir / f"{key}.jpg").convert("RGB")
         im.thumbnail((600, 800), Image.Resampling.LANCZOS)

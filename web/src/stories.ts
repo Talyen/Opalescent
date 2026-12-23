@@ -52,6 +52,11 @@ export const STORIES = {
     cta: 'Trade', result: 'A Seat in the Boat',
     rule: 'Ondine loses 3 Sanity\nA fallen hero revives at 5 Health\nIf none, the weakest restores 5 Health and 2 Sanity'
   },
+  milestone: {
+    hero: 'hero_morrow', heading: 'The Dark Milestone', title: 'Leave a Splinter to Light the Road',
+    cta: 'Leave', result: 'The Road Is Lit',
+    rule: 'Morrow loses 3 Health\nOther heroes restore 2 Health and 2 Sanity'
+  },
   locket: {
     heading: 'The Last Keepsake', title: 'Give the Fallen a Name to Follow',
     cta: 'Call', result: 'A Heart Answers',
@@ -138,6 +143,11 @@ export function planStory(id: StoryId, heroes: Combatant[], maxSanity: number): 
       else change(passenger, 5, 2);
       break;
     }
+    case 'milestone':
+      if (!speaker || !cost(speaker, 3, 0) || !others.some(h => h.maxHP - h.currentHP >= 2 || h.sanity <= 6)) return [];
+      change(speaker, -3, 0);
+      for (const h of others) change(h, 2, 2);
+      break;
     case 'locket': {
       const bearer = living.sort((a, b) => b.currentHP - a.currentHP)[0];
       if (!bearer || !cost(bearer, 4, 0) || !fallen) return [];

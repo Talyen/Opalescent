@@ -5,9 +5,9 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await expect(page.locator('.title-run')).toHaveCount(0);
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Enter');
-    if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Oriel Leads' : 'Choose a Leader');
+    if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Morrow Leads' : 'Choose a Leader');
   }
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   const opening = await state(page);
   // A reload would cancel idle frames still arriving, which the fixture reports.
   await page.waitForLoadState('networkidle');
@@ -18,16 +18,16 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await page.reload();
   await expect(page.locator('#t-go')).toHaveText('Continue');
   await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   expect((await state(page)).hp).toEqual(opening.hp);
 
   // Leaving for the title keeps the run without asking.
   await page.keyboard.press('Escape');
   await page.locator('#m-title').click();
   await expect(page.locator('#t-go')).toHaveText('Continue');
-  await expect(page.locator('.title-run')).toHaveText('Act I with Oriel');
+  await expect(page.locator('.title-run')).toHaveText('Act I with Morrow');
   await page.locator('#t-go').click();
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   // The menu left a moment ago is still fading.
   await expect(page.locator('.backdrop')).toHaveCount(0);
   await page.keyboard.press('Escape');

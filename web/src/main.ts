@@ -10,6 +10,7 @@ import { createCollections } from './ui/screens/collections';
 import { sound } from './audio';
 import { BattleStage } from './BattleStage';
 import { CombatEngine, FINAL_ACT } from './engine';
+import { readLook, setLook } from './look';
 import { trackFor } from './music';
 import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
@@ -35,6 +36,7 @@ import { bankTrial } from './trial';
 import { renderResult, renderTrial } from './ui/screens/result';
 import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
+import { QA } from './qa/mode';
 
 /* =====================================================================
    BATTLE HUD — Visual-First ("Show, Don't Tell")
@@ -64,6 +66,7 @@ async function bootstrap() {
     actionMs: duelistActionMs
   });
   const save = loadSave();
+  setLook(QA && params.has('look') ? readLook(params.get('look')) : save.look);
   const track = trackDiscoveries(save, () => persistSave(save));
   const syncSaveToEngine = () => {
     engine.ownedRoster = [...save.ownedHeroes];

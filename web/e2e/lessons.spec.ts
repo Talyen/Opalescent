@@ -5,7 +5,7 @@ const learned = () => JSON.parse(localStorage.getItem('opalescent_save_v1') ?? '
 test('a new player gets one short lesson at a time, and each only once', async ({ page }) => {
   await open(page);
   for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   const lesson = page.locator('.lesson');
   await expect(lesson).toHaveClass(/\bon\b/);
   // The first is shown by a dot on the ability, with words only for a screen reader.
@@ -23,7 +23,7 @@ test('a new player gets one short lesson at a time, and each only once', async (
 
   await page.keyboard.press('Enter');
   await expect(lesson).not.toHaveClass(/\bon\b/);
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   expect(await dot()).toBe('none');
   await expect(lesson).toHaveText('Right-click an enemy to learn what it can do');
   expect(await page.evaluate(learned)).toEqual(['cast']);
@@ -41,6 +41,6 @@ test('players who fought before lessons existed are not taught again', async ({ 
   await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ runsCompleted: 2 })));
   await open(page);
   for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   await expect(page.locator('.lesson')).not.toHaveClass(/\bon\b/);
 });

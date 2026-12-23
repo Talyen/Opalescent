@@ -9,7 +9,7 @@ from PIL import Image
 from stage_duelist_motion import ROOT, OUT, bake
 
 
-HEROES = ('crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine')
+HEROES = ('crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine', 'morrow', 'morrow_man')
 
 
 def extract(frame, threshold, channel, size=(324, 576)):
@@ -46,13 +46,16 @@ def stage(hero):
         ok, frame = video.read()
         if not ok or frame.shape != (1280, 720, 3):
             raise ValueError(f'Invalid frame {hero} {i}')
-        frames.append(extract(frame, 55 if hero == 'bodyguard' else 23, channel))
+        frames.append(extract(frame, 55 if hero == 'bodyguard' else 6 if hero.startswith('morrow') else 23, channel))
     video.release()
     if hero == 'ysabel':
         # A few outer leaves brush the left edge as the bouquet rises.
         for frame in frames:
             frame[:, :4] *= np.linspace(0, 1, 4, dtype=np.float32)[None, :, None]
-    if hero in ('ysabel', 'sevra', 'ondine'):
+    if hero == 'morrow':
+        # She breathes a puff of mist in the first half. The second is clean and still at 108, so it plays there and back.
+        frames = [f.copy() for f in frames[:107:-1] + frames[108:]]
+    if hero in ('ysabel', 'sevra', 'ondine', 'morrow_man'):
         # Ease the small residual endpoint drift while still premultiplied.
         for i in range(1, 6):
             weight = (6 - i) / 6

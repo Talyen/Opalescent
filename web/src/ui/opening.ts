@@ -1,36 +1,41 @@
 // The story opening: a few paintings with a line each, ending on the player's first cut. It plays once, before the
-// first run, and can be watched again from Settings.
+// first run, and can be watched again from Settings. The player chooses how Morrow, their own hero, looks on the way.
 import { sound } from '../audio';
 import { heroArt, type HeroId, makeHero, paintingStyle } from '../content';
-import { PLACES } from '../discoveries';
+import { type Look, LOOKS, morrowArt, setLook } from '../look';
+import type { SaveState } from '../progression';
 import { reducedMotion } from '../settings';
 import { openDialog } from './dialogs';
+import { heroFigure } from './heroFigure';
 import { openRift, type Rift } from './summonRift';
 
 /** The first hero cut free, who also opens the title. */
 const FIRST: HeroId = 'hero_crimson';
 const WELCOME = 'You cut very neatly. Come, the others are waiting.';
 
-/** The last scene before the cut is the player's own. Give it their painting once the main character is chosen. */
+/** The last scene before the cut is the player's own, and waits for them to choose who woke. */
 const SCENES: readonly { art: string; words: string }[] = [
   { art: 'assets/bg/bg_widows_haven.webp', words: 'One opal lit the whole world.' },
   { art: 'assets/bg/bg_ash_toll.webp', words: 'Then it broke, and the dark took everyone who had lived by its light.' },
   { art: 'assets/bg/bg_moonwake_pass.webp', words: 'Its keepers still walk the road. They have forgotten what they were keeping.' },
-  { art: PLACES.camp, words: 'You woke on that road with no name and a splinter of opal in your hand.' }
+  { art: 'assets/bg/bg_saffron_downs.webp', words: 'You woke on that road with no name and a splinter of opal in your hand.' }
 ];
 const CUT = 'The splinter cuts the dark.';
+/** How long the one not chosen takes to fade. */
+const CHOSEN_MS = 620;
 /** Longer than a summon waits, because this is the first cut anyone makes. */
 const PATIENCE = 8;
 /** Presses this soon after something appears were meant for what came before. */
 const SETTLE_MS = 350;
 
-export function playOpening(done: () => void) {
+export function playOpening(save: SaveState, done: () => void) {
   const hero = makeHero(FIRST, 0);
-  for (const path of [...SCENES.map((s) => s.art), heroArt(FIRST)]) new Image().src = path;
+  for (const path of [...SCENES.map((s) => s.art), ...LOOKS.map((as) => morrowArt(as).spritePath), heroArt(FIRST)]) new Image().src = path;
   let at = -1;
   let shown = 0;
   let rift: Rift | undefined;
   let cutting = false;
+  let choosing = false;
   let finished = false;
 
   const finish = () => {
@@ -45,6 +50,9 @@ export function playOpening(done: () => void) {
     onClose: () => rift?.stop(),
     html: `<section class="summoning opening-story">
       <div class="story-scenes" aria-hidden="true"></div>
+      <div class="story-selves z" role="group" aria-label="Choose how you look" hidden>
+        ${LOOKS.map((as) => `<button type="button" data-look="${as}" aria-label="${as === 'woman' ? 'A woman' : 'A man'} with a mended opal sword">${heroFigure(morrowArt(as).spritePath)}</button>`).join('')}
+      </div>
       <div class="reveal of-hero" hidden></div>
       <canvas aria-hidden="true"></canvas>
       <p class="story-words z" aria-live="polite"></p>
@@ -57,6 +65,7 @@ export function playOpening(done: () => void) {
   const scenes = part('.story-scenes');
   const reveal = part('.reveal');
   const words = part('.story-words');
+  const selves = part('.story-selves');
   const nextKey = part<HTMLButtonElement>('#story-next');
   const skipKey = part<HTMLButtonElement>('#story-skip');
 
@@ -96,6 +105,31 @@ export function playOpening(done: () => void) {
     rift.begin([{ hero: true }], PATIENCE);
   }
 
+  /** Both stand in the road until the player says which of them woke. */
+  function choose() {
+    choosing = true;
+    selves.hidden = false;
+    nextKey.hidden = true;
+    selves.querySelector<HTMLElement>(`[data-look="${save.look}"]`)!.focus({ preventScroll: true });
+  }
+
+  function chose(as: Look) {
+    if (selves.classList.contains('chosen')) return;
+    save.look = as;
+    setLook(as);
+    sound.playConfirm();
+    selves.classList.add('chosen');
+    selves.querySelector(`[data-look="${as}"]`)!.classList.add('sel');
+    window.setTimeout(() => {
+      if (finished) return;
+      choosing = false;
+      selves.hidden = true;
+      nextKey.hidden = false;
+      nextKey.focus({ preventScroll: true });
+      next();
+    }, reducedMotion() ? 0 : CHOSEN_MS);
+  }
+
   function next() {
     at += 1;
     if (at > SCENES.length) { finish(); return; }
@@ -107,6 +141,7 @@ export function playOpening(done: () => void) {
     // The last painting stays beneath until the new one has covered it.
     while (scenes.children.length > 2) scenes.firstChild!.remove();
     say(SCENES[at].words);
+    if (at === SCENES.length - 1) choose();
   }
 
   let from: [number, number] | undefined;
@@ -120,7 +155,13 @@ export function playOpening(done: () => void) {
       if (rift!.press(x, y, ...(keyed ? middle : [e.clientX, e.clientY] as [number, number]))) words.textContent = '';
       return;
     }
-    if (performance.now() - shown > SETTLE_MS) next();
+    const settled = performance.now() - shown > SETTLE_MS;
+    if (choosing) {
+      const self = (e.target as Element).closest<HTMLElement>('[data-look]');
+      if (self && settled) chose(self.dataset.look as Look);
+      return;
+    }
+    if (settled) next();
   });
   next();
 }

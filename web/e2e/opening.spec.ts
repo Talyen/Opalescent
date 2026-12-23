@@ -7,11 +7,19 @@ test('a new player’s first Play tells the story and ends on their first cut', 
   await page.locator('#t-go').click();
   const story = page.locator('.opening-story');
   await expect(story).toContainText('One opal lit the whole world.');
-  for (const words of ['Then it broke', 'Its keepers', 'You woke', 'The splinter cuts the dark.']) {
+  for (const words of ['Then it broke', 'Its keepers', 'You woke']) {
     await page.waitForTimeout(400);
     await page.keyboard.press('Enter');
     await expect(page.locator('.story-words')).toContainText(words);
   }
+  // The story waits for the player to say who woke. A press anywhere else says nothing.
+  const [her, him] = [page.locator('[data-look="woman"]'), page.locator('[data-look="man"]')];
+  await expect(her).toBeFocused();
+  await page.waitForTimeout(400);
+  await page.mouse.click(60, 60);
+  await expect(page.locator('#story-next')).toBeHidden();
+  await him.click();
+  await expect(page.locator('.story-words')).toContainText('The splinter cuts the dark.');
   await expect(story).toHaveClass(/gathering/);
   await page.mouse.move(400, 450);
   await page.mouse.down();
@@ -23,6 +31,8 @@ test('a new player’s first Play tells the story and ends on their first cut', 
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   expect(await page.evaluate(seen)).toBe(true);
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_morrow');
+  await expect(page.locator('.offer.sel img').first()).toHaveAttribute('src', /hero_morrow_man/);
 
   // Only once.
   await open(page, '', { opening: true });
@@ -45,4 +55,20 @@ test('the opening can be skipped, and watched again from Settings without starti
   await page.locator('#story-skip').click();
   await expect(page.locator('.opening-story')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+});
+
+test('the look can be changed on Heroes, and stays changed', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-heroes').click();
+  const portrait = page.locator('.hub-hero[data-hero="hero_morrow"] img');
+  await expect(portrait).toHaveAttribute('src', /hero_morrow\.webp/);
+  await page.getByRole('button', { name: 'Change Look' }).click();
+  await expect(portrait).toHaveAttribute('src', /hero_morrow_man/);
+  await expect(page.getByRole('button', { name: 'Change Look' })).toBeFocused();
+  await page.locator('.hub-hero[data-hero="hero_flora"]').click();
+  await expect(page.getByRole('button', { name: 'Change Look' })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await page.locator('#t-heroes').click();
+  await expect(portrait).toHaveAttribute('src', /hero_morrow_man/);
 });

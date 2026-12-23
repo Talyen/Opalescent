@@ -11,6 +11,8 @@ import melanthe from './melantheMotion.json';
 import ysabel from './ysabelMotion.json';
 import sevra from './sevraMotion.json';
 import ondine from './ondineMotion.json';
+import morrow from './morrowMotion.json';
+import morrowMan from './morrow_manMotion.json';
 import metadata from './duelistMotion.json';
 import type { FrameBounds, Pose } from './grounding';
 
@@ -60,7 +62,9 @@ export const motionClips = new Map<string, MotionSet['clips']>([
   ['assets/sprites/hero_melanthe.webp', { ...melanthe, basic: basics.melanthe }],
   ['assets/sprites/hero_ysabel.webp', { ...ysabel, basic: basics.ysabel }],
   ['assets/sprites/hero_sevra.webp', { ...sevra, basic: basics.sevra }],
-  ['assets/sprites/hero_ondine.webp', { ...ondine, basic: basics.ondine }]
+  ['assets/sprites/hero_ondine.webp', { ...ondine, basic: basics.ondine }],
+  ['assets/sprites/hero_morrow.webp', { ...morrow, basic: basics.morrow }],
+  ['assets/sprites/hero_morrow_man.webp', { ...morrowMan, basic: basics.morrow_man }]
 ]);
 
 for (const [key, idle] of Object.entries(enemyIdles)) {

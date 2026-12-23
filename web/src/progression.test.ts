@@ -1,6 +1,6 @@
 import { featuredHero } from './banners';
 import { describe, expect, it } from 'vitest';
-import { type HeroId, makeHero, ROSTER } from './content';
+import { type HeroId, MAIN_HERO, makeHero, ROSTER, SUMMONABLE } from './content';
 import { CombatEngine } from './engine';
 import { readRun } from './runSave';
 import { TECHNIQUES } from './techniques';
@@ -308,7 +308,9 @@ describe('summoning', () => {
     expect(results.every((r) => !r.heroId !== !r.weapon)).toBe(true);
     const weapons = results.filter((r) => r.weapon);
     expect(weapons.length).toBeGreaterThan(results.length * 0.9);
-    for (const id of ROSTER) expect(weapons.filter((r) => r.weapon === id).length / weapons.length).toBeCloseTo(1 / ROSTER.length, 1);
+    for (const id of SUMMONABLE) expect(weapons.filter((r) => r.weapon === id).length / weapons.length).toBeCloseTo(1 / SUMMONABLE.length, 1);
+    // Morrow is nobody's summon, and neither is their sword.
+    expect(results.some((r) => r.weapon === MAIN_HERO || r.heroId === MAIN_HERO)).toBe(false);
   });
 
   it('keeps a limited history', () => {
@@ -332,6 +334,13 @@ describe('exported progress', () => {
     const save = { ...defaultSave(), xp: 5, opals: PULL_COST * 3 };
     summon(save, 'limited', 2, () => 0.99, 9);
     expect(readSave(encodeSave(save))).toEqual(JSON.parse(JSON.stringify(save)));
+  });
+
+  it('brings Morrow to a save from before them, and keeps the look the player chose', () => {
+    const old = readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: ['hero_flora', 'hero_duelist', 'hero_melanthe'], look: 'neither' } }))!;
+    expect(old.ownedHeroes).toEqual([MAIN_HERO, 'hero_flora', 'hero_duelist', 'hero_melanthe']);
+    expect(old.look).toBe('woman');
+    expect(readSave(encodeSave({ ...defaultSave(), look: 'man' }))!.look).toBe('man');
   });
 
   it('refuses other files and repairs impossible values', () => {

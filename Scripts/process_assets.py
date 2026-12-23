@@ -40,6 +40,8 @@ PLACES = {
 SOURCE_MAP = {
     **BATTLE_BACKGROUNDS,
     **PLACES,
+    "hero_morrow": "Woman_holding_opaline_sword_89afe435_2K.png",
+    "hero_morrow_man": "Man_with_opal_sword_standing_0e068cea_2K.png",
     "hero_duelist": "Duelist.png",
     "hero_crimson": "Crimson.png",
     "hero_bodyguard": "Bodyguard.png",
@@ -77,6 +79,8 @@ SPRITE_KEYS = [key for key in SOURCE_MAP if key.startswith(("hero_", "enemy_"))]
 OPAQUE_KEYS = [
     *BATTLE_BACKGROUNDS,
     *PLACES,
+    "ult_morrow",
+    "ult_morrow_man",
     "ult_duelist",
     "ult_crimson",
     "ult_bodyguard",
@@ -244,6 +248,8 @@ PORTRAIT_FOCUS = {
     "hero_duelist": (0.368, 0.004, 0.429),
     "hero_flora": (0.365, 0.03, 0.361),
     "hero_melanthe": (0.385, 0, 0.413),
+    "hero_morrow": (0.266, 0, 0.385),
+    "hero_morrow_man": (0.282, 0, 0.375),
     "hero_ondine": (0.381, 0.086, 0.303),
     "hero_sevra": (0.367, 0.004, 0.433),
     "hero_ysabel": (0.435, 0.017, 0.284),

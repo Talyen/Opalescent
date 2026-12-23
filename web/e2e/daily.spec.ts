@@ -11,7 +11,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Oriel Leads');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
 
   await page.locator('#t-go').click();

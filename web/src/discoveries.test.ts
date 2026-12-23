@@ -8,7 +8,7 @@ import { catalog } from './ui/catalog';
 
 describe('Collections', () => {
   it('migrates ownership quietly and preserves later discoveries across saves', () => {
-    const legacy = { ownedHeroes: ROSTER.slice(0, 6), ownedCharms: ['silver_locket'] };
+    const legacy = { ownedHeroes: ROSTER.slice(1, 7), ownedCharms: ['silver_locket'] };
     const save = loadSave({ getItem: () => JSON.stringify(legacy) });
     const engine = new CombatEngine();
     let raw = '';

@@ -7,7 +7,8 @@ import { closedOffers, earnAchievements, openedSince, readAchievements } from '.
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { featuredHero } from './banners';
-import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
+import { type HeroId, MAIN_HERO, ROSTER, STARTER_ROSTER, SUMMONABLE } from './content';
+import { type Look, readLook } from './look';
 import { DEEPS, readDeeps } from './deeps';
 import { ACT_BOSSES } from './enemies';
 import { CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
@@ -80,7 +81,8 @@ const WEAPON_STEPS: Record<HeroId, readonly [WeaponStep, WeaponStep]> = {
   hero_melanthe: [BLOCK, ARMOR],
   hero_ysabel: [['Gain 1 Thorns', { thorns: 1 }], ['Gain 1 more Thorns', { thorns: 1 }]],
   hero_sevra: [ARMOR, FORGE],
-  hero_ondine: [['Restore 1 Sanity', { sanity: 1 }], ['Restore 1 Health', { heal: 1 }]]
+  hero_ondine: [['Restore 1 Sanity', { sanity: 1 }], ['Restore 1 Health', { heal: 1 }]],
+  hero_morrow: [['Restore 1 Sanity', { sanity: 1 }], FORGE]
 };
 
 export const weaponGrowth = (id: HeroId): Growth[] =>
@@ -117,7 +119,8 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
   hero_melanthe: 'Winter Blossom',
   hero_ysabel: 'Widow’s Posy',
   hero_sevra: 'Iron Broadsword',
-  hero_ondine: 'Low Moon Scythe'
+  hero_ondine: 'Low Moon Scythe',
+  hero_morrow: 'The Mended Sword'
 };
 
 export const LEVEL_COSTS = [0, 40, 120, 240, 400, 800, 1600] as const; // index = current level (1..6)
@@ -146,6 +149,8 @@ export interface SaveState {
   limitedGuaranteed: boolean;
   /** The hero chosen to hold the title screen, if any. */
   titleHero: HeroId | null;
+  /** How the player's own hero looks. */
+  look: Look;
   clearedActs: number[];
   /** The story opening has been seen or skipped. */
   opening: boolean;
@@ -252,6 +257,7 @@ export function defaultSave(): SaveState {
     limitedPity: 0,
     limitedGuaranteed: false,
     titleHero: null,
+    look: 'woman',
     clearedActs: [],
     opening: false,
     trialWeek: '',
@@ -317,7 +323,8 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
   const base = defaultSave();
   const owned = Array.isArray(parsed.ownedHeroes) ? parsed.ownedHeroes.filter(isHero) : base.ownedHeroes;
   const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
-  const ownedHeroes = owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes;
+  // Morrow belongs to everyone, so a save from before joins them to whoever was there.
+  const ownedHeroes = owned.length >= 3 ? [...new Set<HeroId>([MAIN_HERO, ...owned])] : base.ownedHeroes;
   const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
   return {
     xp: amount(parsed.xp, base.xp),
@@ -348,6 +355,7 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     ownedHeroes,
     ownedCharms,
     titleHero: isHero(parsed.titleHero) && owned.includes(parsed.titleHero) ? parsed.titleHero : null,
+    look: readLook(parsed.look),
     // A save from before the opening belongs to someone who has already set out.
     opening: parsed.opening !== false,
     trialWeek: typeof parsed.trialWeek === 'string' ? parsed.trialWeek : '',
@@ -558,7 +566,7 @@ export function grantPulledWeapon(save: SaveState, banner: BannerKind, weapon: H
   save.weaponTiers[weapon] = tier;
   return { banner, weapon, tier, duplicate: false, materials: 0, pity };
 }
-const anyWeapon = (rng: Rng) => ROSTER[Math.floor(rng() * ROSTER.length)];
+const anyWeapon = (rng: Rng) => SUMMONABLE[Math.floor(rng() * SUMMONABLE.length)];
 
 export function pullStandardBanner(save: SaveState, rng: Rng = Math.random): PullResult | null {
   if (save.opals < PULL_COST) return null;
@@ -570,8 +578,8 @@ export function pullStandardBanner(save: SaveState, rng: Rng = Math.random): Pul
   }
   save.pity = 0;
   // Favor unowned heroes first so early pulls expand the roster cleanly.
-  const unowned = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
-  const pool = unowned.length > 0 ? unowned : [...ROSTER];
+  const unowned = SUMMONABLE.filter((id) => !save.ownedHeroes.includes(id));
+  const pool = unowned.length > 0 ? unowned : SUMMONABLE;
   const heroId = pool[Math.floor(rng() * pool.length)];
   return grantPulledHero(save, 'standard', heroId);
 }
@@ -596,7 +604,7 @@ export function pullLimitedBanner(
     return grantPulledHero(save, 'limited', featured, true);
   }
   save.limitedGuaranteed = true;
-  const standardPool = ROSTER.filter((id) => id !== featured);
+  const standardPool = SUMMONABLE.filter((id) => id !== featured);
   const heroId = standardPool[Math.floor(rng() * standardPool.length)];
   return grantPulledHero(save, 'limited', heroId, false);
 }

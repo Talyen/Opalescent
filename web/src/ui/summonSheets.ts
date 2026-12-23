@@ -1,7 +1,7 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
 import { sound } from '../audio';
 import { featuredHero } from '../banners';
-import { heroArt, type HeroId, makeHero, paintingFace, paintingStyle, ROSTER, weaponArt } from '../content';
+import { heroArt, type HeroId, makeHero, paintingFace, paintingStyle, SUMMONABLE, weaponArt } from '../content';
 import {
   averageHeroRate, type BannerKind, COPY_MATERIALS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
   type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_MATERIALS, SUMMON_HISTORY, weaponGrowth
@@ -21,15 +21,15 @@ const heroName = (id: Parameters<typeof makeHero>[0]) => makeHero(id, 0).name;
 function shares(save: SaveState, banner: BannerKind) {
   if (banner === 'limited') {
     const featured = featuredHero();
-    const others = ROSTER.filter((id) => id !== featured);
-    return ROSTER.map((id) => {
+    const others = SUMMONABLE.filter((id) => id !== featured);
+    return SUMMONABLE.map((id) => {
       if (save.limitedGuaranteed) return { id, share: id === featured ? 1 : 0 };
       return { id, share: id === featured ? 0.5 : 0.5 / others.length };
     });
   }
-  const missing = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
-  const pool = missing.length ? missing : [...ROSTER];
-  return ROSTER.map((id) => ({ id, share: pool.includes(id) ? 1 / pool.length : 0 }));
+  const missing = SUMMONABLE.filter((id) => !save.ownedHeroes.includes(id));
+  const pool = missing.length ? missing : [...SUMMONABLE];
+  return SUMMONABLE.map((id) => ({ id, share: pool.includes(id) ? 1 / pool.length : 0 }));
 }
 
 export function openOdds(save: SaveState, banner: BannerKind) {
@@ -122,7 +122,7 @@ export function tell(save: SaveState, results: readonly PullResult[]): Told[] {
       const outcome = duplicate ? `Rank ${Math.max(1, heroRank(save, heroId) - later)}` : 'Joins You';
       return { hero, name: hero.name, image: hero.portraitPath, outcome, materials, result };
     }
-    const id = weapon ?? ROSTER[0];
+    const id = weapon ?? SUMMONABLE[0];
     return { name: SIGNATURE_WEAPONS[id], image: weaponArt(id), outcome: tier ? `Tier ${tier}` : 'Finished', materials, result };
   });
 }
@@ -193,7 +193,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
           <p class="reveal-gain">${now.outcome}${gained(now.materials)}</p></div>`;
       return;
     }
-    const owner = now.result.weapon ?? ROSTER[0];
+    const owner = now.result.weapon ?? SUMMONABLE[0];
     const step = weaponGrowth(owner).find((growth) => growth.at === now.result.tier);
     stage.className = 'reveal of-weapon';
     stage.innerHTML = `<div class="reveal-haze" style="background-image:url(${now.image})"></div>

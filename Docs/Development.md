@@ -107,6 +107,7 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 | `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. |
 | `/?qa&screen=goals` | A menu |
 | `/?qa&screen=opening` | The story opening |
+| `/?qa&look=man&screen=heroes` | Any of these with Morrow’s other look, `woman` or `man` |
 | `/?qa&screen=trial` | This week's trial |
 | `/?qa&screen=leader&heroes=50` | A menu as it stands with fifty heroes, repeating the roster. Also for `screen=heroes` |
 

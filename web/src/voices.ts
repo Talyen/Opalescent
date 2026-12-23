@@ -165,6 +165,26 @@ export const VOICES: Record<HeroId, Voice> = {
     paranoid: ['Who cut my mooring?', 'You’d sell me for passage.'],
     distracted: ['I lost the guiding star.', 'Which moon did I follow?'],
     reckless: ['Loose every line!', 'Let the current choose!']
+  },
+  // Morrow remembers nothing before the road, so every hurt and kindness is the first of its kind.
+  hero_morrow: {
+    frayed: ['The seams are pulling.', 'Something in me is ringing.', 'Was I always this cold?', 'Hold together. Just hold.'],
+    fallen: ['No. I only just learned your name.', 'I can mend this. Let me mend this.', 'Stay. You know the way back.', 'I will remember this one.'],
+    cured: ['There. All my pieces.', 'You found the edges of me.', 'It’s quiet between the cracks.', 'I know my own hands again.'],
+    boss: ['It was somebody, once.', 'The road goes on past it.', 'I thought I would feel lighter.', 'One less shadow behind us.'],
+    story: ['I think I passed here before.', 'It’s dark. I have light to spare.'],
+    stalwart: ['Broken once. Not twice.', 'I set harder than I was.'],
+    vigilant: ['Nothing gets past the light.', 'I’m awake now.'],
+    inspiring: ['Walk where I’m shining.', 'We are all in pieces. Come on.'],
+    focused: ['I see where it will split.', 'Every crack has a start.'],
+    resilient: ['Pick up the pieces. Go again.', 'I’ve been worse. I think.'],
+    terrified: ['I don’t want to wake there again.', 'Don’t let it go dark.'],
+    wrathful: ['Give me back what I was!', 'You will break as I broke!'],
+    haunted: ['Someone here has my face.', 'I hear it shatter, over and over.'],
+    despairing: ['There was never a whole one.', 'The light only shows more road.'],
+    paranoid: ['You knew me. You never said.', 'Which of you broke it?'],
+    distracted: ['What was I called, before?', 'The colours keep moving.'],
+    reckless: ['Let the splinters fly!', 'What’s one more crack?']
   }
 };
 

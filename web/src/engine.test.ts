@@ -576,6 +576,26 @@ describe('hero abilities', () => {
     for (const e of engine.enemies) expect(e.status.bleed).toBe(0);
   });
 
+  it('triggers all Bleed, Burn and Poison with Prism, and leaves an unmarked enemy its Holy damage alone', async () => {
+    const engine = new CombatEngine();
+    engine.startWithParty('battle', 1, (heroes) => { heroes[0] = makeHero('hero_morrow', 0); });
+    const morrow = unit(engine, 'hero_morrow');
+    await castThen(engine, morrow.id);
+    const [marked, plain] = engine.enemies;
+    for (const e of engine.enemies) Object.assign(e, { maxHP: 40, currentHP: 40, shield: 0 });
+    Object.assign(plain.status, { bleed: 0, burn: 0, poison: 0 });
+    Object.assign(marked.status, { bleed: 2, burn: 2, poison: 2 });
+    morrow.ultimateCooldown = 0;
+    engine.selectAbility('ultimate', false);
+    const foreseen = engine.targetPreviews.get(marked.id)!.predictedDamage!;
+    expect(engine.targetPreviews.get(plain.id)?.predictedDamage).toBe(3);
+    expect(foreseen).toBeGreaterThan(3 + 6);
+    await castThen(engine, 'hero_crimson');
+    expect(marked.maxHP - marked.currentHP).toBe(foreseen);
+    expect(plain.maxHP - plain.currentHP).toBe(3);
+    expect(marked.status).toMatchObject({ bleed: 0, burn: 0, poison: 0 });
+  });
+
   it('shares Communion Leech with every living hero but not the fallen', async () => {
     const engine = setup();
     const crimson = unit(engine, 'hero_crimson');
@@ -1035,7 +1055,7 @@ describe('the run', () => {
     const engine = new CombatEngine();
     engine.startNewRun();
     expect(engine.screen).toBe('leader');
-    expect(engine.heroOffers).toEqual(['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora', 'hero_melanthe']);
+    expect(engine.heroOffers).toEqual(['hero_morrow', 'hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora']);
     engine.chooseHero('hero_crimson');
     expect(engine.choiceResult).toBe('Vespera Leads');
     engine.continueFromHero();

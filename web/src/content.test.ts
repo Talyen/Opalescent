@@ -1,13 +1,16 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeActBoss, makeAllHeroes, makeEnemy, makeEncounter } from './content';
+import { heroArt, MAIN_HERO, makeActBoss, makeAllHeroes, makeEnemy, makeEncounter, makeHero, paintingStyle } from './content';
 import basics from './basicMotion.json';
 import duelist from './duelistMotion.json';
 import enemyIdles from './enemyMotion.json';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { ACTS, FINAL_ACT } from './engine';
-import { battleArt } from './heroScale';
+import { FOOTING } from './grounding';
+import { battleArt, heroMeasurements } from './heroScale';
+import { dress, LOOKS, morrowArt, setLook } from './look';
+import { motionClips } from './motion';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, REWARDS } from './rewards';
 import { abilityText, statuses } from './ui/combatantInfo';
@@ -114,7 +117,7 @@ describe('roster content', () => {
               break;
             }
             case 'detonate':
-              check(a, `Trigger all enemy ${KEYWORDS[eff.status].label} at once`);
+              expect(a.description, a.id).toMatch(new RegExp(`Trigger all enemy [^\\n]*${KEYWORDS[eff.status].label}[^\\n]* at once`));
               break;
             case 'hpCost':
               check(a, `Pay ${eff.amount} Health`);
@@ -186,6 +189,25 @@ describe('assets', () => {
     }
   });
 
+  it('draws Morrow whole in either look, and moves a saved Morrow into the one chosen now', () => {
+    const saved = makeHero(MAIN_HERO, 1);
+    try {
+      for (const as of LOOKS) {
+        setLook(as);
+        const { spritePath, portraitPath, ultimateArtPath } = morrowArt(as);
+        for (const path of [spritePath, portraitPath, ultimateArtPath]) expect(shippedAssets.has(path), path).toBe(true);
+        expect(heroMeasurements.has(spritePath), spritePath).toBe(true);
+        expect(FOOTING[spritePath], spritePath).toBeTruthy();
+        expect(Object.keys(motionClips.get(spritePath) ?? {}).sort(), spritePath).toEqual(['basic', 'idle']);
+        expect(makeHero(MAIN_HERO, 1)).toMatchObject({ spritePath, portraitPath, ultimateArtPath });
+        expect(paintingStyle(heroArt(MAIN_HERO))).toContain('--face:');
+        expect(dress(saved)).toMatchObject({ slotIndex: 1, spritePath, portraitPath, ultimateArtPath });
+      }
+    } finally {
+      setLook('woman');
+    }
+  });
+
   it('ships every assets/ path that UI and stage code reference', () => {
     const referenced = Object.values(sources).flatMap((text) => text.match(/\bassets\/(?:animations|bg|cards|sprites)\/[\w-]+\.\w+/g) ?? []);
     expect(referenced.length).toBeGreaterThan(0);
@@ -200,7 +222,8 @@ describe('assets', () => {
 
   it('ships a short, grounded basic for every hero alongside Oriel’s lunge', () => {
     const expected = heroes.filter(h => h.id !== 'hero_duelist').map(h => h.id);
-    expect(new Set(Object.keys(basics).map(key => `hero_${key}`))).toEqual(new Set(expected));
+    // Morrow has one for each look.
+    expect(new Set(Object.keys(basics).map(key => `hero_${key}`))).toEqual(new Set([...expected, 'hero_morrow_man']));
     for (const [key, clip] of Object.entries(basics)) {
       const frames = clip.paths.length * clip.cells;
       expect(clip.impact / clip.fps, key).toBeGreaterThanOrEqual(0.2);
@@ -280,7 +303,7 @@ describe('copy rules', () => {
   });
 
   it('preserves the second effect when Tithe costs no Health', () => {
-    const crimson = { ...heroes[1], currentHP: 1 };
+    const crimson = { ...heroes.find(h => h.id === 'hero_crimson')!, currentHP: 1 };
     expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies\nFrayed: Deal 1 more damage');
   });
 

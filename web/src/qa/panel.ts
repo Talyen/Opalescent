@@ -3,7 +3,7 @@ import './qa.css';
 import { AFFLICTIONS, VIRTUES } from '../afflictions';
 import type { BattleStage } from '../BattleStage';
 import { featuredHero } from '../banners';
-import { BATTLE_BACKGROUNDS, type HeroId, ROSTER } from '../content';
+import { BATTLE_BACKGROUNDS, type HeroId, ROSTER, SUMMONABLE } from '../content';
 import { DEEPS } from '../deeps';
 import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type CombatEngine, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
@@ -75,7 +75,7 @@ function go(screen: Screen) {
   else if (screen === 'modes') engine.openModes();
   else if (screen === 'leader') engine.startNewRun();
   else if (screen === 'trial') engine.startTrial(trialPlan());
-  else if (screen === 'opening') { engine.returnToTitle(); playOpening(() => {}); }
+  else if (screen === 'opening') { engine.returnToTitle(); playOpening(game.save, () => persistSave(game.save)); }
   else hub.open(({ heroes: 'roster', summon: 'banner', goals: 'goals' } as const)[screen]);
 }
 
@@ -267,8 +267,8 @@ function act(name: string, value: string) {
     },
     ten: () => {
       const count = Number(value);
-      const first = ROSTER.indexOf(field('pulled') as HeroId);
-      summoned(Array.from({ length: 10 }, (_, i) => (i < count ? ROSTER[(first + i) % ROSTER.length] : null)));
+      const first = SUMMONABLE.indexOf(field('pulled') as HeroId);
+      summoned(Array.from({ length: 10 }, (_, i) => (i < count ? SUMMONABLE[(first + i) % SUMMONABLE.length] : null)));
     },
     preset: () => {
       const unlocks = [...new Set([...catalog(save.journal).values()].map((entry) => entry.unlock))];

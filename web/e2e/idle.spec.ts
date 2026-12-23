@@ -225,8 +225,11 @@ test('matching enemies share a clip but idle out of step on a full battlefield',
 
 for (const [name, clip] of Object.entries(basics)) {
   test(`${name} strikes from idle and recovers with synchronized layers`, async ({ page }) => {
+    // Morrow is one hero with a clip for each look.
+    const man = name === 'morrow_man';
+    if (man) await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ look: 'man' })));
     await open(page);
-    const id = `hero_${name}` as HeroId;
+    const id = (man ? 'hero_morrow' : `hero_${name}`) as HeroId;
     await page.evaluate(id => {
       const engine = window.__OPALESCENT_ENGINE__;
       engine.ownedRoster = [id];

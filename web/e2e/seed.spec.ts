@@ -13,7 +13,7 @@ test('scenery stays fixed through a turn and resize, then rolls again on a new r
   await page.locator('#m-abandon').click();
   await page.locator('#m-abandon').click();
   await page.locator('#r-go').click();
-  // A new run leads with Oriel into a fresh battlefield.
+  // A new run leads with Morrow into a fresh battlefield.
   await page.locator('#s-confirm').click();
   await page.locator('#s-go').click();
   await expect.poll(backdrop).toBe('assets/bg/bg_last_orchard.webp');

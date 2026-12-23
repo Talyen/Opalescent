@@ -10,17 +10,17 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
   await page.locator('#t-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await expect(page.locator('.screen.shrine .offer')).toHaveCount(5);
-  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_duelist');
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_morrow');
   await expect(page.locator('#s-confirm')).toHaveText('Lead');
   await page.locator('#s-confirm').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Oriel Leads');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.locator('#s-go').click();
-  await waitForPlayerTurn(page, 'hero_duelist');
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_duelist']);
+  await waitForPlayerTurn(page, 'hero_morrow');
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(['hero_morrow']);
   expect((await state(page)).enemies).toHaveLength(1);
 
   // Persistent HUD: turn rail, three medallions and the menu.
-  await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Oriel');
+  await expect(page.locator('.rail .coin.now')).toHaveAttribute('aria-label', 'Morrow');
   await expect(page.locator('.card-row .card')).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(page.locator('#stage-host canvas')).toBeVisible();
@@ -31,9 +31,9 @@ test('Enter plays, leads and sets out from the title without casting in the firs
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Oriel Leads');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   const s = await state(page);
   expect(s.round).toBe(1);
   expect(s.busy).toBe(false);
@@ -91,6 +91,6 @@ test('the score waits for a gesture, then follows the run into its first act', a
   await expect.poll(() => tracks).toEqual(['title']);
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
-  await waitForPlayerTurn(page, 'hero_duelist');
+  await waitForPlayerTurn(page, 'hero_morrow');
   await expect.poll(() => tracks).toEqual(['title', 'act1']);
 });

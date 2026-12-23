@@ -5,7 +5,7 @@ import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { featuredHero } from '../../banners';
-import { heroArt, HERO_ROLES, type HeroId, makeHero, paintingStyle, ROSTER } from '../../content';
+import { heroArt, HERO_ROLES, type HeroId, MAIN_HERO, makeHero, paintingStyle, ROSTER, SUMMONABLE } from '../../content';
 import { PLACES } from '../../discoveries';
 import { heroDot, type HeroSection as Section, lookAtHero, lookAtSummon, menuDots, sectionDot } from '../../attention';
 import { type Claim, takeClaims } from '../../claims';
@@ -17,6 +17,7 @@ import {
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
+import { setLook } from '../../look';
 import { resetsIn } from '../../goals';
 import { TECHNIQUES } from '../../techniques';
 import { TRIAL_OPALS, trialPlan, trialWon } from '../../trial';
@@ -201,7 +202,7 @@ export function createHubScreen(
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
     return `${track(rankGrowth(selectedHero), rank, 'Rank')}
-      <p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again also raises Rank by 1</p>
+      ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again also raises Rank by 1</p>`}
       ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'materials', rank >= MAX_HERO_RANK)}`;
   }
 
@@ -236,6 +237,7 @@ export function createHubScreen(
           <h3>${hero.name}</h3>
           <p>${hero.title}</p>
           <p class="hub-role">${highlightKeywords(HERO_ROLES[selectedHero])}</p>
+          ${selectedHero === MAIN_HERO ? '<button type="button" class="hub-chip" id="h-look">Change Look</button>' : ''}
         </div>
         <div class="hub-figure">${heroFigure(hero.spritePath, hero.name)}</div>
       </div>
@@ -442,9 +444,9 @@ export function createHubScreen(
     host.querySelector<HTMLButtonElement>('.goal-claim, .goal-tabs button:has(.hub-dot), .goal-tabs .on')?.focus({ preventScroll: true });
   }
 
-  const missing = () => ROSTER.filter((id) => !save.ownedHeroes.includes(id));
+  const missing = () => SUMMONABLE.filter((id) => !save.ownedHeroes.includes(id));
   /** The hero whose painting fills Summon: the featured one, or the first the player still lacks. */
-  const bannerHero = () => (bannerKind === 'limited' ? featuredHero() : missing()[0] ?? ROSTER[0]);
+  const bannerHero = () => (bannerKind === 'limited' ? featuredHero() : missing()[0] ?? SUMMONABLE[0]);
 
   function renderBanner(): string {
     const isLimited = bannerKind === 'limited';
@@ -550,6 +552,14 @@ export function createHubScreen(
     bindRoster();
     if (tab === 'goals') bindGoals();
     host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), chooseHero); });
+    host.querySelector('#h-look')?.addEventListener('click', () => {
+      sound.playToggle();
+      save.look = save.look === 'woman' ? 'man' : 'woman';
+      setLook(save.look);
+      onSaveChanged();
+      render();
+      host.querySelector<HTMLButtonElement>('#h-look')?.focus({ preventScroll: true });
+    });
     fitRail();
     looked();
     const figure = host.querySelector<HTMLImageElement>('.hub-stage .hero-frame img');

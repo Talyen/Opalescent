@@ -87,7 +87,7 @@ export function catalog(journal: Journal) {
 
   for (const id of ROSTER) {
     const hero = makeHero(id, 0);
-    character(hero, hero.title, STARTER_ROSTER.includes(id) ? 'Starting roster' : `Summon ${hero.name}`, id);
+    character(hero, hero.title, STARTER_ROSTER.includes(id) ? 'With you from the start' : `Summon ${hero.name}`, id);
   }
   for (const key of Object.keys(ENEMIES) as EnemyKey[]) {
     const enemy = makeEnemy(key, 0);

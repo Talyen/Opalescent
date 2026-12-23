@@ -1,7 +1,7 @@
 // Settings: game, sound, controls, How to Play, saved progress and credits, over any screen.
 import { sound } from '../audio';
 import { QA } from '../qa/mode';
-import { encodeSave, type SaveState, defaultSave, readSave, replaceSave } from '../progression';
+import { encodeSave, type SaveState, defaultSave, persistSave, readSave, replaceSave } from '../progression';
 import {
   actionFor, bindKey, canBind, changeSettings, defaultKeys, KEY_ACTIONS, type KeyAction, reducedMotion, settings, type Settings, SPEEDS
 } from '../settings';
@@ -193,7 +193,10 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
     report: async (button) => {
       button.textContent = (await copyText(save.lastReport)) ? 'Copied' : 'Copy Failed';
     },
-    opening: () => playOpening(() => body.querySelector<HTMLElement>('[data-do="opening"]')?.focus({ preventScroll: true })),
+    opening: () => playOpening(save, () => {
+      persistSave(save);
+      body.querySelector<HTMLElement>('[data-do="opening"]')?.focus({ preventScroll: true });
+    }),
     reset: (button) => {
       if (button.classList.contains('danger')) { replace(defaultSave()); return; }
       sound.playDeny();

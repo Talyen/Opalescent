@@ -41,7 +41,7 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
 
-The 16 events include eight [personal encounters](CombatDesignPrinciples.md#personal-encounters-and-party-crises), one per hero, and two crises involving fallen or Afflicted companions. Visited events leave the pool for the rest of the descent even if declined.
+The 17 events include nine [personal encounters](CombatDesignPrinciples.md#personal-encounters-and-party-crises), one per hero, and two crises involving fallen or Afflicted companions. Visited events leave the pool for the rest of the descent even if declined.
 
 The Camp replaced the early prototype's Shrine. A Camp sits between acts and occasionally on a route.
 
@@ -116,7 +116,15 @@ A run lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves 
 
 ### Heroes
 
-No hero is ever lost permanently. A new account starts with about five heroes, enough for a leader and two full recruit offers. Aim for 12 to 15 heroes at launch so the collection feels like one. The [hero studies](Studies/HeroShortlist-2026-12-13-D.md) are the first source.
+No hero is ever lost permanently. A new account starts with five heroes, enough for a leader and two full recruit offers: Morrow, Oriel, Vespera, Rook and Flora. Aim for 12 to 15 heroes at launch so the collection feels like one. The [hero studies](Studies/HeroShortlist-2026-12-13-D.md) are the first source.
+
+### The main character
+
+**Morrow is the player's own hero.** They woke on the road with no name, broken and mended with opal like their sword. The player chooses which of two people Morrow is during the [story opening](#the-story-opening), and can change it at any time with Change Look on their page in Heroes.
+
+- **One hero, two looks.** Name, abilities, levels, weapon and lines are the same. Only the art differs. `look.ts` holds the choice, and the save keeps it. Write about Morrow by name or as "they".
+- **Free, first and never summoned.** Every player has Morrow, including saves from before they existed. They are never featured and never a duplicate, and their sword never comes from a summon. Use `SUMMONABLE` for anything about banners and `ROSTER` for everything else.
+- **They help the others.** Morrow opens no party by themselves but fits any of them: a steady attack, a small repair for one hero and an Ultimate that sets off whatever Bleed, Burn and Poison the others have left. They are chosen first for a new player and should stay a sound choice without becoming the best one.
 
 ### Levels
 
@@ -172,11 +180,11 @@ There are no weapon banners or other banner types.
 - **A hero is guaranteed within 50 pulls.**
 - **The limited banner is a 50/50.** The guaranteed hero is either the featured limited hero or a random standard hero. After a loss, the next guaranteed hero is the featured one. A limited hero therefore costs at most 100 pulls.
 - Pity and the guarantee carry between limited banners.
-- **The featured hero changes every Monday, for now.** Every hero has a week in a shuffled order, then the order is shuffled again, and nobody is featured twice running. It is worked out from the date in `banners.ts`. This stands in for a real schedule, which comes with launch.
+- **The featured hero changes every Monday, for now.** Every hero but Morrow has a week in a shuffled order, then the order is shuffled again, and nobody is featured twice running. It is worked out from the date in `banners.ts`. This stands in for a real schedule, which comes with launch.
 - **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no XP and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Goals. Only Featured has one.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
-- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All sixteen tiers together are worth 160 Materials, once.
+- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All sixteen tiers together are worth 160 Materials, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
 - **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or their new rank, rise once the skin is gone.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.
@@ -227,7 +235,7 @@ A new player's first Play tells the story before the leader choice. Four paintin
 
 - **It teaches the cut.** The player's first swipe is part of the story, so a first summon is already familiar.
 - **It plays once.** Skip and `Esc` end it at any point. Settings can play it again under Progress. A save from before it existed never sees it unasked.
-- **The player is never shown yet.** The fourth painting is the player's own moment and takes the main character's art once it is ready. The [female design](Studies/MainCharacterVariants-2026-12-23.md) is final and the [male one](Studies/MainCharacterMaleRound6-2026-12-23.md) is in progress.
+- **The player says who woke.** In the fourth painting both looks of [Morrow](#the-main-character) stand on the road. Choosing one is what moves the story on, so there is no form and no confirmation. Skipping keeps the look already set.
 - It uses paintings the game already has. Keep each scene to what can be read in a few seconds.
 
 ## Main menu and modes
@@ -306,4 +314,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Oriel`, `Vespera`, `Rook`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring a different hero each week, with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus second forms of their abilities at Level 3, Level 5 and Rank 2, wider offers and small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Morrow`, `Oriel`, `Vespera`, `Rook`, `Flora`) are unlocked at start so leader select and both recruit offers present real choices, and four additional heroes (`Melanthe`, `Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring a different hero each week, with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus second forms of their abilities at Level 3, Level 5 and Rank 2, wider offers and small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 17 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

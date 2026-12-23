@@ -2,6 +2,7 @@ import { HERO_BODY_HEIGHT } from './heroScale';
 import type { LandscapeLight } from './grounding';
 import { ACT_BOSSES, ENEMIES, PACKS, type EnemyKey } from './enemies';
 import { KEYWORDS } from './keywords';
+import { look, morrowArt } from './look';
 import type { Ability, AbilityEffect, Combatant, CombatantStatus, EncounterId, EnemyTargeting } from './types';
 
 // Keep the pool order stable for seeded replays.
@@ -615,7 +616,81 @@ export function makeAllHeroes(): Combatant[] {
     ]
   };
 
-  return [duelist, crimson, bodyguard, flora, melanthe, ysabel, sevra, ondine];
+  const morrow: Combatant = {
+    id: 'hero_morrow',
+    name: 'Morrow',
+    title: 'The Mended',
+    isHero: true,
+    ...morrowArt(),
+    leaderTrait: {
+      id: 'open_road',
+      name: 'Open Road',
+      description: 'Battles appear less often on forks'
+    },
+    slotIndex: 1,
+    baseHeight: HERO_BODY_HEIGHT,
+    maxHP: 14,
+    currentHP: 14,
+    shield: 0,
+    speed: 114,
+    status: emptyStatus(),
+    sanity: 10,
+    resolveState: 'none',
+    skillCooldown: 0,
+    ultimateCooldown: 3,
+    isBoss: false,
+    bossPhaseTwo: false,
+    abilities: [
+      {
+        id: 'morrow_basic',
+        name: 'Splinter',
+        kind: 'basic',
+        description: 'Deal 3 Physical damage\nFrayed: Deal 1 more damage',
+        cardArt: 'assets/cards/card_morrow_basic.webp',
+        targetScope: 'singleEnemy',
+        vfx: 'rapierLunge',
+        accentHex: 0xd9e4ff,
+        effects: [{ type: 'damage', amount: 3, damageType: 'physical', frayedDamage: 1 }]
+      },
+      {
+        id: 'morrow_skill',
+        name: 'Mend',
+        kind: 'skill',
+        description: 'A hero restores 2 Health and 1 Sanity, and gains 1 Forge',
+        cardArt: 'assets/cards/card_morrow_skill.webp',
+        targetScope: 'singleAlly',
+        cooldownTurns: 2,
+        initialCooldown: 0,
+        vfx: 'swornWard',
+        accentHex: 0xe6d8ff,
+        effects: [
+          { type: 'heal', amount: 2, target: 'targets' },
+          { type: 'sanity', amount: 1, target: 'targets' },
+          { type: 'forge', amount: 1, target: 'targets' }
+        ]
+      },
+      {
+        id: 'morrow_ult',
+        name: 'Prism',
+        kind: 'ultimate',
+        description: 'Deal 3 Holy damage to all enemies\nTrigger all enemy Bleed, Burn and Poison at once',
+        cardArt: 'assets/cards/card_morrow_ult.webp',
+        targetScope: 'allEnemies',
+        cooldownTurns: 4,
+        initialCooldown: 3,
+        vfx: 'crimsonCommunion',
+        accentHex: 0xf4f0ff,
+        effects: [
+          { type: 'damage', amount: 3, damageType: 'holy' },
+          { type: 'detonate', status: 'bleed' },
+          { type: 'detonate', status: 'burn' },
+          { type: 'detonate', status: 'poison' }
+        ]
+      }
+    ]
+  };
+
+  return [morrow, duelist, crimson, bodyguard, flora, melanthe, ysabel, sevra, ondine];
 }
 
 /** Classic three-hero party used by quick-start battle URLs and tests. */
@@ -627,6 +702,7 @@ export function makeStartingParty(): Combatant[] {
 
 /** Every hero in the game. Keep the order stable for seeded replays. */
 export const ROSTER = [
+  'hero_morrow',
   'hero_duelist',
   'hero_crimson',
   'hero_bodyguard',
@@ -638,7 +714,12 @@ export const ROSTER = [
 ] as const;
 export type HeroId = (typeof ROSTER)[number];
 
-/** Five heroes unlocked on a new account, enough for a leader and two full recruit offers. */
+/** The player's own hero, who is theirs from the start. */
+export const MAIN_HERO: HeroId = 'hero_morrow';
+
+/** Everyone a summon can bring. Nobody summons themselves. */
+export const SUMMONABLE: readonly HeroId[] = ROSTER.filter((id) => id !== MAIN_HERO);
+
 /** What each hero does for a party, for choosing between them before reading a kit. */
 export const HERO_ROLES: Record<HeroId, string> = {
   hero_duelist: 'Counters attacks and spreads Bleed',
@@ -648,15 +729,17 @@ export const HERO_ROLES: Record<HeroId, string> = {
   hero_melanthe: 'Freezes all enemies and grants Block',
   hero_ysabel: 'Spreads Poison and grants Thorns',
   hero_sevra: 'Stuns enemies and grants Forge and Block',
-  hero_ondine: 'Restores Health and Sanity'
+  hero_ondine: 'Restores Health and Sanity',
+  hero_morrow: 'Mends a hero and triggers Bleed, Burn and Poison'
 };
 
+/** Five heroes unlocked on a new account, enough for a leader and two full recruit offers. */
 export const STARTER_ROSTER: readonly HeroId[] = [
+  'hero_morrow',
   'hero_duelist',
   'hero_crimson',
   'hero_bodyguard',
-  'hero_flora',
-  'hero_melanthe'
+  'hero_flora'
 ];
 
 /** Party places: the leader takes the front, the first recruit the left flank and the second the right. */
@@ -709,16 +792,18 @@ export const heroArt = (id: HeroId): string => makeHero(id, 0).ultimateArtPath!;
 
 /** Where a narrow window has to stand across each painting to keep the hero's face, in percent. */
 const FACES: Readonly<Record<HeroId, number>> = {
-  hero_duelist: 44, hero_crimson: 21, hero_bodyguard: 18, hero_flora: 37, hero_melanthe: 30, hero_ysabel: 78, hero_sevra: 67, hero_ondine: 62
+  hero_duelist: 44, hero_crimson: 21, hero_bodyguard: 18, hero_flora: 37, hero_melanthe: 30, hero_ysabel: 78, hero_sevra: 67, hero_ondine: 62, hero_morrow: 45
 };
+/** Morrow stands further right in his cut-in than she does in hers. */
+const faceOf = (id: HeroId) => (id === MAIN_HERO && look() === 'man' ? 52 : FACES[id]);
 
 /** The inline style for a full-screen painting. Any other scenery stays centered. */
 /** The same place as a part of the painting's width, from 0 to 1. */
-export const paintingFace = (id: HeroId) => FACES[id] / 100;
+export const paintingFace = (id: HeroId) => faceOf(id) / 100;
 
 export function paintingStyle(path: string): string {
   const hero = ROSTER.find((id) => heroArt(id) === path);
-  return `background-image:url(${path})${hero ? `;--face:${FACES[hero]}%` : ''}`;
+  return `background-image:url(${path})${hero ? `;--face:${faceOf(hero)}%` : ''}`;
 }
 
 export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {

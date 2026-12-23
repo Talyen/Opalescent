@@ -2127,5 +2127,599 @@
       "x": 495.4,
       "y": -507.9
     }
+  },
+  "morrow": {
+    "fps": 32,
+    "width": 705,
+    "height": 540,
+    "pad": 4,
+    "cells": 2,
+    "paths": [
+      "assets/animations/morrow_basic_00.webp",
+      "assets/animations/morrow_basic_01.webp",
+      "assets/animations/morrow_basic_02.webp",
+      "assets/animations/morrow_basic_03.webp",
+      "assets/animations/morrow_basic_04.webp",
+      "assets/animations/morrow_basic_05.webp",
+      "assets/animations/morrow_basic_06.webp",
+      "assets/animations/morrow_basic_07.webp",
+      "assets/animations/morrow_basic_08.webp",
+      "assets/animations/morrow_basic_09.webp",
+      "assets/animations/morrow_basic_10.webp"
+    ],
+    "bounds": {
+      "left": -287.21,
+      "bottom": 93.99,
+      "width": 1299.21,
+      "height": 995.14
+    },
+    "poses": [
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 77.7,
+            "rise": 0.0
+          },
+          "rightBoot": {
+            "x": 385.9,
+            "rise": 22.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 63.9,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 388.7,
+            "rise": 22.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 63.9,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 419.1,
+            "rise": 24.9
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 61.1,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 463.3,
+            "rise": 16.6
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 47.3,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 481.3,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.9,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 482.6,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.9,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 482.0,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 43.1,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 482.6,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 44.5,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 482.0,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 43.1,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 481.3,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 41.7,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 481.3,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 41.7,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 481.3,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 41.7,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 481.3,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 41.7,
+            "rise": 6.9
+          },
+          "rightBoot": {
+            "x": 481.3,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 52.8,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 479.9,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 126.0,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 479.9,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 157.8,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 479.9,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 155.1,
+            "rise": 11.1
+          },
+          "rightBoot": {
+            "x": 479.9,
+            "rise": 11.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 154.4,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 414.9,
+            "rise": 27.6
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 146.8,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 366.5,
+            "rise": 38.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 98.4,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 385.9,
+            "rise": 22.1
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 77.7,
+            "rise": 0.0
+          },
+          "rightBoot": {
+            "x": 385.9,
+            "rise": 22.1
+          }
+        }
+      }
+    ],
+    "impact": 9,
+    "origin": {
+      "x": 718.7,
+      "y": -769.9
+    }
+  },
+  "morrow_man": {
+    "fps": 32,
+    "width": 686,
+    "height": 540,
+    "pad": 4,
+    "cells": 2,
+    "paths": [
+      "assets/animations/morrow_man_basic_00.webp",
+      "assets/animations/morrow_man_basic_01.webp",
+      "assets/animations/morrow_man_basic_02.webp",
+      "assets/animations/morrow_man_basic_03.webp",
+      "assets/animations/morrow_man_basic_04.webp",
+      "assets/animations/morrow_man_basic_05.webp",
+      "assets/animations/morrow_man_basic_06.webp",
+      "assets/animations/morrow_man_basic_07.webp",
+      "assets/animations/morrow_man_basic_08.webp",
+      "assets/animations/morrow_man_basic_09.webp",
+      "assets/animations/morrow_man_basic_10.webp"
+    ],
+    "bounds": {
+      "left": -312.95,
+      "bottom": 94.11,
+      "width": 1264.91,
+      "height": 996.43
+    },
+    "poses": [
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 106.4,
+            "rise": 0.0
+          },
+          "rightBoot": {
+            "x": 323.7,
+            "rise": 27.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 63.5,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 338.9,
+            "rise": 27.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.5,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 408.1,
+            "rise": 36.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.5,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 470.4,
+            "rise": 18.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.5,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 502.2,
+            "rise": 5.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.5,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 502.9,
+            "rise": 5.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 45.5,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 502.2,
+            "rise": 5.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 44.1,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 498.0,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 42.7,
+            "rise": 5.5
+          },
+          "rightBoot": {
+            "x": 498.0,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 38.6,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 498.0,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 38.6,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 498.0,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 38.6,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 498.0,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 38.6,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 496.7,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 38.6,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 497.3,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 38.6,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 499.4,
+            "rise": 5.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 49.0,
+            "rise": 8.3
+          },
+          "rightBoot": {
+            "x": 500.8,
+            "rise": 5.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 160.4,
+            "rise": 33.2
+          },
+          "rightBoot": {
+            "x": 499.4,
+            "rise": 5.5
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 211.6,
+            "rise": 22.1
+          },
+          "rightBoot": {
+            "x": 493.9,
+            "rise": 8.3
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 210.2,
+            "rise": 19.4
+          },
+          "rightBoot": {
+            "x": 340.3,
+            "rise": 27.7
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 210.2,
+            "rise": 22.1
+          },
+          "rightBoot": {
+            "x": 290.4,
+            "rise": 36.0
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 181.8,
+            "rise": -16.6
+          },
+          "rightBoot": {
+            "x": 319.5,
+            "rise": 33.2
+          }
+        }
+      },
+      {
+        "contacts": {
+          "leftBoot": {
+            "x": 107.8,
+            "rise": 0.0
+          },
+          "rightBoot": {
+            "x": 323.7,
+            "rise": 27.7
+          }
+        }
+      }
+    ],
+    "impact": 9,
+    "origin": {
+      "x": 606.2,
+      "y": -835.9
+    }
   }
 }
