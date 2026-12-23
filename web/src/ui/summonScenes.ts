@@ -2,9 +2,13 @@
 // Each is drawn as a pure function of time. One light stands for each result. Weapons burn silver, and
 // a light that turns opal says a hero is coming before anyone is named.
 import type { SummonCue } from '../audio';
+import { LIGHT_IDS, type LightId, type Playing, playLight } from './summonLight';
 
 export const SCENE_IDS = ['stars', 'gate', 'stone'] as const;
-export type SceneId = (typeof SCENE_IDS)[number];
+type StagedId = (typeof SCENE_IDS)[number];
+/** Every way to build up to a summon. Only `SCENE_IDS` play in the game. The rest are candidates, chosen in the QA menu. */
+export const TRIAL_IDS = [...LIGHT_IDS, 'cards', ...SCENE_IDS] as const;
+export type SceneId = (typeof TRIAL_IDS)[number];
 
 /** One result: whether a hero answers. Its order is the order the lights come in. */
 export type Lot = { hero: boolean };
@@ -553,7 +557,7 @@ const stone: Scene = {
   }
 };
 
-const SCENES: Record<SceneId, Scene> = { stars, gate, stone };
+const SCENES: Record<StagedId, Scene> = { stars, gate, stone };
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
 function load(path: string) {
@@ -574,16 +578,21 @@ export function prepareScenes() {
 }
 
 let last: SceneId | undefined;
+let trial: SceneId | undefined;
+/** Plays one candidate for every summon until it is set to nothing. */
+export function tryScene(id: SceneId | undefined) { trial = id; }
 /** Any scene but the one just seen. Which one comes says nothing about the results. */
 export function nextScene(): SceneId {
+  if (trial) return trial;
   const others = SCENE_IDS.filter((id) => id !== last);
   last = others[Math.floor(Math.random() * others.length) % others.length];
   return last;
 }
 
 /** Plays a scene to its end on a canvas. Stops early and says nothing once `stop` is called. */
-export function playScene(canvas: HTMLCanvasElement, id: SceneId, lots: readonly Lot[], hear: (cue: SummonCue, rate: number) => void, done: () => void) {
-  const scene = SCENES[id];
+export function playScene(canvas: HTMLCanvasElement, id: SceneId, lots: readonly Lot[], hear: (cue: SummonCue, rate: number) => void, done: () => void): Playing {
+  if ((LIGHT_IDS as readonly string[]).includes(id)) return playLight(canvas, id as LightId, lots, hear, done);
+  const scene = SCENES[id as StagedId];
   const g = canvas.getContext('2d')!;
   const opens = scene.opens(lots.length);
   const cues: [number, SummonCue, number][] = [

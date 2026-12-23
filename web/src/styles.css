@@ -3223,6 +3223,45 @@ button:focus-visible {
 .reveal-flash { position: absolute; inset: 0; background: var(--opal); pointer-events: none; }
 .reveal-haze { position: absolute; inset: -60px; background: center / cover; filter: blur(34px) brightness(.38) saturate(1.2); }
 .reveal-weapon { position: absolute; top: 9%; right: 13%; height: 82%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--cut-lg, 18px); corner-shape: bevel; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+/* Cards dealt face down on dark cloth, turned by the player. */
+.summoning.dealing { cursor: default; }
+.of-cards { --card: min(190px, 15.4vw, 27vh); background: radial-gradient(ellipse at 50% 42%, #1a1626, var(--ink-page) 68%); }
+.of-cards.one { --card: min(330px, 60vw, 44vh); }
+.deal { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; perspective: 1500px; }
+.deal li { position: absolute; left: 50%; top: 42%; width: var(--card); aspect-ratio: 3 / 4; margin: calc(var(--card) * -2 / 3) 0 0 calc(var(--card) / -2); transform: translate(calc(var(--col) * var(--card) * 1.12), calc(var(--row) * var(--card) * 1.46)); }
+.deal-card { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: var(--text-bright); cursor: pointer; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.3, 1.25, .5, 1); }
+.deal-card.up { transform: rotateY(180deg); cursor: default; }
+.deal-card:not(.up):is(:hover, :focus-visible) { transform: translateY(-3%) rotateX(9deg) rotateY(-11deg) scale(1.05); outline: none; }
+.deal-back, .deal-face { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; corner-shape: bevel; backface-visibility: hidden; }
+.deal-back { background: linear-gradient(150deg, #cfd8ea, #56607a 38%, #aab6d0 62%, #3d4559); box-shadow: 0 18px 40px #000a; }
+.deal-back::before { content: ''; position: absolute; inset: 3px; border-radius: 14px; corner-shape: bevel; background: repeating-conic-gradient(from 45deg at 50% 50%, #17141f 0 25%, #100e17 0 50%) 0 0 / 26px 26px; }
+.deal-back::after { content: ''; position: absolute; inset: 11px; border: 1px solid #aab6d055; border-radius: 10px; corner-shape: bevel; }
+.deal-back i { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 2 / 3; transform: translate(-50%, -50%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(150deg, #dfe7f6, #6d7893 45%, #c3cde0 52%, #48516a); }
+.deal-face { transform: rotateY(180deg); background: var(--ink); box-shadow: inset 0 0 0 2px #8f9bb5; }
+.deal-face img { width: 100%; height: 100%; object-fit: cover; }
+.deal-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-deep) 92%, transparent) 8%, transparent 52%); border-radius: inherit; corner-shape: bevel; box-shadow: inset 0 0 0 2px #8f9bb5; }
+.deal-face b, .deal-face small { position: absolute; z-index: 1; left: 6px; right: 6px; text-align: center; text-shadow: 0 1px 3px var(--ink-deep); }
+.deal-face b { bottom: calc(var(--card) * .17); font: 500 clamp(12px, calc(var(--card) * .1), 32px)/1.05 var(--serif); }
+.deal-face small { bottom: calc(var(--card) * .06); font-size: clamp(11px, calc(var(--card) * .078), 20px); line-height: 1; color: var(--gold-light); }
+/* A hero cannot be hidden: the card's edge and stone are opal, and light escapes from under it. */
+.hero .deal-back { background: var(--opal-cut); }
+.hero .deal-back i { background: var(--opal-cut); background-size: 190px; }
+.hero .deal-face::after { box-shadow: inset 0 0 0 3px var(--opal); }
+.deal-card.hero::before { content: ''; position: absolute; inset: -34%; transform: translateZ(-1px); border-radius: 50%; background: conic-gradient(from 0deg, #7fe9d2, #9bbcff, #b79bff, #ff9fca, #ffcf9a, #7fe9d2); filter: blur(26px); opacity: .5; pointer-events: none; }
+.deal-card.hero.up::before { transform: translateZ(1px); }
+/* The light falls on the table, under the cards beside it. */
+.deal li { z-index: 1; }
+.deal li:has(.hero) { z-index: 0; }
+.deal li:has(.steps, :hover, :focus-visible) { z-index: 2; }
+@media (max-aspect-ratio: 1/1) { .deal li { top: 45%; } .of-cards:not(.one) { --card: min(27vw, 15.5vh, 190px); } .of-cards:not(.one) .deal li { transform: translate(calc((mod(var(--i), 3) - 1 + max(0, var(--i) - 8)) * var(--card) * 1.12), calc((round(down, var(--i) / 3, 1) - 1.5) * var(--card) * 1.42)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .deal li { animation: deal .5s cubic-bezier(.2, .8, .25, 1) calc(var(--i) * 90ms + .05s) both; }
+  .deal-card.hero::before { animation: seep 1.5s ease-in-out calc(var(--n) * 90ms + .6s) infinite alternate both; }
+  .deal-card.hero:not(.up) .deal-back { animation: strain 1.4s ease-in-out calc(var(--n) * 90ms + .9s) infinite; }
+}
+@keyframes deal { from { opacity: 0; transform: translate(0, 90vh) rotate(calc(var(--col) * 22deg + 14deg)) scale(1.3); } }
+@keyframes seep { from { opacity: 0; } to { opacity: .62; } }
+@keyframes strain { 0%, 58%, 100% { transform: none; } 64%, 76%, 88% { transform: translate(1.5px, -1px) rotate(.8deg); } 70%, 82% { transform: translate(-1.5px, 1px) rotate(-.8deg); } }
 @media (max-aspect-ratio: 1/1) { .reveal-weapon { top: 7%; right: 13%; width: 74%; height: auto; } }
 .reveal-stone, .reveal-art { position: absolute; inset: 0; }
 .reveal-stone { background: linear-gradient(112deg, transparent calc(var(--glance) - 12%), white var(--glance), transparent calc(var(--glance) + 6%)), var(--opal-cut); }

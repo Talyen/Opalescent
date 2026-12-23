@@ -511,7 +511,7 @@ export function createHubScreen(
     // Where the player returns to once the reveal closes: the same button, or whatever can still be pressed.
     const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
     back.find(Boolean)?.focus({ preventScroll: true });
-    reveal(save, results, () => { if (several) openResults(save, results); }, scene);
+    reveal(save, results, (seen) => { if (several && !seen) openResults(save, results); }, scene);
   }
 
   function showHero(id: HeroId) {

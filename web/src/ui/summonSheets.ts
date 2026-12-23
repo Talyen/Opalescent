@@ -9,6 +9,7 @@ import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
 import { openDialog } from './dialogs';
 import { resourceIcon } from './resources';
+import { dealCards } from './summonCards';
 import { nextScene, playScene, type SceneId } from './summonScenes';
 
 const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
@@ -103,13 +104,19 @@ export function tell(save: SaveState, results: readonly PullResult[]): Told[] {
 }
 const gained = (materials: number) => (materials ? `<span>${resourceIcon('materials')}+${materials} Materials</span>` : '');
 
+const heroHtml = ({ hero, name, outcome, materials, result }: Told) => `<i class="reveal-stone"></i>
+  <div class="reveal-art" style="${paintingStyle(heroArt(result.heroId!))}"></div>
+  <div class="reveal-words z"><h2>${name}</h2><p>${hero!.title}</p>
+    <p class="reveal-gain">${outcome}${gained(materials)}</p></div>`;
+
 /** How long a weapon among ten is shown before the next. A hero always waits for the player. */
 const WEAPON_MS = 1500;
 /** Presses this soon after something appears were meant for what came before. */
 const SETTLE_MS = 350;
 
 /** Lights gather, the way opens, and each result is shown in turn: weapons first, heroes last. */
-export function reveal(save: SaveState, results: readonly PullResult[], done: () => void, scene?: SceneId) {
+export function reveal(save: SaveState, results: readonly PullResult[], done: (seen: boolean) => void, scene?: SceneId) {
+  const id = scene ?? nextScene();
   const told = tell(save, results);
   const order = [...told.filter((r) => !r.hero), ...told.filter((r) => r.hero)];
   const many = order.length > 1;
@@ -123,12 +130,13 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     finished = true;
     if (!many) sound.playModalClose();
     dialog.close();
-    done();
+    // Cards leave every result face up on the table, so no sheet repeats them.
+    done(!!table);
   };
   const dialog = openDialog({
     label: 'Summoning',
     back: () => { skip(); return true; },
-    onClose: () => { window.clearTimeout(timer); play?.stop(); },
+    onClose: () => { window.clearTimeout(timer); play?.stop(); table?.stop(); },
     html: `<section class="summoning gathering">
       <canvas aria-hidden="true"></canvas>
       <div class="reveal" aria-live="polite"></div>
@@ -155,10 +163,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     if (now.hero) {
       const alone = first ? ' alone' : '';
       stage.className = `reveal of-hero${alone}`;
-      stage.innerHTML = `<i class="reveal-stone"></i>
-        <div class="reveal-art" style="${paintingStyle(heroArt(now.result.heroId!))}"></div>
-        <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
-          <p class="reveal-gain">${now.outcome}${gained(now.materials)}</p></div>`;
+      stage.innerHTML = heroHtml(now);
       sound.playResolveBell(true);
     } else {
       const id = now.result.weapon ?? ROSTER[0];
@@ -179,14 +184,32 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
 
   /** Straight to the next hero, or past everything when none is left. */
   function skip() {
+    if (table) { if (meeting) meeting(); else if (table.left()) table.turnAll(); else finish(); return; }
     const hero = order.findIndex((r, i) => i > at && r.hero);
     if (hero >= 0) show(hero);
     else if (at < 0 && !many) show(0);
     else finish();
   }
   const settled = () => performance.now() - shown > SETTLE_MS;
+  let from: [number, number] | undefined;
+  section.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; });
   section.addEventListener('click', (e) => {
+    if (table) {
+      const card = (e.target as Element).closest<HTMLElement>('.deal-card');
+      if (meeting) { if (settled()) meeting(); }
+      else if (card) table.turn(Number(card.dataset.i));
+      else if ((e.target as Element).closest('button')) skip();
+      return;
+    }
     const skips = (e.target as Element).closest('#summon-skip');
+    // The keyboard rests on Skip, so its first press makes the cut too. Escape still skips.
+    const keyed = e.detail === 0;
+    if (at < 0 && play?.press && (keyed || !skips)) {
+      const middle: [number, number] = [innerWidth / 2, innerHeight / 2];
+      const [x, y] = keyed ? middle : from ?? middle;
+      const [x2, y2] = keyed ? middle : [e.clientX, e.clientY];
+      if (play.press(x, y, x2, y2)) { shown = performance.now(); return; }
+    }
     // Aiming at Skip is always meant. A key held since Summon is not.
     if (skips ? e.detail || settled() : settled()) {
       if (skips) skip();
@@ -197,8 +220,32 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   // Every painting is fetched while the lights gather.
   for (const { hero, image, result } of order) new Image().src = hero ? heroArt(result.heroId!) : image;
   let play: ReturnType<typeof playScene> | undefined;
-  if (reducedMotion()) show(0);
-  else play = playScene(wrap.querySelector('canvas')!, scene ?? nextScene(), order.map((r) => ({ hero: !!r.hero })), (cue, rate) => sound.playSummon(cue, rate), () => show(0));
+  /** Set while a hero turned from a card fills the screen: puts the cards back. */
+  let meeting: (() => void) | undefined;
+  let table: ReturnType<typeof dealCards> | undefined;
+  if (id === 'cards') {
+    section.classList.replace('gathering', 'dealing');
+    const label = (left: number) => {
+      nextKey.textContent = left ? (many ? 'Turn All' : 'Turn') : 'Continue';
+      if (!left) nextKey.focus({ preventScroll: true });
+    };
+    skipKey.hidden = true;
+    label(order.length);
+    table = dealCards(stage, told, (told, then) => {
+      const over = document.createElement('div');
+      over.innerHTML = heroHtml(told);
+      over.className = 'reveal of-hero alone';
+      over.insertAdjacentHTML('beforeend', '<i class="reveal-flash"></i>');
+      section.insertBefore(over, section.querySelector('footer'));
+      shown = performance.now();
+      sound.playResolveBell(true);
+      nextKey.textContent = 'Continue';
+      nextKey.focus({ preventScroll: true });
+      meeting = () => { if (!many) { finish(); return; } meeting = undefined; over.remove(); shown = performance.now(); then(); };
+    }, label);
+    nextKey.focus({ preventScroll: true });
+  } else if (reducedMotion()) show(0);
+  else play = playScene(wrap.querySelector('canvas')!, id, order.map((r) => ({ hero: !!r.hero })), (cue, rate) => sound.playSummon(cue, rate), () => show(0));
 }
 
 /** Everything ten summons brought, heroes first. */

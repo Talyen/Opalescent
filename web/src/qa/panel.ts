@@ -16,7 +16,7 @@ import { catalog } from '../ui/catalog';
 import { cap, copyText, el } from '../ui/dom';
 import { EVENTS } from '../ui/screens/event';
 import { QA } from './mode';
-import { SCENE_IDS, type SceneId } from '../ui/summonScenes';
+import { type SceneId, TRIAL_IDS, tryScene } from '../ui/summonScenes';
 import { forget, PRESETS, type Preset, presetSave, pullSet } from './saves';
 import { ALL_CURIOS, defaultSetup, HERO_KEYS, heroName, readSetup, writeSetup } from './setup';
 
@@ -85,15 +85,49 @@ function summoned(wanted: readonly (HeroId | null)[], scene?: SceneId) {
   game.hub.land(results, scene);
 }
 
+const TRIAL_NAMES: Record<SceneId, string> = {
+  opal: 'Opal', eclipse: 'Eclipse', descent: 'Descent', rift: 'Rift', cards: 'Cards', stars: 'Stars (now)', gate: 'Gate (now)', stone: 'Stone (now)'
+};
+
+/** A strip for judging summon animations: press a name to play it, for one summon or ten, with or without a hero. */
+function trialStrip() {
+  let ten = true;
+  let hero = true;
+  const strip = el('nav', 'qa-trial');
+  strip.setAttribute('aria-label', 'Summon animations');
+  const render = (now?: string) => {
+    strip.innerHTML = `${TRIAL_IDS.map((id) => `<button type="button" data-scene="${id}" aria-pressed="${id === now}">${TRIAL_NAMES[id]}</button>`).join('')}
+      <i></i><button type="button" data-flip="ten">${ten ? 'Ten' : 'One'}</button><button type="button" data-flip="hero">${hero ? 'Hero' : 'No Hero'}</button>`;
+  };
+  let now: SceneId | undefined;
+  strip.addEventListener('click', (e) => {
+    const { scene, flip } = (e.target as Element).closest<HTMLElement>('button')?.dataset ?? {};
+    if (flip === 'ten') ten = !ten;
+    if (flip === 'hero') hero = !hero;
+    if (scene) now = scene as SceneId;
+    render(now);
+    if (!now) return;
+    // Real summons made between trials use the same one.
+    tryScene(now);
+    const who = ROSTER[Math.floor(Math.random() * ROSTER.length)];
+    const place = Math.floor(Math.random() * 10);
+    summoned(ten ? Array.from({ length: 10 }, (_, i) => (hero && i === place ? who : null)) : [hero ? who : null], now);
+  });
+  strip.addEventListener('keydown', (e) => e.stopPropagation());
+  render();
+  document.body.append(strip);
+}
+
 /** Opens what the address asks for. False when it asks for nothing. */
 export function openAddress(): boolean {
   if (!QA) return false;
   const params = new URLSearchParams(window.location.search);
   const asked = readSetup(params);
   if (asked) { start(asked); return true; }
+  if (params.has('trial')) { go('summon'); trialStrip(); return true; }
   const names = params.get('reveal')?.split(',');
   if (names) {
-    summoned(names.slice(0, 10).map((name) => HERO_KEYS[name.toLowerCase()] ?? null), SCENE_IDS.find((id) => id === params.get('scene')));
+    summoned(names.slice(0, 10).map((name) => HERO_KEYS[name.toLowerCase()] ?? null), TRIAL_IDS.find((id) => id === params.get('scene')));
     return true;
   }
   const screen = SCREENS.find((s) => s === params.get('screen'));
@@ -352,5 +386,5 @@ export function bindQa(running: Game) {
     const kept = who.value;
     who.innerHTML = options(unitOptions(), kept);
   });
-  if (!['stop', 'reveal', 'screen', 'clean'].some((key) => params.has(key))) toggle(true);
+  if (!['stop', 'reveal', 'screen', 'clean', 'trial'].some((key) => params.has(key))) toggle(true);
 }
