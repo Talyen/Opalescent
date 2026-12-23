@@ -1,6 +1,6 @@
 # Main character, male version, round four, 23 December 2026
 
-This round combines the best parts of [round three](MainCharacterMaleRound3-2026-12-23.md). He is not final yet.
+This round combines the best parts of [round three](MainCharacterMaleRound3-2026-12-23.md). **None was taken.** The belts and asymmetry went too far. [Round five](MainCharacterMaleRound5-2026-12-23.md) returns to N2.
 
 - **From P3:** worn brown leather and one arm bound in belts.
 - **From P4:** a long coat worn on one arm only, held by a chest harness.
