@@ -37,7 +37,7 @@ export const GOALS: readonly GoalDef[] = [
   { id: 'leaders', title: 'Defeat an act boss with 3 different leaders', period: 'weekly', opals: 160, target: 3, progress: (r) => r.leaders.length }
 ];
 
-const dateKey = (d: Date) =>
+export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function weekKey(d: Date) {
@@ -87,7 +87,7 @@ export function goalProgress(record: GoalRecord, now: Date): GoalProgress[] {
 /** Adds a finished run. Returns the new record, the Opals it earned and the goals it completed. */
 export function recordRun(
   record: GoalRecord,
-  run: { battlesWon: number; bossesDefeated: readonly number[]; leader: HeroId | null },
+  run: { battlesWon: number; bossesDefeated: readonly number[]; leader: HeroId | null; /** Acts whose weekly chest it can open. */ chests?: readonly number[] },
   now: Date
 ): { record: GoalRecord; opals: number; completed: GoalId[] } {
   const next = currentGoals(record, now);
@@ -96,7 +96,7 @@ export function recordRun(
   next.battles += run.battlesWon;
   next.bosses += run.bossesDefeated.length;
   if (run.leader && run.bossesDefeated.length && !next.leaders.includes(run.leader)) next.leaders.push(run.leader);
-  for (const act of run.bossesDefeated) {
+  for (const act of run.chests ?? run.bossesDefeated) {
     if (next.chests.includes(act)) continue;
     next.chests.push(act);
     opals += CHEST_OPALS[act - 1] ?? 0;

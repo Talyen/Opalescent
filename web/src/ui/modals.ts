@@ -1,4 +1,5 @@
 // Centered Combatant Profile modal and the pause menu. One open at a time.
+import { DAILY_NAME } from '../daily';
 import { BURDEN, DEEP_REWARD, DEEPS } from '../deeps';
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
@@ -168,7 +169,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       },
       html: `<section class="pause z">
         <div class="pause-menu">
-          <h2>Act ${['I', 'II', 'III'][Math.min(engine.act, FINAL_ACT) - 1]}</h2>
+          <h2>${engine.daily ? DAILY_NAME : `Act ${['I', 'II', 'III'][Math.min(engine.act, FINAL_ACT) - 1]}`}</h2>
           ${pathMarks(engine)}
           <div class="menu-actions">
             <button type="button" id="m-resume" data-close data-autofocus>Resume</button>

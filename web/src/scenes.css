@@ -227,6 +227,8 @@
   .shrine[data-scene="road"] .offer .offer-face > img { transition: scale .6s var(--ease); }
   .shrine[data-scene="road"] .offer.sel .offer-face > img { scale: 1.05; }
   .shrine[data-scene="road"] .shrine-cap .road-head { justify-self: center; margin-top: 92px; }
+  /* A longer name reaches under the party, so it clears what a road would cost them. */
+  .shrine[data-scene="road"] .shrine-cap .road-head.long { margin-top: 114px; }
   .shrine[data-scene="road"] .shrine-cap :is(.detail, .btn) { position: absolute; left: calc(50% + var(--slot, 0) * (50vw + var(--cut) * .2) / var(--scene-z)); translate: -50% 0; transition: left .34s var(--ease); }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 104px; width: max-content; max-width: 440px; text-align: center; }
   .shrine[data-scene="road"] .shrine-cap .btn { bottom: 34px; }
@@ -346,6 +348,7 @@
   .shrine[data-scene="camp"] .shrine-hero .after { font-size: 16px; }
   .shrine[data-scene="camp"] .shrine-party .condition { white-space: nowrap; }
   .shrine[data-scene="road"] .shrine-cap .road-head { margin-top: 66px; }
+  .shrine[data-scene="road"] .shrine-cap .road-head.long { margin-top: 84px; }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 60px; max-width: 46vw; }
   .shrine[data-scene="road"] .shrine-cap .btn { bottom: max(8px, env(safe-area-inset-bottom)); }
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { top: 0; width: min(100%, 35dvh); }

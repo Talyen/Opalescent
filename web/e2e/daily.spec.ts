@@ -1,0 +1,51 @@
+import { expect, open, test } from './fixtures';
+
+test('Today’s Road waits beside the Descent, keeps its own run and pays its first win', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1], achievements: ['first_run', 'act_1'] }));
+  });
+  await open(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Road');
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'descent');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Oriel Leads');
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
+
+  await page.locator('#t-go').click();
+  await expect(page.locator('#s-confirm')).toHaveText('Continue');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#offer-detail')).toContainText('First win today: 100 XP and 10 Materials');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Today’s Road');
+  await page.locator('.offer').first().click();
+  await page.locator('#s-confirm').click();
+  const party = await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id));
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
+
+  // Both runs wait, and the one played last comes first.
+  await page.reload();
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__?.screen === 'title');
+  await page.locator('#t-go').click();
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'daily');
+  await expect(page.locator('#s-confirm')).toHaveText('Continue');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.daily !== null);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(party);
+
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    e.stats.totalRounds = 20;
+    e.jumpTo('boss');
+    e.endBattle(true);
+  });
+  await expect(page.locator('.result-path')).toContainText('Won in 21 rounds');
+  await expect(page.locator('.result-spoils')).toContainText('+10 Materials');
+  await page.locator('#r-title').click();
+  await page.locator('#t-go').click();
+  await expect(page.locator('#offer-detail')).toContainText('Won in 21 rounds today');
+  await page.locator('.offer[data-id="descent"]').click();
+  await expect(page.locator('#s-confirm')).toHaveText('Continue');
+});

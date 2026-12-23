@@ -9,7 +9,7 @@ export type Track = keyof typeof TRACKS;
 
 /** The act's theme carries across its battles and choices. Only a boss interrupts it. */
 export function trackFor({ screen, act, enemies }: Pick<CombatEngine, 'screen' | 'act' | 'enemies'>): Track {
-  if (['title', 'hub', 'collections', 'leader', 'victory', 'defeat', 'retreat'].includes(screen)) return 'title';
+  if (['title', 'hub', 'collections', 'modes', 'leader', 'victory', 'defeat', 'retreat'].includes(screen)) return 'title';
   if (screen === 'battle' && enemies.some((e) => e.isBoss)) return act === 3 ? 'seraph' : 'boss';
   return act === 1 ? 'act1' : act === 2 ? 'act2' : 'act3';
 }

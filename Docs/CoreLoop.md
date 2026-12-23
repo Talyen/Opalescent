@@ -101,7 +101,7 @@ Difficulty comes from where a run goes, never from a setting. A player who has w
 
 ### Leaving and returning
 
-A run lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves at every stop and after every choice. The title and its pages offer **Continue** while a run is saved. Closing the game during a battle restarts that battle with the same rolls, so leaving never rerolls a pack, an offer or a hit. Only one run is saved at a time.
+A run lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves at every stop and after every choice. The title and its pages offer **Continue** while a run is saved. Closing the game during a battle restarts that battle with the same rolls, so leaving never rerolls a pack, an offer or a hit. Each [way to play](#main-menu-and-modes) saves one run at a time.
 
 ## The roster
 
@@ -199,12 +199,23 @@ Every hero can be earned without paying.
 
 The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **Collections** sit on it, one step away, with nothing between them. A small gear in the corner opens Settings. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Oriel. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
 
-**Play** always means the next thing to do. It becomes Continue while a run is saved. With one mode it goes straight to the leader choice. When a second mode exists:
+**Play** always means the next thing to do. It becomes Continue while a full run is saved. Until a second way to play opens, it goes straight to that run or to the leader choice. After that:
 
-- Play opens a Pick 3 row with one card per mode: its painting, its name and one line on what it asks and pays. The last mode played comes first and selected, so Enter repeats it. Do not add modes to the title row.
+- Play opens a fork with one road per mode: its painting, its name and what it asks and pays. The last mode played comes first and selected, so Enter repeats it. Do not add modes to the title row.
 - Each mode keeps its own saved run. A card with one waiting says Continue.
 - A mode that has not opened yet stays off the row. No locked or empty cards.
 - Heroes, resources and goals are shared across every mode.
+
+### Today’s Road
+
+A short run for a day without 40 minutes: one act of four forks and a boss, about 12 minutes. It opens after the first act boss falls.
+
+- **The day decides everything, the same for everyone:** Act II or III, three heroes, two curios, one landscape and the dice. Levels, ranks, equipment, forms and wider offers do not apply, and a hero the player has yet to recruit can appear. The plan lives in `daily.ts` and comes from the local date, so it needs no server.
+- **It can be tried any number of times.** The first win each day pays 100 XP and 10 Materials on top of what its battles earn. The day's best win is kept in rounds, which is what there is to beat or compare.
+- It counts toward the daily goals. It opens no weekly act chest, clears no act, proves no leader and earns no feat for winning a run, so it never replaces the Descent.
+- It offers only what every player has, so meeting something there never opens it early.
+- A daily run left overnight is over, since its road has changed. The Descent waiting beside it is untouched.
+- The scripted player wins about 85% of Act II days and half of Act III days.
 
 Say **run** for one attempt and **Set Out** to begin it. The game's words for buttons are plain verbs: Play, Summon, Level Up.
 

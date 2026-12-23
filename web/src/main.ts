@@ -144,7 +144,7 @@ async function bootstrap() {
     track(engine, path);
   };
   let lastSpoils: RunSpoilsSummary | null = null;
-  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu());
+  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save);
 
   // Default to Play or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
@@ -161,12 +161,13 @@ async function bootstrap() {
   // ---------- Frame sync ----------
   let current: string | null = null;
   let lastScreen: string | null = null;
-  const isRunScreen = (screen: string) => !['title', 'hub', 'collections'].includes(screen);
+  const isRunScreen = (screen: string) => !['title', 'hub', 'collections', 'modes'].includes(screen);
   /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
   function saveRun() {
     if (debugEntry || !isRunScreen(engine.screen)) return;
-    if (save.run === engine.checkpoint) return;
-    save.run = engine.checkpoint;
+    const slot = engine.daily ? 'dailyRun' : 'run';
+    if (save[slot] === engine.checkpoint) return;
+    save[slot] = engine.checkpoint;
     persistSave(save);
   }
   let lastTick = performance.now();
@@ -214,7 +215,8 @@ async function bootstrap() {
         titleScreen.stop();
         hubScreen.render();
       } else if (atEvent) {
-        if (engine.screen === 'leader') lastSpoils = null;
+        // Any choice belongs to a run in progress, so the last result is over.
+        lastSpoils = null;
         eventScreen.enter();
       } else {
         if (lastSpoils === null) {

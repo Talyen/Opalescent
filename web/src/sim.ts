@@ -2,6 +2,7 @@
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
 import { chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
+import { dailyPlan } from './daily';
 import { DEEPS } from './deeps';
 import { CombatEngine, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
 import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type SaveState } from './progression';
@@ -98,6 +99,8 @@ export interface SimOptions {
   upgrades?: Upgrades;
   /** Take the deeper roads, as if every one were open. */
   deep?: boolean;
+  /** Play the daily run of this day, such as 2026-12-22. */
+  daily?: string;
   /** Carry the act boss's burden, as if its road were still closed. */
   burden?: boolean;
   /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
@@ -152,9 +155,12 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     return fresh;
   };
   let engine = makeEngine(seed);
-  engine.startNewRun();
-  engine.chooseHero(options.leader ?? ROSTER[0]);
-  engine.continueFromHero();
+  if (options.daily) engine.startDaily(dailyPlan(options.daily));
+  else {
+    engine.startNewRun();
+    engine.chooseHero(options.leader ?? ROSTER[0]);
+    engine.continueFromHero();
+  }
 
   let firstBattleRounds = 0;
   let decisions = 0;

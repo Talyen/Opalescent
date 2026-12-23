@@ -8,6 +8,7 @@ export type AppScreen =
   | 'title'
   | 'hub'
   | 'collections'
+  | 'modes'
   | 'leader'
   | 'battle'
   | 'recruit'

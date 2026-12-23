@@ -12,6 +12,8 @@ import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
   canGrow, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
 } from '../../progression';
+import { begin } from '../modes';
+import { DAILY_NAME, dailyPlan, today } from '../../daily';
 import { openingFace } from '../openings';
 import { pathMarks } from './event';
 
@@ -46,7 +48,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     return found(kind, name, picture);
   });
   if (charm) opened.unshift(found('Charm', charm.name, `assets/cards/${charm.id}.webp`));
-  const next = nextOpening(save);
+  if (spoils?.dailyOpened) opened.unshift(found('Way to Play', DAILY_NAME, dailyPlan(today()).art));
+  // Today's Road opens nothing, so it points nowhere.
+  const next = engine.daily ? undefined : nextOpening(save);
   const [done, of] = next?.steps?.(save) ?? [0, 1];
   const nextHtml = next ? `<p class="result-next">${next.how} to open ${openingFace(next).name}${of > 1 ? `, ${done} of ${of}` : ''}</p>` : '';
   // The road ahead shows only when this run opened nothing itself.
@@ -70,7 +74,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
 
   const { battlesWon } = engine.stats;
   const minutes = playedMinutes(engine.stats);
-  const summary = `${battlesWon} ${battlesWon === 1 ? 'battle' : 'battles'} won in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  const { daily } = spoils ?? {};
+  const summary = daily ? `Won in ${daily.rounds} ${daily.rounds === 1 ? 'round' : 'rounds'}${daily.best < daily.rounds ? `, best today ${daily.best}` : ''}` : `${battlesWon} ${battlesWon === 1 ? 'battle' : 'battles'} won in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
   host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
     <div class="key" style="${paintingStyle(art)}"></div>
@@ -90,7 +95,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   </div>`;
   host.querySelector('#r-go')!.addEventListener('click', () => {
     sound.playConfirm();
-    engine.startNewRun();
+    begin(engine, save, engine.daily ? 'daily' : 'descent');
   });
   host.querySelector('#r-heroes')?.addEventListener('click', () => {
     sound.playConfirm();

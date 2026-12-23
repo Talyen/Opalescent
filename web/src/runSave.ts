@@ -27,6 +27,8 @@ export interface RunSnapshot {
   ways: Ways;
   /** The deeper road standing in for this act. */
   deep: DeepId | null;
+  /** The day whose road this is, for a daily run. */
+  daily: string | null;
   heroes: Combatant[];
   stats: RunStats;
   /** Stream positions, so a resumed stop rolls exactly what it would have. */
@@ -49,6 +51,7 @@ export function readRun(raw: unknown): RunSnapshot | null {
     closed: Array.isArray(run.closed) ? run.closed.filter((id) => typeof id === 'string') : [],
     ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
     deep: readDeeps([run.deep])[0] ?? null,
+    daily: typeof run.daily === 'string' ? run.daily : null,
     reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }
   } as RunSnapshot;
 }

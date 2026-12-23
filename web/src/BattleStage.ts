@@ -1,3 +1,4 @@
+import { dailyPlan } from './daily';
 import { DEEPS } from './deeps';
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { reducedMotion, settings } from './settings';
@@ -14,7 +15,7 @@ import { battleArt } from './heroScale';
 import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
-import type { AbilityKind, BattleAnimationEvent, Combatant, DeepId, FloatingTextSpec, VFXStyle } from './types';
+import type { AbilityKind, BattleAnimationEvent, Combatant, FloatingTextSpec, VFXStyle } from './types';
 import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
 import { pixi } from './palette';
 
@@ -98,7 +99,8 @@ export class BattleStage {
   private camY = 0;
   private camScale = 1;
   private backdropEnemies: Combatant[] | null = null;
-  private backdropDeep: DeepId | null = null;
+  /** The deeper or daily road the backdrop was chosen for. */
+  private backdropRoad: string | null = null;
   private backdropPath: string;
   private pendingBackdrop: string | null = null;
   private preparedHudPaths = new Set<string>();
@@ -129,8 +131,8 @@ export class BattleStage {
   fixedBackdrop: string | null = null;
 
   private pickBackdrop() {
-    const { deep } = this.engine;
-    return this.fixedBackdrop ?? (deep ? DEEPS[deep].art : null) ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
+    const { deep, daily } = this.engine;
+    return this.fixedBackdrop ?? (daily ? dailyPlan(daily).art : deep ? DEEPS[deep].art : null) ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
   }
 
   private async changeBackdrop() {
@@ -412,6 +414,7 @@ export class BattleStage {
     // Load behind the Pick 3 or result screen. A menu restart skips those
     // screens, but a new battle still replaces the enemy roster.
     const roster = isBattle ? this.engine.enemies : null;
+    const road = this.engine.daily ?? this.engine.deep;
     if (this.backdropEnemies && this.backdropEnemies !== roster) {
       // Release each departing pack's decoders and shared compressed strips.
       for (const { id, spritePath } of this.backdropEnemies) {
@@ -426,11 +429,11 @@ export class BattleStage {
       }
       if (!isBattle) this.clearTransientEffects();
       void this.changeBackdrop();
-    } else if (this.backdropDeep !== this.engine.deep) {
-      // The next battlefield loads before the road is chosen, so a deeper road replaces it.
+    } else if (this.backdropRoad !== road) {
+      // The next battlefield loads before the road is chosen, so one with its own landscape replaces it.
       void this.changeBackdrop();
     }
-    this.backdropDeep = this.engine.deep;
+    this.backdropRoad = road;
     this.backdropEnemies = roster;
     if (!isBattle) return;
 

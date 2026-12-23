@@ -10,8 +10,9 @@ import {
   addCrowdControl, CC_IMMUNITY_TURNS, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit,
   SEALED_IMMUNITY_TURNS, tickDot
 } from './keywordRules';
-import { type Rng, type SeededRng, seededRng } from './rng';
+import { type Rng, runRng, type SeededRng, seededRng } from './rng';
 import { BURDEN, DEEPS, NO_WAYS } from './deeps';
+import { DAILY_NAME, type DailyPlan } from './daily';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
@@ -159,6 +160,8 @@ export const ACTS: readonly ActPlan[] = [
   { pool: 'procession', forks: 6, health: 6 }
 ];
 export const FINAL_ACT = ACTS.length;
+/** Forks before the boss of a daily run, which is a single act. */
+const DAILY_FORKS = 4;
 
 /** Stops in an act, in map order: the opening skirmish, its forks, the boss and the Camp that follows it. */
 export function actStopCount(act: number): number {
@@ -334,6 +337,10 @@ export class CombatEngine {
   ways: Ways = NO_WAYS;
   /** The deeper road the party took into this act. */
   deep: DeepId | null = null;
+  /** The day whose road this is, in a daily run. */
+  daily: string | null = null;
+  /** Where the dice stood before a daily run borrowed them. */
+  private ownDice: [number, number] | null = null;
   /** The Drowned Kings: whether an enemy has risen this battle. */
   private risen = false;
   /** Stops reached this run, in order. The last is the current stop. */
@@ -447,6 +454,16 @@ export class CombatEngine {
 
   hasCurio(id: string): boolean {
     return this.curios.some((r) => r.id === id);
+  }
+
+  /** Forks before the current act's boss. */
+  get forks(): number {
+    return this.daily ? DAILY_FORKS : ACTS[this.act - 1].forks;
+  }
+
+  /** Stops the current act holds, its boss and any Camp after it included. */
+  get actStops(): number {
+    return this.daily ? this.forks + 1 : actStopCount(this.act);
   }
 
   /** The stop the run is on. Before the leader's first fight, the skirmish ahead. */
@@ -659,9 +676,38 @@ export class CombatEngine {
     this.emit();
   }
 
+  /** Opens the choice between ways to play. */
+  openModes() {
+    this.clearScreen();
+    this.heroes = [];
+    this.screen = 'modes';
+    this.emit();
+  }
+
+  /** Begins the day's run at its first fork, with the party, curios and dice everyone gets. */
+  startDaily(plan: DailyPlan) {
+    this.resetRun();
+    this.daily = plan.day;
+    this.act = plan.act;
+    this.heroes = plan.party.map((id, i) => makeHero(id, PARTY_SLOTS[i])).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.leaderId = plan.party[0];
+    this.curios = [...plan.curios];
+    this.closed = plan.closed;
+    if ('position' in this.rng && 'position' in this.packRng) {
+      const [rng, packRng] = [this.rng as SeededRng, this.packRng as SeededRng];
+      this.ownDice ??= [rng.position, packRng.position];
+      const dice = runRng(plan.seed);
+      [rng.position, packRng.position] = [dice.rng.position, dice.packRng.position];
+    }
+    this.proceed();
+  }
+
   /** Begins a run at the choice of a leader. */
   startNewRun() {
     this.resetRun();
+    // Dice left over from a daily run would be everyone's.
+    if (this.ownDice) [(this.rng as SeededRng).position, (this.packRng as SeededRng).position] = this.ownDice;
+    this.ownDice = null;
     this.heroOffers = [...this.ownedRoster];
     this.screen = 'leader';
     this.emit();
@@ -686,7 +732,7 @@ export class CombatEngine {
    * `spoils`, `curio` and `route` open those screens as if the party had just won a battle.
    */
   jumpTo(kind: JumpStop) {
-    this.forksTaken = kind === 'boss' ? ACTS[this.act - 1].forks : Math.min(this.forksTaken, ACTS[this.act - 1].forks - 1);
+    this.forksTaken = kind === 'boss' ? this.forks : Math.min(this.forksTaken, this.forks - 1);
     if (kind === 'spoils' || kind === 'curio') {
       this.path.push({ kind: 'battle', act: this.act });
       this.showReward(kind === 'curio' ? 'curio' : 'reward');
@@ -809,6 +855,7 @@ export class CombatEngine {
       closed: [...this.closed],
       ways: this.ways,
       deep: this.deep,
+      daily: this.daily,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -848,6 +895,7 @@ export class CombatEngine {
     this.closed = saved.closed;
     this.ways = saved.ways;
     this.deep = saved.deep;
+    this.daily = saved.daily;
     this.heroes = saved.heroes;
     this.stats = saved.stats;
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
@@ -870,6 +918,7 @@ export class CombatEngine {
     this.closed = [];
     this.ways = NO_WAYS;
     this.deep = null;
+    this.daily = null;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -976,7 +1025,7 @@ export class CombatEngine {
   private async announceBoss(gen: number) {
     const boss = this.enemies.find((e) => e.isBoss);
     if (boss?.bossPhase) {
-      this.activePhaseBanner = { bossName: `ACT ${ROMAN_ACTS[this.act - 1]}`, title: boss.name.toUpperCase(), subtitle: boss.bossPhase.arrival };
+      this.activePhaseBanner = { bossName: this.daily ? DAILY_NAME.toUpperCase() : `ACT ${ROMAN_ACTS[this.act - 1]}`, title: boss.name.toUpperCase(), subtitle: boss.bossPhase.arrival };
       this.emit();
       if (!(await this.wait(BOSS_ARRIVAL_MS, gen))) return;
       this.activePhaseBanner = null;
@@ -1016,7 +1065,7 @@ export class CombatEngine {
       if (this.deep) this.stats.deepsCleared = [...new Set([...(this.stats.deepsCleared ?? []), this.deep])];
       // The road opens with the boss's fall, whatever happens before the sword is laid down.
       if (this.bearer) this.stats.deepsOpened = [...new Set([...(this.stats.deepsOpened ?? []), BURDEN.opens])];
-      if (this.act === FINAL_ACT) {
+      if (this.act === FINAL_ACT || this.daily) {
         this.checkpoint = null;
         this.screen = 'victory';
         this.react('boss', this.heroes);
@@ -1050,7 +1099,7 @@ export class CombatEngine {
         return;
       }
     }
-    if (this.forksTaken < ACTS[this.act - 1].forks) {
+    if (this.forksTaken < this.forks) {
       this.showRoute();
     } else {
       this.enterStop('boss');

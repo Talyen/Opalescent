@@ -30,7 +30,7 @@ interface Game {
 }
 
 type Option = readonly [value: string, name: string];
-const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'leader'] as const;
+const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'leader'] as const;
 type Screen = (typeof SCREENS)[number];
 const FIGHTS: readonly TestStop[] = ['skirmish', 'battle', 'elite', 'boss'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
@@ -69,6 +69,7 @@ function go(screen: Screen) {
   game.clear();
   if (screen === 'title') engine.returnToTitle();
   else if (screen === 'collections') engine.openCollections();
+  else if (screen === 'modes') engine.openModes();
   else if (screen === 'leader') engine.startNewRun();
   else hub.open(({ heroes: 'roster', summon: 'banner', goals: 'goals' } as const)[screen]);
 }

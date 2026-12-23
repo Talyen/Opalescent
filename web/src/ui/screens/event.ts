@@ -5,7 +5,7 @@ import { heroFigure } from '../heroFigure';
 import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
-  ACTS, actStopCount, type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
@@ -14,13 +14,16 @@ import { iconSvg, type IconName } from '../../icons';
 import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
+import { DAILY_NAME } from '../../daily';
+import type { SaveState } from '../../progression';
+import { begin, type Mode, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDEN, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
 import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../types';
 
 interface EventOffer {
-  id: Offering;
+  id: Offering | Mode;
   title: string;
   cta: string;
   /** A painting, an object cut out to lie in the scene, or a hero's figure. */
@@ -115,7 +118,7 @@ const ROADS: Record<RouteKind, { title: string; detail: string }> = {
 const ROUTE: EventDefinition = {
   scene: 'road',
   backdrop: null,
-  heading: (engine) => `Act ${ROMAN[engine.act - 1]}`,
+  heading: (engine) => engine.daily ? DAILY_NAME : `Act ${ROMAN[engine.act - 1]}`,
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', ...ROADS[kind]
@@ -386,7 +389,7 @@ const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
 };
 
 /** Screens that use the Pick 3 row. */
-export const isPickScreen = (screen: AppScreen) => screen in DEFINITIONS;
+export const isPickScreen = (screen: AppScreen) => screen === 'modes' || screen in DEFINITIONS;
 
 const definitionFor = (engine: CombatEngine) => DEFINITIONS[engine.screen] ?? CAMP;
 
@@ -411,9 +414,9 @@ const ROMAN = ['I', 'II', 'III', 'IV'];
 export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): string {
   const act = Math.min(engine.act, FINAL_ACT);
   const reached = engine.path.filter((stop) => stop.act === act);
-  const total = actStopCount(act);
+  const total = engine.actStops;
   const opening = act === 1 ? 1 : 0;
-  const bossAt = opening + ACTS[act - 1].forks;
+  const bossAt = opening + engine.forks;
   const at = end === 'won' ? total + 1 : reached.length;
   const marks: string[] = [];
   for (let i = 0; i < total; i++) {
@@ -425,7 +428,7 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): 
     marks.push(`<i class="${state} ${known ?? 'unknown'}" style="--i:${i}">${iconSvg(mark.icon, { size: known === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b></i>`);
   }
   const label = end === 'won' ? `Act ${act}, every stop passed` : `Act ${act}, stop ${Math.max(1, reached.length)} of ${total}`;
-  return `<div class="path-marks" role="img" aria-label="${label}"><span class="act-numeral" aria-hidden="true">${ROMAN[act - 1]}</span>${marks.join('')}</div>`;
+  return `<div class="path-marks" role="img" aria-label="${label}">${engine.daily ? '' : `<span class="act-numeral" aria-hidden="true">${ROMAN[act - 1]}</span>`}${marks.join('')}</div>`;
 }
 
 function htmlToElement(html: string): Element {
@@ -506,12 +509,24 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
   });
 }
 
-export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void) {
+export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void, save: SaveState) {
+  const MODES: EventDefinition = {
+    scene: 'road',
+    backdrop: PLACES.gate,
+    heading: () => 'Choose a Road',
+    continueLabel: 'Set Out',
+    offers: () => modeOffers(save),
+    choose: (_, id) => begin(engine, save, id as Mode),
+    finish: () => undefined
+  };
   let event = CAMP;
   let offers: EventOffer[] = [];
   let selected = 0;
   let skip = false;
   let scene = '';
+
+  /** Nothing is at stake yet, so the way back is the menu. */
+  const beforeRun = () => engine.screen === 'leader' || engine.screen === 'modes';
 
   function select(index: number, animateDetail = true) {
     selected = index;
@@ -539,7 +554,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;
       const after = offer.unavailable
         ? { health: h.currentHP, sanity: h.sanity }
-        : offer.changes?.find(c => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id);
+        : offer.changes?.find(c => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id as Offering);
       const { health } = after;
       const steps = [
         health !== h.currentHP ? `<i class="health ${health < h.currentHP ? 'loss' : ''}">${h.currentHP} → ${health}</i>` : '',
@@ -600,12 +615,12 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
       ${event.scene === 'event' ? `<div class="event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}" style="background-image:url(${offers[0].art})"></div>` : ''}
-      ${engine.screen === 'leader'
+      ${beforeRun()
         ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z" data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}">
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
+        ${event.scene === 'road' ? `<div class="road-head${engine.daily ? ' long' : ''}"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}
@@ -618,7 +633,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelector('#s-menu')!.addEventListener('click', () => {
       sound.unlock();
       sound.playModal();
-      if (engine.screen === 'leader') engine.returnToTitle();
+      if (beforeRun()) engine.returnToTitle();
       else openMenu();
     });
     host.querySelector('.shrine-cap .btn')!.addEventListener('click', () => {
@@ -698,7 +713,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   return {
     signature: () => `event:${engine.screen}:${engine.stopNumber}:${engine.choiceResult ?? ''}`,
     enter() {
-      event = definitionFor(engine);
+      event = engine.screen === 'modes' ? MODES : definitionFor(engine);
       if (!engine.choiceResult) {
         // Preserve the won battlefield and the original offers as the next battle loads.
         scene = event.backdrop ?? battleBackdrop();

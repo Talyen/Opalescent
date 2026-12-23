@@ -4,10 +4,10 @@ import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
 import type { SaveState } from '../../progression';
-import type { RunSnapshot } from '../../runSave';
-import { heroArt, type HeroId, makeHero, paintingStyle } from '../../content';
+import { heroArt, type HeroId, paintingStyle } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
+import { play, runLine } from '../modes';
 import { openSettings } from '../settingsSheet';
 
 /** Vespera opens a new game. Every other hero follows once they belong to the player. */
@@ -18,10 +18,6 @@ export interface MenuPages {
   /** Pages where the player can spend something now. */
   ready: () => { heroes: boolean; summon: boolean };
 }
-
-/** Where a saved run stands, such as Act II with Oriel. */
-const runLine = ({ act, leaderId }: RunSnapshot) =>
-  `Act ${['I', 'II', 'III'][act - 1]}${leaderId ? ` with ${makeHero(leaderId, 0).name}` : ''}`;
 
 const READY = '<i class="hub-dot" role="img" aria-label="Ready"></i>';
 
@@ -71,8 +67,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       enterLandscape();
       sound.unlock();
       sound.playConfirm();
-      if (run) engine.resumeRun(run);
-      else engine.startNewRun();
+      play(engine, save);
     });
     host.querySelector('#t-settings')!.addEventListener('click', () => {
       sound.unlock();

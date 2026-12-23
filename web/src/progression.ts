@@ -150,6 +150,10 @@ export interface SaveState {
   goals: GoalRecord;
   /** The run in progress, if any. */
   run: RunSnapshot | null;
+  /** The daily run in progress, kept apart, and the day's best win in rounds. */
+  dailyRun: RunSnapshot | null;
+  daily: { day: string; rounds: number | null };
+  lastMode: 'descent' | 'daily';
   journal: Journal;
   /** First-run lessons already shown. */
   lessons: LessonId[];
@@ -172,6 +176,8 @@ export interface RunRecord {
   curios: string[];
   battles: number;
   minutes: number;
+  /** Today's Road, which counts toward no feat of a full run. */
+  daily?: true;
 }
 
 /** How many finished runs the history keeps. */
@@ -202,6 +208,10 @@ export interface RunSpoilsSummary {
   materials: number;
   opals: number;
   chests: number[];
+  /** A won daily run: its rounds, the day's best, and whether it was the first win today. */
+  daily?: { rounds: number; best: number; first: boolean };
+  /** Whether this run opened Today's Road. */
+  dailyOpened: boolean;
   goals: GoalId[];
   charmFound?: CharmId;
   achievements: string[];
@@ -235,6 +245,9 @@ export function defaultSave(): SaveState {
     runs: [],
     achievements: [],
     run: null,
+    dailyRun: null,
+    daily: { day: '', rounds: null },
+    lastMode: 'descent',
     goals: emptyGoals(),
     runsCompleted: 0
   };
@@ -272,7 +285,8 @@ function readRuns(raw: unknown): RunRecord[] {
     [1, 2, 3].includes(r.act) && Array.isArray(r.party) && r.party.length > 0 && r.party.every(isHero))
     .map((r) => ({
       at: r.at, outcome: r.outcome, act: r.act, party: r.party, battles: amount(r.battles, 0), minutes: amount(r.minutes, 0),
-      curios: Array.isArray(r.curios) ? r.curios.filter((id: unknown) => typeof id === 'string' && isCurio(id)) : []
+      curios: Array.isArray(r.curios) ? r.curios.filter((id: unknown) => typeof id === 'string' && isCurio(id)) : [],
+      ...(r.daily === true && { daily: true as const })
     }))
     .slice(0, RUN_HISTORY);
 }
@@ -303,6 +317,9 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     journal: readJournal(parsed.journal),
     lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
     run: readRun(parsed.run),
+    dailyRun: readRun(parsed.dailyRun),
+    daily: { day: typeof parsed.daily?.day === 'string' ? parsed.daily.day : '', rounds: amount(parsed.daily?.rounds, 0) || null },
+    lastMode: parsed.lastMode === 'daily' ? 'daily' : 'descent',
     goals: readGoals(parsed.goals),
     ownedHeroes: owned.length >= 3 ? [...new Set(owned)] : base.ownedHeroes,
     ownedCharms,
@@ -567,6 +584,11 @@ export function averageHeroRate(): number {
   return 1 / expected;
 }
 
+/** Today's Road opens with the first act boss, when a player knows how an act goes. */
+export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
+/** Paid once a day, for the first win. */
+export const DAILY_PRIZE = { xp: 100, materials: 10 };
+
 /** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
 export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
 
@@ -574,14 +596,19 @@ export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.i
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
-  const chests = [...engine.stats.bossesDefeated];
+  const { daily: day } = engine;
+  const wasOpen = dailyOpen(save);
+  // A set party on a set road opens no act chest, clears no act and proves no leader.
+  const chests = day ? [] : [...engine.stats.bossesDefeated];
   const closed = closedOffers(save);
   // A deeper road pays twice for its battles and its boss.
   const { deepWins = 0, deepsOpened = [], deepsCleared = [] } = engine.stats;
   const wins = engine.stats.battlesWon + deepWins;
   let xp = wins * 15;
   let materials = Math.floor(wins / 2);
-  const earned = recordRun(save.goals, { battlesWon: engine.stats.battlesWon, bossesDefeated: chests, leader: engine.leaderId }, now);
+  const earned = recordRun(save.goals, {
+    battlesWon: engine.stats.battlesWon, bossesDefeated: engine.stats.bossesDefeated, leader: day ? null : engine.leaderId, chests
+  }, now);
   save.goals = earned.record;
   let opals = earned.opals;
 
@@ -592,6 +619,19 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     if (!save.clearedActs.includes(act)) {
       save.clearedActs.push(act);
       opals += FIRST_CLEAR_OPALS;
+    }
+  }
+
+  let daily: RunSpoilsSummary['daily'];
+  if (day && outcome === 'victory') {
+    const rounds = engine.stats.totalRounds;
+    const before = save.daily.day === day ? save.daily.rounds : null;
+    const best = Math.min(rounds, before ?? rounds);
+    daily = { rounds, best, first: before === null };
+    save.daily = { day, rounds: best };
+    if (daily.first) {
+      xp += DAILY_PRIZE.xp;
+      materials += DAILY_PRIZE.materials;
     }
   }
 
@@ -620,9 +660,9 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     const leader = engine.leaderId ?? party[0];
     save.runs = [{
       at: now.getTime(), outcome, act: Math.min(3, engine.act), party: [leader, ...party.filter((id) => id !== leader)],
-      curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats)
+      curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats), ...(day && { daily: true as const })
     }, ...save.runs].slice(0, RUN_HISTORY);
     achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }
-  return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  return { outcome, xp, materials, opals, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), goals: earned.completed, charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }

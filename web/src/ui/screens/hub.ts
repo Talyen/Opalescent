@@ -18,6 +18,7 @@ import {
 } from '../../progression';
 import { TECHNIQUES } from '../../techniques';
 import { playIdle } from '../artwork';
+import { play } from '../modes';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
@@ -464,8 +465,7 @@ export function createHubScreen(
     });
     host.querySelector('#h-play')?.addEventListener('click', () => {
       sound.playConfirm();
-      if (save.run) engine.resumeRun(save.run);
-      else engine.startNewRun();
+      play(engine, save);
     });
     bindRoster();
     const figure = host.querySelector<HTMLImageElement>('.hub-stage .hero-frame img');
