@@ -1,14 +1,14 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
 import { sound } from '../audio';
-import { heroArt, makeHero, paintingFace, paintingStyle, ROSTER, weaponArt } from '../content';
+import { heroArt, type HeroId, makeHero, paintingFace, paintingStyle, ROSTER, weaponArt } from '../content';
 import {
-  averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
+  averageHeroRate, type BannerKind, COPY_MATERIALS, heroRank, heroWaits, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
   type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_MATERIALS, SUMMON_HISTORY, weaponGrowth
 } from '../progression';
 import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
 import { openDialog } from './dialogs';
-import { resourceIcon } from './resources';
+import { amount, resourceIcon } from './resources';
 import { openRift, type Rift } from './summonRift';
 
 const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
@@ -33,28 +33,45 @@ function shares(save: SaveState, banner: BannerKind) {
 export function openOdds(save: SaveState, banner: BannerKind) {
   const featured = heroName(LIMITED_FEATURED_HERO);
   const rise = pullChance(SOFT_PITY_START) - pullChance(SOFT_PITY_START - 1);
+  // Every number a player might look for has its own row. Only what a number cannot say is a sentence.
+  const table = (rows: readonly (readonly [string, string])[]) => `<dl class="odds-table">${rows.map(([what, value]) => `<div><dt>${what}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  const chances = [
+    ['A hero', percent(pullChance(0))],
+    [`Each summon from the ${SOFT_PITY_START}th without a hero`, `+${percent(rise)}`],
+    [`The ${PITY_LIMIT}th summon without a hero`, 'Always a hero'],
+    ['All of this together, on average', percent(averageHeroRate())],
+    ['Otherwise, a signature weapon', 'Each equally likely']
+  ] as const;
+  const gains = [
+    ['A new hero', 'Joins you'],
+    ['A hero you have', `+1 Rank and ${COPY_MATERIALS} Materials`],
+    [`A hero at Rank ${MAX_HERO_RANK}`, `${SPARE_COPY_MATERIALS} Materials`],
+    ['A weapon, even before its hero joins', '+1 Tier'],
+    ['A finished weapon', `${SPARE_WEAPON_MATERIALS} Materials`]
+  ] as const;
   const rules = [
-    `Each summon costs ${PULL_COST} Opals. Ten cost ${PULL_COST * 10}, with the same odds as ten single summons.`,
-    `The chance of a hero is ${percent(pullChance(0))}. From the ${SOFT_PITY_START}th summon without one it rises by ${percent(rise).replace('%', '')} percentage points each time, and the ${PITY_LIMIT}th is always a hero.`,
-    `Counting the rising chance and the guarantee, ${percent(averageHeroRate())} of summons bring a hero.`,
-    ...(banner === 'limited'
-      ? [`A hero has a 50% chance to be ${featured}. If it is someone else, the next hero from Featured is always ${featured}.`]
-      : ['While heroes are missing from your collection, only they can answer. After that, every hero is equally likely.']),
-    'Featured and Standard count separately, and neither count is lost.',
-    `Every other summon brings a signature weapon, each hero’s equally likely. It rises 1 Tier, even before its hero joins. A finished weapon gives ${SPARE_WEAPON_MATERIALS} Materials instead.`,
-    `A hero you already have gains 1 Rank, up to ${MAX_HERO_RANK}, and gives 4 Materials. Past Rank ${MAX_HERO_RANK} it gives ${SPARE_COPY_MATERIALS}.`
+    banner === 'limited'
+      ? save.limitedGuaranteed ? `The last hero was someone else, so the next is always ${featured}.` : `If the next hero is not ${featured}, the one after always is.`
+      : 'Heroes you do not have come first. Once you have them all, each is equally likely.',
+    'Ten summons cost the same as ten single ones and have the same odds.',
+    'Featured and Standard count toward their own guarantee. Neither count is ever lost.'
   ];
   openDialog({
     label: `${NAMES[banner]} Details`,
     html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>${NAMES[banner]} Details</h2>
-        <ul class="odds-rules">${rules.map((rule) => `<li>${rule}</li>`).join('')}</ul>
         <h3 class="sheet-group">Your next hero</h3>
         <ul class="odds-heroes">${shares(save, banner).map(({ id, share }) => {
           const hero = makeHero(id, 0);
           return `<li class="${share ? '' : 'none'}"><img src="${hero.portraitPath}" alt=""/><span>${hero.name}</span><strong>${percent(share)}</strong></li>`;
         }).join('')}</ul>
+        <h3 class="sheet-group">Chances</h3>
+        ${table(chances)}
+        <h3 class="sheet-group">What you receive</h3>
+        ${table(gains)}
+        <h3 class="sheet-group">Good to know</h3>
+        <ul class="odds-rules">${rules.map((rule) => `<li>${rule}</li>`).join('')}</ul>
       </div>${CLOSE}
     </section>`
   });
@@ -62,14 +79,19 @@ export function openOdds(save: SaveState, banner: BannerKind) {
 
 export function openHistory(save: SaveState) {
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, materials }) => `<li class="${heroId ? 'hero' : ''}">
+  const waits = heroWaits(save.summons);
+  // Where each count stands now, so nobody has to add it up from the list.
+  const counts = ([['limited', save.limitedPity], ['standard', save.pity]] as const).map(([banner, since]) =>
+    `<div><dt>${NAMES[banner]}</dt><dd>${PITY_LIMIT - since === 1 ? 'Next summon is a hero' : `Hero within ${PITY_LIMIT - since} summons`}</dd></div>`).join('');
+  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, materials }, i) => `<li class="${heroId ? 'hero' : ''}">
     <span>${date.format(at)}</span><span>${NAMES[banner]}</span>
-    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : materials) ? `, +${materials} Materials` : ''}` : `${materials} Materials`}</strong></li>`);
+    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : materials) ? `, +${materials} Materials` : ''}` : `${materials} Materials`}${waits[i] ? `<small>${waits[i] === 1 ? 'First summon' : `After ${waits[i]} summons`}</small>` : ''}</strong></li>`);
   openDialog({
     label: 'Summon History',
     html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>Summon History</h2>
+        <dl class="odds-table">${counts}</dl>
         ${rows.length ? `<ul class="history">${rows.join('')}</ul>${rows.length === SUMMON_HISTORY ? `<p class="sheet-note">Only the last ${SUMMON_HISTORY} are kept.</p>` : ''}` : '<p class="sheet-note">Nothing summoned yet</p>'}
       </div>${CLOSE}
     </section>`
@@ -258,18 +280,26 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
 }
 
 /** Everything ten summons brought, heroes first. */
-export function openResults(save: SaveState, results: readonly PullResult[]) {
+export function openResults(save: SaveState, results: readonly PullResult[], then: { view: (id: HeroId) => void; /** Missing when it cannot be paid for. */ again?: () => void }) {
   sound.playModal();
   const materials = results.reduce((sum, r) => sum + r.materials, 0);
   const told = tell(save, results);
-  const cards = inOrder(told).map(({ hero, name, image, outcome }, i) =>
-    `<li class="${hero ? 'hero' : 'weapon'}" style="--i:${i}"><img src="${image}" alt=""/><span>${name}</span><small>${outcome}</small></li>`);
-  openDialog({
+  const cards = inOrder(told).map(({ hero, name, image, outcome, result }, i) => {
+    const face = `<img src="${image}" alt=""/><span>${name}</span><small>${outcome}</small>`;
+    return `<li class="${hero ? 'hero' : 'weapon'}" style="--i:${i}">${hero ? `<button type="button" data-view="${result.heroId}">${face}</button>` : face}</li>`;
+  });
+  const dialog = openDialog({
     label: 'Summoned',
     html: `<section class="sheet results z">
       <h2>Summoned</h2>
       <ul class="summoned">${cards.join('')}</ul>
-      <footer>${materials ? `<span class="hub-cost">${resourceIcon('materials')}+${materials} Materials</span>` : ''}<button type="button" class="btn" data-close data-autofocus>Continue</button></footer>
+      <footer>${materials ? `<span class="hub-cost">${resourceIcon('materials')}+${materials} Materials</span>` : ''}
+        <div>${then.again ? `<span class="hub-cost">${resourceIcon('opals')}${amount(PULL_COST * results.length)}</span><button type="button" class="btn btn-quiet" id="summon-again">Summon ×${results.length} Again</button>` : ''}
+        <button type="button" class="btn" data-close data-autofocus>Continue</button></div></footer>
     </section>`
   });
+  dialog.wrap.querySelector('#summon-again')?.addEventListener('click', () => { dialog.close(); then.again!(); });
+  for (const card of dialog.wrap.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+    card.addEventListener('click', () => { sound.playTab(); dialog.close(); then.view(card.dataset.view as HeroId); });
+  }
 }

@@ -27,16 +27,18 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const leader = engine.leaderId ?? (engine.heroes[0]?.id as HeroId | undefined);
   const art = win && leader ? heroArt(leader) : left ? PLACES.camp : battleBackdrop;
   const parts: string[] = [];
+  /** What was accomplished, apart from what it paid. */
+  const deeds: string[] = [];
   if (spoils) {
     if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
     if (spoils.materials > 0) parts.push(earned('materials', spoils.materials));
     if (spoils.opals > 0) parts.push(earned('opals', spoils.opals));
     for (const goal of GOALS) {
-      if (spoils.goals.includes(goal.id)) parts.push(`<span class="goal-done">${iconSvg('check')}${goal.title}</span>`);
+      if (spoils.goals.includes(goal.id)) deeds.push(`<span class="goal-done">${iconSvg('check')}${goal.title}</span>`);
     }
     for (const { id, name } of ACHIEVEMENTS) {
       // One that opened something is told by what it opened.
-      if (spoils.achievements.includes(id) && !spoils.opened.includes(id)) parts.push(`<span class="feat-done">${iconSvg('crown')}${name}</span>`);
+      if (spoils.achievements.includes(id) && !spoils.opened.includes(id)) deeds.push(`<span class="feat-done">${iconSvg('crown')}${name}</span>`);
     }
   }
   // What this run opened for the ones after it, or the nearest thing still to open.
@@ -56,6 +58,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   // The road ahead shows only when this run opened nothing itself.
   const openedHtml = !spoils ? '' : (opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '') + (spoils.opened.length ? '' : nextHtml);
   const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
+  const deedsHtml = deeds.length ? `<div class="result-deeds">${deeds.join('')}</div>` : '';
 
   // Who fought, and how far the run's XP carries each toward the next level. A diamond marks an upgrade ready now.
   const partyHtml = `<div class="result-party">${engine.heroes.map((h) => {
@@ -85,6 +88,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml}
       ${spoilsHtml}
+      ${deedsHtml}
       ${openedHtml}
       <div class="actions">
         <button type="button" class="btn" id="r-go">Play Again</button>

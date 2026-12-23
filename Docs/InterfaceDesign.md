@@ -28,7 +28,7 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for XP and Level, copper for Materials and Weapon, jade for Charm, ruby for Skills, gold for Rank, amethyst for Opals.
 
-**Show a resource where it is spent.** Put what the player holds against the cost beside the button. No screen carries a running total. Where something can be bought now, the thing itself turns opal: the level on a hero’s portrait and the word on their tab. The main menu and the run results, which have no such plate, use a small opal diamond.
+**Show a resource where it is spent.** Each page shows only what it spends, at the top beside Play: XP and Materials on Heroes, Opals on Summon and Goals. The button carries the price alone, and when the player is short it says how many more they need. One small opal diamond means something can be bought now, on a hero’s portrait, the main menu and the run results. A tab’s word turns opal for the same reason.
 
 Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 
@@ -117,4 +117,4 @@ Menus follow what players know from other games. Save invention for the battle.
 - **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
 - **A result shows who fought,** the XP they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
 
-Leave out a permanent currency bar, red notification badges, login pop-ups and locked modes marked “coming soon”.
+Leave out a currency bar that lists everything on every page, red notification badges, login pop-ups and locked modes marked “coming soon”.

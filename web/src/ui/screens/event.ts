@@ -9,13 +9,13 @@ import {
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
-import { HERO_ROLES, makeHero, type HeroId } from '../../content';
+import { HERO_ROLES, makeHero, type HeroId, ROSTER } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
-import type { SaveState } from '../../progression';
+import { heroLevel, type SaveState } from '../../progression';
 import { begin, type Mode, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
@@ -481,6 +481,12 @@ function cardFace(offer: EventOffer, scene: Scene) {
     ? `<img src="${offer.art}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
 
+/** Every choice says what it is where it stands, so none has to be opened to be known. A hero adds their level. */
+function nameTag(offer: EventOffer, save: SaveState) {
+  const hero = ROSTER.find((id) => id === offer.id);
+  return `<span class="offer-tag" aria-hidden="true">${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span>`;
+}
+
 function offerDetail(offer: EventOffer, outcome = false) {
   const text = outcome ? offer.outcome ?? offer.detail : offer.detail;
   return `<div class="detail-inner"><strong class="offer-name">${offer.title}</strong>${formatLines(text)}</div>`;
@@ -616,7 +622,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
-      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o, event.scene)}</button>`).join('');
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${cardFace(o, event.scene)}${event.scene === 'event' ? '' : nameTag(o, save)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
       <div class="key" style="background-image:url(${scene})"></div>
       <div class="dark"></div>
@@ -651,7 +657,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     // Going home is no help. A party with nothing to gain moves on, and never has ending the run chosen for it.
     const first = offers.findIndex((offer) => !offer.unavailable && offer.id !== 'retreat');
     skip = first < 0;
-    select(skip ? 0 : first, false);
+    // Whoever led last is the likeliest to lead again.
+    const led = engine.screen === 'leader' ? offers.findIndex((offer) => offer.id === save.runs.find((r) => !r.daily)?.party[0]) : -1;
+    select(led >= 0 ? led : skip ? 0 : first, false);
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
       // A screen can open under a resting mouse. Only a mouse that has moved is choosing.
       let resting = false;

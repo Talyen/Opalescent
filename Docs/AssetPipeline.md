@@ -30,7 +30,7 @@ preview_dir="$(mktemp -d)" &&
 ## Rebuild and inspect
 
 1. Run `python3 Scripts/stage_web_assets.py` from the root to rebuild the tracked assets. Check the output for skipped inputs and inspect the changed files, including the card sheet.
-2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale. Portraits crop the top centre of the sprite. When the face sits elsewhere, as on the Rime Wolf, add a focal crop to `PORTRAIT_FOCUS` in `process_assets.py`.
+2. When adding or retrimming sprites, update [foot contacts](CombatDesignPrinciples.md#footing-and-landscape-light) in `web/src/grounding.ts`. Check portraits, halos, clipping, hit areas and ground contact at gameplay scale. Portraits crop the top centre of the sprite. When the face sits elsewhere, as on the Rime Wolf, or is too small to read at 46px, as on the heroes, add a focal crop to `PORTRAIT_FOCUS` in `process_assets.py`.
 3. When changing a hero cutout, record the trimmed width, height and crown Y in [heroScale.ts](../web/src/heroScale.ts). Check the still and idle together in Collections and in both battle rows. Heroes, hero choices and Collections use the same body measurements.
 4. Follow the [browser checks](Development.md#browser-checks) for visible changes. Commit only the intended sources and corresponding outputs.
 

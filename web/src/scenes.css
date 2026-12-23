@@ -191,7 +191,6 @@
   /* Roads. The fork itself: two ways on, divided by one slanted cut. */
   .shrine[data-scene="road"] { --cut: 7vw; }
   .shrine[data-scene="road"] .key { filter: brightness(.3); }
-  .shrine[data-scene="road"] .dark { z-index: 1; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 88%, transparent), transparent 34% 52%, color-mix(in srgb, var(--ink-deep) 94%, transparent) 92%); }
   .shrine[data-scene="road"] .shrine-cap { z-index: auto; }
   .shrine[data-scene="road"] .shrine-party { z-index: 2; }
   .shrine[data-scene="road"] .offer-row { position: absolute; inset: 0; display: flex; gap: 0; }
@@ -372,4 +371,52 @@
 
 @media (max-aspect-ratio: 1/1) {
   .hub[data-page="roster"] .key { background-position: 14% 50%; }
+}
+
+/* ---------- Every choice is named where it stands ----------
+   The words about the chosen one gather in the middle, over the action, so reading and pressing stay in one place. */
+.offer-tag { display: none; }
+@media (min-aspect-ratio: 5/4) {
+  .offer-tag {
+    display: block;
+    font: 500 var(--fs-md)/1.2 var(--serif);
+    color: var(--text-muted);
+    text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep), 0 0 4px var(--ink-deep);
+    white-space: nowrap;
+    transition: color .18s;
+  }
+  .offer-tag small { margin-left: 4px; font-size: .78em; color: var(--gold-pale); opacity: .8; }
+  .offer:hover .offer-tag { color: var(--text-bright); }
+  .offer.sel .offer-tag { color: var(--text-bright); font-weight: 600; }
+
+  .shrine:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"]) {
+    .shrine-cap #offer-detail { left: 50%; max-width: 620px; }
+    .shrine-cap #offer-detail .offer-name { display: none; }
+  }
+  .shrine:is([data-scene="gate"], [data-scene="field"]) .shrine-cap { --detail-top: 528px; }
+  .shrine-party:not(:has(button)) + .shrine-cap:is([data-many="five"], [data-many="wide"]) { --detail-top: 510px; }
+  /* Objects of any shape stand on one line, so their names do too. */
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 222px; }
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img { position: absolute; inset: 0; }
+  .shrine[data-scene="spoils"] .offer-tag { margin-top: 32px; }
+  .shrine[data-scene="spoils"] .shrine-cap { --detail-top: 514px; }
+
+  /* The chosen road and the chosen part of Camp already carry their name with the action. */
+  .shrine:is([data-scene="road"], [data-scene="camp"]) .offer-tag { position: absolute; left: 50%; bottom: 0; translate: -50% 0; zoom: var(--scene-z); font-size: var(--fs-lg); }
+  .shrine:is([data-scene="road"], [data-scene="camp"]) .offer.sel .offer-tag { visibility: hidden; }
+  .shrine[data-scene="road"] .offer-tag { bottom: 104px; z-index: 1; color: var(--text); }
+  /* Each road carries its own shade, so its name can stand over it. */
+  .shrine[data-scene="road"] .dark { z-index: 0; background: var(--ink-deep); }
+  .shrine[data-scene="road"] .offer::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 88%, transparent), transparent 34% 52%, color-mix(in srgb, var(--ink-deep) 94%, transparent) 92%); }
+}
+@media (min-aspect-ratio: 5/4) and (pointer: coarse) and (hover: none) and (orientation: landscape) {
+  .offer-tag { font-size: clamp(14px, 4.2dvh, 18px); }
+  .offer { gap: 4px; }
+  .shrine-party:not(:has(button)) + .shrine-cap[data-many] { --stand: 46dvh; }
+  .shrine-party:has(button) + .shrine-cap[data-many] { --stand: 37dvh; }
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: min(100%, 36dvh); }
+  .shrine[data-scene="spoils"] .offer-tag { margin-top: 0; }
+  .shrine:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"]) .shrine-cap #offer-detail { --tip-width: min(560px, 84vw); bottom: 46px; background: none; box-shadow: none; }
+  .shrine:is([data-scene="road"], [data-scene="camp"]) .offer-tag { font-size: 20px; }
+  .shrine[data-scene="road"] .offer-tag { bottom: 60px; }
 }

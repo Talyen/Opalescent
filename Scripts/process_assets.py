@@ -239,6 +239,14 @@ def trim_sprite_exact_footline(img: Image.Image) -> Image.Image:
 # Square portrait crops for art whose face is not top-centre, as fractions of the
 # trimmed sprite: (left, top, size as a share of the width).
 PORTRAIT_FOCUS = {
+    "hero_bodyguard": (0.427, 0, 0.377),
+    "hero_crimson": (0.38, 0.026, 0.389),
+    "hero_duelist": (0.368, 0.004, 0.429),
+    "hero_flora": (0.365, 0.03, 0.361),
+    "hero_melanthe": (0.385, 0, 0.413),
+    "hero_ondine": (0.381, 0.086, 0.303),
+    "hero_sevra": (0.367, 0.004, 0.433),
+    "hero_ysabel": (0.435, 0.017, 0.284),
     "enemy_aurochs": (0.059, 0.187, 0.402),
     "enemy_scarab": (0.162, 0.266, 0.331),
     "enemy_shade": (0.025, 0, 0.466),

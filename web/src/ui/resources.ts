@@ -9,4 +9,7 @@ export const RESOURCES: Record<Resource, { name: string; icon: IconName; tone: s
   opals: { name: 'Opals', icon: 'gem', tone: 'var(--amethyst)' }
 };
 
+/** Large amounts are grouped, as 1,200. */
+export const amount = (n: number) => n.toLocaleString('en-US');
+
 export const resourceIcon = (key: Resource, size = 22) => iconSvg(RESOURCES[key].icon, { size, color: RESOURCES[key].tone });

@@ -148,9 +148,9 @@ test('a finished run pays its goals once and names them on the result', async ({
     engine.abandonRun();
   });
   await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
-  await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
+  await expect(page.locator('.result-deeds .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
   await expect(page.locator('.result-opened strong')).toContainText(['Iron Rose', 'The Mirror Altar']);
-  await expect(page.locator('.result-spoils .feat-done')).toHaveCount(0);
+  await expect(page.locator('.result-deeds .feat-done')).toHaveCount(0);
   await page.locator('.result-hero').first().click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
   await page.locator('.hub-tab[data-tab="goals"]').click();
@@ -190,7 +190,7 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await page.keyboard.press('Escape');
   await expect(page.locator('#h-history')).toBeFocused();
   await page.locator('#h-odds').click();
-  await expect(page.locator('.odds-rules')).toContainText('the 50th is always a hero');
+  await expect(page.locator('.odds-table').first()).toContainText('The 50th summon without a heroAlways a hero');
   await expect(page.locator('.odds-heroes li')).toHaveCount(ROSTER.length);
 });
 
@@ -220,7 +220,7 @@ test('ten summons cost ten, show the hero then weapons, and end on every result'
   for (const card of await results.locator('.summoned li').all()) await expect(card).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.hub-banner-actions')).toContainText('100 / 80 Opals');
+  await expect(page.locator('.hub-wallet')).toHaveText('100');
 });
 
 test('Esc steps past the build-up and each hero, and reduced motion has no build-up', async ({ page }) => {
@@ -339,7 +339,8 @@ test('the main menu opens each page, marks what can be spent and comes back', as
   await open(page);
   await expect(page.locator('#t-summon .hub-dot')).toBeVisible();
   await page.locator('#t-summon').click();
-  await expect(page.locator('.hub-banner-info')).toContainText('160 / 80 Opals');
+  await expect(page.locator('.hub-wallet')).toHaveText('160');
+  await expect(page.locator('.hub-banner-info')).toContainText('80 Opals');
   await rollSummons(page, 0.99);
   for (let i = 0; i < 2; i++) {
     await page.locator('#h-pull').click();
@@ -350,4 +351,33 @@ test('the main menu opens each page, marks what can be spent and comes back', as
   await expect(page.locator('#t-summon .hub-dot')).toHaveCount(0);
   await page.locator('#t-heroes').click();
   await expect(page.locator('.hub-detail-title')).toBeVisible();
+});
+
+test('ten summons can be repeated from their results, and a hero there opens their page', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 1650, limitedPity: 49 })));
+  await open(page);
+  await rollSummons(page, 0.4);
+  await page.locator('#t-summon').click();
+  await expect(page.locator('.hub-wallet')).toHaveText('1,650');
+  await page.locator('#h-pull10').click();
+  const results = page.locator('.sheet.results');
+  const skip = page.locator('#summon-skip');
+  const finish = async () => {
+    // Skip passes the build-up, then everything but a hero.
+    await expect(async () => {
+      if (await skip.isVisible()) await skip.click({ timeout: 500 });
+      else if (await page.locator('#summon-next').isVisible()) await page.locator('#summon-next').click({ timeout: 500 });
+      await expect(results).toBeVisible({ timeout: 700 });
+    }).toPass({ timeout: 12_000 });
+  };
+  await finish();
+  await page.locator('#summon-again').click();
+  await expect(page.locator('.hub-wallet')).toHaveText('50');
+  await finish();
+  // Nothing is left to pay for a third.
+  await expect(page.locator('#summon-again')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.hub-banner-actions')).toContainText('30 more needed');
+  await page.locator('[data-view="hero_ondine"]').click();
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Ondine');
 });

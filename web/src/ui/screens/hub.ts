@@ -7,12 +7,13 @@ import { sound } from '../../audio';
 import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, paintingStyle, ROSTER } from '../../content';
 import { ACT_BOSSES } from '../../enemies';
 import { PLACES } from '../../discoveries';
+import { DAILY_NAME, today } from '../../daily';
 import type { CombatEngine } from '../../engine';
 import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalProgress, goalProgress, resetsIn } from '../../goals';
 import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canGrow, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
+  applyHeroProgression, type BannerKind, DAILY_PRIZE, dailyOpen, canGrow, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
@@ -21,7 +22,7 @@ import { playIdle } from '../artwork';
 import { play } from '../modes';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
-import { type Resource, RESOURCES, resourceIcon } from '../resources';
+import { amount, type Resource, RESOURCES, resourceIcon } from '../resources';
 import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
 
 const DONE = `<span class="goal-check" role="img" aria-label="Done">${iconSvg('check', { size: 20 })}</span>`;
@@ -71,6 +72,7 @@ export function createHubScreen(
       return `<button type="button" class="hub-hero${ready ? ' ready' : ''}${sel ? ' sel' : ''}${owned ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-hero="${id}" aria-pressed="${sel}" aria-label="${name}${owned ? '' : ', not yet summoned'}${ready ? ', upgrade ready' : ''}">
         <img src="${portraitPath}" alt="" draggable="false"/>
         <span class="hub-badge">${owned ? `Lv ${heroLevel(save, id)}` : iconSvg('lock', { size: 18 })}</span>
+        ${ready ? '<i class="hub-dot"></i>' : ''}
       </button>`;
     }).join('');
   }
@@ -83,9 +85,15 @@ export function createHubScreen(
     </li>`).join('')}</ol>`;
   }
 
-  /** What the player holds against what this costs, shown only where it can be spent. */
-  const costLine = (resource: Resource, cost: number) =>
-    `${resourceIcon(resource)}${save[resource]} / ${cost} ${RESOURCES[resource].name}`;
+  /** What each page can spend, held once in the corner where players of the genre look for it. */
+  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['xp', 'materials'], banner: ['opals'], goals: ['opals'] };
+  const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}">${resourceIcon(key)}${amount(save[key])}</span>`).join('');
+
+  /** A price, and how far off it is when the player cannot pay it yet. */
+  const costLine = (resource: Resource, cost: number) => {
+    const missing = cost - save[resource];
+    return `<span class="hub-cost${missing > 0 ? ' short' : ''}">${resourceIcon(resource)}<span>${amount(cost)} ${RESOURCES[resource].name}${missing > 0 ? `<small>${amount(missing)} more needed</small>` : ''}</span></span>`;
+  };
 
   /** The panel's one action. A hero not yet recruited points to Summon instead. */
   function action(id: string, label: string, cost: number, resource: Resource, maxed: boolean): string {
@@ -93,7 +101,7 @@ export function createHubScreen(
     if (maxed) return '<footer><span class="hub-max">Complete</span></footer>';
     const short = save[resource] < cost;
     return `<footer>
-      <span class="hub-cost${short ? ' short' : ''}">${costLine(resource, cost)}</span>
+      ${costLine(resource, cost)}
       <button type="button" class="btn" id="${id}" ${short ? 'disabled' : ''}>${label}</button>
     </footer>`;
   }
@@ -203,6 +211,7 @@ export function createHubScreen(
 
   /** Redraws everything around the figure, so the hero keeps moving through tabs and upgrades. */
   function refresh() {
+    host.querySelector('.hub-wallet')!.innerHTML = wallet();
     host.querySelector('.hub-rail')!.innerHTML = renderRail();
     host.querySelector('.hub-sections')!.innerHTML = renderSections();
     host.querySelector('.hub-panel')!.innerHTML = PANELS[section]();
@@ -344,9 +353,13 @@ export function createHubScreen(
         : target > 1 && !done ? `<span class="goal-count">${progress} of ${target}</span>` : '';
       return `<li${done ? ' class="on"' : ''}><span>${title}</span>${steps}${done ? DONE : opals(pays)}</li>`;
     };
+    // Everything that starts over each day is listed in one place, whatever it pays.
+    const wonToday = save.daily.day === today() && save.daily.rounds !== null;
+    const road = dailyOpen(save) ? `<li${wonToday ? ' class="on"' : ''}><span>Win ${DAILY_NAME}</span>${wonToday ? DONE
+      : `<strong>${resourceIcon('xp', 20)}${DAILY_PRIZE.xp}</strong><strong>${resourceIcon('materials', 20)}${DAILY_PRIZE.materials}</strong>`}</li>` : '';
     const group = (title: string, period: 'daily' | 'weekly') => `<section>
       <header><h3>${title}</h3><span>Starts over in ${resetsIn(period, now)}</span></header>
-      <ul>${goals.filter((g) => g.period === period).map(goal).join('')}</ul></section>`;
+      <ul>${goals.filter((g) => g.period === period).map(goal).join('')}${period === 'daily' ? road : ''}</ul></section>`;
     const bosses = ACT_BOSSES.map(({ boss }, i) => {
       const act = i + 1;
       const { id, name, portraitPath } = makeEnemy(boss, 0);
@@ -391,12 +404,12 @@ export function createHubScreen(
         <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
         <p class="hub-sub">${
           isLimited
-            ? save.limitedGuaranteed ? `The next hero is ${featured.name}` : `Each hero has a 50% chance to be ${featured.name}. If not, the next one will be`
-            : 'Heroes you do not have come first'
+            ? save.limitedGuaranteed ? `The next hero is always ${featured.name}` : `The next hero has a 50% chance to be ${featured.name}. If not, the one after always is`
+            : missing().length ? 'Heroes you do not have come first' : 'Every hero is equally likely'
         }</p>
         ${isLimited ? '' : `<div class="hub-missing">${missing().map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
-          return `<img src="${portraitPath}" alt="${name}" draggable="false"/>`;
+          return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
         }).join('')}</div>`}
         <div class="hub-rates">
           <span>Chance of a hero <strong>${rate}%</strong></span>
@@ -406,15 +419,16 @@ export function createHubScreen(
           ${[1, 10].map((count) => {
             const short = save.opals < PULL_COST * count;
             return `<div><button type="button" class="btn" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
-              <span class="hub-cost${short ? ' short' : ''}">${costLine('opals', PULL_COST * count)}</span></div>`;
+              ${costLine('opals', PULL_COST * count)}</div>`;
           }).join('')}
         </div>
-        <div class="hub-outcome">${outcomeHtml}</div>
         <nav class="hub-links" aria-label="About summoning">
+          ${isLimited ? `<button type="button" class="hub-chip" data-view="${LIMITED_FEATURED_HERO}">View ${featured.name}</button>` : ''}
           <button type="button" class="hub-chip" id="h-odds">Details</button>
           <button type="button" class="hub-chip" id="h-history">History</button>
           <button type="button" class="hub-chip" id="h-earn">Earn Opals</button>
         </nav>
+        <div class="hub-outcome">${outcomeHtml}</div>
       </div>
     </div>`;
   }
@@ -444,6 +458,7 @@ export function createHubScreen(
             <button type="button" class="hub-tab${tab === 'banner' ? ' on' : ''}" data-tab="banner">Summon</button>
             <button type="button" class="hub-tab${tab === 'goals' ? ' on' : ''}" data-tab="goals">Goals</button>
           </div>
+          <div class="hub-wallet">${wallet()}</div>
           <button type="button" class="btn" id="h-play">${save.run ? 'Continue' : 'Play'}</button>
         </header>
         <div class="hub-body">
@@ -479,14 +494,11 @@ export function createHubScreen(
       stopIdle = playIdle(figure, makeHero(selectedHero, 0).spritePath);
     }
     for (const [id, count] of [['#h-pull', 1], ['#h-pull10', 10]] as const) {
-      host.querySelector(id)?.addEventListener('click', () => {
-        const results = summon(save, bannerKind, count);
-        if (!results) return;
-        sound.playConfirm();
-        onSaveChanged();
-        land(results);
-      });
+      host.querySelector(id)?.addEventListener('click', () => pull(count));
     }
+    host.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => { sound.playTab(); viewHero(btn.dataset.view as HeroId); });
+    });
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
     link('#h-odds', () => { sound.playModal(); openOdds(save, bannerKind); });
     link('#h-history', () => { sound.playModal(); openHistory(save); });
@@ -499,6 +511,21 @@ export function createHubScreen(
     host.querySelector<HTMLButtonElement>('.hub-tab.on')?.focus({ preventScroll: true });
   }
 
+  function pull(count: number) {
+    const results = summon(save, bannerKind, count);
+    if (!results) return;
+    sound.playConfirm();
+    onSaveChanged();
+    land(results);
+  }
+
+  /** From Summon to everything a hero can do, before or after they join. */
+  function viewHero(id: HeroId) {
+    selectedHero = id;
+    section = owns(id) ? 'level' : 'skills';
+    openTab('roster');
+  }
+
   /** Shows summons already in the save. One leaves its outcome on the page. Ten are gathered on a sheet. */
   function land(results: readonly PullResult[]) {
     const several = results.length > 1;
@@ -508,7 +535,9 @@ export function createHubScreen(
     // Where the player returns to once the reveal closes: the same button, or whatever can still be pressed.
     const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
     back.find(Boolean)?.focus({ preventScroll: true });
-    reveal(save, results, () => { if (several) openResults(save, results); });
+    reveal(save, results, () => {
+      if (several) openResults(save, results, { view: viewHero, again: save.opals >= PULL_COST * results.length ? () => pull(results.length) : undefined });
+    });
   }
 
   function showHero(id: HeroId) {

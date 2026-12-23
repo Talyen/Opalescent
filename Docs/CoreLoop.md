@@ -18,7 +18,7 @@ Permanent progression makes a hero more flexible and a little stronger. Curios m
 
 ### Before the descent
 
-Choose one **leader** from the roster. This is the main decision before a run. The leader fights alone at first and stays for the whole run. A leader may carry a small trait that shapes the run, such as tilting recruit offers toward a damage type.
+Choose one **leader** from the roster. This is the main decision before a run. The last run’s leader is already chosen. The leader fights alone at first and stays for the whole run. A leader may carry a small trait that shapes the run, such as tilting recruit offers toward a damage type.
 
 ### Three acts
 
@@ -172,13 +172,13 @@ There are no weapon banners or other banner types.
 - **A hero is guaranteed within 50 pulls.**
 - **The limited banner is a 50/50.** The guaranteed hero is either the featured limited hero or a random standard hero. After a loss, the next guaranteed hero is the featured one. A limited hero therefore costs at most 100 pulls.
 - Pity and the guarantee carry between limited banners.
-- **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details states the exact odds, the average rate and every rule. History keeps the last 200 summons. Change Details with the odds.
-- Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**.
+- **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
+- Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
 - **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All sixteen tiers together are worth 160 Materials, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
 - **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or their new rank, rise once the skin is gone.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.
-- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Materials as one sum. One summon leaves its outcome under the Summon buttons.
+- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Materials as one sum. A hero there opens their page. Summon ×10 Again shows its price, appears only when it can be paid for and never holds the first focus. One summon leaves its outcome under the Summon buttons.
 
 Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
 
@@ -194,7 +194,7 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | Act boss chests | 40, 80 and 160 by act | Once each per week |
 | First clear of an act | 40 | Once |
 
-A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page shows Today and This Week beside the three act bosses, whose portraits stay gray until their weekly chest is earned, and says when each list starts over. Each boss shows what its next win pays, with the first-clear bonus already added. Summon links there, and a result names any goal the run completed.
+A full week is worth 1,000 Opals, or 75 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends. The Goals page shows Today and This Week beside the three act bosses, whose portraits stay gray until their weekly chest is earned, and says when each list starts over. Each boss shows what its next win pays, with the first-clear bonus already added. Today’s Road joins Today once it is open, with what its first win pays. Summon links there, and a result names any goal the run completed.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -243,8 +243,8 @@ It follows the character screen players know from other hero collectors.
 - **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
 - **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills holds the choice between forms on each ability’s own line.
 - **An upgrade is an event.** The new level or tier lands large on the stage with what it gave, holds for two seconds and leaves. It never blocks the next press.
-- **One action per tab,** beside what the player has and what it costs. A hero not yet recruited shows the same tabs, and the action leads to Summon.
-- **Opal marks what can be afforded now:** the level on a portrait and the word on a tab.
+- **One action per tab,** beside what it costs. What the player has stands at the top of the page. A hero not yet recruited shows the same tabs, and the action leads to Summon.
+- **Opal marks what can be afforded now:** a diamond on a portrait and the word on a tab.
 - Up and down change hero. Left and right change tab. Everything fits without scrolling at 1280×720.
 
 ## Collections

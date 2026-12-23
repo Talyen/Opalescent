@@ -2656,13 +2656,17 @@ button:focus-visible {
   text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
 }
 .result-spoils span { display: flex; align-items: center; gap: 6px; }
-.result-spoils :is(.goal-done, .feat-done) { display: flex; align-items: center; gap: 5px; }
-.result-spoils .goal-done svg { color: var(--ally-hi); }
-.result-spoils .feat-done svg { color: var(--gold-light); }
+/* What was done sits under what it paid, smaller, and keeps to the dark side of the painting. */
+.result-deeds { display: flex; flex-wrap: wrap; gap: 6px 18px; max-width: 500px; margin: 0 0 28px; font-size: var(--fs-body); color: var(--text-muted); text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
+.result-spoils:has(+ .result-deeds) { margin-bottom: 12px; }
+.result-deeds span { display: flex; align-items: center; gap: 5px; }
+.result-deeds .goal-done svg { color: var(--ally-hi); }
+.result-deeds .feat-done svg { color: var(--gold-light); }
 /* The more a run brought home, the lower the words start, so the outcome never leaves the screen. */
 .result-center:has(.result-opened) { bottom: 56px; }
 .result-center:has(.result-opened) > b { font-size: 96px; }
-.result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 20px; }
+.result-center:has(.result-opened) :is(.result-spoils, .result-deeds, .result-opened) { margin-bottom: 20px; }
+.result-center .result-spoils:has(+ .result-deeds) { margin-bottom: 12px; }
 .result-opened { display: flex; flex-wrap: wrap; gap: 10px 26px; max-width: 820px; margin: 0 0 28px; padding: 0; list-style: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
 .result-opened li { display: flex; align-items: center; gap: 12px; }
 .result-opened img { width: 48px; height: 64px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
@@ -2722,7 +2726,9 @@ button:focus-visible {
 .hub-tab.on, .hub-chip.sel { border-image: var(--opal-line); color: var(--text-bright); }
 
 .hub-back { margin-right: 12px; }
-.hub-top .btn { margin-left: auto; height: 44px; padding: 0 22px; font-size: var(--fs-md); }
+.hub-wallet { display: flex; gap: 22px; margin-left: auto; font: 500 var(--fs-md) var(--serif); font-variant-numeric: tabular-nums; color: var(--text-bright); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
+.hub-wallet span { display: flex; align-items: center; gap: 7px; }
+.hub-top .btn { height: 44px; padding: 0 22px; font-size: var(--fs-md); }
 .hub-body { min-height: 0; }
 
 .hub-roster {
@@ -2753,10 +2759,11 @@ button:focus-visible {
   cursor: pointer;
   transition: transform .16s var(--ease), border-color .16s;
 }
-.hub-hero img { width: 100%; height: 100%; border-radius: inherit; corner-shape: inherit; object-fit: cover; object-position: 50% 14%; }
+/* The face stands to the left, clear of the level. */
+.hub-hero img { display: block; width: 78%; height: 100%; border-radius: inherit; corner-shape: inherit; object-fit: cover; object-position: 50% 30%; mask-image: linear-gradient(90deg, black 74%, transparent); }
 .hub-hero.gilded { border-color: var(--gold); }
 .hub-hero:hover { border-color: var(--opal); }
-.hub-hero.sel { border-color: transparent; background: var(--opal-rim) border-box; transform: translateX(8px); box-shadow: var(--contour); }
+.hub-hero.sel { border-color: transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, var(--opal-rim) border-box; transform: translateX(8px); box-shadow: var(--contour); }
 .hub-hero.locked img { filter: grayscale(1) brightness(.45); }
 .hub-badge {
   position: absolute;
@@ -2769,8 +2776,7 @@ button:focus-visible {
   font-weight: 600;
   color: var(--gold-pale);
 }
-.hub-hero.ready .hub-badge { background: var(--opal-rim) border-box; background-size: 90px; color: var(--ink-deep); text-shadow: none; }
-/* On the main menu, a page where something can be spent now. */
+/* Something can be spent here now. The same small opal marks it on the menu, a portrait and a result. */
 .hub-dot {
   position: absolute;
   top: -5px;
@@ -2911,6 +2917,7 @@ button:focus-visible {
 .hub-panel footer { margin-top: auto; display: flex; align-items: center; justify-content: flex-end; gap: 18px; padding-top: 6px; }
 .hub-cost { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font: var(--fs-body) var(--serif); color: var(--text); font-variant-numeric: tabular-nums; }
 .hub-cost, .hub-pull-result strong { white-space: nowrap; }
+.hub-cost small { display: block; font-size: var(--fs-xs); line-height: 1.15; color: var(--text-muted); }
 .hub-cost.short { color: var(--foe-bright); }
 .hub-max { font: 500 var(--fs-md) var(--serif); color: var(--gold-light); }
 
@@ -2956,7 +2963,9 @@ button:focus-visible {
 .hub-banner-info h3 { margin: 6px 0 2px -4px; font: italic 500 92px/1 var(--serif); color: var(--text-bright); text-shadow: 0 4px 24px var(--ink-deep); }
 .hub-banner .hub-sub { color: var(--text); text-wrap: balance; }
 .hub-missing { display: flex; gap: 10px; }
-.hub-missing img { width: 62px; height: 62px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
+.hub-missing button { cursor: pointer; }
+.hub-missing img { display: block; width: 62px; height: 62px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); transition: filter .16s; }
+.hub-missing button:hover img { filter: brightness(1.15); }
 .hub-rates { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: var(--fs-sm); color: var(--text); }
 .hub-rates strong { color: var(--gold-light); }
 .hub-banner-actions .btn { height: 50px; padding: 0 30px; }
@@ -2992,7 +3001,7 @@ button:focus-visible {
 .hub-banner-actions .hub-cost { margin: 0; }
 /* The result has its own place, so nothing moves when it lands. */
 .hub-outcome { min-height: 60px; display: flex; align-items: center; }
-.hub-links { display: flex; gap: 26px; }
+.hub-links { display: flex; gap: 26px; margin-top: 14px; }
 .hub-pull-result { display: flex; align-items: center; gap: 12px; }
 .hub-pull-result img { width: 56px; height: 56px; border-radius: var(--cut-sm); corner-shape: bevel; object-fit: cover; }
 .hub-pull-result :is(strong, span):has(svg) { display: flex; align-items: center; gap: 8px; }
@@ -3083,7 +3092,8 @@ button:focus-visible {
 .sheet-body:focus-visible { box-shadow: inset 0 0 0 2px var(--opal); }
 .sheet-close { position: absolute; top: 14px; right: 16px; display: grid; place-items: center; width: 48px; height: 48px; font: 40px/1 var(--serif); color: var(--text-muted); }
 .sheet-close:hover { color: var(--text-bright); }
-.sheet-group { margin: 26px 0 4px; font: italic 500 var(--fs-lg)/1.2 var(--serif); color: var(--text-muted); }
+.sheet-group { margin: 26px 0 4px; font: italic 500 var(--fs-lg)/1.2 var(--serif); color: var(--text-bright); }
+.odds-table + :is(.history, .sheet-note) { margin-top: 26px; }
 .sheet-group:first-child { margin-top: 12px; }
 .sheet-note { margin: 0 0 12px; font-size: var(--fs-body); line-height: 1.35; color: var(--text-muted); text-wrap: pretty; }
 .sheet-body > .sheet-note:first-child { margin-top: 14px; }
@@ -3130,13 +3140,17 @@ button:focus-visible {
 .guide-words > div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .guide-words dt { font-size: var(--fs-md); }
 .guide-words dd { margin: 0; }
-.sheet-body :is(.set-row, .guide-topic, .guide-words > div, .odds-rules li, .history li):last-child { border-bottom: 0; }
+.sheet-body :is(.set-row, .guide-topic, .guide-words > div, .odds-table > div, .odds-rules li, .history li):last-child { border-bottom: 0; }
 .credits h3 { margin: 0 0 12px; font: italic 500 44px/1 var(--serif); color: var(--text-bright); }
 .credits h4 { margin: 22px 0 2px; font: italic 500 var(--fs-md) var(--serif); color: var(--text-muted); }
 .credits p { margin: 0; font-size: var(--fs-body); line-height: 1.35; color: var(--text); }
 
 .odds-rules { margin: 14px 0 0; padding: 0; list-style: none; }
 .odds-rules li { padding: 9px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-body); line-height: 1.35; color: var(--text); text-wrap: pretty; }
+.odds-table { margin: 0; }
+.odds-table > div { display: flex; justify-content: space-between; gap: 24px; padding: 8px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-body); }
+.odds-table dt { color: var(--text); }
+.odds-table dd { margin: 0; text-align: right; color: var(--gold-light); font-variant-numeric: tabular-nums; }
 .odds-heroes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 8px 0 0; padding: 0; list-style: none; }
 .odds-heroes li { display: flex; align-items: center; gap: 14px; padding: 7px 0; font-size: var(--fs-body); color: var(--text); }
 .odds-heroes img { width: 48px; height: 48px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); corner-shape: bevel; }
@@ -3146,19 +3160,25 @@ button:focus-visible {
 .history li { display: grid; grid-template-columns: 1.2fr .8fr 1.6fr; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-body); color: var(--text-muted); }
 .history strong { font-weight: 500; text-align: right; color: var(--text); }
 .history .hero strong { font-weight: 600; color: var(--gold-light); }
+.history small { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
 
 .sheet.results { display: flex; flex-direction: column; gap: 22px; width: min(820px, calc(100vw / var(--ui) - 32px)); height: auto; max-height: calc(100dvh / var(--ui) - 32px); padding: 28px 34px; }
 .summoned { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; min-height: 0; }
 .summoned li { position: relative; box-sizing: border-box; display: grid; place-content: end center; justify-items: center; gap: 4px; flex: 0 0 calc((100% - 56px) / 5); height: 164px; overflow: hidden; border-radius: var(--cut-md); corner-shape: bevel; border: 3px solid transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, var(--opal-rim) border-box; font-size: var(--fs-md); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 10px var(--ink-deep); }
 .summoned .weapon { border-color: transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, color-mix(in srgb, var(--text-muted) 34%, var(--ink)) border-box; }
+.summoned .hero img { height: 74%; }
 .summoned .weapon img { object-position: 50% 42%; }
 .summoned .weapon span { font-weight: 400; color: var(--text); text-align: center; line-height: 1.1; }
 .summoned img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; mask-image: linear-gradient(black 55%, transparent); }
-.summoned li > :not(img) { z-index: 1; }
+.summoned li:has(button) { display: block; }
+.summoned button { position: absolute; inset: 0; display: grid; place-content: end center; justify-items: center; gap: 4px; cursor: pointer; }
+.summoned button:hover img { filter: brightness(1.12); }
+.summoned :is(li, button) > :not(img, button) { z-index: 1; }
 .summoned span { font-weight: 600; color: var(--text-bright); }
 .summoned small { padding-bottom: 8px; font-size: var(--fs-xs); line-height: 1; color: var(--gold-light); }
 .sheet.results footer { display: flex; align-items: center; }
-.sheet.results footer .btn { margin-left: auto; }
+.sheet.results footer > div { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.sheet.results footer > div .hub-cost { margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .summoned li { animation: offer-in .3s var(--ease) calc(var(--i) * 45ms) both; }
 }
@@ -3203,7 +3223,9 @@ button:focus-visible {
   .result-center:has(.result-opened) > b { font-size: 72px; }
   .result-center:has(.result-opened) .result-path { display: flex; align-items: center; gap: 22px; }
   .result-center:has(.result-opened) .result-path > span { margin: 0; }
-  .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 12px; }
+  .result-center:has(.result-opened) :is(.result-spoils, .result-deeds, .result-opened) { margin-bottom: 12px; }
+  .result-center .result-spoils:has(+ .result-deeds) { margin-bottom: 6px; }
+  .result-deeds { max-width: 460px; gap: 2px 14px; font-size: 15px; }
   .result-opened { gap: 6px 18px; max-width: 1000px; }
   .result-opened img { width: 36px; height: 46px; }
 }

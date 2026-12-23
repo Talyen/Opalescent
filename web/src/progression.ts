@@ -121,7 +121,7 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
 export const LEVEL_COSTS = [0, 40, 120, 240, 400, 800, 1600] as const; // index = current level (1..6)
 export const RANK_COSTS = [0, 40, 60, 80, 100] as const; // index = current rank (1..4)
 /** Materials from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
-const COPY_MATERIALS = 4;
+export const COPY_MATERIALS = 4;
 export const SPARE_COPY_MATERIALS = RANK_COSTS[1];
 /** Materials from a weapon that is already finished. */
 export const SPARE_WEAPON_MATERIALS = 3;
@@ -588,6 +588,23 @@ export function summon(save: SaveState, banner: BannerKind, count: number, rng: 
   const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;
+}
+
+/** How many summons each hero in the history took, by its place in the list. 0 for a weapon, or where the count began before the list does. */
+export function heroWaits(summons: readonly SummonRecord[]): number[] {
+  const waits = summons.map(() => 0);
+  // A full list has dropped its oldest summons, so the first hero of each banner has no known start.
+  const whole = summons.length < SUMMON_HISTORY;
+  const since: Record<BannerKind, number | null> = { standard: whole ? 0 : null, limited: whole ? 0 : null };
+  for (let i = summons.length - 1; i >= 0; i--) {
+    const { banner, heroId } = summons[i];
+    const count = since[banner];
+    if (count !== null) since[banner] = count + 1;
+    if (!heroId) continue;
+    waits[i] = count === null ? 0 : count + 1;
+    since[banner] = 0;
+  }
+  return waits;
 }
 
 /** The share of summons that bring a hero in the long run, counting the rising chance and the guarantee. */

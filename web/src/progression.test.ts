@@ -4,6 +4,7 @@ import { CombatEngine } from './engine';
 import { readRun } from './runSave';
 import { TECHNIQUES } from './techniques';
 import {
+  heroWaits,
   applyHeroProgression,
   averageHeroRate,
   bankRunRewards,
@@ -34,7 +35,8 @@ import {
   summon,
   upgradeWeapon,
   weaponGrowth,
-  weaponTier
+  weaponTier,
+  type SummonRecord
 } from './progression';
 
 describe('progression', () => {
@@ -344,5 +346,20 @@ describe('exported progress', () => {
     expect(save.xp).toBeGreaterThanOrEqual(0);
     expect(save.heroLevels).toEqual({ hero_duelist: 7 });
     expect(save.summons).toEqual([]);
+  });
+});
+
+describe('summon history', () => {
+  const list = (kinds: string): SummonRecord[] => [...kinds].map((kind, at) => ({
+    at, banner: kind.toLowerCase() === 's' ? 'standard' : 'limited', materials: 0, ...(kind === kind.toUpperCase() ? { heroId: 'hero_flora' } : { weapon: 'hero_flora' })
+  }) as SummonRecord).reverse();
+
+  it('counts each hero on its own banner, from the oldest summon', () => {
+    expect(heroWaits(list('ssSlsLS')).reverse()).toEqual([0, 0, 3, 0, 0, 2, 2]);
+  });
+
+  it('leaves out a count that began before a full list does', () => {
+    const waits = heroWaits(list(`${'s'.repeat(SUMMON_HISTORY - 3)}SsS`)).reverse();
+    expect(waits.slice(-3)).toEqual([0, 0, 2]);
   });
 });
