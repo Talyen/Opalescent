@@ -1,6 +1,6 @@
 # Main character, male version, round two, 23 December 2026
 
-The [first round](MainCharacterMale-2026-12-23.md) copied the female design too literally: the laced corset, the shirt off one shoulder, the braid. **He needs his own clothing and design with a similar mood.** He is not final yet.
+The [first round](MainCharacterMale-2026-12-23.md) copied the female design too literally: the laced corset, the shirt off one shoulder, the braid. **He needs his own clothing and design with a similar mood.** **N2, second take, is the favorite** and is refined in [round three](MainCharacterMaleRound3-2026-12-23.md).
 
 ## What carries over
 

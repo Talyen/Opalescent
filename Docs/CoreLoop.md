@@ -227,7 +227,7 @@ A new player's first Play tells the story before the leader choice. Four paintin
 
 - **It teaches the cut.** The player's first swipe is part of the story, so a first summon is already familiar.
 - **It plays once.** Skip and `Esc` end it at any point. Settings can play it again under Progress. A save from before it existed never sees it unasked.
-- **The player is never shown yet.** The fourth painting is the player's own moment and takes the main character's art once it is ready. The [female design](Studies/MainCharacterVariants-2026-12-23.md) is final and the [male one](Studies/MainCharacterMaleRound2-2026-12-23.md) is in progress.
+- **The player is never shown yet.** The fourth painting is the player's own moment and takes the main character's art once it is ready. The [female design](Studies/MainCharacterVariants-2026-12-23.md) is final and the [male one](Studies/MainCharacterMaleRound3-2026-12-23.md) is in progress.
 - It uses paintings the game already has. Keep each scene to what can be read in a few seconds.
 
 ## Main menu and modes
