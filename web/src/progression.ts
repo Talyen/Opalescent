@@ -1,7 +1,7 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
 import { MAX_HERO_LEVEL, MAX_WEAPON_TIER } from './limits';
-import { earnAchievements, readAchievements } from './achievements';
+import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
@@ -189,6 +189,8 @@ export interface RunSpoilsSummary {
   goals: GoalId[];
   charmFound?: CharmId;
   achievements: string[];
+  /** Achievements that opened a curio or event with this run. */
+  opened: string[];
 }
 
 export function defaultSave(): SaveState {
@@ -528,6 +530,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
   const chests = [...engine.stats.bossesDefeated];
+  const closed = closedOffers(save);
   let xp = engine.stats.battlesWon * 15;
   let materials = Math.floor(engine.stats.battlesWon / 2);
   const earned = recordRun(save.goals, { battlesWon: engine.stats.battlesWon, bossesDefeated: chests, leader: engine.leaderId }, now);
@@ -565,5 +568,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     }, ...save.runs].slice(0, RUN_HISTORY);
     achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }
-  return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound, achievements };
+  return { outcome, xp, materials, opals, chests, goals: earned.completed, charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }

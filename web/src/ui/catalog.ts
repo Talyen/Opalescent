@@ -1,3 +1,4 @@
+import { OPENINGS } from '../achievements';
 import { outcomes, resolveArt, type ResolveOutcome } from '../afflictions';
 import { BATTLE_BACKGROUNDS, HABIT, type HeroId, makeEnemy, makeHero, ROSTER, STARTER_ROSTER } from '../content';
 import { type Journal, PLACES } from '../discoveries';
@@ -107,16 +108,17 @@ export function catalog(journal: Journal) {
     entry.art.push({ path: `assets/cards/${charm.id}.webp`, name: charm.name, owner: charm.id });
     entry.details.push(['Effect', charm.detail]);
   }
+  const opening = (id: string) => OPENINGS.find(({ opens }) => ('curio' in opens ? opens.curio : opens.event) === id);
   for (const { curio, id } of REWARDS) {
     if (!curio) continue;
-    const entry = add(curio.id, 'Curios', curio.name, 'Curio', 'Claim from a curio offer');
+    const entry = add(curio.id, 'Curios', curio.name, 'Curio', opening(id) ? `${opening(id)!.how}, then claim from a curio offer` : 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
     entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });
     entry.details.push(['Effect', curio.description]);
   }
   for (const id of Object.keys(EVENTS) as EventId[]) {
     const event = EVENTS[id];
-    const entry = add(id, 'Events', event.heading, 'Event', 'Visit an event on the road');
+    const entry = add(id, 'Events', event.heading, 'Event', opening(id) ? `${opening(id)!.how}, then visit an event on the road` : 'Visit an event on the road');
     entry.art.push({ path: eventArt(id), name: event.heading, owner: id });
     if (isStory(id)) {
       const hero = storyFor(id).hero;

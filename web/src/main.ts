@@ -3,6 +3,7 @@ import '@fontsource-variable/eb-garamond/wght-italic.css';
 import './styles.css';
 import './collections.css';
 import './scenes.css';
+import { closedOffers, earnAchievements } from './achievements';
 import { trackDiscoveries } from './discoveries';
 import { createCollections } from './ui/screens/collections';
 import { sound } from './audio';
@@ -60,6 +61,8 @@ async function bootstrap() {
     engine.ownedRoster = [...save.ownedHeroes];
     engine.heroModifier = (hero) => applyHeroProgression(save, hero);
     engine.leaderReach = (id) => leaderReach(save, id);
+    engine.closedOffers = () => closedOffers(save);
+    earnAchievements(save);
     track(engine, stage.settledBackdrop, true);
   };
   // Independent scenery rolls keep combat replays unchanged.

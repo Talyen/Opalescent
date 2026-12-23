@@ -299,6 +299,7 @@
 .feats li > div { flex: 1; }
 .feats img { width: 78px; height: 104px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); filter: grayscale(1) brightness(.75); }
 .feats b { display: block; font: italic 500 28px/1.15 var(--serif); }
+.feats small { display: block; margin-top: 2px; font: italic var(--fs-body)/1.25 var(--serif); color: var(--gold-light); }
 .feats .done { color: var(--text); }
 .feats .done b { color: var(--text-bright); }
 .feats .done img { filter: none; }

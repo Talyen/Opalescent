@@ -1,5 +1,6 @@
 // Heroes, Summon and Goals, three pages of the main menu: one hero beside what they can still gain, the summons,
 // and how Opals are earned.
+import { closedOffers, openedSince } from '../../achievements';
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
@@ -17,6 +18,7 @@ import {
 } from '../../progression';
 import { TECHNIQUES } from '../../techniques';
 import { playIdle } from '../artwork';
+import { openingFace } from '../openings';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import { heroesMet, openHistory, openOdds, openResults, reveal } from '../summonSheets';
@@ -203,13 +205,16 @@ export function createHubScreen(
   }
 
   /** An upgrade is met on the hero, in the middle of the stage: what was reached, then what it gave. */
-  function celebrate(title: string, growth: Growth | undefined) {
+  function celebrate(title: string, growth: Growth | undefined, closed: ReturnType<typeof closedOffers>) {
     const stage = host.querySelector<HTMLElement>('.hub-stage')!;
     stage.querySelector('.hub-gain')?.remove();
     const gain = document.createElement('div');
     gain.className = 'hub-gain';
     gain.setAttribute('role', 'status');
-    gain.innerHTML = `<strong>${title}</strong>${growth?.name ? `<b>${growth.name}</b>` : ''}${growth ? formatLines(growth.detail) : ''}`;
+    gain.innerHTML = `<strong>${title}</strong>${growth?.name ? `<b>${growth.name}</b>` : ''}${growth ? formatLines(growth.detail) : ''}${openedSince(save, closed).map((a) => {
+      const { name, kind } = openingFace(a);
+      return `<b>New ${kind}: ${name}</b>`;
+    }).join('')}`;
     stage.append(gain);
     window.setTimeout(() => gain.remove(), 2600);
   }
@@ -250,15 +255,17 @@ export function createHubScreen(
     });
     host.querySelector('#h-level')?.addEventListener('click', () => {
       if (!canLevel(save, selectedHero)) return;
+      const closed = closedOffers(save);
       grow(levelUpHero(save, selectedHero));
       const lv = heroLevel(save, selectedHero);
-      celebrate(`Level ${lv}`, levelGrowth(selectedHero).find((step) => step.at === lv));
+      celebrate(`Level ${lv}`, levelGrowth(selectedHero).find((step) => step.at === lv), closed);
     });
     host.querySelector('#h-weapon')?.addEventListener('click', () => {
       if (!canUpgradeWeapon(save, selectedHero)) return;
+      const closed = closedOffers(save);
       grow(upgradeWeapon(save, selectedHero));
       const tier = weaponTier(save, selectedHero);
-      celebrate(`Tier ${tier}`, weaponGrowth(selectedHero).find((step) => step.at === tier));
+      celebrate(`Tier ${tier}`, weaponGrowth(selectedHero).find((step) => step.at === tier), closed);
     });
     host.querySelector('#h-recruit')?.addEventListener('click', () => {
       sound.playConfirm();

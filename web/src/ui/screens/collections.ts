@@ -11,6 +11,7 @@ import { iconSvg } from '../../icons';
 import { heroMeasurements } from '../../heroScale';
 import { motionClips } from '../../motion';
 import { persistSave, type RunRecord, type SaveState } from '../../progression';
+import { openingFace } from '../openings';
 import { bindViewer, playIdle } from '../artwork';
 import { type Art, catalog, categories, type Category, type Entry } from '../catalog';
 import { el, formatLines } from '../dom';
@@ -49,9 +50,10 @@ function runHistory(runs: readonly RunRecord[]) {
 /** Every achievement, painted in color once earned. */
 function achievements(earned: readonly string[]) {
   return `<div class="filters"><span>${earned.length} / ${ACHIEVEMENTS.length} earned</span></div>
-    <ul class="feats" data-scroll tabindex="0">${ACHIEVEMENTS.map(({ id, name, how, art }) => {
+    <ul class="feats" data-scroll tabindex="0">${ACHIEVEMENTS.map(({ id, name, how, art, opens }) => {
       const done = earned.includes(id);
-      return `<li class="${done ? 'done' : ''}"><img src="${art}" alt="" loading="lazy"><div><b>${name}</b><span>${how}</span></div>${done ? iconSvg('check', { size: 24 }) : ''}</li>`;
+      const gift = opens ? `<small>${done ? 'Opened' : 'Opens'} ${openingFace({ opens }).name}</small>` : '';
+      return `<li class="${done ? 'done' : ''}"><img src="${art}" alt="" loading="lazy"><div><b>${name}</b><span>${how}</span>${gift}</div>${done ? iconSvg('check', { size: 24 }) : ''}</li>`;
     }).join('')}</ul>`;
 }
 

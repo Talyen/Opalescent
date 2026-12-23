@@ -150,6 +150,6 @@ test('achievements take their color once earned', async ({ page }) => {
   await open(page);
   await page.locator('#t-collections').click();
   await page.getByRole('button', { name: 'Achievements', exact: true }).click();
-  await expect(page.locator('.feats li')).toHaveCount(12);
+  await expect(page.locator('.feats li')).toHaveCount(16);
   await expect(page.locator('.feats .done b')).toHaveText(['First Light', 'Proven']);
 });

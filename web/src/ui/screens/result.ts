@@ -2,7 +2,7 @@
 import { sound } from '../../audio';
 import { PLACES } from '../../discoveries';
 import type { CombatEngine } from '../../engine';
-import { ACHIEVEMENTS } from '../../achievements';
+import { ACHIEVEMENTS, nextOpening, OPENINGS } from '../../achievements';
 import { GOALS } from '../../goals';
 import { iconSvg } from '../../icons';
 import { reducedMotion } from '../../settings';
@@ -12,11 +12,10 @@ import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
   canLevel, canUpgradeWeapon, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
 } from '../../progression';
+import { openingFace } from '../openings';
 import { pathMarks } from './event';
 
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
-
-const ROMAN = ['I', 'II', 'III'];
 
 /** Defeat falls on the landscape of the battle that was lost; Victory belongs to its leader. Retreat leaves from the Camp. */
 export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState,
@@ -30,20 +29,28 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
     if (spoils.materials > 0) parts.push(earned('materials', spoils.materials));
     if (spoils.opals > 0) parts.push(earned('opals', spoils.opals));
-    if (spoils.chests.length > 0) {
-      parts.push(`<span>Chest ${spoils.chests.map((a) => ROMAN[a - 1]).join(', ')}</span>`);
-    }
     for (const goal of GOALS) {
       if (spoils.goals.includes(goal.id)) parts.push(`<span class="goal-done">${iconSvg('check')}${goal.title}</span>`);
     }
     for (const { id, name } of ACHIEVEMENTS) {
-      if (spoils.achievements.includes(id)) parts.push(`<span class="feat-done">${iconSvg('crown')}${name}</span>`);
-    }
-    if (spoils.charmFound) {
-      const c = charmById(spoils.charmFound);
-      if (c) parts.push(`<span>Charm: <strong>${c.name}</strong></span>`);
+      // One that opened something is told by what it opened.
+      if (spoils.achievements.includes(id) && !spoils.opened.includes(id)) parts.push(`<span class="feat-done">${iconSvg('crown')}${name}</span>`);
     }
   }
+  // What this run opened for the ones after it, or the nearest thing still to open.
+  const found = (kind: string, name: string, picture: string) =>
+    `<li><img src="${picture}" alt="" draggable="false"/><div><small>New ${kind}</small><strong>${name}</strong></div></li>`;
+  const charm = spoils?.charmFound && charmById(spoils.charmFound);
+  const opened = OPENINGS.filter((a) => spoils?.opened.includes(a.id)).map((a) => {
+    const { name, art: picture, kind } = openingFace(a);
+    return found(kind, name, picture);
+  });
+  if (charm) opened.unshift(found('Charm', charm.name, `assets/cards/${charm.id}.webp`));
+  const next = nextOpening(save);
+  const [done, of] = next?.steps?.(save) ?? [0, 1];
+  const nextHtml = next ? `<p class="result-next">${next.how} to open ${openingFace(next).name}${of > 1 ? `, ${done} of ${of}` : ''}</p>` : '';
+  // The road ahead shows only when this run opened nothing itself.
+  const openedHtml = !spoils ? '' : (opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '') + (spoils.opened.length ? '' : nextHtml);
   const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
 
   // Who fought, and how far the run's XP carries each toward the next level. A diamond marks an upgrade ready now.
@@ -73,6 +80,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml}
       ${spoilsHtml}
+      ${openedHtml}
       <div class="actions">
         <button type="button" class="btn" id="r-go">Play Again</button>
         <button type="button" class="btn btn-quiet" id="r-heroes">Heroes</button>

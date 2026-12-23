@@ -62,6 +62,24 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 A player should weigh entering Act 3 with two injured heroes against the chest they could miss. They should never lose progress they have earned.
 
+### Opening curios and events
+
+A new player's runs draw from 8 curios and 13 events. Playing opens the rest for every later run, so a run that ends badly still leads somewhere.
+
+| Do this | Opens |
+| --- | --- |
+| Finish a run | Iron Rose |
+| Clear Act I, II, III | The Mirror Altar, The Reliquary, Slow Hourglass |
+| Defeat an act boss with 2, then 4 different leaders | Vigil Bell, Warden’s Seal |
+| Finish 5 runs | The Still Font |
+| Raise a hero to Level 5 | Mirror Shard |
+
+- **The first finished run always opens something,** won or lost. A run counts once it has won a battle.
+- Opened things widen what a run can offer. They never make it easier or harder: new and complete pools win at the same rate.
+- Keep at least 8 curios open from the start, so a full party of curios still leaves three to choose from. Keep an event a healthy party can take.
+- A result shows what the run opened with its painting. If it opened nothing, one line names the nearest thing left and how far along it is. Collections shows every one.
+- What is closed is fixed as a run sets out, so a resumed run draws what it would have. Anything already met stays open.
+
 ### Leaving and returning
 
 A run lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves at every stop and after every choice. The title and its pages offer **Continue** while a run is saved. Closing the game during a battle restarts that battle with the same rolls, so leaving never rerolls a pack, an offer or a hit. Only one run is saved at a time.
@@ -187,7 +205,7 @@ It follows the character screen players know from other hero collectors.
 
 Open **Collections** from the title to inspect heroes, enemies, abilities, equipment, curios, Resolve outcomes, events and locations. Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **All Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
 
-**Achievements** lists 12 things to have done, each a painting that takes its color once earned. They pay nothing, so nobody has to play a way they dislike. A result names the ones that run earned. They live in `achievements.ts`.
+**Achievements** lists 16 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
 
 **Runs**, the last tab, keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. Runs finished before this existed cannot be reconstructed.
 

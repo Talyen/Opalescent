@@ -4,6 +4,7 @@ import { chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { CombatEngine, FINAL_ACT, type RouteKind, SANITY_MAX } from './engine';
 import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type SaveState } from './progression';
+import { ACHIEVEMENTS, closedOffers } from './achievements';
 import { isStory, planStory } from './stories';
 import { runRng } from './rng';
 import { readRun } from './runSave';
@@ -51,6 +52,8 @@ function upgradedSave(upgrades: Upgrades): SaveState {
     if (CHARMS[i]) save.equippedCharms[id] = CHARMS[i].id;
     if (upgrades === 'forms') save.techniques[id] = ['basic', 'skill'];
   }
+  // Whoever has bought everything has opened every curio and event too.
+  save.achievements = ACHIEVEMENTS.map((a) => a.id);
   return save;
 }
 
@@ -137,6 +140,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     fresh.ownedRoster = [...ROSTER];
     fresh.heroModifier = (hero) => applyHeroProgression(save, hero);
     fresh.leaderReach = (id) => leaderReach(save, id);
+    fresh.closedOffers = () => closedOffers(save);
     return fresh;
   };
   let engine = makeEngine(seed);

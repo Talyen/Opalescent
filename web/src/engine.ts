@@ -303,6 +303,9 @@ export class CombatEngine {
   /** Extra choices the chosen leader brings, fixed for the whole run. */
   leaderReach?: (id: HeroId) => Reach;
   reach: Reach = NO_REACH;
+  /** Curios and events not opened yet, asked as a run begins and fixed for the whole run. */
+  closedOffers?: () => readonly (RewardId | EventId)[];
+  closed: readonly (RewardId | EventId)[] = [];
   /** Stops reached this run, in order. The last is the current stop. */
   path: RunStop[] = [];
   /** Forks taken in the current act. */
@@ -761,6 +764,7 @@ export class CombatEngine {
       packsMet: this.packsMet,
       curios: this.curios,
       reach: this.reach,
+      closed: [...this.closed],
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -797,6 +801,7 @@ export class CombatEngine {
     this.packsMet = saved.packsMet;
     this.curios = saved.curios.map(currentCurio);
     this.reach = saved.reach;
+    this.closed = saved.closed;
     this.heroes = saved.heroes;
     this.stats = saved.stats;
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
@@ -816,6 +821,7 @@ export class CombatEngine {
     this.enemies = [];
     this.leaderId = null;
     this.reach = NO_REACH;
+    this.closed = [];
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -1022,6 +1028,7 @@ export class CombatEngine {
     if (this.screen === 'leader') {
       this.leaderId = id;
       this.reach = this.leaderReach?.(id) ?? NO_REACH;
+      this.closed = this.closedOffers?.() ?? [];
     }
     // The recruit brings supplies: the party already here restores some Health.
     if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
@@ -1136,7 +1143,7 @@ export class CombatEngine {
 
   /** Spoils restore the party. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
   private drawRewardOffers(curios: boolean): RewardId[] {
-    const pool = REWARDS.filter((r) => (curios ? !!r.curio && !this.hasCurio(r.curio.id) : !r.curio)).map((r) => r.id);
+    const pool = REWARDS.filter((r) => (curios ? !!r.curio && !this.hasCurio(r.curio.id) && !this.closed.includes(r.id) : !r.curio)).map((r) => r.id);
     if (!curios) return pool;
     const favored = this.favoredCurios();
     const picks: RewardId[] = [];
@@ -1206,7 +1213,7 @@ export class CombatEngine {
   /** Offer unique curios once and recovery when the party can benefit. */
   private eventsWorthTaking(): EventId[] {
     return [...EVENTS, ...storyIds].filter((id) => {
-      if (this.visited.has(id)) return false;
+      if (this.visited.has(id) || this.closed.includes(id)) return false;
       if (isStory(id)) return planStory(id, this.heroes, SANITY_MAX).length > 0;
       if (id === 'reliquary') return !this.hasCurio('crown_gilded_thorns');
       if (id === 'bell') return !this.hasCurio('salt_ward');
@@ -1219,7 +1226,7 @@ export class CombatEngine {
 
   private drawEvent(): EventId {
     const pool = this.eventsWorthTaking();
-    const offered = pool.length ? pool : EVENTS.filter((id) =>
+    const offered = pool.length ? pool : EVENTS.filter((id) => !this.closed.includes(id) &&
       (id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns')) &&
       (id !== 'bell' || !this.hasCurio('salt_ward')) &&
       (id !== 'cairn' || !this.hasCurio('cinder_lens'))

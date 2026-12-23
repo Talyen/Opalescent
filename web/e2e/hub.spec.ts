@@ -14,10 +14,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
   // Select Flora and level her up with starting XP.
   await page.locator('.hub-hero[data-hero="hero_flora"]').click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Flora');
-  const health = page.locator('.hub-stats dd').first();
-  const before = await health.evaluate((el) => Number(el.firstChild!.textContent));
   await page.locator('#h-level').click();
-  await expect(health).toHaveText(String(before + 1));
   await expect(page.locator('.hub-track li.on')).toHaveCount(1);
   await expect(page.locator('.hub-gain')).toContainText('Level 2');
   await page.locator('[data-section="skills"]').click();
@@ -63,12 +60,40 @@ test('the roster fits every hero, moves by arrow keys and sends a locked hero to
   await page.locator('.hub-tab[data-tab="roster"]').click();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
-  // Rank is last, so right wraps to Level and twice more reaches Charm.
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await page.locator('[data-section="level"]').click();
+  await page.locator('#h-level').click();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');
   await page.locator('[data-charm="glass_bead"]').click();
   await expect(page.locator('[data-charm="glass_bead"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-section="level"]').click();
   await expect(page.locator('.hub-stats')).toContainText('2 Block');
+});
+
+test('second forms fit beside every ability, and the one chosen goes into the next run', async ({ page }) => {
+  await page.addInitScript((heroes) => {
+    if (localStorage.getItem('opalescent_save_v1')) return;
+    const every = (value: unknown) => Object.fromEntries(heroes.map((id) => [id, value]));
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({
+      ownedHeroes: heroes, heroLevels: every(5), heroRanks: every(2), techniques: every(['skill', 'ultimate'])
+    }));
+  }, [...ROSTER]);
+  await open(page);
+  await page.locator('#t-heroes').click();
+  await page.locator('[data-section="skills"]').click();
+  for (const hero of await page.locator('.hub-hero').all()) {
+    await hero.click();
+    await expect(page.locator('.hub-forms .sel')).toHaveCount(3);
+    const spill = await page.locator('.hub-panel').evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth]);
+    expect(Math.max(...spill)).toBeLessThanOrEqual(1);
+  }
+  await page.locator('.hub-hero[data-hero="hero_duelist"]').click();
+  await page.locator('[data-form="basic"][data-second="true"]').click();
+  await expect(page.locator('.hub-skills article').first()).toContainText('Gain 2 Block');
+  await expect(page.locator('[data-form="basic"][data-second="true"]')).toBeFocused();
+  await page.locator('#h-play').click();
+  await page.locator('.offer[data-id="hero_duelist"]').click();
+  await page.locator('#s-confirm').click();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].abilities[0].description)).toBe('Deal 1 Physical damage\nGain 2 Block');
 });
 
 test('a finished run pays its goals once and names them on the result', async ({ page }) => {
@@ -82,7 +107,8 @@ test('a finished run pays its goals once and names them on the result', async ({
   });
   await expect(page.locator('.result-spoils')).toContainText('+160 Opals');
   await expect(page.locator('.result-spoils .goal-done')).toHaveText(['Win 3 battles', 'Defeat an act boss']);
-  await expect(page.locator('.result-spoils .feat-done')).toHaveText(['First Light']);
+  await expect(page.locator('.result-opened strong')).toContainText(['Iron Rose', 'The Mirror Altar']);
+  await expect(page.locator('.result-spoils .feat-done')).toHaveCount(0);
   await page.locator('.result-hero').first().click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
   await page.locator('.hub-tab[data-tab="goals"]').click();
