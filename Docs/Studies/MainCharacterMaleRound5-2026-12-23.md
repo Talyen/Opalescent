@@ -1,6 +1,6 @@
 # Main character, male version, round five, 23 December 2026
 
-Rounds [three](MainCharacterMaleRound3-2026-12-23.md) and [four](MainCharacterMaleRound4-2026-12-23.md) overdid the belts and asymmetry. This round goes back to the favorite, **N2, second take** from [round two](MainCharacterMaleRound2-2026-12-23.md), and changes little. He is not final yet.
+Rounds [three](MainCharacterMaleRound3-2026-12-23.md) and [four](MainCharacterMaleRound4-2026-12-23.md) overdid the belts and asymmetry. This round goes back to the favorite, **N2, second take** from [round two](MainCharacterMaleRound2-2026-12-23.md), and changes little. **R2, first take, is the favorite** and is developed in [round six](MainCharacterMaleRound6-2026-12-23.md).
 
 **What stays:** the man, the clean sleeveless long coat with its high collar and two tails, the black shirt and trousers, the seams on his forearms and the calm.
 
