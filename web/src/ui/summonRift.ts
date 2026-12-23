@@ -1,14 +1,14 @@
 // The rift a summon comes through. A dark skin covers the first result until the player cuts it open, and the
 // tears themselves show what is behind. The canvas is drawn over the page, clear wherever the skin is gone.
-// Each shader is a pure function of a few numbers, so any moment can be drawn on its own.
-import { RIFT_IDS, type RiftId, type SummonCue } from '../audio';
+// The shader is a pure function of a few numbers, so any moment can be drawn on its own.
+import type { SummonCue } from '../audio';
 
 /** One result: whether a hero answers. Weapons cut silver and a hero turns the light to opal. */
 export type Lot = { hero: boolean };
 /** A painting to cut through instead of the dark, and where a narrow window stands across it, from 0 to 1. */
 export interface Skin { image: HTMLImageElement; face: number }
 
-const COMMON = `
+const SHADER = `#version 300 es
 precision highp float;
 uniform vec2 R;      // size in pixels
 uniform float T;     // seconds
@@ -63,27 +63,32 @@ vec3 beyond(vec2 p) {
   vec2 w = vec2(fbm(p * 1.5 + T * .12), fbm(p * 1.5 + 7. - T * .1)); float f = fbm(p * 2. + w * 2.4);
   return lightOf(f * 1.5 + w.x * .7) * (.5 + 2.6 * f * f);
 }
-/** Distance to a lens-shaped cut, how far along it, and how far it gapes there. */
-vec3 gape(vec2 p, vec2 at, float ang, float len, float wide, float seed, float rough) {
-  vec2 q = (p - at) * rot(ang); float s = q.x / len;
-  float torn = ((noise(vec2(q.x * 7. + seed, 1.)) - .5) * .35 + (noise(vec2(q.x * 26. + seed, 5.)) - .5) * .14) * rough;
-  float lens = wide * pow(max(0., 1. - s * s), .85) * (1. + torn * 1.3);
-  return vec3(abs(q.y + torn * wide * .35) - lens + max(0., abs(s) - 1.) * len, s, lens);
-}
-/** Motes thrown from the first cut. */
-vec3 motes(vec2 p, vec2 drift, float size) {
-  vec3 c = vec3(0); vec2 dir = vec2(cos(Q[0].z), -sin(Q[0].z));
-  for (int i = 0; i < 26; i++) {
-    float f = float(i), born = hash(f + .5) * .9; if (S < born * .4) continue;
-    float life = fract(S * (.5 + .4 * hash(f + 2.)) + born), s = hash(f + 11.) * 2. - 1.;
-    vec2 up = vec2(-dir.y, dir.x) * (hash(f + 6.) > .5 ? 1. : -1.);
-    vec2 at = Q[0].xy + dir * s * 1.5 + up * life * (.25 + .7 * hash(f + 8.)) + drift * life;
-    float w = length(p - at); c += lightOf(hash(f)) * (size / (w * w + size * .24)) * (1. - life) * (.25 + C);
+/** Where the skin is gone (below zero), which part of it lies here, and the light on it. */
+void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow) {
+  inside = 1e9; from = p; shade = 1.; glow = vec3(0); float plate = 0.;
+  // The newest cut moved last, so it is undone first.
+  for (int i = N - 1; i >= 0; i--) {
+    float since = Q[i].w; if (since < 0.) continue;
+    vec2 q = (from - Q[i].xy) * rot(Q[i].z), dir = vec2(cos(Q[i].z), -sin(Q[i].z)), n = vec2(sin(Q[i].z), cos(Q[i].z));
+    float on = clamp(since / .1, 0., 1.), hero = F[i], side = q.y < 0. ? -1. : 1.;
+    float part = clamp(O * 1.45 - .045 * float(i), 0., 1.); part = part * part * (1.6 - .6 * part);
+    float gap = (mix(.005, .026, hero) + (i == 0 ? .012 + .03 * C : 0.)) * (1. - exp(-since * 5.)) + part * 1.5;
+    float reach = smoothstep(mix(.05, 5., on), mix(.0, 4.4, on), abs(q.x));
+    gap *= reach;
+    float d = abs(q.y) - gap;
+    inside = min(inside, d);
+    glow += lit(i, q.x * .4 + T * .3) * exp(-max(0., d) * mix(38., 12., hero)) * (.18 + .5 * hero + .3 * C * float(i == 0)) * reach * (1. - .7 * O);
+    glow += vec3(1.1) * exp(-abs(q.y) * 90.) * exp(-since * 9.) * reach * 3.;
+    // A line of light runs the length of the blade.
+    glow += (lit(i, .2) + .5) * exp(-abs(q.y) * 30.) * exp(-pow((q.x - (since * 14. - 2.5)) * 1.6, 2.)) * 2.;
+    from -= side * (n * gap + dir * (gap * .45 + .012 * on * reach));
+    plate += side * (hash(float(i) + 2.) - .4) * on;
   }
-  return c * (1. - O);
+  shade = 1. + plate * .09;
+  glow += (lightOf(p.x + p.y + T * .2) + .4) * exp(-abs(inside) * 190.) * (.55 + .6 * C);
+  // Each piece is a cut plate, so its face catches the light as it goes.
+  glow += lightOf(plate * .3 + from.x * .2) * .10 * abs(plate) * (C * .4 + O) * step(0., inside);
 }
-/** Each version says where the skin is gone (below zero), which part of it lies here, and the light on it. */
-void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow);
 void main() {
   vec2 uv = (gl_FragCoord.xy * 2. - R) / min(R.x, R.y);
   uv += vec2(sin(T * 99.), cos(T * 87.)) * .013 * K * K * (1. - W);
@@ -112,174 +117,10 @@ void main() {
 }
 `;
 
-const FLURRY = `
-void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow) {
-  inside = 1e9; from = p; shade = 1.; glow = vec3(0);
-  for (int i = 0; i < N; i++) {
-    float since = Q[i].w; if (since < 0.) continue;
-    float on = clamp(since / .09, 0., 1.), hero = F[i], first = i == 0 ? 1. : 0.;
-    float wide = mix(.026, .075, max(hero, first)) * (1. - exp(-since * 8.)) + C * C * (.02 + .08 * max(first, hero)) + O * O * (.5 + 2.2 * first);
-    vec3 s = gape(p, Q[i].xy, Q[i].z, mix(.1, mix(1.5, 2.6, max(hero, first)), on) + O * 3., wide, float(i) * 9., .6);
-    inside = min(inside, s.x);
-    glow += lit(i, s.y * .5 + T * .4) * exp(-max(0., s.x) * mix(24., 9., max(hero, C * first))) * (.22 + .5 * hero) * smoothstep(1.15, .3, abs(s.y)) * (1. - O);
-    glow += (lit(i, s.y) + .4) * exp(-abs(s.x) * 70.) * exp(-since * 8.) * smoothstep(1.3, .9, abs(s.y)) * (2.6 + 2.6 * hero);
-  }
-  glow += (lightOf(p.x + T * .2) + .4) * exp(-abs(inside) * 130.) * (.7 + C) * (1. - O * .6) + motes(p, vec2(0), .0005);
-}`;
 
-const SLICE = `
-void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow) {
-  inside = 1e9; from = p; shade = 1.; glow = vec3(0); float plate = 0.;
-  // The newest cut moved last, so it is undone first.
-  for (int i = N - 1; i >= 0; i--) {
-    float since = Q[i].w; if (since < 0.) continue;
-    vec2 q = (from - Q[i].xy) * rot(Q[i].z), dir = vec2(cos(Q[i].z), -sin(Q[i].z)), n = vec2(sin(Q[i].z), cos(Q[i].z));
-    float on = clamp(since / .1, 0., 1.), hero = F[i], side = q.y < 0. ? -1. : 1.;
-    float part = clamp(O * 1.45 - .045 * float(i), 0., 1.); part = part * part * (1.6 - .6 * part);
-    float gap = (mix(.005, .026, hero) + (i == 0 ? .012 + .03 * C : 0.)) * (1. - exp(-since * 5.)) + part * 1.5;
-    float reach = smoothstep(mix(.05, 5., on), mix(.0, 4.4, on), abs(q.x));
-    gap *= reach;
-    float d = abs(q.y) - gap;
-    inside = min(inside, d);
-    glow += lit(i, q.x * .4 + T * .3) * exp(-max(0., d) * mix(38., 12., hero)) * (.18 + .5 * hero + .3 * C * float(i == 0)) * reach * (1. - .7 * O);
-    glow += vec3(1.1) * exp(-abs(q.y) * 90.) * exp(-since * 9.) * reach * 3.;
-    // A line of light runs the length of the blade.
-    glow += (lit(i, .2) + .5) * exp(-abs(q.y) * 30.) * exp(-pow((q.x - (since * 14. - 2.5)) * 1.6, 2.)) * 2.;
-    from -= side * (n * gap + dir * (gap * .45 + .012 * on * reach));
-    plate += side * (hash(float(i) + 2.) - .4) * on;
-  }
-  shade = 1. + plate * .09;
-  glow += (lightOf(p.x + p.y + T * .2) + .4) * exp(-abs(inside) * 190.) * (.55 + .6 * C);
-  // Each piece is a cut plate, so its face catches the light as it goes.
-  glow += lightOf(plate * .3 + from.x * .2) * .10 * abs(plate) * (C * .4 + O) * step(0., inside);
-}`;
 
-const TEAR = `
-void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow) {
-  vec2 dir = vec2(cos(Q[0].z), -sin(Q[0].z)), n = vec2(sin(Q[0].z), cos(Q[0].z)); glow = vec3(0);
-  float grow = 1. - exp(-S * 5.), wide = .03 * grow + .15 * C * C + O * O * 2.7;
-  vec3 g = gape(p, Q[0].xy, Q[0].z, mix(.15, 2.3, clamp(S / .28, 0., 1.)) + O * 3.5, wide, 0., 1.5);
-  inside = g.x; float s0 = g.y, mouth = g.z;
-  glow += lightOf(s0 + T * .1) * exp(-max(0., inside) * mix(13., 5., C)) * (.18 + C * .5) * (1. - O);
-  for (int i = 1; i < N; i++) {
-    float since = Q[i].w; if (since < 0.) continue; float hero = F[i], pull = 1. - exp(-since * 5.);
-    // Small rips run out from the mouth of the great one.
-    vec2 at = Q[0].xy + dir * dot(Q[i].xy - Q[0].xy, dir);
-    float lean = Q[0].z + 1.57 + (hash(float(i)) - .5) * 1.1;
-    vec3 s = gape(p, at, lean, (mix(.30, .85, hero) + .25 * C) * pull + .02 + O * 2.5, (mix(.022, .075, hero) + .02 * C) * pull + O * O * .8, float(i) * 9., 1.7);
-    if (s.x < inside) { inside = s.x; mouth = s.z; }
-    glow += lit(i, s.y * .5 + T * .3) * exp(-max(0., s.x) * mix(22., 8., hero)) * (.2 + .5 * hero) * smoothstep(1.3, .4, abs(s.y)) * (1. - O);
-    glow += (lit(i, s.y) + .3) * exp(-abs(s.x) * 60.) * exp(-since * 6.) * smoothstep(1.4, .8, abs(s.y)) * 2.6;
-  }
-  // The cloth is drawn back from the tear and creases toward it.
-  float side = dot(p - Q[0].xy, n) < 0. ? -1. : 1., off = max(inside, 0.);
-  from = p - side * n * wide * pow(max(0., 1. - s0 * s0), .85) * .7 * exp(-off * 1.2);
-  float along = dot(p - Q[0].xy, dir);
-  float crease = pow(abs(sin(along * 9. / (1. + off * 1.6) + noise(vec2(along * 3., 2.)) * 5.)), 6.) * exp(-off * 3.2) * (.25 + C);
-  shade = 1. + crease * .9;
-  glow += SILVER * crease * .05;
-  // Its lip curls over, pale underneath, and throws a shadow behind itself.
-  float lip = (.016 + .05 * C + .07 * O) * (.6 + .8 * noise(vec2(along * 5., side * 3.))) * smoothstep(-.004, .05, mouth);
-  float k = off / lip;
-  if (inside > 0. && k < 1.) {
-    float grain = .75 + .5 * noise(vec2(along * 60., k * 5.));
-    glow += (lightOf(along * .4 + T * .05) * .5 + .12) * sqrt(1. - k * k * .9) * grain * .8 * (1. - .4 * O); shade *= .2;
-  } else shade *= mix(.25, 1., smoothstep(1., 2.4, k));
-  // The last threads hold across the gap, then snap.
-  float cell = floor(along * 26.), hold = hash(cell + 4.);
-  if (inside < 0. && hold > .62) {
-    float slack = (hash(cell) - .5) * .02 * sin(dot(p, n) * 60.);
-    float snap = smoothstep(hold * .9, hold * .9 - .12, C + O * 3.);
-    glow += (lightOf(hold) + .3) * smoothstep(.09, .02, abs(fract(along * 26.) - .5 + slack * 26.)) * snap * .7;
-  }
-  glow += motes(p, vec2(0, -.25), .0004);
-}`;
-
-const SHATTER = `
-const float CELL = 3.9;
-vec2 seedOf(vec2 g) { return g + .06 + .88 * hash2(g); }
-/** How far a shard has fallen: those by a hero's blow go first, the rest from the first blow outward. */
-float fell(vec2 seed) {
-  vec2 at = seed / CELL; float f = 0.;
-  for (int i = 1; i < N; i++) if (F[i] > .5 && Q[i].w > .12) f = max(f, clamp((Q[i].w - .12) * 2.2 - length(at - Q[i].xy) * 3., 0., 1.));
-  f = max(f, clamp((S - .1) * 2. - length(at - Q[0].xy) * 6. - .2, 0., 1.) * step(.12, C));
-  return max(f, clamp((O * 2.1 - length(at - Q[0].xy) * .42 - hash(seed) * .35) / .75, 0., 1.));
-}
-void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow) {
-  vec2 x = p * CELL + 40., g = floor(x); glow = vec3(0); inside = -.05; from = p; shade = 1.;
-  vec2 mine = vec2(0), home = x; bool hit = false; float fall = 0.;
-  for (int j = 0; j < 9; j++) {
-    vec2 c = seedOf(g + vec2(j % 3, j / 3) - 1.); float f = fell(c - 40.); if (f > .985) continue;
-    // Each shard turns and drops away from the eye.
-    float turn = (hash(c) - .5) * 3. * f * f; vec2 sway = vec2(hash(c + 1.) - .5, -.8) * f * f * .5;
-    vec2 q = x - c - sway; float flat_ = 1. - .75 * f * abs(sin(f * 3. + hash(c) * 6.));
-    q = q * rot(turn); q.x /= max(.12, flat_); q = c + q / (1. - f * .92);
-    float own = dot(q - c, q - c); vec2 h = floor(q); bool in_ = true;
-    for (int k = 0; k < 9 && in_; k++) { vec2 o = seedOf(h + vec2(k % 3, k / 3) - 1.); vec2 e = q - o; if (dot(e, e) < own - 1e-5) in_ = false; }
-    if (in_ && (!hit || f < fall)) { hit = true; mine = c; home = q; fall = f; }
-  }
-  // Cracks spread from every blow.
-  float near = 0., burst = 0.; vec3 tone = vec3(0);
-  for (int i = 0; i < N; i++) {
-    float since = Q[i].w; if (since < 0.) continue; float far = length(p - Q[i].xy), wide = i == 0 ? .95 : mix(.55, 1.5, F[i]);
-    float reach = wide * (1. - exp(-since * 9.)) * (.75 + .5 * noise(p * 6. + float(i)));
-    float w = smoothstep(reach, reach * .55, far); near = max(near, w); tone += lit(i, far + T * .1) * w;
-    burst += exp(-far * 9.) * exp(-since * 7.);
-    float a = atan(p.y - Q[i].y, p.x - Q[i].x), ray = abs(sin(a * (3. + floor(hash(float(i)) * 3.)) + hash(float(i)) * 6. + (noise(vec2(far * 9., float(i))) - .5) * .7));
-    glow += (lit(i, far) + .3) * smoothstep(.035 / (far * 3. + .15), 0., ray) * w * (.35 + 1.6 * exp(-since * 5.)) * smoothstep(reach, .0, far) * float(hit);
-    glow += lit(i, far) * exp(-pow((far - since * 2.6) * 14., 2.)) * exp(-since * 5.) * .8;
-  }
-  glow += burst * 2.2;
-  if (hit) {
-    float rim = 1e9; vec2 h = floor(home);
-    for (int k = 0; k < 25; k++) { vec2 o = seedOf(h + vec2(k % 5, k / 5) - 2.); vec2 e = o - mine; if (dot(e, e) > 1e-4) rim = min(rim, dot(.5 * (mine + o) - home, normalize(e))); }
-    vec2 tilt = hash2(mine) - .5;
-    from = (home - 40.) / CELL + tilt * .05 * near;
-    shade = 1. + near * (tilt.x + tilt.y) * .7;
-    inside = .05 + rim;
-    vec3 t = tone / max(1., near * 2.);
-    glow += (t + .25) * exp(-rim * 46.) * near * (.55 + .7 * C) + t * exp(-rim * 9.) * near * .16;
-    // A pane flashes as it swings through the light.
-    glow += lightOf(hash(mine) + home.x * .1) * (pow(max(0., sin(fall * 5. + hash(mine) * 3.)), 6.) * .8 * step(.01, fall) + near * .05 * hash(mine + 9.));
-    shade *= 1. - fall * .4;
-  } else glow += lightOf(p.x) * .05;
-  glow += motes(p, vec2(0, -.5), .0003);
-}`;
-
-const BURN = `
-void rift(vec2 p, out float inside, out vec2 from, out float shade, out vec3 glow) {
-  float f = 1e9; glow = vec3(0); from = p; vec3 tone = SILVER * .3;
-  for (int i = 0; i < N; i++) {
-    float since = Q[i].w; if (since < 0.) continue; float hero = F[i], grow = 1. - exp(-since * 2.4);
-    vec2 q = (p - Q[i].xy) * rot(Q[i].z);
-    float len = i == 0 ? 1.7 * clamp(since / .22, 0., 1.) : .02;
-    float d = length(vec2(max(0., abs(q.x) - len), q.y)) - (i == 0 ? .02 + .05 * grow + .10 * C : mix(.10, .36, hero) * grow + .05 * C);
-    f = min(f, d);
-    tone += lit(i, q.x * .3 + T * .1) * exp(-max(0., d) * 5.);
-    glow += (lit(i, q.x) + .5) * exp(-length(vec2(max(0., abs(q.x) - len), q.y)) * 16.) * exp(-since * 6.) * 2.4;
-  }
-  float ragged = (fbm(p * 3.6 + fbm(p * 7.) * .7 + 3.) - .47) * .5;
-  f += ragged * smoothstep(0., .5, S) - pow(O, 1.6) * 3.4;
-  inside = f;
-  float breath = .75 + .25 * sin(T * 7. + noise(p * 5. + T) * 9.), char_ = smoothstep(.20, .0, f);
-  // Char, with sparks still crawling in it, then the bright edge that eats it.
-  shade = 1. - char_ * .96;
-  float crawl = smoothstep(.52, .72, fbm(p * 13. + vec2(fbm(p * 9.) * 2., T * 1.5)));
-  tone = mix(tone, lightOf(p.x * .5 + p.y * .3 + T * .1) * 1.2, .5);
-  glow += tone * crawl * smoothstep(.20, .02, f) * step(0., f) * 1.7;
-  glow += (tone * 1.5 + .5) * exp(-abs(f) * 75.) * breath * 1.6 + tone * exp(-max(0., f) * 9.) * .20 * (.4 + C);
-  // Ash lifts off it.
-  for (int i = 0; i < 30; i++) {
-    float n = float(i), life = fract(S * (.35 + .3 * hash(n + 2.)) + hash(n)); if (S < hash(n) * .8) continue;
-    vec2 at = Q[0].xy + vec2(cos(Q[0].z), -sin(Q[0].z)) * (hash(n + 11.) * 2. - 1.) * 1.6 + vec2(sin(life * 6. + n) * .09, life * (.7 + .8 * hash(n + 8.)));
-    float w = length(p - at); glow += lightOf(hash(n)) * (.0002 / (w * w + .00004)) * (1. - life) * (.3 + C) * (1. - O * .7);
-  }
-}`;
-
-const SHADERS: Record<RiftId, string> = { flurry: FLURRY, slice: SLICE, tear: TEAR, shatter: SHATTER, burn: BURN };
-
-/** Seconds from a version's swell beginning to its height, which falls as the way opens. */
-const SWELL: Record<RiftId, number> = { flurry: 1.5, slice: 0.8, tear: 1.8, shatter: 1, burn: 1.8 };
+/** Seconds from the swell beginning to its height, which falls as the way opens. */
+const SWELL = 0.8;
 /** The rift cuts itself if nobody does. */
 const UNCUT = 3.2;
 const OPENING = 1.05;
@@ -287,21 +128,33 @@ const TURNING = 0.85;
 /** The angle the glint shows. */
 const SLANT = -0.42;
 
+/**
+ * When each result's cut is made, in seconds from the player's. Weapons go by in a flurry. Then a breath, and each
+ * hero is cut on a beat of its own, so the last strokes can be counted.
+ */
+export function cutTimes(lots: readonly Lot[]): number[] {
+  const weapons = lots.filter((lot) => !lot.hero).length;
+  const beat = Math.max(0.2, 0.38 - 0.03 * (lots.length - weapons));
+  const last = weapons > 1 ? 0.5 + 0.2 * (weapons - 1) : 0.5;
+  let hero = 0;
+  return lots.map((lot, i) => (lot.hero ? (weapons ? last + 0.42 : 0.6) + beat * hero++ : weapons === 1 ? last : 0.5 + (last - 0.5) * (i / (weapons - 1)) ** 0.85));
+}
+
 const smooth = (v: number) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); };
 const scatter = (seed: number) => { const v = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
-function program(gl: WebGL2RenderingContext, id: RiftId) {
+function program(gl: WebGL2RenderingContext) {
   const made = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, 'in vec2 p; void main() { gl_Position = vec4(p, 0, 1); }'], [gl.FRAGMENT_SHADER, COMMON + SHADERS[id]]] as const) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; void main() { gl_Position = vec4(p, 0, 1); }'], [gl.FRAGMENT_SHADER, SHADER]] as const) {
     const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, `#version 300 es\n${source}`);
+    gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(made, shader);
   }
   gl.bindAttribLocation(made, 0, 'p');
   gl.linkProgram(made);
   if (gl.getProgramParameter(made, gl.LINK_STATUS)) return made;
-  console.warn('The rift could not be drawn', id, gl.getAttachedShaders(made)?.map((s) => gl.getShaderInfoLog(s)).join('\n'));
+  console.warn('The rift could not be drawn', gl.getAttachedShaders(made)?.map((s) => gl.getShaderInfoLog(s)).join('\n'));
   return null;
 }
 
@@ -316,7 +169,7 @@ export interface Hearing {
 }
 
 export interface Rift {
-  /** Waits for the player's cut, then makes one more for each result. */
+  /** Waits for the player's cut, then makes one more for each result. Heroes come last. */
   begin: (lots: readonly Lot[]) => void;
   /** Cuts through a painting at once, onto what follows it. */
   turn: (skin: Skin, hero: boolean) => void;
@@ -329,9 +182,9 @@ export interface Rift {
 }
 
 /** Nothing when this device cannot draw it. */
-export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Rift | undefined {
+export function openRift(canvas: HTMLCanvasElement, on: Hearing): Rift | undefined {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
-  const made = gl && program(gl, id);
+  const made = gl && program(gl);
   if (!gl || !made) return undefined;
   gl.useProgram(made);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -345,7 +198,7 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
   const at = Object.fromEntries(['R', 'T', 'S', 'C', 'O', 'E', 'H', 'K', 'Q', 'F', 'N', 'B', 'W'].map((name) => [name, gl.getUniformLocation(made, name)]));
 
   let lots: readonly Lot[] = [];
-  /** When each result's cut is made, in seconds from the first. In a flurry the player can bring the next forward. */
+  /** When each result's cut is made, in seconds from the first. */
   let due: number[] = [];
   /** Each cut: a point on it and its angle. The first is the player's. */
   let cuts: [number, number, number][] = [];
@@ -371,11 +224,18 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
     const half = Math.min(box.width, box.height) || 1;
     const [c, s] = [Math.cos(angle), -Math.sin(angle)];
     const reach = 0.86 * Math.min(box.width / half / Math.max(0.01, Math.abs(c)), box.height / half / Math.max(0.01, Math.abs(s)));
-    const spots = id === 'shatter' || id === 'burn';
+    const weapons = lots.filter((lot) => !lot.hero).length;
+    const heroes = lots.length - weapons;
     cuts = [[x, y, angle], ...lots.map((lot, i): [number, number, number] => {
-      // Neighbours in time land apart, and a hero lands near the middle, where it is seen.
-      const place = lots.length === 1 ? 0 : ((((i * 7 + 3) % lots.length) + 0.5) / lots.length - 0.5) * 2 * reach * (lot.hero ? 0.45 : 1);
-      const off = (scatter(i + 4) - 0.5) * (spots ? (lot.hero ? 0.7 : 1.5) : 0.35);
+      if (lot.hero) {
+        // Heroes march along the first cut in order, evenly spaced and nearly side by side, so none hides another.
+        const k = i - weapons;
+        const along = ((k + 0.5) / heroes - 0.5) * 2 * reach * Math.min(0.9, 0.2 + 0.12 * heroes);
+        return [x * 0.4 + c * along, y * 0.4 + s * along, angle - 1.25 + (scatter(k + 9) - 0.5) * 0.6 / (heroes + 1)];
+      }
+      // Weapons that follow one another land apart.
+      const place = weapons === 1 ? 0 : ((((i * 7 + 3) % weapons) + 0.5) / weapons - 0.5) * 2 * reach;
+      const off = (scatter(i + 4) - 0.5) * 0.35;
       const turn = angle + (scatter(i + 9) - 0.5) * 1.5 + (i % 2 ? 1 : -1);
       return [x * 0.4 + c * place - s * off, y * 0.4 + s * place + c * off, turn];
     })];
@@ -400,7 +260,9 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
       if (!lot) return;
       gathered += smooth(since / 0.35) / lots.length;
       if (since >= 0) kick = Math.max(kick, Math.exp(-since * 6) * (lot.hero ? 1 : 0.45));
-      if (lot.hero) { light = Math.max(light, smooth(since / 0.5)); seen = Math.max(seen, 0.8 * smooth((since - 0.2) / 0.6)); }
+      if (lot.hero) light = Math.max(light, smooth(since / 0.5));
+      // Nothing can be made out until the last hero is cut.
+      if (lot.hero && i === lots.length) seen = 0.8 * smooth((since - 0.2) / 0.6);
     });
     const way = opens();
     const open = Math.min(1, Math.max(0, (s - way) / lasts));
@@ -448,10 +310,12 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
       if (s >= 0) {
         if (!said.cut) { said.cut = true; on.hear('cut', 1); }
         while (made_ < lots.length && due[made_] <= s) {
-          on.hear(lots[made_].hero ? 'hero' : 'land', lots[made_].hero ? 1 : 0.92 + 0.28 * (made_ / Math.max(1, lots.length - 1)));
+          // Each hero's cut rings a little higher than the one before.
+          const met = lots.slice(0, made_).filter((lot) => lot.hero).length;
+          on.hear(lots[made_].hero ? 'hero' : 'land', lots[made_].hero ? 1 + 0.06 * met : 0.92 + 0.28 * (made_ / Math.max(1, lots.length - 1)));
           made_++;
         }
-        if (!turning && !said.swell && opens() - s <= SWELL[id]) { said.swell = true; on.hear('swell', 1); }
+        if (!turning && !said.swell && opens() - s <= SWELL) { said.swell = true; on.hear('swell', 1); }
         if (!said.open && s >= opens()) { said.open = true; if (!turning) on.hear('open', 1); on.hear('reveal', 1); on.opening(); }
       }
       if (s < opens() + lasts) frame = requestAnimationFrame(step);
@@ -465,8 +329,7 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
       lots = next;
       turning = false;
       skin = undefined;
-      const n = lots.length;
-      due = lots.map((_, i) => (n === 1 ? 0.6 : id === 'flurry' ? 0.5 + i * 0.3 : 0.5 + 1.95 * (i / (n - 1)) ** 0.85));
+      due = cutTimes(lots);
       // A hero's cut is given long enough to be made out before everything goes.
       tail = lots.some((lot) => lot.hero) ? 0.95 : 0.65;
       lasts = OPENING;
@@ -488,23 +351,14 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
       run();
     },
     press(x, y, x2, y2) {
-      if (turning) return false;
+      if (turning || Number.isFinite(from)) return false;
       const box = canvas.getBoundingClientRect();
       const half = Math.min(box.width, box.height) / 2;
       // A swipe sets the line. A tap cuts through that point.
       const swiped = Math.hypot(x2 - x, y2 - y) > 24;
       const place: [number, number] = [((x + x2) / 2 - box.left - box.width / 2) / half, (box.top + box.height / 2 - (y + y2) / 2) / half];
-      if (!Number.isFinite(from)) {
-        lay([...place, swiped ? Math.atan2(y2 - y, x2 - x) : SLANT]);
-        from = clock;
-        return true;
-      }
-      const s = clock - from;
-      if (id !== 'flurry' || made_ >= lots.length || s < 0.12) return false;
-      // The next result comes on this stroke, and the rest follow from it.
-      const early = due[made_] - s;
-      due = due.map((d, i) => (i < made_ ? d : d - early));
-      cuts[made_ + 1] = [...place, swiped ? Math.atan2(y2 - y, x2 - x) : cuts[made_ + 1][2]];
+      lay([...place, swiped ? Math.atan2(y2 - y, x2 - x) : SLANT]);
+      from = clock;
       return true;
     },
     draw: (s) => paint(Math.max(0, s), s < 0 ? Number.NEGATIVE_INFINITY : s),
@@ -512,8 +366,3 @@ export function openRift(canvas: HTMLCanvasElement, id: RiftId, on: Hearing): Ri
     stop() { cancelAnimationFrame(frame); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
   };
 }
-
-let chosen: RiftId = RIFT_IDS[0];
-/** Which version every summon plays, until one is settled on. */
-export const riftId = () => chosen;
-export function chooseRift(id: RiftId) { chosen = id; }

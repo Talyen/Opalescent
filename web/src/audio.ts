@@ -8,24 +8,19 @@ const FULL = 0.42;
 const lengths = {
   select: 0.15, deny: 0.14, confirm: 0.24, modal: 0.16, modalClose: 0.14, tick: 0.06,
   tab: 0.15, toggle: 0.06, depart: 1.7, grow: 1.7,
-  reveal: 1.3, weapon: 0.24,
+  cut: 0.4, land: 0.15, hero: 0.78, swell: 0.5, open: 0.4, reveal: 1.3, weapon: 0.24,
   support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
   claw: 0.4, blunt: 0.4, fire: 0.5, frost: 0.5, venom: 0.5, light: 1.7, heal: 0.78, sting: 0.06, fall: 0.4, victory: 1.7, defeat: 1.7,
   heavy: 0.4, ultimate: 1.3, virtue: 1.7, affliction: 1.7
 };
-type Cue = keyof typeof lengths | `${RiftId}-${RiftPart}`;
-/** Versions of the rift to choose from. Each has its own sounds, and they share the reveal and the weapon. */
-export const RIFT_IDS = ['flurry', 'slice', 'tear', 'shatter', 'burn'] as const;
-export type RiftId = (typeof RIFT_IDS)[number];
+type Cue = keyof typeof lengths;
 /** The player's cut, a weapon's and a hero's, the light gathering, the skin going, then who or what stood behind it. */
-const RIFT_PARTS = ['cut', 'land', 'hero', 'swell', 'open'] as const;
-type RiftPart = (typeof RIFT_PARTS)[number];
-export type SummonCue = RiftPart | 'reveal' | 'weapon';
+export type SummonCue = 'cut' | 'land' | 'hero' | 'swell' | 'open' | 'reveal' | 'weapon';
 type AttackCue = 'support' | 'mantle' | 'dread' | 'hit' | 'heavy';
 
 /** What the synthesizer plays for a cue it has no voice of its own for. */
 const LIKE: Partial<Record<Cue, Cue>> = {
-  tab: 'select', toggle: 'tick', depart: 'virtue', grow: 'virtue', reveal: 'ultimate', weapon: 'confirm',
+  tab: 'select', toggle: 'tick', depart: 'virtue', grow: 'virtue', cut: 'hit', land: 'select', hero: 'mantle', swell: 'dread', open: 'heavy', reveal: 'ultimate', weapon: 'confirm',
   claw: 'hit', blunt: 'hit', fire: 'dread', frost: 'dread', venom: 'dread', light: 'virtue', heal: 'mantle', sting: 'tick', fall: 'heavy',
   victory: 'virtue', defeat: 'affliction'
 };
@@ -42,6 +37,11 @@ const files: Partial<Record<Cue, string>> = {
   toggle: 'audio/toggle.mp3',
   depart: 'audio/depart.mp3',
   grow: 'audio/grow.mp3',
+  cut: 'audio/cut.mp3',
+  land: 'audio/land.mp3',
+  hero: 'audio/hero.mp3',
+  swell: 'audio/swell.mp3',
+  open: 'audio/open.mp3',
   reveal: 'audio/reveal.mp3',
   weapon: 'audio/weapon.mp3',
   select: 'audio/select.mp3',
@@ -71,11 +71,6 @@ const files: Partial<Record<Cue, string>> = {
   affliction: 'audio/affliction.mp3'
 };
 
-/** What a rift's parts sound like when its files cannot be read. */
-const RIFT_LIKE: Record<RiftPart, Cue> = { cut: 'hit', land: 'select', hero: 'mantle', swell: 'dread', open: 'heavy' };
-const RIFT_CUES: Cue[] = RIFT_IDS.flatMap((id) => RIFT_PARTS.map((part): Cue => `${id}-${part}`));
-for (const id of RIFT_IDS) for (const part of RIFT_PARTS) { files[`${id}-${part}`] = `audio/rift/${id}-${part}.mp3`; LIKE[`${id}-${part}`] = RIFT_LIKE[part]; }
-
 async function prepareCue(ctx: AudioContext, cue: Cue) {
   const path = files[cue];
   if (path) {
@@ -87,7 +82,7 @@ async function prepareCue(ctx: AudioContext, cue: Cue) {
       console.warn('Using synthesized sound for', cue, error);
     }
   }
-  const offline = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * (cue in lengths ? lengths[cue as keyof typeof lengths] : 0.8)), ctx.sampleRate);
+  const offline = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * lengths[cue]), ctx.sampleRate);
   new Synth(offline, offline.destination).play(cue);
   return offline.startRendering();
 }
@@ -177,7 +172,7 @@ class SoundEngine {
     this.initialize();
     const ctx = this.ctx;
     if (!ctx) return Promise.resolve();
-    this.preparing ??= Promise.all([...(Object.keys(lengths) as Cue[]), ...RIFT_CUES].map(async cue => {
+    this.preparing ??= Promise.all((Object.keys(lengths) as Cue[]).map(async cue => {
       try {
         this.buffers.set(cue, await prepareCue(ctx, cue));
       } catch {
@@ -220,7 +215,7 @@ class SoundEngine {
   playDepart() { this.play('depart'); }
   /** A level, tier or rank is bought. */
   playGrow() { this.play('grow'); }
-  playSummon(cue: SummonCue, rift: RiftId, rate = 1) { this.play(cue === 'reveal' || cue === 'weapon' ? cue : `${rift}-${cue}`, rate); }
+  playSummon(cue: SummonCue, rate = 1) { this.play(cue, rate); }
   playDeny() { this.play('deny'); }
   playConfirm() { this.play('confirm'); }
   playModal() { this.play('modal'); }

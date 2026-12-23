@@ -1,5 +1,5 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
-import { type RiftId, sound } from '../audio';
+import { sound } from '../audio';
 import { heroArt, makeHero, paintingFace, paintingStyle, ROSTER, weaponArt } from '../content';
 import {
   averageHeroRate, type BannerKind, heroRank, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
@@ -9,7 +9,7 @@ import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
 import { openDialog } from './dialogs';
 import { resourceIcon } from './resources';
-import { openRift, type Rift, riftId } from './summonRift';
+import { openRift, type Rift } from './summonRift';
 
 const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
 const percent = (chance: number) => `${(chance * 100).toFixed(chance < 1 && chance * 100 % 1 ? 1 : 0)}%`;
@@ -114,7 +114,7 @@ const WEAPON_MS = 1500;
 const SETTLE_MS = 350;
 
 /** The player cuts a rift that opens onto the first result. Heroes come first, each cut out of the one before, then weapons. */
-export function reveal(save: SaveState, results: readonly PullResult[], done: () => void, id: RiftId = riftId()) {
+export function reveal(save: SaveState, results: readonly PullResult[], done: () => void) {
   const order = inOrder(tell(save, results));
   const many = order.length > 1;
   const paintings = new Map<string, HTMLImageElement>();
@@ -187,7 +187,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     section.classList.toggle('torn', torn);
     wrap.setAttribute('aria-label', now.name);
     if (!now.hero) {
-      sound.playSummon('weapon', id);
+      sound.playSummon('weapon');
       if (many && !reducedMotion()) timer = window.setTimeout(() => show(at + 1), WEAPON_MS);
     }
     skipKey.hidden = at === order.length - 1;
@@ -198,7 +198,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   function show(i: number) {
     if (!order[i]) { finish(); return; }
     if (i !== at || !stage.firstChild) build(i);
-    if (order[i].hero) sound.playSummon('reveal', id);
+    if (order[i].hero) sound.playSummon('reveal');
     land();
   }
 
@@ -241,8 +241,8 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
 
   if (reducedMotion()) { show(0); return; }
   let first = true;
-  rift = openRift(wrap.querySelector('canvas')!, id, {
-    hear: (cue, rate) => sound.playSummon(cue, id, rate),
+  rift = openRift(wrap.querySelector('canvas')!, {
+    hear: (cue, rate) => sound.playSummon(cue, rate),
     covered() {
       build(first ? 0 : at + 1);
       first = false;

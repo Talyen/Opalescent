@@ -3,7 +3,7 @@
 import { closedOffers, openedSince } from '../../achievements';
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
-import { type RiftId, sound } from '../../audio';
+import { sound } from '../../audio';
 import { heroArt, HERO_ROLES, type HeroId, makeEnemy, makeHero, paintingStyle, ROSTER } from '../../content';
 import { ACT_BOSSES } from '../../enemies';
 import { PLACES } from '../../discoveries';
@@ -500,7 +500,7 @@ export function createHubScreen(
   }
 
   /** Shows summons already in the save. One leaves its outcome on the page. Ten are gathered on a sheet. */
-  function land(results: readonly PullResult[], rift?: RiftId) {
+  function land(results: readonly PullResult[]) {
     const several = results.length > 1;
     landed = several ? [] : results;
     bannerKind = results[0].banner;
@@ -508,7 +508,7 @@ export function createHubScreen(
     // Where the player returns to once the reveal closes: the same button, or whatever can still be pressed.
     const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
     back.find(Boolean)?.focus({ preventScroll: true });
-    reveal(save, results, () => { if (several) openResults(save, results); }, rift);
+    reveal(save, results, () => { if (several) openResults(save, results); });
   }
 
   function showHero(id: HeroId) {
