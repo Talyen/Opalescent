@@ -114,6 +114,8 @@ A Camp offers three choices, defined in `chooseCamp` in `engine.ts` and worded i
 | Share Rations | Every hero restores 40% Health. Fallen heroes revive at 45% Health with at least 4 Sanity and no Affliction. | Share, or Revive when a hero has fallen |
 | Take the Road Home (`retreat`) | End the run and return to the main menu with everything earned so far. | Retreat |
 
+A party with nothing to restore can still Press On from the fire. Retreat is never selected first.
+
 An event offers one choice with a cost beside **Leave It Be**, which changes nothing. A fork offers an Event road only when an event would be worth it on arrival. `chooseEvent` resolves every event:
 
 | Event | Choice | Effect | Action |

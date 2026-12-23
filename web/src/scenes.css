@@ -345,13 +345,18 @@
   .shrine:is([data-scene="camp"], [data-scene="road"], [data-scene="event"]) .shrine-cap .detail { background: none; box-shadow: none; font-size: 17px; }
   .shrine[data-scene="camp"] .shrine-cap { padding: 12px 0 0 max(20px, env(safe-area-inset-left)); }
   .shrine[data-scene="camp"] .shrine-cap .detail { width: min(236px, 31vw); min-height: 74px; margin: 2px 0 8px; text-wrap: pretty; }
-  .shrine[data-scene="camp"] .shrine-hero .after { font-size: 16px; }
+  /* Two values side by side would run into the next hero's. */
+  .shrine[data-scene="camp"] .shrine-hero .after { flex-direction: column; align-items: center; gap: 0; bottom: calc(100% + 13px); font-size: 16px; line-height: 1.05; }
   .shrine[data-scene="camp"] .shrine-party .condition { white-space: nowrap; }
   .shrine[data-scene="road"] .shrine-cap .road-head { margin-top: 66px; }
   .shrine[data-scene="road"] .shrine-cap .road-head.long { margin-top: 84px; }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 60px; max-width: 46vw; }
   .shrine[data-scene="road"] .shrine-cap .btn { bottom: max(8px, env(safe-area-inset-bottom)); }
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { top: 0; width: min(100%, 35dvh); }
+  /* A tall curio beside the chosen one stays behind its words, and four stand a little smaller. */
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img { max-height: 42dvh; object-fit: contain; }
+  .shrine[data-scene="spoils"] .shrine-cap .detail { z-index: 3; }
+  .shrine[data-scene="spoils"] [data-many="five"] :is(.offer-face, .offer-face-out) { width: min(100%, 28dvh); }
   .shrine[data-scene="spoils"] .shrine-cap .detail { background: none; box-shadow: none; bottom: 48px; }
   .shrine[data-scene="event"] .shrine-party { left: max(24px, env(safe-area-inset-left)); }
   .shrine[data-scene="event"] .shrine-cap { left: max(24px, env(safe-area-inset-left)); top: 66px; bottom: 8px; translate: none; width: 48vw; padding: 0; }

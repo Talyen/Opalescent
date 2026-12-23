@@ -524,6 +524,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   let selected = 0;
   let skip = false;
   let scene = '';
+  const mouse = { x: -1, y: -1 };
 
   /** Nothing is at stake yet, so the way back is the menu. */
   const beforeRun = () => engine.screen === 'leader' || engine.screen === 'modes';
@@ -547,7 +548,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       inner?.classList.add('swap');
     }
     const confirm = host.querySelector<HTMLButtonElement>('#s-confirm')!;
-    confirm.textContent = skip ? event.continueLabel : offer.cta;
+    confirm.textContent = offer.unavailable && skip ? event.continueLabel : offer.cta;
     confirm.disabled = !skip && !!offer.unavailable;
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
@@ -638,25 +639,36 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     });
     host.querySelector('.shrine-cap .btn')!.addEventListener('click', () => {
       sound.playConfirm();
-      if (result || skip) event.finish(engine);
+      if (result || offers[selected].unavailable) event.finish(engine);
       else event.choose(engine, offers[selected].id);
     });
     if (result) return;
 
-    const first = offers.findIndex((offer) => !offer.unavailable);
+    // Going home is no help. A party with nothing to gain moves on, and never has ending the run chosen for it.
+    const first = offers.findIndex((offer) => !offer.unavailable && offer.id !== 'retreat');
     skip = first < 0;
     select(skip ? 0 : first, false);
     host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
+      // A screen can open under a resting mouse. Only a mouse that has moved is choosing.
+      let resting = false;
+      const hover = () => {
+        resting = false;
+        if (selected === i) return;
+        // A keyboard ring on another card would suggest two different choices.
+        if (document.activeElement instanceof HTMLElement && document.activeElement.matches('.offer')) {
+          document.activeElement.blur();
+        }
+        sound.playTargetTick();
+        select(i);
+      };
       // A tap always inspects, even on the initial card. Only the named action commits.
       card.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse' && selected !== i) {
-          // A keyboard ring on another card would suggest two different choices.
-          if (document.activeElement instanceof HTMLElement && document.activeElement.matches('.offer')) {
-            document.activeElement.blur();
-          }
-          sound.playTargetTick();
-          select(i);
-        }
+        if (e.pointerType !== 'mouse') return;
+        if (e.clientX === mouse.x && e.clientY === mouse.y) resting = true;
+        else hover();
+      });
+      card.addEventListener('pointermove', (e) => {
+        if (resting && (e.clientX !== mouse.x || e.clientY !== mouse.y)) hover();
       });
       card.addEventListener('focus', () => { if (selected !== i) select(i); });
       card.addEventListener('click', () => {
@@ -684,6 +696,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       });
     });
   }
+
+  // Heard after the cards, so they can compare a move with where the mouse was.
+  window.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
 
   window.addEventListener('keydown', (e) => {
     if (!isPickScreen(engine.screen) || dialogOpen()) return;

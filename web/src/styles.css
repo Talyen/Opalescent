@@ -2222,7 +2222,7 @@ button:focus-visible {
   .offer-result { animation: claim .38s var(--ease); }
   .offer-result .offer-face { animation: claim-seal .55s var(--ease); }
   .result .key { animation: kb 18s ease-in-out infinite alternate; }
-  .result-center b { animation: title-rise .48s var(--ease) both; }
+  .result-center > b { animation: title-rise .48s var(--ease) both; }
   .result-path .path-marks i { animation: mark-pop .3s var(--ease) calc(140ms + var(--i, 0) * 55ms) both; }
   .result-center .actions { animation: prepare-fade .35s .42s backwards; }
 }
@@ -2293,7 +2293,7 @@ button:focus-visible {
   text-align: left;
 }
 
-.result-center b {
+.result-center > b {
   font-size: 118px;
   font-weight: 500;
   font-style: italic;
@@ -2690,7 +2690,7 @@ button:focus-visible {
 .result-spoils .feat-done svg { color: var(--gold-light); }
 /* The more a run brought home, the lower the words start, so the outcome never leaves the screen. */
 .result-center:has(.result-opened) { bottom: 56px; }
-.result-center:has(.result-opened) b { font-size: 96px; }
+.result-center:has(.result-opened) > b { font-size: 96px; }
 .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 20px; }
 .result-opened { display: flex; flex-wrap: wrap; gap: 10px 26px; max-width: 820px; margin: 0 0 28px; padding: 0; list-style: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
 .result-opened li { display: flex; align-items: center; gap: 12px; }
@@ -3228,7 +3228,7 @@ button:focus-visible {
   .title-run { top: calc(100% + 4px); }
   .result-party { margin-bottom: 14px; }
   .result-center:has(.result-opened) { bottom: 22px; }
-  .result-center:has(.result-opened) b { font-size: 72px; }
+  .result-center:has(.result-opened) > b { font-size: 72px; }
   .result-center:has(.result-opened) .result-path { display: flex; align-items: center; gap: 22px; }
   .result-center:has(.result-opened) .result-path > span { margin: 0; }
   .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 12px; }

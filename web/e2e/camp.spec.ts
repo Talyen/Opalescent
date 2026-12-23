@@ -83,6 +83,44 @@ test('arrows move between offerings, and Enter retreats and descends again witho
   expect((await state(page)).busy).toBe(false);
 });
 
+test('a party with nothing to restore presses on from Camp, and only goes home when asked', async ({ page }) => {
+  await open(page, '?battle=1');
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    for (const h of e.heroes) Object.assign(h, { currentHP: h.maxHP, sanity: 10 });
+    e.jumpTo('camp');
+  });
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'brazier');
+  await expect(page.locator('#s-confirm')).toHaveText('Press On');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#s-confirm')).toHaveText('Retreat');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen === 'route');
+});
+
+test('a mouse at rest where the road home appears does not choose it', async ({ page }) => {
+  await open(page, '?camp=1');
+  const road = (await page.locator('.offer[data-id="retreat"]').boundingBox())!;
+  const at = { x: road.x + road.width / 2, y: road.y + road.height / 2 };
+  await page.goto('./?battle=1');
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__?.screen === 'battle');
+  await page.mouse.move(at.x, at.y);
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    e.heroes[0].sanity = 5;
+    e.jumpTo('camp');
+  });
+  await page.waitForTimeout(800);
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'brazier');
+  await page.mouse.move(at.x + 4, at.y);
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'retreat');
+  // The stops on a result name themselves in small type, not the title's.
+  await page.locator('#s-confirm').click();
+  await page.locator('.result-path .path-marks i').first().hover();
+  expect(await page.locator('.result-path .mark-tip').first().evaluate((tip) => parseFloat(getComputedStyle(tip).fontSize))).toBeLessThan(24);
+});
+
 test('Rations preview matches revival and the chosen card persists', async ({ page }) => {
   await open(page, '?battle=1');
   await page.evaluate(() => {

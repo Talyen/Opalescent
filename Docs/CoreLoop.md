@@ -246,7 +246,7 @@ Open **Collections** from the title. It has five tabs, and the sections of a tab
 | Artwork | |
 | Records | Achievements, Runs |
 
- Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
+Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
 
 **Achievements** lists 18 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
 
