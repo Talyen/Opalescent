@@ -4,8 +4,9 @@ import { type Journal, PLACES } from '../discoveries';
 import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
 import { ACTS } from '../engine';
 import type { IconName } from '../icons';
-import { CHARMS, HERO_MILESTONES, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
+import { CHARMS, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
+import { TECHNIQUES } from '../techniques';
 import type { Combatant, EventId } from '../types';
 import { cap } from './dom';
 import { isStory, storyFor } from '../stories';
@@ -74,12 +75,9 @@ export function catalog(journal: Journal) {
       weapon.details.push(...weaponGrowth(hero).map((g): [string, string] => [`Tier ${g.at}`, g.detail]));
       weapon.links.push(id);
       entry.links.push(weapon.id);
-      for (const m of HERO_MILESTONES[hero]) {
-        const line: [string, string] = [`${m.gate} — ${m.name}`, m.detail];
-        entry.details.push(line);
-        for (const a of unit.abilities) {
-          if (m.detail.startsWith(a.name)) entries.get(a.id)!.details.push(line);
-        }
+      for (const { gate, kind, name: form, detail, description } of TECHNIQUES[hero]) {
+        entry.details.push([`${gate} — ${form}`, detail]);
+        entries.get(unit.abilities.find((a) => a.kind === kind)!.id)!.details.push([`${gate} — ${form}`, description]);
       }
     } else {
       entry.links.push(...(journal.sightings[id] ?? []).filter(path => BATTLE_BACKGROUNDS.includes(path)));

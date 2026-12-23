@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type HeroId, makeHero, ROSTER } from './content';
 import { CombatEngine } from './engine';
+import { readRun } from './runSave';
+import { TECHNIQUES } from './techniques';
 import {
   applyHeroProgression,
   averageHeroRate,
@@ -9,6 +11,7 @@ import {
   encodeSave,
   equipCharm,
   heroLevel,
+  leaderReach,
   LIMITED_FEATURED_HERO,
   levelGrowth,
   levelUpHero,
@@ -20,6 +23,7 @@ import {
   rankGrowth,
   readSave,
   RUN_HISTORY,
+  setTechnique,
   SUMMON_HISTORY,
   summon,
   upgradeWeapon,
@@ -30,6 +34,7 @@ import {
 describe('progression', () => {
   it('levels heroes, upgrades signature weapons, and equips charms with flat bonuses', () => {
     const save = defaultSave();
+    expect(equipCharm(save, 'hero_duelist', 'glass_bead'), 'charms wait for Level 2').toBe(false);
     save.xp = 300;
     save.materials = 20;
     expect(levelUpHero(save, 'hero_duelist')).toBe(true);
@@ -41,8 +46,8 @@ describe('progression', () => {
     const hero = makeHero('hero_duelist', 1);
     const baseHp = hero.maxHP;
     applyHeroProgression(save, hero);
-    expect(hero.maxHP).toBe(baseHp + 2); // +1 from lv2, +1 from weapon tier 1
-    expect(hero.battleStartBonus?.block).toBe(2); // Warding Bead
+    expect(hero.maxHP).toBe(baseHp);
+    expect(hero.battleStartBonus?.block).toBe(3); // Warding Bead and the first weapon tier
   });
 
   it('gives each signature weapon its own Battle Start', () => {
@@ -52,7 +57,7 @@ describe('progression', () => {
       const engine = new CombatEngine();
       engine.startWithParty('camp', 1, (heroes) => {
         heroes.splice(0, 3, ...ids.map((id, i) => {
-          save.weaponTiers[id] = 3;
+          save.weaponTiers[id] = 2;
           const hero = makeHero(id, i);
           applyHeroProgression(save, hero);
           return Object.assign(hero, { sanity: 5, currentHP: 5 });
@@ -71,27 +76,41 @@ describe('progression', () => {
     expect(duelist.status.forge).toBe(1);
     expect(sevra.status).toMatchObject({ armor: 1, forge: 1 });
     expect([ondine.sanity, ondine.currentHP]).toEqual([6, 6]);
-    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2, 3]);
+    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2]);
   });
 
-  it('unlocks kit-changing milestones at Lv 3, Lv 5 and Rank 2 without breaking period-free copy', () => {
+  it('opens a second form for each ability and leaves the choice to the player', () => {
     const save = defaultSave();
-    save.heroLevels.hero_duelist = 5;
-    save.heroRanks.hero_duelist = 2;
-
-    const hero = makeHero('hero_duelist', 1);
-    applyHeroProgression(save, hero);
-    const basic = hero.abilities.find((a) => a.id === 'duelist_basic')!;
-    const skill = hero.abilities.find((a) => a.id === 'duelist_skill')!;
-    const ult = hero.abilities.find((a) => a.id === 'duelist_ult')!;
-
-    expect(basic.effects.some((e) => e.type === 'shield' && e.amount === 1)).toBe(true);
-    expect(skill.effects.some((e) => e.type === 'forge' && e.amount === 1)).toBe(true);
-    expect(ult.effects.find((e) => e.type === 'damage')).toMatchObject({ amount: 3 });
-    for (const a of hero.abilities) expect(a.description).not.toContain('.');
+    save.ownedHeroes = [...ROSTER];
+    const kit = (id: HeroId) => {
+      const hero = makeHero(id, 1);
+      applyHeroProgression(save, hero);
+      return hero.abilities;
+    };
+    for (const id of ROSTER) {
+      const [basic, skill, ultimate] = TECHNIQUES[id];
+      expect([basic.gate, skill.gate, ultimate.gate]).toEqual(['Lv 3', 'Lv 5', 'Rank 2']);
+      expect(setTechnique(save, id, basic, true), 'closed until Level 3').toBe(false);
+      save.heroLevels[id] = 5;
+      save.heroRanks[id] = 2;
+      expect(kit(id)).toEqual(makeHero(id, 1).abilities);
+      for (const form of TECHNIQUES[id]) expect(setTechnique(save, id, form, true)).toBe(true);
+      for (const [i, ability] of kit(id).entries()) {
+        const original = makeHero(id, 1).abilities[i];
+        expect(ability.description).toBe(TECHNIQUES[id][i].description);
+        expect(ability.description).not.toBe(original.description);
+        expect(ability.description).not.toContain('.');
+        expect({ ...ability, description: '', effects: [] }).toEqual({ ...original, description: '', effects: [] });
+      }
+      expect(setTechnique(save, id, basic, false)).toBe(true);
+      expect(kit(id)[0]).toEqual(makeHero(id, 1).abilities[0]);
+    }
+    expect(readSave(encodeSave(save))!.techniques).toEqual(save.techniques);
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], techniques: { hero_flora: ['basic', 'x'], nobody: ['basic'] } } }))!.techniques)
+      .toEqual({ hero_flora: ['basic'] });
   });
 
-  it('gives every rank a flat, small reward', () => {
+  it('widens a leader’s offers instead of adding power, and ends ranks with small steps', () => {
     const save = defaultSave();
     const at = (rank: number) => {
       save.heroRanks.hero_crimson = rank;
@@ -99,12 +118,25 @@ describe('progression', () => {
       applyHeroProgression(save, hero);
       return { health: hero.maxHP, block: hero.battleStartBonus?.block, charge: hero.abilities[2].initialCooldown };
     };
-    const base = at(2);
-    expect(at(3)).toEqual({ ...base, health: base.health + 1 });
-    expect(at(4)).toEqual({ ...base, health: base.health + 1, block: 1 });
-    expect(at(5)).toEqual({ health: base.health + 1, block: 1, charge: base.charge! - 1 });
+    const base = at(3);
+    expect(at(4)).toEqual({ ...base, health: base.health + 1 });
+    expect(at(5)).toEqual({ ...base, health: base.health + 1, block: 1 });
     expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
     expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
+
+    const engine = new CombatEngine();
+    engine.leaderReach = (id) => leaderReach(save, id);
+    engine.ownedRoster = [...ROSTER];
+    engine.startNewRun();
+    engine.chooseHero('hero_crimson');
+    expect(engine.reach).toEqual({ recruits: 0, curios: 1 });
+    save.heroLevels.hero_crimson = 4;
+    engine.returnToTitle();
+    engine.startNewRun();
+    engine.chooseHero('hero_crimson');
+    expect(engine.checkpoint!.reach).toEqual({ recruits: 1, curios: 1 });
+    expect(readRun(JSON.parse(JSON.stringify(engine.checkpoint)))!.reach).toEqual({ recruits: 1, curios: 1 });
+    expect(readRun({ ...JSON.parse(JSON.stringify(engine.checkpoint)), reach: undefined })!.reach).toEqual({ recruits: 0, curios: 0 });
   });
 
   it('guarantees a hero on pull 50 and awards materials on misses', () => {

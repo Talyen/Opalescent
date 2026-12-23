@@ -25,7 +25,7 @@ import { bindLight } from './ui/light';
 import { isPaused } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
-import { applyHeroProgression, bankRunRewards, loadSave, persistSave, type RunSpoilsSummary } from './progression';
+import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
@@ -59,6 +59,7 @@ async function bootstrap() {
   const syncSaveToEngine = () => {
     engine.ownedRoster = [...save.ownedHeroes];
     engine.heroModifier = (hero) => applyHeroProgression(save, hero);
+    engine.leaderReach = (id) => leaderReach(save, id);
     track(engine, stage.settledBackdrop, true);
   };
   // Independent scenery rolls keep combat replays unchanged.

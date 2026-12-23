@@ -112,6 +112,9 @@ export interface BattleStartBonus {
   othersSanity?: number;
 }
 
+/** Extra choices a leader's level and rank add to a run's offers. */
+export interface Reach { recruits: number; curios: number }
+
 export interface LeaderTrait {
   id: string;
   name: string;

@@ -3,6 +3,7 @@
 import { chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { CombatEngine, FINAL_ACT, type RouteKind, SANITY_MAX } from './engine';
+import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type SaveState } from './progression';
 import { isStory, planStory } from './stories';
 import { runRng } from './rng';
 import { readRun } from './runSave';
@@ -36,6 +37,22 @@ function neededSpoil(engine: CombatEngine): RewardId {
 
 /** Curios the scripted player prefers, best first. */
 const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'iron_rose', 'vigil_bell', 'hourglass', 'medal', 'veil', 'salts', 'tonic'];
+
+/** What the party has bought between runs: nothing, every level, weapon and charm, or those with every second form in use. */
+export type Upgrades = 'none' | 'full' | 'forms';
+
+function upgradedSave(upgrades: Upgrades): SaveState {
+  const save = { ...defaultSave(), ownedHeroes: [...ROSTER] };
+  if (upgrades === 'none') return save;
+  for (const [i, id] of ROSTER.entries()) {
+    save.heroLevels[id] = MAX_HERO_LEVEL;
+    save.weaponTiers[id] = MAX_WEAPON_TIER;
+    // One of each charm exists, so the last heroes go without.
+    if (CHARMS[i]) save.equippedCharms[id] = CHARMS[i].id;
+    if (upgrades === 'forms') save.techniques[id] = ['basic', 'skill'];
+  }
+  return save;
+}
 
 export interface RunResult {
   seed: number;
@@ -71,6 +88,8 @@ export interface SimOptions {
   /** The hero who leads the run. Defaults to the first in the roster. */
   leader?: HeroId;
   policy?: PolicyName;
+  /** Permanent progress. Defaults to none. */
+  upgrades?: Upgrades;
   /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
   reload?: boolean;
   /** Safety cap on player decisions before a run counts as stalled. */
@@ -104,6 +123,7 @@ function chooseTarget(engine: CombatEngine) {
 export async function simulateRun(seed: number, options: SimOptions): Promise<RunResult> {
   const policy = options.policy ?? 'greedy';
   const maxDecisions = options.maxDecisions ?? 2000;
+  const save = upgradedSave(options.upgrades ?? 'none');
   let waitedMs = 0;
   let screens = 0;
   const makeEngine = (from: number) => {
@@ -115,6 +135,8 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       }
     });
     fresh.ownedRoster = [...ROSTER];
+    fresh.heroModifier = (hero) => applyHeroProgression(save, hero);
+    fresh.leaderReach = (id) => leaderReach(save, id);
     return fresh;
   };
   let engine = makeEngine(seed);

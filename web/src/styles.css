@@ -2945,6 +2945,9 @@ button:focus-visible {
 .hub-skills article > img { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; box-shadow: var(--contour); }
 .hub-skills strong:not(.kw) { font: 600 var(--fs-lg)/1.15 var(--serif); color: var(--text-bright); }
 .hub-later { display: flex; gap: 9px; margin-top: 3px; font: var(--fs-body)/1.25 var(--serif); color: var(--text-muted); }
+.hub-skills article > div { flex: 1; }
+.hub-skills header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hub-forms { display: flex; gap: 14px; }
 .hub-later > span { text-wrap: balance; }
 .hub-later > b { flex: none; color: var(--gold-light); font-weight: 600; }
 .hub-trait { padding-top: 12px; border-top: 1px solid var(--hairline); }

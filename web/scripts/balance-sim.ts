@@ -1,8 +1,8 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms]
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
-import { type CampChoice, type PolicyName, simulateRun, summarize } from '../src/sim';
+import { type CampChoice, type PolicyName, simulateRun, summarize, type Upgrades } from '../src/sim';
 
 // One process at low priority, so a long benchmark leaves the machine usable.
 setPriority(constants.priority.PRIORITY_LOW);
@@ -14,11 +14,13 @@ const { values } = parseArgs({
     policy: { type: 'string', default: 'greedy' },
     choice: { type: 'string' },
     leader: { type: 'string', default: ROSTER[0] },
-    all: { type: 'boolean', default: false }
+    all: { type: 'boolean', default: false },
+    upgrades: { type: 'string', default: 'none' }
   }
 });
 
 const POLICIES: readonly PolicyName[] = ['greedy', 'basic', 'tactical'];
+const UPGRADES: readonly Upgrades[] = ['none', 'full', 'forms'];
 const CHOICES: readonly CampChoice[] = ['brazier', 'rations'];
 
 function fail(message: string): never {
@@ -31,6 +33,7 @@ const firstSeed = Number(values.seed);
 if (!Number.isInteger(runs) || runs < 1) fail(`--runs must be a whole number of at least 1, not "${values.runs}".`);
 if (!Number.isInteger(firstSeed) || firstSeed < 0) fail(`--seed must be a whole number, not "${values.seed}".`);
 if (!POLICIES.includes(values.policy as PolicyName)) fail(`--policy must be ${POLICIES.join(', ')}, not "${values.policy}".`);
+if (!UPGRADES.includes(values.upgrades as Upgrades)) fail(`--upgrades must be ${UPGRADES.join(', ')}, not "${values.upgrades}".`);
 if (values.choice !== undefined && !CHOICES.includes(values.choice as CampChoice)) {
   fail(`--choice must be ${CHOICES.join(' or ')}, not "${values.choice}".`);
 }
@@ -38,6 +41,7 @@ if (!values.all && !ROSTER.includes(values.leader as HeroId)) {
   fail(`--leader must be ${ROSTER.join(', ')}, not "${values.leader}".`);
 }
 const policy = values.policy as PolicyName;
+const upgrades = values.upgrades as Upgrades;
 const leaders: HeroId[] = values.all ? [...ROSTER] : [values.leader as HeroId];
 const choices: CampChoice[] = values.choice ? [values.choice as CampChoice] : values.all ? ['brazier'] : [...CHOICES];
 
@@ -45,7 +49,7 @@ const rows = [];
 for (const leader of leaders) {
   for (const campChoice of choices) {
     const results = [];
-    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader }));
+    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades }));
     const s = summarize(campChoice, results);
     rows.push({
       ...(values.all ? { leader: leader.replace('hero_', '') } : {}),
@@ -67,5 +71,5 @@ for (const leader of leaders) {
     });
   }
 }
-console.log(`policy=${policy} leaders=${leaders.length} seeds ${firstSeed}..${firstSeed + runs - 1}`);
+console.log(`policy=${policy} upgrades=${upgrades} leaders=${leaders.length} seeds ${firstSeed}..${firstSeed + runs - 1}`);
 console.table(rows);

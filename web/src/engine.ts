@@ -11,7 +11,7 @@ import {
   SEALED_IMMUNITY_TURNS, tickDot
 } from './keywordRules';
 import { type Rng, type SeededRng, seededRng } from './rng';
-import { type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
+import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
 import { pixi } from './palette';
@@ -23,18 +23,19 @@ import type {
   AppScreen,
   BattleAnimationEvent,
   Combatant,
-  DotStatus,
-  FloatingTextSpec,
-  PhaseBannerEvent,
   Curio,
-  ResolveEvent,
-  RewardId,
-  RunStop,
-  RunStats,
-  SanityTier,
+  DotStatus,
   EffectTarget,
   EncounterId,
   EventId,
+  FloatingTextSpec,
+  PhaseBannerEvent,
+  Reach,
+  ResolveEvent,
+  RewardId,
+  RunStats,
+  RunStop,
+  SanityTier,
   StopKind,
   TargetPreview,
   UltimateBannerEvent,
@@ -299,6 +300,9 @@ export class CombatEngine {
   checkpoint: RunSnapshot | null = null;
   /** Optional hook applied to each hero entering the run (used by Hub permanent upgrades & gear). */
   heroModifier?: (hero: Combatant) => void;
+  /** Extra choices the chosen leader brings, fixed for the whole run. */
+  leaderReach?: (id: HeroId) => Reach;
+  reach: Reach = NO_REACH;
   /** Stops reached this run, in order. The last is the current stop. */
   path: RunStop[] = [];
   /** Forks taken in the current act. */
@@ -756,6 +760,7 @@ export class CombatEngine {
       visited: [...this.visited],
       packsMet: this.packsMet,
       curios: this.curios,
+      reach: this.reach,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -791,6 +796,7 @@ export class CombatEngine {
     this.visited = new Set(saved.visited);
     this.packsMet = saved.packsMet;
     this.curios = saved.curios.map(currentCurio);
+    this.reach = saved.reach;
     this.heroes = saved.heroes;
     this.stats = saved.stats;
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
@@ -809,6 +815,7 @@ export class CombatEngine {
     this.heroes = [];
     this.enemies = [];
     this.leaderId = null;
+    this.reach = NO_REACH;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -992,7 +999,7 @@ export class CombatEngine {
   private showRecruit() {
     const pool = this.ownedRoster.filter((id) => !this.heroes.some((h) => h.id === id));
     const offers: HeroId[] = [];
-    while (offers.length < 3 && pool.length > 0) {
+    while (offers.length < 3 + this.reach.recruits && pool.length > 0) {
       offers.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
     }
     if (offers.length === 0) {
@@ -1012,7 +1019,10 @@ export class CombatEngine {
     if ((this.screen !== 'leader' && this.screen !== 'recruit') || this.choiceResult !== null) return;
     if (!this.heroOffers.includes(id) || this.heroes.some((h) => h.id === id)) return;
     const slots = [1, 0, 2];
-    if (this.screen === 'leader') this.leaderId = id;
+    if (this.screen === 'leader') {
+      this.leaderId = id;
+      this.reach = this.leaderReach?.(id) ?? NO_REACH;
+    }
     // The recruit brings supplies: the party already here restores some Health.
     if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
     const hero = makeHero(id, slots[this.heroes.length]);
@@ -1130,7 +1140,7 @@ export class CombatEngine {
     if (!curios) return pool;
     const favored = this.favoredCurios();
     const picks: RewardId[] = [];
-    while (picks.length < 3 && pool.length > 0) {
+    while (picks.length < 3 + this.reach.curios && pool.length > 0) {
       const weights = pool.map((id) => (favored.has(id) ? 2.5 : 1));
       const total = weights.reduce((a, b) => a + b, 0);
       const roll = this.rng() * total;

@@ -11,10 +11,11 @@ import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalProgress, goalPr
 import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canLevel, canUpgradeWeapon, CHARMS, type CharmId, equipCharm, type Growth, HERO_MILESTONES,
+  applyHeroProgression, type BannerKind, canLevel, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
   heroLevel, heroRank, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL,
-  MAX_WEAPON_TIER, milestoneUnlocked, PITY_LIMIT, PULL_COST, type PullResult, pullChance, rankGrowth, type SaveState, SIGNATURE_WEAPONS, summon, upgradeWeapon, WEAPON_COSTS, weaponGrowth, weaponTier
+  MAX_WEAPON_TIER, PITY_LIMIT, PULL_COST, type PullResult, pullChance, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
+import { TECHNIQUES } from '../../techniques';
 import { playIdle } from '../artwork';
 import { formatLines } from '../dom';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
@@ -50,10 +51,10 @@ export function createHubScreen(
   const owns = (id: HeroId) => save.ownedHeroes.includes(id);
   const canGrow = (id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id);
 
-  /** The hero as they would enter a run now, or after the shown upgrade. */
-  function preview(id: HeroId, change?: Partial<Pick<SaveState, 'heroLevels' | 'weaponTiers'>>) {
+  /** The hero as they would enter a run now. */
+  function preview(id: HeroId) {
     const hero = makeHero(id, 0);
-    applyHeroProgression({ ...save, ...change }, hero);
+    applyHeroProgression(save, hero);
     return hero;
   }
 
@@ -97,14 +98,12 @@ export function createHubScreen(
     const lv = heroLevel(save, selectedHero);
     const maxed = lv >= MAX_HERO_LEVEL;
     const now = preview(selectedHero);
-    const next = preview(selectedHero, { heroLevels: { ...save.heroLevels, [selectedHero]: Math.min(MAX_HERO_LEVEL, lv + 1) } });
-    const grows = owns(selectedHero) && next.maxHP > now.maxHP;
     const start = now.battleStartBonus;
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
     if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
     return `<dl class="hub-stats">
-        <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}${grows ? `<em>${next.maxHP}</em>` : ''}</dd></div>
+        <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
         ${gains.length ? `<div><dt>Battle Start</dt><dd>${highlightKeywords(gains.join(', '))}</dd></div>` : ''}
       </dl>
@@ -120,32 +119,37 @@ export function createHubScreen(
   }
 
   function charmPanel(): string {
-    const worn = save.equippedCharms[selectedHero];
+    const ready = owns(selectedHero) && heroLevel(save, selectedHero) >= CHARM_LEVEL;
+    const worn = ready ? save.equippedCharms[selectedHero] : undefined;
     const rows = CHARMS.map(({ id, name, detail }) => {
       const owned = save.ownedCharms.includes(id);
       const holder = ROSTER.find((h) => h !== selectedHero && save.equippedCharms[h] === id);
       const wearer = holder && makeHero(holder, 0);
-      return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && owns(selectedHero) ? '' : 'disabled'}>
+      return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && ready ? '' : 'disabled'}>
         <img class="${owned ? '' : 'grayscale'}" src="assets/cards/${id}.webp" alt="" draggable="false"/>
         <span><strong>${name}</strong>${owned ? formatLines(detail) : ''}</span>
         ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
       </button>`;
     }).join('');
     return `<div class="hub-charms">${rows}</div>
-      ${!owns(selectedHero) || CHARMS.every(({ id }) => save.ownedCharms.includes(id)) ? '' : '<p class="hub-note">More are found on runs</p>'}
+      ${!owns(selectedHero) ? '' : !ready ? `<p class="hub-note">A hero can wear a charm from Level ${CHARM_LEVEL}</p>`
+        : CHARMS.every(({ id }) => save.ownedCharms.includes(id)) ? '' : '<p class="hub-note">More are found on runs</p>'}
       ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
   }
 
   function skillsPanel(): string {
     const hero = preview(selectedHero);
-    const gates = { basic: 'Lv 3', skill: 'Lv 5', ultimate: 'Rank 2' } as const;
     return `<div class="hub-skills">${hero.abilities.map((a) => {
-        const upgrade = HERO_MILESTONES[selectedHero].find((m) => m.gate === gates[a.kind])!;
-        const locked = !milestoneUnlocked(save, selectedHero, upgrade.gate);
+        const form = TECHNIQUES[selectedHero].find((t) => t.kind === a.kind)!;
+        const open = techniqueOpen(save, selectedHero, form);
+        const second = usesTechnique(save, selectedHero, form);
+        const choice = (use: boolean, label: string) =>
+          `<button type="button" class="hub-chip${use === second ? ' sel' : ''}" data-form="${a.kind}" data-second="${use}" aria-pressed="${use === second}">${label}</button>`;
         return `<article>
           <img src="${a.cardArt}" alt="" draggable="false"/>
-          <div><strong>${a.name}</strong>${formatLines(a.description)}
-            ${locked ? `<div class="hub-later"><b>${upgrade.gate}</b><span>${highlightKeywords(upgrade.detail)}</span></div>` : ''}</div>
+          <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
+            ${formatLines(a.description)}
+            ${open ? '' : `<div class="hub-later"><b>${form.gate}</b><span>${highlightKeywords(form.detail)}</span></div>`}</div>
         </article>`;
       }).join('')}</div>
       ${hero.leaderTrait ? `<div class="hub-trait"><strong>Leader: ${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
@@ -261,6 +265,17 @@ export function createHubScreen(
       tab = 'banner';
       bannerKind = selectedHero === LIMITED_FEATURED_HERO ? 'limited' : 'standard';
       render();
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const { form: kind, second } = btn.dataset;
+        const technique = TECHNIQUES[selectedHero].find((t) => t.kind === kind)!;
+        if (!setTechnique(save, selectedHero, technique, second === 'true')) return;
+        sound.playTargetTick();
+        onSaveChanged();
+        refresh();
+        host.querySelector<HTMLButtonElement>(`[data-form="${kind}"][data-second="${second}"]`)?.focus({ preventScroll: true });
+      });
     });
     host.querySelectorAll<HTMLButtonElement>('[data-charm]').forEach((btn) => {
       btn.addEventListener('click', () => {

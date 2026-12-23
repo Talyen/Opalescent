@@ -1,6 +1,8 @@
 // The saved form of a run in progress. `engine.ts` writes one before each stop and after each choice.
 import { type HeroId, ROSTER } from './content';
-import type { Combatant, Curio, EventId, RunStats, RunStop, StopKind } from './types';
+import type { Combatant, Curio, EventId, Reach, RunStats, RunStop, StopKind } from './types';
+
+export const NO_REACH: Reach = { recruits: 0, curios: 0 };
 
 /** Raise this when a change to the run's state would break older saves. They are then discarded. */
 export const RUN_VERSION = 1;
@@ -18,6 +20,7 @@ export interface RunSnapshot {
   visited: EventId[];
   packsMet: string[];
   curios: Curio[];
+  reach: Reach;
   heroes: Combatant[];
   stats: RunStats;
   /** Stream positions, so a resumed stop rolls exactly what it would have. */
@@ -33,6 +36,10 @@ export function readRun(raw: unknown): RunSnapshot | null {
   if (!lists.every(Array.isArray) || ![1, 2, 3].includes(run.act as number)) return null;
   const party = run.heroes as Combatant[];
   if (!party.length || !party.every((h) => (ROSTER as readonly string[]).includes(h?.id) && Array.isArray(h.abilities))) return null;
-  // Saves from before the pool was drawn without repeats simply start it full.
-  return { ...run, packsMet: Array.isArray(run.packsMet) ? run.packsMet : [] } as RunSnapshot;
+  const wider = (n: unknown) => (n === 1 ? 1 : 0);
+  // Runs from before a field existed go on without it.
+  return {
+    ...run, packsMet: Array.isArray(run.packsMet) ? run.packsMet : [],
+    reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }
+  } as RunSnapshot;
 }

@@ -9,10 +9,10 @@ This guide owns the shape of the game outside a single battle. The playable prot
 | | Between runs (permanent) | During a run (temporary) |
 | --- | --- | --- |
 | **Numbers** | Hero level and equipment | None |
-| **Rules** | Kit unlocks at level milestones | Curios that change how the run plays |
+| **Rules** | A second form for each ability, opened by levels and ranks | Curios that change how the run plays |
 | **Resources** | XP, equipment, upgrade materials, Opals | Health, Sanity |
 
-Permanent progression makes a hero stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
+Permanent progression makes a hero more flexible and a little stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
 
 ## The run
 
@@ -76,25 +76,36 @@ No hero is ever lost permanently. A new account starts with about five heroes, e
 
 **Progression stays flat.** Combat uses [small numbers](CombatDesignPrinciples.md#small-numbers): ability amounts from 1 to 4 and about 10 to 16 Health. Levels must respect that scale.
 
-- Level milestones unlock kit changes, such as a second effect on a Skill or a new passive.
-- Stat growth comes in rare, single-point steps, such as 1 more Health.
-- Every level gives something: 1 Health at Levels 2 and 4, and a stronger Basic and Skill at Levels 3 and 5.
-- A fully leveled hero should feel more capable and more flexible, not several times stronger.
+**Levels give choices, not power.** One point of Health is worth about 8 points of win rate and a free extra effect on a Skill about 30, so neither can be handed out by level.
+
+| Level | Gives |
+| --- | --- |
+| 2 | Wear a charm |
+| 3 | A second form of the Basic |
+| 4 | As leader, choose from 1 more recruit |
+| 5 | A second form of the Skill |
+
+- **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`.
+- A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
+- **Everything bought together moves the scripted player from about 40% wins to about 65%.** Weapons and charms carry nearly all of that. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- Five heroes reach Level 5 after about 15 runs.
 
 ### Equipment
 
-- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Tier 1 adds Health. Tiers 2 and 3 each add a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. Edit them in `WEAPON_STEPS` in `progression.ts`.
-- **Shared slots**, such as a charm, drop from runs.
+- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Each of its 2 tiers adds a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. Edit them in `WEAPON_STEPS` in `progression.ts`.
+- **Shared slots**, such as a charm, drop from runs. A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
 Duplicate heroes raise a hero's rank, up to 5, which gives small variations rather than large stat gains. Every rank gives something, so no duplicate is wasted.
 
 | Rank | Gives |
 | --- | --- |
-| 2 | A stronger Ultimate, different for each hero |
-| 3 | 1 Health |
-| 4 | Battle Start: Gain 1 Block |
-| 5 | The Ultimate starts 1 turn closer to ready |
+| 2 | A second form of the Ultimate |
+| 3 | As leader, choose from 1 more curio |
+| 4 | 1 Health |
+| 5 | Battle Start: Gain 1 Block |
+
+Copies can be bought, so ranks stay the smallest steps of all. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
 
 ## Gacha
 
@@ -166,7 +177,7 @@ Heroes and Summon are menus set in illustrated scenes. They are not a world to w
 It follows the character screen players know from other hero collectors.
 
 - **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
-- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Level shows the change to Health.
+- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills holds the choice between forms on each ability’s own line.
 - **An upgrade is an event.** The new level or tier lands large on the stage with what it gave, holds for two seconds and leaves. It never blocks the next press.
 - **One action per tab,** beside what the player has and what it costs. A hero not yet recruited shows the same tabs, and the action leads to Summon.
 - **Opal marks what can be afforded now:** the level on a portrait and the word on a tab.
@@ -199,4 +210,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Oriel`, `Vespera`, `Rook`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus kit-changing milestones at Level 3, Level 5 and Rank 2, small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Oriel`, `Vespera`, `Rook`, `Flora`, `Melanthe`) are unlocked at start so leader select and both recruit offers present real choices, and three additional heroes (`Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring `Ondine` with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus second forms of their abilities at Level 3, Level 5 and Rank 2, wider offers and small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 16 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

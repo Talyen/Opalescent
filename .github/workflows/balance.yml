@@ -29,6 +29,7 @@ jobs:
     strategy:
       matrix:
         policy: [greedy, tactical]
+        upgrades: [none, full]
     defaults:
       run:
         working-directory: web
@@ -43,5 +44,5 @@ jobs:
           SEED: ${{ inputs.seed }}
         run: |
           set -o pipefail
-          npm run -s sim -- --all --runs "$RUNS" --seed "$SEED" --policy ${{ matrix.policy }} | tee result.txt
-          { echo "### ${{ matrix.policy }}, $GITHUB_REF_NAME"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          npm run -s sim -- --all --runs "$RUNS" --seed "$SEED" --policy ${{ matrix.policy }} --upgrades ${{ matrix.upgrades }} | tee result.txt
+          { echo "### ${{ matrix.policy }}, ${{ matrix.upgrades }} upgrades, $GITHUB_REF_NAME"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
