@@ -294,6 +294,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       const art = viewer ? viewer.list[viewer.index] : entry!.art[0];
       if (!art.outcome || !unlocked(owner(art))) return;
       root.querySelector('.resolve')?.remove();
+      sound.playResolveBell(art.outcome.kind === 'Virtue');
       const reveal = resolveReveal(art.outcome);
       root.append(reveal);
       window.setTimeout(() => reveal.remove(), RESOLVE_MS);
@@ -301,6 +302,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     }
     if (key === 'ultimate') {
       const cut = viewer ? viewer.list[viewer.index] : entry!.art.find(a => a.cutIn)!;
+      sound.playUltimateCutIn();
       root.querySelector('.ult')?.remove();
       const banner = ultimateBanner(cut.path, owner(cut).name);
       root.append(banner);
@@ -353,11 +355,19 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   root.onclick = event => {
     const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
     if (!action) return;
-    sound.playTab();
+    // Paintings open and close like a sheet, stepping and zooming only move the eye, and the rest turns to another page.
+    const [key] = action.split(':');
+    const closing = viewer && (key === 'back' || key === 'entry');
+    if (['view', 'cut'].includes(key) || (key === 'tile' && tab === gallery)) sound.playModal();
+    else if (closing) sound.playModalClose();
+    else if (['next', 'prev', 'in', 'out'].includes(key)) sound.playTargetTick();
+    else if (['motion', 'hide', 'sheet'].includes(key)) sound.playToggle();
+    else if (key !== 'resolve' && key !== 'ultimate') sound.playTab();
     handle(action);
   };
   root.onchange = event => {
     const field = event.target as HTMLSelectElement;
+    sound.playToggle();
     if (field.ariaLabel === 'Filter') filter = field.value;
     else sort = field.value;
     scroll = 0;
@@ -365,8 +375,8 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   };
   function keys(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
-    if (event.key === 'Escape') back();
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') step(event.key === 'ArrowLeft' ? -1 : 1);
+    if (event.key === 'Escape') { if (viewer) sound.playModalClose(); else sound.playTab(); back(); }
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { sound.playTargetTick(); step(event.key === 'ArrowLeft' ? -1 : 1); }
     else if (viewer && ['+', '=', '-'].includes(event.key)) zoom?.(event.key === '-' ? -0.5 : 0.5);
     else if (viewer && event.key === ' ') root.querySelector('.art-view')!.classList.toggle('bare');
     else return;

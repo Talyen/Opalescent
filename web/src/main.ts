@@ -176,6 +176,7 @@ async function bootstrap() {
     const ground = from === 'battle' ? new URL(stage.currentBackdrop, document.baseURI).href : held?.from;
     draw();
     const { screen } = engine;
+    if (screen === 'victory' || screen === 'defeat') sound.playOutcome(screen === 'victory');
     const same = !!ground && ground === passages.painting();
     const passed = passages.pass(held, ['victory', 'defeat', 'retreat'].includes(screen) ? 'end' : screen === 'title' ? 'back' : same ? 'same' : 'forward',
       screen === 'battle' ? stage.ready() : undefined);

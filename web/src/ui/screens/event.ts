@@ -635,9 +635,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
 
     host.querySelector('#s-menu')!.addEventListener('click', () => {
       sound.unlock();
-      sound.playModal();
-      if (beforeRun()) engine.returnToTitle();
-      else openMenu();
+      if (beforeRun()) { sound.playTab(); engine.returnToTitle(); }
+      else { sound.playModal(); openMenu(); }
     });
     host.querySelector('.shrine-cap .btn')!.addEventListener('click', () => {
       commit();

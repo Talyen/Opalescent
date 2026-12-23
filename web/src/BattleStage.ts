@@ -592,7 +592,7 @@ export class BattleStage {
 
     // Trigger on the displayed pose, with a deadline in case decoding stalls.
     this.scheduleBeat(impact ? impact.deadline : STRIKE_IMPACT, () => {
-      sound.playAttackSFX(ev.vfx, ev.isUltimate);
+      sound.playImpact(ev.impact, ev.isUltimate);
       if (impact?.origin && firstTarget && ev.basicAccent !== undefined) {
         const scale = actor.baseSpriteScale * actor.currentScale;
         this.strikeTrace(actor.root.x + impact.origin.x * scale, actor.root.y + impact.origin.y * scale,
@@ -617,7 +617,7 @@ export class BattleStage {
           tActor.recoilX = 36 * dir;
           tActor.flashWith(0xfff4e2);
         }
-        tActor.fall();
+        if (tActor.fall()) sound.playFall();
       }
 
       for (const spec of ev.floatingTexts) {
@@ -638,11 +638,12 @@ export class BattleStage {
   /** Damage over time, Thorns and skipped turns: numbers and a flinch, with nobody performing. */
   private playTick(ev: BattleAnimationEvent) {
     this.scheduleBeat(0.12, () => {
+      if (ev.targetIds.length) sound.playImpact(ev.impact, false);
       for (const tid of ev.targetIds) {
         const tActor = this.actors.get(tid);
         if (!tActor) continue;
         tActor.flashWith(0xfff4e2, 0.6);
-        tActor.fall();
+        if (tActor.fall()) sound.playFall();
       }
       this.shakeIntensity = settings.shake && !reducedMotion() ? ev.screenShake : 0;
       this.shakeTime = 0.16;

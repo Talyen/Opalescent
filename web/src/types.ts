@@ -51,6 +51,9 @@ export type VFXStyle =
   | 'shadowClaw'
   | 'seraphJudgement';
 
+/** What an action sounds like when it lands. */
+export type Impact = 'hit' | 'claw' | 'blunt' | 'fire' | 'frost' | 'venom' | 'light' | 'dread' | 'heal' | 'support' | 'mantle' | 'sting';
+
 /** Who a beneficial effect lands on: the chosen targets, the caster, or every living member of the caster's side. */
 export type EffectTarget = 'targets' | 'self' | 'side';
 
@@ -221,6 +224,7 @@ export interface BattleAnimationEvent {
   actorId: string;
   targetIds: string[];
   vfx: VFXStyle;
+  impact: Impact;
   isUltimate: boolean;
   floatingTexts: FloatingTextSpec[];
   screenShake: number;

@@ -121,6 +121,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   const finish = () => {
     if (finished) return;
     finished = true;
+    if (!many) sound.playModalClose();
     dialog.close();
     done();
   };
@@ -202,6 +203,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
 
 /** Everything ten summons brought, heroes first. */
 export function openResults(save: SaveState, results: readonly PullResult[]) {
+  sound.playModal();
   const materials = results.reduce((sum, r) => sum + r.materials, 0);
   const told = tell(save, results);
   const cards = [...told.filter((r) => r.hero), ...told.filter((r) => !r.hero)].map(({ hero, name, image, outcome }, i) =>

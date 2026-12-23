@@ -379,9 +379,11 @@ export class CombatantActor {
     this.flash = strength;
   }
 
-  /** Starts a dead figure's fall, on the blow that killed it. */
-  fall() {
-    if (this.isDead && this.falling < 0) this.falling = 0;
+  /** Starts a dead figure's fall, on the blow that killed it. Says whether it fell just now. */
+  fall(): boolean {
+    if (!this.isDead || this.falling >= 0) return false;
+    this.falling = 0;
+    return true;
   }
 
   /** For a combatant that was already dead when the stage first drew it. */

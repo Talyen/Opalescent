@@ -1,6 +1,6 @@
 import { MusicPlayer, type Track } from './music';
 import { changeSettings, onSettings, settings } from './settings';
-import type { VFXStyle } from './types';
+import type { Impact } from './types';
 
 /** The master gain at full volume, which leaves headroom for overlapping effects. */
 const FULL = 0.42;
@@ -10,6 +10,7 @@ const lengths = {
   tab: 0.15, toggle: 0.06, depart: 1.7, grow: 1.7,
   gather: 0.5, land: 0.15, herald: 1.7, burst: 1.3, weapon: 0.24,
   support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
+  claw: 0.4, blunt: 0.4, fire: 0.5, frost: 0.5, venom: 0.5, light: 1.7, heal: 0.78, sting: 0.06, fall: 0.4, victory: 1.7, defeat: 1.7,
   heavy: 0.4, ultimate: 1.3, virtue: 1.7, affliction: 1.7
 };
 type Cue = keyof typeof lengths;
@@ -18,12 +19,14 @@ type AttackCue = 'support' | 'mantle' | 'dread' | 'hit' | 'heavy';
 
 /** What the synthesizer plays for a cue it has no voice of its own for. */
 const LIKE: Partial<Record<Cue, Cue>> = {
-  tab: 'select', toggle: 'tick', depart: 'virtue', grow: 'virtue', gather: 'dread', land: 'select', herald: 'virtue', burst: 'ultimate', weapon: 'confirm'
+  tab: 'select', toggle: 'tick', depart: 'virtue', grow: 'virtue', gather: 'dread', land: 'select', herald: 'virtue', burst: 'ultimate', weapon: 'confirm',
+  claw: 'hit', blunt: 'hit', fire: 'dread', frost: 'dread', venom: 'dread', light: 'virtue', heal: 'mantle', sting: 'tick', fall: 'heavy',
+  victory: 'virtue', defeat: 'affliction'
 };
 /** Heard many times a minute, so no two are quite alike. */
-const VARIED: readonly Cue[] = ['tab', 'tick', 'select', 'confirm', 'toggle'];
+const VARIED: readonly Cue[] = ['tab', 'tick', 'select', 'confirm', 'toggle', 'hit', 'claw', 'blunt', 'sting', 'fall'];
 /** One press makes one sound. A second interface cue this soon after the first is dropped. */
-const PRESS: readonly Cue[] = [...VARIED, 'modal', 'modalClose', 'deny', 'depart', 'grow'];
+const PRESS: readonly Cue[] = ['tab', 'tick', 'select', 'confirm', 'toggle', 'modal', 'modalClose', 'deny', 'depart', 'grow'];
 const ONE_PRESS = 0.045;
 
 // Recorded effects from the shared sound library, cut and leveled by Scripts/sound_library.py.
@@ -48,6 +51,17 @@ const files: Partial<Record<Cue, string>> = {
   mantle: 'audio/mantle.mp3',
   dread: 'audio/dread.mp3',
   hit: 'audio/hit.mp3',
+  claw: 'audio/claw.mp3',
+  blunt: 'audio/blunt.mp3',
+  fire: 'audio/fire.mp3',
+  frost: 'audio/frost.mp3',
+  venom: 'audio/venom.mp3',
+  light: 'audio/light.mp3',
+  heal: 'audio/heal.mp3',
+  sting: 'audio/sting.mp3',
+  fall: 'audio/fall.mp3',
+  victory: 'audio/victory.mp3',
+  defeat: 'audio/defeat.mp3',
   heavy: 'audio/heavy.mp3',
   ultimate: 'audio/ultimate.mp3',
   virtue: 'audio/virtue.mp3',
@@ -207,12 +221,14 @@ class SoundEngine {
   playUltimateCutIn() { this.play('ultimate'); }
   playResolveBell(isVirtuous: boolean) { this.play(isVirtuous ? 'virtue' : 'affliction'); }
 
-  playAttackSFX(style: VFXStyle, isUltimate: boolean) {
-    if (style === 'riposte' || style === 'swornWard') this.play('support');
-    else if (style === 'prismaticMantle') this.play('mantle');
-    else if (style === 'dreadMist' || style === 'seraphJudgement') this.play('dread');
-    else this.play(isUltimate ? 'heavy' : 'hit');
+  /** An Ultimate lands with its own weight under the blow. */
+  playImpact(impact: Impact, isUltimate: boolean) {
+    this.play(impact);
+    if (isUltimate) this.play('heavy');
   }
+  playFall() { this.play('fall'); }
+  /** A run ends. Going home early says nothing. */
+  playOutcome(won: boolean) { this.play(won ? 'victory' : 'defeat'); }
 }
 
 class Synth {

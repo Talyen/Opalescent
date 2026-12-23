@@ -1,4 +1,4 @@
-"""Cuts the interface and summon sounds from the shared library into `web/public/audio/<cue>.mp3`.
+"""Cuts the interface, summon and newer battle sounds from the shared library into `web/public/audio/<cue>.mp3`.
 
 Run `python3 Scripts/sound_library.py` from the repository root. It needs ffmpeg, numpy and the
 synced Google Drive. To change a sound, name another file in its row and run it again.
@@ -19,6 +19,8 @@ LIBRARY = os.path.expanduser("~/Library/CloudStorage/GoogleDrive-*/My Drive/Shar
 # Each cue: its file, how loud it is, how long it may last and what plays it. Pick a file made for that
 # control: a click for a tab, a switch for a setting. Loudness is the loudest 50 ms, weighted for the ear,
 # in dB. A sword hit is about -16.
+# Blows start on the blow itself, because they play the moment it lands.
+BLOWS = ("claw", "blunt", "fire", "frost", "venom", "light", "sting", "fall")
 CUES = {
     "tab": ("minimalist7", -27, 0.15),  # Menus, pages and tabs
     "tick": ("ui_mechanical_move_40", -31, 0.15),  # Focus or target moves
@@ -34,6 +36,17 @@ CUES = {
     "land": ("glass_ding_01", -25, 0.6),  # A weapon's light lands
     "herald": ("bell_guitar_gliss_up_01", -18, 1.6),  # A hero's light turns opal
     "burst": ("ice_cast_spell_soft_02", -17, 1.6),  # The way opens
+    "claw": ("stab_04", -18, 0.3),  # An enemy's claws or teeth
+    "blunt": ("gut_punch_03", -17, 0.4),  # Stun
+    "fire": ("fireball_02", -18, 0.9),  # Burn
+    "frost": ("ice_cast_impact", -18, 0.8),  # Freeze
+    "venom": ("spell_impact_02", -18, 0.4),  # Poison and Nature
+    "light": ("magspel_cast_casting_buff_hy_pc_005", -18, 0.6),  # Holy
+    "heal": ("heal_01", -21, 1.1),  # Health restored
+    "sting": ("stab_02", -28, 0.2),  # Burn, Bleed, Poison or Thorns between turns
+    "fall": ("body_fall_06", -22, 0.5),  # Someone falls
+    "victory": ("victory_01", -19, 1.9),  # A run is won
+    "defeat": ("defeat_01", -20, 3.0),  # A run is lost
     "weapon": ("heavy_weapon_unsheathe", -23, 0.9),  # A weapon is shown
 }
 
@@ -52,9 +65,9 @@ def loudness(x):
     return 10 * np.log10(np.convolve(y**2, np.ones(window) / (RATE // 20)).max() + 1e-12)
 
 
-def cut(path, level, longest):
+def cut(path, level, longest, blow=False):
     x = decode(path)
-    loud = np.where(np.abs(x) > np.abs(x).max() * 0.02)[0]
+    loud = np.where(np.abs(x) > np.abs(x).max() * (0.3 if blow else 0.02))[0]
     x = x[max(0, loud[0] - 44):loud[-1] + 1]
     n = int(longest * RATE)
     if len(x) > n:
@@ -89,7 +102,7 @@ def main():
     files = glob.glob(glob.escape(library[0]) + "/*/*")
     for cue, (stem, level, longest) in CUES.items():
         with open(os.path.join(AUDIO, f"{cue}.mp3"), "wb") as out:
-            out.write(encode(cut(find(files, stem), level, longest)))
+            out.write(encode(cut(find(files, stem), level, longest, cue in BLOWS)))
         print(f"{cue:11} {level} dB  {stem}")
 
 

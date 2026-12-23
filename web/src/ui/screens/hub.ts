@@ -226,9 +226,10 @@ export function createHubScreen(
     window.setTimeout(() => gain.remove(), 2600);
   }
 
-  function grow(upgraded: boolean) {
+  function grow(upgraded: boolean, worn = false) {
     if (!upgraded) return;
-    sound.playGrow();
+    if (worn) sound.playToggle();
+    else sound.playGrow();
     onSaveChanged();
     refresh();
     const stage = host.querySelector<HTMLElement>('.hub-stage')!;
@@ -308,7 +309,7 @@ export function createHubScreen(
       btn.addEventListener('click', () => {
         const id = btn.dataset.charm as CharmId;
         // Pressing the worn charm takes it off.
-        grow(equipCharm(save, selectedHero, save.equippedCharms[selectedHero] === id ? null : id));
+        grow(equipCharm(save, selectedHero, save.equippedCharms[selectedHero] === id ? null : id), true);
         host.querySelector<HTMLButtonElement>(`[data-charm="${id}"]`)?.focus({ preventScroll: true });
       });
     });

@@ -28,6 +28,7 @@ import type {
   Curio,
   DeepId,
   DotStatus,
+  Impact,
   EffectTarget,
   EncounterId,
   EventId,
@@ -312,6 +313,21 @@ function shoulder(hero: Combatant, on: boolean) {
     ultimate.cooldownTurns = (ultimate.cooldownTurns ?? 4) + turns;
   }
   hero.burdened = on || undefined;
+}
+
+const STRUCK: Record<DamageType, Impact> = {
+  physical: 'hit', bleed: 'hit', stun: 'blunt', burn: 'fire', freeze: 'frost', poison: 'venom', nature: 'venom', holy: 'light'
+};
+/** A blow sounds like what it is made of. Heroes carry blades, and most enemies have only claws. */
+function impactOf(ability: Ability, hero: boolean): Impact {
+  const blow = ability.effects.find((e) => e.type === 'damage');
+  if (blow?.type === 'damage') {
+    const impact = STRUCK[blow.damageType];
+    if (hero || impact !== 'hit') return impact;
+    return ability.vfx === 'dreadMist' ? 'dread' : 'claw';
+  }
+  if (ability.effects.some((e) => e.type === 'heal')) return 'heal';
+  return ability.vfx === 'prismaticMantle' ? 'mantle' : 'support';
 }
 
 export class CombatEngine {
@@ -1914,6 +1930,7 @@ export class CombatEngine {
       actorId,
       targetIds,
       vfx,
+      impact: 'sting',
       isUltimate: false,
       screenShake: targetIds.length ? 3 : 0,
       tick: true
@@ -1985,6 +2002,7 @@ export class CombatEngine {
       actorId: hero.id,
       targetIds,
       vfx: ability.vfx,
+      impact: impactOf(ability, true),
       basicAccent: ability.kind === 'basic' ? ability.accentHex : undefined,
       isUltimate: ability.kind === 'ultimate',
       screenShake: ability.kind === 'ultimate' ? 14 : ability.kind === 'skill' ? 7 : 4
@@ -2254,6 +2272,7 @@ export class CombatEngine {
       actorId: enemy.id,
       targetIds,
       vfx,
+      impact: parry ? 'support' : impactOf(ability, false),
       isUltimate: false,
       screenShake: enemy.isBoss ? 12 : 6
     });
@@ -2274,6 +2293,7 @@ export class CombatEngine {
         actorId: parry.id,
         targetIds: [enemy.id],
         vfx: basic?.vfx ?? 'rapierLunge',
+        impact: 'hit',
         isUltimate: false,
         screenShake: 5
       });
