@@ -1,6 +1,6 @@
 # Main character, male version, round three, 23 December 2026
 
-From [round two](MainCharacterMaleRound2-2026-12-23.md) the favorite is **N2, second take**. It has promise and is not final. These variants refine him.
+From [round two](MainCharacterMaleRound2-2026-12-23.md) the favorite is **N2, second take**. These variants refine him, and [round four](MainCharacterMaleRound4-2026-12-23.md) combines the best of them.
 
 ## What stays
 
