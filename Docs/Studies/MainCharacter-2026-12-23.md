@@ -1,6 +1,6 @@
 # Main character studies, 23 December 2026
 
-Six designs for the hero a player starts with and stands in for. **None is chosen yet.** Every other hero would then come from summons.
+Six designs for the hero a player starts with and stands in for. **A is the favorite,** and its [variants](MainCharacterVariants-2026-12-23.md) refine it. Every other hero would then come from summons.
 
 ## The brief they share
 
