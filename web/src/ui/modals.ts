@@ -1,6 +1,6 @@
 // Centered Combatant Profile modal and the pause menu. One open at a time.
 import { DAILY_NAME } from '../daily';
-import { BURDEN, DEEP_REWARD, DEEPS } from '../deeps';
+import { BURDENS, DEEP_REWARD, DEEPS } from '../deeps';
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
 import { HABIT } from '../content';
@@ -158,7 +158,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     // The rule of the place and the burden come first: they change how the curios below are used.
     const carried = [
       ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
-      ...(bearer ? [{ ...BURDEN, description: `${bearer.name} carries it\nTheir Ultimate charges ${BURDEN.turns} turn slower` }] : []),
+      ...(bearer?.burden ? [{ ...BURDENS[bearer.burden], description: `${bearer.name} carries it\n${BURDENS[bearer.burden].weight}` }] : []),
       ...engine.curios.map((c) => ({ name: c.name, description: c.description, art: curioArt(c.id) }))
     ];
     menu = openDialog({

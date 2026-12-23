@@ -74,6 +74,7 @@ A new player's runs draw from 8 curios and 13 events. Playing opens the rest for
 | Finish 5 runs | The Still Font |
 | Raise a hero to Level 5 | Mirror Shard |
 | Carry the Champion’s Sword past the second act boss | [The Drowned Kings](#burdens-and-deeper-roads) |
+| Carry the Witness’s Lantern from the Drowned Kings past the final boss | [The Hollow Choir](#burdens-and-deeper-roads) |
 
 - **The first finished run always opens something,** won or lost. A run counts once it has won a battle.
 - Opened things widen what a run can offer. They never make it easier or harder: new and complete pools win at the same rate.
@@ -85,17 +86,25 @@ A new player's runs draw from 8 curios and 13 events. Playing opens the rest for
 
 Difficulty comes from where a run goes, never from a setting. A player who has won starts to find harder roads, and each one pays more.
 
-1. **An act boss leaves a burden.** After a first full win, the Last Champion leaves his sword. One hero may carry it through Act II. Their Ultimate charges 1 turn slower, and the sword is lost if they fall. Leaving it costs nothing, and later runs offer it again.
-2. **Carrying it past the next act boss opens a road for good.** The road opens as the boss falls, so a run that ends later still keeps it.
+1. **An act boss leaves a burden.** One hero may carry it to the next act boss. It is lost if they fall. Leaving it costs nothing, and later runs offer it again.
+2. **Carrying it past the next act boss opens a road for good.** The road opens as the boss falls, so a run that ends later still keeps it. The final boss ends the run, so a burden carried past it is never laid down on screen: the result shows what it opened.
 3. **A deeper road stands in for an act the player knows.** The act opens on the choice between them, with the known road first and selected. A run stays three acts long.
+
+| Burden | Left by | Weight | Opens |
+| --- | --- | --- | --- |
+| The Champion’s Sword | The Last Champion, after a first full win | Its bearer’s Ultimate charges 1 turn slower | The Drowned Kings |
+| The Witness’s Lantern | The Hollow Witness, to a party that came by the Drowned Kings | Its bearer restores no Sanity at Camp | The Hollow Choir |
+
+**Each deeper road leads to the next.** The lantern waits at the end of the Drowned Kings, so that road stays worth taking after its first clear.
 
 | Road | Act | Rule | Pays |
 | --- | --- | --- | --- |
 | The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | Double XP and Materials for the act, and 40 Opals once for the first clear |
+| The Hollow Choir | III, instead of The Procession | Long battles drain Sanity from round 3, not 5 | The same |
 
 - **The known road never gets harder because a player won.** Every deeper road and burden is a choice, shown in full before it is made.
 - One rule for each road, stated in one line. Pause repeats it. A rule changes what happens in the open and never hints at what an enemy will do.
-- A road reuses its act's boss and Health, with its own packs and landscape. The rule is what makes it harder: with careful play the Drowned Kings win about 9 runs in 100 fewer than Gallows Wood.
+- A road reuses its act's boss and Health, with its own packs and landscape. The rule is what makes it harder: with careful play and a full roster, each road wins about 10 runs in 100 fewer than the one it replaces, and both together about 20. The Choir’s rule costs only about 4 of those. Its packs are the rest, so check the [simulator](Development.md#balance-changes) before swapping one.
 - Weekly Opals stay the same on every road, so the harder one is never a chore.
 - The next roads should follow the same shape: a burden from a boss, one rule, one landscape. Burdens and roads live in `deeps.ts`.
 
@@ -252,7 +261,7 @@ Open **Collections** from the title. It has five tabs, and the sections of a tab
 
 Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
 
-**Achievements** lists 18 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
+**Achievements** lists 20 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play, so they pay nothing. A result names the ones that run earned. They live in `achievements.ts`.
 
 **Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed.
 

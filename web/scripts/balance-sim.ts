@@ -1,8 +1,10 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep] [--burden]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden]
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
+import { DEEPS, readDeeps } from '../src/deeps';
 import { type CampChoice, type PolicyName, simulateRun, summarize, type Upgrades } from '../src/sim';
+import type { DeepId } from '../src/types';
 
 // One process at low priority, so a long benchmark leaves the machine usable.
 setPriority(constants.priority.PRIORITY_LOW);
@@ -16,7 +18,7 @@ const { values } = parseArgs({
     leader: { type: 'string', default: ROSTER[0] },
     all: { type: 'boolean', default: false },
     upgrades: { type: 'string', default: 'none' },
-    deep: { type: 'boolean', default: false },
+    deep: { type: 'string' },
     burden: { type: 'boolean', default: false }
   }
 });
@@ -42,6 +44,8 @@ if (values.choice !== undefined && !CHOICES.includes(values.choice as CampChoice
 if (!values.all && !ROSTER.includes(values.leader as HeroId)) {
   fail(`--leader must be ${ROSTER.join(', ')}, not "${values.leader}".`);
 }
+const deeps = values.deep === 'all' ? (Object.keys(DEEPS) as DeepId[]) : readDeeps([values.deep]);
+if (values.deep !== undefined && !deeps.length) fail(`--deep must be all, ${Object.keys(DEEPS).join(' or ')}, not "${values.deep}".`);
 const policy = values.policy as PolicyName;
 const upgrades = values.upgrades as Upgrades;
 const leaders: HeroId[] = values.all ? [...ROSTER] : [values.leader as HeroId];
@@ -51,7 +55,7 @@ const rows = [];
 for (const leader of leaders) {
   for (const campChoice of choices) {
     const results = [];
-    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades, deep: values.deep, burden: values.burden }));
+    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades, deeps, burden: values.burden }));
     const s = summarize(campChoice, results);
     rows.push({
       ...(values.all ? { leader: leader.replace('hero_', '') } : {}),

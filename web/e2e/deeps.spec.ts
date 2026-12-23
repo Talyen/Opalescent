@@ -35,3 +35,28 @@ test('a hero carries the sword through Act II and opens the Drowned Kings, whose
   });
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.enemies.some((e) => e.currentHP > 1));
 });
+
+test('the lantern keeps its bearer from resting at Camp and opens the way to the Hollow Choir', async ({ page }) => {
+  await open(page, '?camp=1');
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    e.act = 2;
+    e.deep = 'drowned_kings';
+    for (const h of e.heroes) h.sanity = 5;
+    e.jumpTo('burden');
+  });
+  await expect(page.locator('.shrine-cap h2')).toHaveText('The Witness’s Lantern');
+  await expect(page.locator('#offer-detail')).toContainText('restores no Sanity at Camp');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Camp');
+  await expect(page.locator('#offer-detail')).toContainText('restores no Sanity');
+
+  await page.evaluate(() => { const e = window.__OPALESCENT_ENGINE__; e.act = 3; e.jumpTo('descent'); });
+  await expect(page.locator('.offer')).toHaveCount(2);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#offer-detail')).toContainText('Long battles drain Sanity from round 3, not 5');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('battle'));
+  await waitForPlayerTurn(page);
+  await page.waitForFunction(() => window.__OPALESCENT_STAGE__.settledBackdrop?.includes('hollow_choir'));
+});

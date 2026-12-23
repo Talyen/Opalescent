@@ -157,6 +157,6 @@ test('achievements take their color once earned', async ({ page }) => {
   await open(page);
   await page.locator('#t-collections').click();
   await section(page, 'Records');
-  await expect(page.locator('.feats li')).toHaveCount(18);
+  await expect(page.locator('.feats li')).toHaveCount(20);
   await expect(page.locator('.feats .done b')).toHaveText(['First Light', 'Proven']);
 });

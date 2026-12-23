@@ -11,7 +11,7 @@ import {
   SEALED_IMMUNITY_TURNS, tickDot
 } from './keywordRules';
 import { type Rng, runRng, type SeededRng, seededRng } from './rng';
-import { BURDEN, DEEPS, NO_WAYS } from './deeps';
+import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS } from './deeps';
 import { DAILY_NAME, type DailyPlan } from './daily';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { type Speech, Voices } from './voices';
@@ -26,6 +26,7 @@ import type {
   BattleAnimationEvent,
   Combatant,
   Curio,
+  BurdenId,
   DeepId,
   DotStatus,
   Impact,
@@ -61,6 +62,8 @@ export const SANITY_DIRE = 3;
 export const AFFLICTION_RELIEF = 4;
 /** From this round on, every hero loses Sanity each round. */
 export const FATIGUE_ROUND = 5;
+/** Rounds the Slow Hourglass holds that loss off. */
+const HOURGLASS_ROUNDS = 2;
 export const VIRTUE_SANITY = 6;
 const sanityColor = Number.parseInt(KEYWORDS.sanity.color.slice(1), 16);
 /** Block each hero carries into the boss. */
@@ -95,7 +98,7 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
     return offer === 'dressing' || offer === 'rations' ? Math.max(4, h.sanity) : h.sanity;
   }
   if (offer === 'salts') return Math.min(SANITY_MAX, h.sanity + 4);
-  if (offer === 'brazier') return Math.min(SANITY_MAX, h.sanity + 3);
+  if (offer === 'brazier') return h.burden === 'lantern' ? h.sanity : Math.min(SANITY_MAX, h.sanity + 3);
   if (offer === 'drink') return Math.min(SANITY_MAX, h.sanity + FONT_SANITY + (isFrayed(h) ? 1 : 0));
   if (offer === 'gaze') return Math.min(SANITY_MAX, h.sanity + ALTAR_SANITY);
   if (offer === 'tonic') return Math.min(SANITY_MAX, h.sanity + 2);
@@ -303,16 +306,20 @@ export interface TestSetup {
 
 type JumpStop = StopKind | 'spoils' | 'curio' | 'burden' | 'descent' | 'route';
 
-/** Puts the burden on a hero or takes it off. Its weight is in their Ultimate, so every cooldown shown is the real one. */
-function shoulder(hero: Combatant, on: boolean) {
-  if (!!hero.burdened === on) return;
+/** Puts a burden on a hero or takes it off. The sword's weight is in their Ultimate, so every cooldown shown is the real one. */
+function shoulder(hero: Combatant, burden: BurdenId | undefined) {
+  if (hero.burden === burden) return;
+  if (hero.burden === 'sword') slowUltimate(hero, -SWORD_TURNS);
+  if (burden === 'sword') slowUltimate(hero, SWORD_TURNS);
+  hero.burden = burden;
+}
+
+function slowUltimate(hero: Combatant, turns: number) {
   const ultimate = hero.abilities.find((a) => a.kind === 'ultimate');
-  const turns = on ? BURDEN.turns : -BURDEN.turns;
   if (ultimate) {
     ultimate.initialCooldown = (ultimate.initialCooldown ?? 2) + turns;
     ultimate.cooldownTurns = (ultimate.cooldownTurns ?? 4) + turns;
   }
-  hero.burdened = on || undefined;
 }
 
 const STRUCK: Record<DamageType, Impact> = {
@@ -754,12 +761,15 @@ export class CombatEngine {
       this.showReward(kind === 'curio' ? 'curio' : 'reward');
     } else if (kind === 'burden') {
       this.path.push({ kind: 'boss', act: this.act });
-      if (this.act > 1 && !this.bearer) shoulder(this.heroes[0], true);
+      this.ways = { burden: true, deeps: [] };
+      // The Drowned Kings lead to the lantern. Any other road past Act I ends with the sword laid down.
+      if (this.act > 1 && !this.bearer && !this.burdenLeft) shoulder(this.heroes[0], 'sword');
       this.showBurden();
     } else if (kind === 'descent') {
       const all = Object.keys(DEEPS) as DeepId[];
       this.ways = { ...this.ways, deeps: all };
-      this.act = DEEPS[all[0]].act;
+      if (!this.deepRoads.length) this.act = DEEPS[all[0]].act;
+      this.deep = null;
       this.path.push({ kind: 'camp', act: this.act - 1 });
       this.showDescent();
     } else if (kind === 'route') {
@@ -1079,8 +1089,9 @@ export class CombatEngine {
     if (kind === 'boss') {
       if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
       if (this.deep) this.stats.deepsCleared = [...new Set([...(this.stats.deepsCleared ?? []), this.deep])];
-      // The road opens with the boss's fall, whatever happens before the sword is laid down.
-      if (this.bearer) this.stats.deepsOpened = [...new Set([...(this.stats.deepsOpened ?? []), BURDEN.opens])];
+      // The road opens with the boss's fall, whatever happens before the burden is laid down.
+      const carried = this.bearer?.burden;
+      if (carried) this.stats.deepsOpened = [...new Set([...(this.stats.deepsOpened ?? []), BURDENS[carried].opens])];
       if (this.act === FINAL_ACT || this.daily) {
         this.checkpoint = null;
         this.screen = 'victory';
@@ -1101,7 +1112,7 @@ export class CombatEngine {
     this.mark('proceed');
     const stop = this.currentStop;
     if (stop.kind === 'boss') {
-      if (this.bearer || (this.act === DEEPS[BURDEN.opens].act - 1 && this.ways.burden && !this.ways.deeps.includes(BURDEN.opens))) this.showBurden();
+      if (this.bearer || this.burdenLeft) this.showBurden();
       else this.enterStop('camp');
       return;
     }
@@ -1126,7 +1137,12 @@ export class CombatEngine {
 
   /** The hero carrying an act boss's burden. */
   get bearer(): Combatant | undefined {
-    return this.heroes.find((h) => h.burdened);
+    return this.heroes.find((h) => h.burden);
+  }
+
+  /** What this act's boss leaves for the party, before anyone takes it up. */
+  get burdenLeft(): BurdenId | null {
+    return burdenLeft(this.act, this.deep, this.ways);
   }
 
   /** Deeper roads that can stand in for the current act. */
@@ -1143,16 +1159,16 @@ export class CombatEngine {
   /** Takes up the burden, leaves it, or lays it down once its road is open. The Camp follows. */
   chooseBurden(choice: BurdenChoice) {
     if (this.screen !== 'burden') return;
-    const { bearer } = this;
-    if (bearer) {
+    const { bearer, burdenLeft: left } = this;
+    if (bearer?.burden) {
       if (choice !== 'rest') return;
-      shoulder(bearer, false);
-      this.recordChoice(`${DEEPS[BURDEN.opens].name} opened`);
-    } else if (choice !== 'refuse') {
+      this.recordChoice(`${DEEPS[BURDENS[bearer.burden].opens].name} opened`);
+      shoulder(bearer, undefined);
+    } else if (choice !== 'refuse' && left) {
       const hero = this.heroes.find((h) => choice === `carry:${h.id}` && h.currentHP > 0);
       if (!hero) return;
-      shoulder(hero, true);
-      this.recordChoice(`${hero.name} carries ${BURDEN.name}`);
+      shoulder(hero, left);
+      this.recordChoice(`${hero.name} carries ${BURDENS[left].name}`);
     }
     this.enterStop('camp');
   }
@@ -1183,10 +1199,11 @@ export class CombatEngine {
   /** What a fall sets off before the battle goes on: a burden is lost, and the Drowned Kings give their first back. */
   private async answerFalls(gen: number): Promise<boolean> {
     const lost = this.bearer;
-    if (lost && lost.currentHP <= 0) {
-      shoulder(lost, false);
+    if (lost?.burden && lost.currentHP <= 0) {
+      const { short } = BURDENS[lost.burden];
+      shoulder(lost, undefined);
       const ctx = this.liveResolution();
-      ctx.floats.push({ targetId: lost.id, text: 'Sword Lost', colorHex: pixi('floatHurt'), isLarge: false });
+      ctx.floats.push({ targetId: lost.id, text: `${short} Lost`, colorHex: pixi('floatHurt'), isLarge: false });
       if (!(await this.playReaction(ctx, lost.id, [], 'dreadMist', gen))) return false;
     }
     if (this.deep !== 'drowned_kings' || this.risen) return true;
@@ -1762,7 +1779,7 @@ export class CombatEngine {
   }
 
   get fatigueRound() {
-    return this.hasCurio('still_hourglass') ? 7 : FATIGUE_ROUND;
+    return (this.deep === 'hollow_choir' ? CHOIR_FATIGUE_ROUND : FATIGUE_ROUND) + (this.hasCurio('still_hourglass') ? HOURGLASS_ROUNDS : 0);
   }
 
   private async advanceToNextTurn(gen: number) {

@@ -3,7 +3,6 @@
 import { chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { dailyPlan } from './daily';
-import { DEEPS } from './deeps';
 import { CombatEngine, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
 import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type SaveState } from './progression';
 import { ACHIEVEMENTS, closedOffers } from './achievements';
@@ -97,11 +96,11 @@ export interface SimOptions {
   policy?: PolicyName;
   /** Permanent progress. Defaults to none. */
   upgrades?: Upgrades;
-  /** Take the deeper roads, as if every one were open. */
-  deep?: boolean;
+  /** Deeper roads already open. The run takes each one it reaches. */
+  deeps?: readonly DeepId[];
   /** Play the daily run of this day, such as 2026-12-22. */
   daily?: string;
-  /** Carry the act boss's burden, as if its road were still closed. */
+  /** Carry whatever burden an act boss leaves. */
   burden?: boolean;
   /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
   reload?: boolean;
@@ -151,7 +150,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     fresh.heroModifier = (hero) => applyHeroProgression(save, hero);
     fresh.leaderReach = (id) => leaderReach(save, id);
     fresh.closedOffers = () => closedOffers(save);
-    fresh.openWays = () => ({ burden: !!options.burden, deeps: options.deep ? (Object.keys(DEEPS) as DeepId[]) : [] });
+    fresh.openWays = () => ({ burden: !!options.burden, deeps: options.deeps ?? [] });
     return fresh;
   };
   let engine = makeEngine(seed);
@@ -193,7 +192,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     if (engine.screen === 'burden') {
       screens += 1;
       const strongest = healthiestHero(engine.heroes)!;
-      engine.chooseBurden(engine.bearer ? 'rest' : `carry:${strongest.id as HeroId}`);
+      engine.chooseBurden(engine.bearer ? 'rest' : !options.burden ? 'refuse' : `carry:${strongest.id as HeroId}`);
       continue;
     }
     if (engine.screen === 'descent') {

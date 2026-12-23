@@ -65,9 +65,11 @@ describe('roster content', () => {
   it('ends the run on the largest fight: the final boss and its attendants have more Health than any Act III Elite', () => {
     const health = (pack: { maxHP: number }[]) => pack.reduce((sum, e) => sum + e.maxHP, 0);
     const final = health(makeActBoss(FINAL_ACT));
-    for (let i = 0; i < PACKS.procession.length; i++) {
-      const elite = makeEncounter('procession', (i + 0.5) / PACKS.procession.length, true, 3, ACTS[FINAL_ACT - 1].health);
-      expect(health(elite), elite.map((e) => e.name).join(', ')).toBeLessThan(final);
+    for (const pool of ['procession', 'choir'] as const) {
+      for (let i = 0; i < PACKS[pool].length; i++) {
+        const elite = makeEncounter(pool, (i + 0.5) / PACKS[pool].length, true, 3, ACTS[FINAL_ACT - 1].health);
+        expect(health(elite), elite.map((e) => e.name).join(', ')).toBeLessThan(final);
+      }
     }
   });
 

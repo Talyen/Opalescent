@@ -149,7 +149,8 @@ export const PACKS = {
   vigil: [['boar', 'coalhorn'], ['hart', 'wolf'], ['aurochs', 'adder']],
   hunt: [['witch', 'adder'], ['weaver', 'palace_moth'], ['witch', 'reach'], ['weaver', 'scarab']],
   procession: [['revenant', 'veil_moth'], ['hollow_moon', 'veil_moth'], ['fallen', 'shade'], ['fallen', 'scarab']],
-  drowned: [['hart', 'veil_moth'], ['revenant', 'wolf'], ['hollow_moon', 'reach']]
+  drowned: [['hart', 'veil_moth'], ['revenant', 'wolf'], ['hollow_moon', 'reach']],
+  choir: [['fallen', 'palace_moth'], ['witch', 'veil_moth'], ['revenant', 'shade']]
 } as const satisfies Record<EncounterId, readonly (readonly [string, string])[]>;
 
 /** Each act's boss and the attendants it may bring, ordered for seeded replays. */

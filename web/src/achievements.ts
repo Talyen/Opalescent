@@ -5,7 +5,7 @@ import type { CombatEngine } from './engine';
 import { type EnemyKey, ENEMIES } from './enemies';
 import { PROVEN_LEVEL, MAX_WEAPON_TIER } from './limits';
 import type { RunRecord, SaveState } from './progression';
-import { BURDEN, DEEPS } from './deeps';
+import { BURDENS, DEEPS } from './deeps';
 import type { DeepId, EventId, RewardId } from './types';
 import { EVENT_CURIOS, REWARDS } from './rewards';
 
@@ -51,10 +51,14 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'runs_5', name: 'Known on the Road', how: 'Finish 5 runs', art: 'assets/bg/road_event.webp', run: true, ...counted(5, played), opens: { event: 'font' } },
   { id: 'leaders_4', name: 'Trusted by Many', how: 'Defeat an act boss with 4 different leaders', art: card('offer_warden_seal'), run: true,
     ...counted(4, provenLeaders), opens: { curio: 'warden_seal' } },
-  { id: 'sword', name: 'Laid to Rest', how: `Carry ${BURDEN.name} past the second act boss`, art: card('event_cairn'), run: true,
-    met: (s) => s.deepsOpen.includes(BURDEN.opens), opens: { deep: BURDEN.opens } },
+  { id: 'sword', name: 'Laid to Rest', how: `Carry ${BURDENS.sword.name} past the second act boss`, art: card('event_cairn'), run: true,
+    met: (s) => s.deepsOpen.includes('drowned_kings'), opens: { deep: 'drowned_kings' } },
   { id: 'drowned_kings', name: 'Below the Salt', how: `Clear ${DEEPS.drowned_kings.name}`, art: DEEPS.drowned_kings.art, run: true,
     met: (s) => s.deepsCleared.includes('drowned_kings') },
+  { id: 'lantern', name: 'Lights Out', how: `Win a run carrying ${BURDENS.lantern.name}`, art: BURDENS.lantern.art, run: true,
+    met: (s) => s.deepsOpen.includes('hollow_choir'), opens: { deep: 'hollow_choir' } },
+  { id: 'hollow_choir', name: 'The Last Note', how: `Win a run through ${DEEPS.hollow_choir.name}`, art: DEEPS.hollow_choir.art, run: true,
+    met: (s) => s.deepsCleared.includes('hollow_choir') },
   { id: 'leaders', name: 'Three Banners', how: 'Win a run with 3 different leaders', art: card('event_roll'), run: true,
     met: (s) => new Set(s.runs.filter((r) => r.outcome === 'victory' && !r.daily).map((r) => r.party[0])).size >= 3 },
   { id: 'standing', name: 'None Left Behind', how: 'Win a run with every hero standing', art: card('resolve_stalwart'), run: true,

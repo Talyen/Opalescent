@@ -33,7 +33,7 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity**. The sha
 | Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils: after the first and third battles, choose one of three from `rewards.ts`. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
-| Sanity | `#c8a2f7` | A hero's nerve. At zero, Resolve can grant a Virtue or Affliction. | Live: 0 to 10. Before Resolve, Lucid at 6 or more and Frayed below. A Virtue resets Sanity to 6 and is tested again at 0. An Affliction goes dormant at 4 or more. Living heroes lose 1 Sanity at the start of each round from round 5, or round 7 with the Slow Hourglass. Both outcomes draw from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#1b-resolve-and-afflictions). The Mourning Veil restores 3 to every survivor when a hero falls, and can lift a hero off 0 before their check. |
+| Sanity | `#c8a2f7` | A hero's nerve. At zero, Resolve can grant a Virtue or Affliction. | Live: 0 to 10. Before Resolve, Lucid at 6 or more and Frayed below. A Virtue resets Sanity to 6 and is tested again at 0. An Affliction goes dormant at 4 or more. Living heroes lose 1 Sanity at the start of each round from round 5, 2 rounds later with the Slow Hourglass and 2 sooner in the Hollow Choir. Both outcomes draw from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#1b-resolve-and-afflictions). The Mourning Veil restores 3 to every survivor when a hero falls, and can lift a hero off 0 before their check. |
 
 ## Rules in detail
 

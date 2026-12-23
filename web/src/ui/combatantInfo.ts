@@ -1,7 +1,7 @@
 // What the HUD says about a combatant: active statuses and cooldowns.
 import { afflictionById, resolveArt, virtueById } from '../afflictions';
 import { AFFLICTION_RELIEF, getEffectiveSanityTier, hpCostOf, isFrayed, outgoingDamage } from '../engine';
-import { BURDEN } from '../deeps';
+import { BURDENS } from '../deeps';
 import type { IconName } from '../icons';
 import { ccThreshold } from '../keywordRules';
 import { KEYWORDS } from '../keywords';
@@ -41,7 +41,7 @@ export function statuses(u: Combatant): Status[] {
     if (u.status.stunBuildup > 0) out.push({ icon: 'spiral', color: KEYWORDS.stun.color, name: 'Stun', desc: buildupText(u, 'stun'), count: u.status.stunBuildup });
     if (u.status.freezeBuildup > 0) out.push({ icon: 'snowflake', color: KEYWORDS.freeze.color, name: 'Freeze', desc: buildupText(u, 'freeze'), count: u.status.freezeBuildup });
   }
-  if (u.burdened) out.push({ icon: 'swords', color: PALETTE.goldLight, name: BURDEN.name, desc: `Ultimate charges ${BURDEN.turns} turn slower\nLost if ${u.name} falls` });
+  if (u.burden) out.push({ icon: u.burden === 'sword' ? 'swords' : 'campfire', color: PALETTE.goldLight, name: BURDENS[u.burden].name, desc: `${BURDENS[u.burden].weight}\nLost if ${u.name} falls` });
   if (u.isHero) {
     const tier = getEffectiveSanityTier(u);
     if (tier === 'afflicted' && u.affliction) {

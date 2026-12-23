@@ -141,7 +141,7 @@ export interface Combatant {
   /** Shown with a gilded portrait. */
   gilded?: boolean;
   /** Carries an act boss's burden. See `deeps.ts`. */
-  burdened?: boolean;
+  burden?: BurdenId;
   slotIndex: number;
   baseHeight: number;
 
@@ -276,11 +276,13 @@ export type EventId = import('./stories').StoryId | 'reliquary' | 'font' | 'hear
 export type VirtueId = 'stalwart' | 'vigilant' | 'inspiring' | 'focused' | 'resilient';
 export type AfflictionId = 'haunted' | 'distracted' | 'terrified' | 'wrathful' | 'despairing' | 'paranoid' | 'reckless';
 
-export type EncounterId = 'vigil' | 'hunt' | 'procession' | 'drowned';
+export type EncounterId = 'vigil' | 'hunt' | 'procession' | 'drowned' | 'choir';
 
 /** Harder places that can stand in for an act. See `deeps.ts`. */
-export type DeepId = 'drowned_kings';
-/** What a player's past runs add to the road: the burden an act boss leaves, and the deeper roads already open. */
+export type DeepId = 'drowned_kings' | 'hollow_choir';
+/** What an act boss leaves for one hero to carry. */
+export type BurdenId = 'sword' | 'lantern';
+/** What a player's past runs add to the road: whether the first act boss leaves his sword, and the deeper roads already open. */
 export interface Ways { burden: boolean; deeps: readonly DeepId[] }
 
 /** Spoils after a battle restore the party. Curios come from elites and the second act boss. */

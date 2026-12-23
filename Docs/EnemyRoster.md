@@ -15,6 +15,14 @@ Each regular encounter draws one row from its pool. The elite holds the middle a
 | procession | Hollow Moon | Veil Moth |
 | procession | Fallen Seraph | Funeral Shade |
 | procession | Fallen Seraph | Eclipse Scarab |
+| drowned | White Hart | Veil Moth |
+| drowned | Moon Revenant | Rime Wolf |
+| drowned | Hollow Moon | Long Reach |
+| choir | Fallen Seraph | Palace Moth |
+| choir | Blackthorn Witch | Veil Moth |
+| choir | Moon Revenant | Funeral Shade |
+
+The drowned and choir pools belong to the [deeper roads](CoreLoop.md#burdens-and-deeper-roads).
 
 Each act ends with its own boss, at the front between its attendants:
 

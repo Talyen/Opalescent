@@ -32,7 +32,7 @@ export const REWARDS: readonly RewardDef[] = [
   curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns lose only 1 stack when they strike'),
   curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical hits have a 20% chance to cause Bleed'),
   curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'The first hero to fall each battle revives at 1 Health'),
-  curioReward('hourglass', 'Slow Hourglass', 'still_hourglass', 'Long battles drain Sanity from round 7, not 5'),
+  curioReward('hourglass', 'Slow Hourglass', 'still_hourglass', 'Long battles drain Sanity 2 rounds later'),
   curioReward('cinder_lens', 'Cinder Lens', 'cinder_lens', CINDER_LENS_DESCRIPTION),
   curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'When an enemy drains Sanity, it takes that much Holy damage'),
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Enemies can be Stunned or Frozen again after 1 turn, not 3'),

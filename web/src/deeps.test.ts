@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { closedOffers } from './achievements';
 import { makeHero } from './content';
-import { BURDEN, DEEPS } from './deeps';
-import { CombatEngine, type TestSetup } from './engine';
+import { DEEPS, SWORD_TURNS } from './deeps';
+import { CombatEngine, sanityAfterOffer, type TestSetup } from './engine';
 import { bankRunRewards, defaultSave, openWays } from './progression';
+import { REWARDS } from './rewards';
 import { runRng } from './rng';
 import { readRun } from './runSave';
 import type { Ways } from './types';
@@ -46,7 +47,7 @@ describe('the burden', () => {
     const before = ultimate(engine).cooldownTurns!;
     engine.chooseBurden(`carry:${engine.heroes[0].id as typeof party[number]}`);
     expect(engine.screen).toBe('camp');
-    expect(ultimate(engine).cooldownTurns).toBe(before + BURDEN.turns);
+    expect(ultimate(engine).cooldownTurns).toBe(before + SWORD_TURNS);
     const later = new CombatEngine({ ...runRng(9), delay: instant });
     later.resumeRun(reload(engine));
     expect(later.bearer?.id).toBe(engine.heroes[0].id);
@@ -85,6 +86,83 @@ describe('the burden', () => {
     expect(save.deepsOpen).toEqual(['drowned_kings']);
     expect(spoils.opened).toContain('sword');
     expect(closedOffers(save)).not.toContain('drowned_kings');
+  });
+});
+
+describe('the lantern', () => {
+  const found = { burden: true, deeps: ['drowned_kings'] } as const;
+
+  it('is left only to a party that came by the Drowned Kings, until its road is open', async () => {
+    for (const [deep, ways, left] of [
+      [undefined, found, null], ['drowned_kings', found, 'lantern'], ['drowned_kings', { burden: true, deeps: ['drowned_kings', 'hollow_choir'] }, null]
+    ] as const) {
+      const engine = at({ stop: 'boss', act: 2, deep }, ways, instant);
+      expect(engine.burdenLeft).toBe(left);
+    }
+    const engine = at({ stop: 'burden', act: 2, deep: 'drowned_kings' }, found);
+    engine.chooseBurden(`carry:${party[1]}`);
+    expect(engine.bearer?.burden).toBe('lantern');
+    expect(engine.screen).toBe('camp');
+  });
+
+  it('keeps its bearer from restoring Sanity at Camp and nowhere else, and is lost with them', async () => {
+    const engine = at({ stop: 'burden', act: 2, deep: 'drowned_kings', sanity: 4, health: 50 }, found, instant);
+    const cooldown = ultimate(engine).cooldownTurns;
+    engine.chooseBurden(`carry:${engine.heroes[0].id as typeof party[number]}`);
+    const later = new CombatEngine({ ...runRng(9), delay: instant });
+    later.resumeRun(reload(engine));
+    const [bearer, other] = later.heroes;
+    expect(bearer.burden).toBe('lantern');
+    expect(ultimate(later).cooldownTurns).toBe(cooldown);
+    const health = bearer.currentHP;
+    later.chooseCamp('brazier');
+    expect([bearer.sanity, other.sanity]).toEqual([4, 7]);
+    expect(bearer.currentHP).toBeGreaterThan(health);
+    expect(sanityAfterOffer(bearer, 'salts')).toBe(8);
+
+    later.jumpTo('battle');
+    await settle();
+    bearer.currentHP = 0;
+    later.endBattle(true);
+    await settle();
+    expect(later.bearer).toBeUndefined();
+  });
+
+  it('opens the Hollow Choir when the run is won', async () => {
+    const save = { ...defaultSave(), clearedActs: [1, 2, 3], deepsOpen: ['drowned_kings' as const] };
+    const engine = at({ stop: 'burden', act: 2, deep: 'drowned_kings' }, openWays(save), instant);
+    engine.chooseBurden(`carry:${engine.heroes[0].id as typeof party[number]}`);
+    Object.assign(engine, { act: 3, deep: null });
+    engine.jumpTo('boss');
+    await settle();
+    engine.endBattle(true);
+    await settle();
+    expect(engine.screen).toBe('victory');
+    expect(bankRunRewards(save, engine, () => 0).opened).toContain('lantern');
+    expect(save.deepsOpen).toEqual(['drowned_kings', 'hollow_choir']);
+  });
+
+  it('reads a run saved when only the sword existed', () => {
+    const engine = at({ stop: 'burden' }, { burden: true, deeps: [] });
+    engine.chooseBurden(`carry:${engine.heroes[0].id as typeof party[number]}`);
+    const old = JSON.parse(JSON.stringify(engine.checkpoint));
+    delete old.heroes[0].burden;
+    old.heroes[0].burdened = true;
+    expect(readRun(old)!.heroes[0].burden).toBe('sword');
+    expect(readRun(old)!.heroes[1].burden).toBeUndefined();
+  });
+});
+
+describe('the Hollow Choir', () => {
+  it('stands beside the known road into Act III and strains the party two rounds sooner', () => {
+    const engine = at({ stop: 'descent', act: 3 }, { burden: false, deeps: ['drowned_kings', 'hollow_choir'] });
+    expect([engine.screen, engine.act, engine.deepRoads]).toEqual(['descent', 3, ['hollow_choir']]);
+    expect(engine.fatigueRound).toBe(5);
+    engine.chooseDescent('hollow_choir');
+    expect([engine.screen, engine.deep, engine.fatigueRound]).toEqual(['route', 'hollow_choir', 3]);
+    const { curio } = REWARDS.find((r) => r.id === 'hourglass')!;
+    engine.curios = [curio!];
+    expect(engine.fatigueRound).toBe(5);
   });
 });
 

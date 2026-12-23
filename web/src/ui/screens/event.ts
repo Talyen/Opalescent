@@ -18,7 +18,7 @@ import { DAILY_NAME } from '../../daily';
 import type { SaveState } from '../../progression';
 import { begin, type Mode, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
-import { BURDEN, DEEP_REWARD, DEEPS } from '../../deeps';
+import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
 import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../types';
 
@@ -131,21 +131,22 @@ const ROUTE: EventDefinition = {
 const BURDENED: EventDefinition = {
   scene: 'event',
   backdrop: null,
-  heading: (engine) => engine.bearer ? 'A Road Opens' : BURDEN.name,
+  heading: (engine) => engine.bearer ? 'A Road Opens' : BURDENS[engine.burdenLeft ?? 'sword'].name,
   continueLabel: 'Press On',
   offers: (engine) => {
-    const road = DEEPS[BURDEN.opens];
     const { bearer } = engine;
+    const burden = BURDENS[bearer?.burden ?? engine.burdenLeft ?? 'sword'];
+    const road = DEEPS[burden.opens];
     if (bearer) return [{
-      id: 'rest', art: road.art, title: 'Lay Down the Sword', cta: 'Lay It Down',
+      id: 'rest', art: road.art, title: `Lay Down the ${burden.short}`, cta: 'Lay It Down',
       detail: `${road.name} open to every later run\nA harder Act ${ROMAN[road.act - 1]} that pays more`
     }];
     return [
       ...engine.heroes.filter((h) => h.currentHP > 0).map((h): EventOffer => ({
-        id: `carry:${h.id as HeroId}`, art: BURDEN.art, title: h.name, cta: 'Carry',
-        detail: `${h.name}’s Ultimate charges ${BURDEN.turns} turn slower\nCarry it past the next act boss to open a new road\nLost if ${h.name} falls`
+        id: `carry:${h.id as HeroId}`, art: burden.art, title: h.name, cta: 'Carry',
+        detail: `${burden.carry(h.name)}\nCarry it past the ${road.act === FINAL_ACT ? 'final' : 'next act'} boss to open a new road\nLost if ${h.name} falls`
       })),
-      { id: 'refuse', art: BURDEN.art, title: 'Leave It', cta: 'Leave', detail: 'Nothing changes' }
+      { id: 'refuse', art: burden.art, title: 'Leave It', cta: 'Leave', detail: 'Nothing changes' }
     ];
   },
   choose: (engine, id) => engine.chooseBurden(id as BurdenChoice),
@@ -193,17 +194,19 @@ const CAMP: EventDefinition = {
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
     const brazierFull = engine.heroes.every((h) =>
-      h.currentHP <= 0 || (h.currentHP === h.maxHP && h.sanity === SANITY_MAX && h.resolveState !== 'afflicted')
+      h.currentHP <= 0 || (h.currentHP === h.maxHP && sanityAfterOffer(h, 'brazier') === h.sanity && (h.resolveState !== 'afflicted' || h.sanity < 5))
     );
+    const sleepless = engine.heroes.find((h) => h.burden === 'lantern' && h.currentHP > 0);
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     return [
       {
         id: 'brazier', art: PLACES.camp, title: 'Sit by the Fire', cta: 'Rest',
         unavailable: brazierFull,
         detail: brazierFull
-          ? 'Health and Sanity are full'
+          ? sleepless && sleepless.sanity < SANITY_MAX ? BURDENS.lantern.carry(sleepless.name) : 'Health and Sanity are full'
           : 'Heroes restore 3 Health and 3 Sanity' +
-            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCures Afflictions at 5 Sanity' : ''),
+            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCures Afflictions at 5 Sanity' : '') +
+            (sleepless ? `\n${sleepless.name} restores no Sanity` : ''),
         outcome: recoveryOutcome(engine, 'brazier')
       },
       {
@@ -439,7 +442,7 @@ function htmlToElement(html: string): Element {
 
 function conditionText(h: Combatant) {
   const mind = mindText(h);
-  return h.burdened ? `${mind}\nCarries ${BURDEN.name}` : mind;
+  return h.burden ? `${mind}\nCarries ${BURDENS[h.burden].name}` : mind;
 }
 
 function mindText(h: Combatant) {

@@ -1,6 +1,6 @@
 // The saved form of a run in progress. `engine.ts` writes one before each stop and after each choice.
 import { type HeroId, ROSTER } from './content';
-import { NO_WAYS, readDeeps } from './deeps';
+import { NO_WAYS, readBurden, readDeeps } from './deeps';
 import type { Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
 
 export const NO_REACH: Reach = { recruits: 0, curios: 0 };
@@ -51,6 +51,7 @@ export function readRun(raw: unknown): RunSnapshot | null {
     closed: Array.isArray(run.closed) ? run.closed.filter((id) => typeof id === 'string') : [],
     ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
     deep: readDeeps([run.deep])[0] ?? null,
+    heroes: party.map((h) => ({ ...h, burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
     daily: typeof run.daily === 'string' ? run.daily : null,
     reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }
   } as RunSnapshot;
