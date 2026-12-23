@@ -31,7 +31,8 @@ import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, openWays, 
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
-import { renderResult } from './ui/screens/result';
+import { bankTrial } from './trial';
+import { renderResult, renderTrial } from './ui/screens/result';
 import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
 
@@ -134,17 +135,17 @@ async function bootstrap() {
     () => debugEntry || save.lessons.includes('cast'));
   const onLayoutChange = () => { if (engine.screen === 'battle') battleHud.render(); };
   bindDialogs(modalL, [screens], onLayoutChange);
-  modals = createModals(ctx, modalL, save, { onLayoutChange });
+  modals = createModals(ctx, modalL, save, { onLayoutChange, leaveTrial: () => hubScreen.openFeatured() });
   const renderOverlays = createOverlays(engine, stage, overlay);
   const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine, passages.turn);
-  const titleScreen = createTitleScreen(engine, screens, save, hubScreen);
+  const titleScreen = createTitleScreen(engine, screens, save, hubScreen, () => persistSave(save));
   const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
   let wonBackdrop = stage.currentBackdrop;
   stage.onBackdropReady = path => {
     if (engine.screen !== 'battle') return;
     wonBackdrop = path;
-    track(engine, path);
+    if (!engine.trial) track(engine, path);
   };
   let lastSpoils: RunSpoilsSummary | null = null;
   const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save);
@@ -167,7 +168,7 @@ async function bootstrap() {
   const isRunScreen = (screen: string) => !['title', 'hub', 'collections', 'modes'].includes(screen);
   /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
   function saveRun() {
-    if (debugEntry || !isRunScreen(engine.screen)) return;
+    if (debugEntry || engine.trial || !isRunScreen(engine.screen)) return;
     const slot = engine.daily ? 'dailyRun' : 'run';
     if (save[slot] === engine.checkpoint) return;
     save[slot] = engine.checkpoint;
@@ -200,7 +201,7 @@ async function bootstrap() {
     lastTick = now;
     sound.setMusic(trackFor(engine));
     stage.sync();
-    track(engine, stage.settledBackdrop);
+    if (!engine.trial) track(engine, stage.settledBackdrop);
     if (lastScreen === 'collections' && engine.screen !== 'collections') collections.stop();
     renderOverlays();
     const battle = engine.screen === 'battle';
@@ -240,6 +241,10 @@ async function bootstrap() {
         // Any choice belongs to a run in progress, so the last result is over.
         lastSpoils = null;
         eventScreen.enter();
+      } else if (engine.trial) {
+        const paid = bankTrial(save, engine);
+        if (paid) persistSave(save);
+        renderTrial(engine, screens, wonBackdrop, paid, hubScreen);
       } else {
         if (lastSpoils === null) {
           lastSpoils = bankRunRewards(save, engine);

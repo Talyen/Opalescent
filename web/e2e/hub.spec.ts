@@ -1,4 +1,4 @@
-import { expect, open, test, waitForPlayerTurn } from './fixtures';
+import { expect, ondineWeek, open, test, waitForPlayerTurn } from './fixtures';
 import { ROSTER } from '../src/content';
 import type { Page } from '@playwright/test';
 
@@ -16,6 +16,7 @@ const passSummon = async (page: Page) => {
 };
 
 test('hub lets the player inspect roster, level up, pull on banner, and descend with a new hero', async ({ page }) => {
+  await ondineWeek(page);
   await open(page);
   await page.locator('#t-heroes').click();
   await expect(page.locator('.screen.hub')).toBeVisible();
@@ -54,6 +55,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
 });
 
 test('the roster fits every hero, moves by arrow keys and sends a locked hero to Summon', async ({ page }) => {
+  await ondineWeek(page);
   await open(page);
   await page.locator('#t-heroes').click();
   for (const hero of await page.locator('.hub-hero').all()) {
@@ -344,6 +346,7 @@ test('a narrow window keeps every hero’s face in the painting', async ({ page 
 });
 
 test('a hero who answers is met on their own painting, then waits in Heroes', async ({ page }) => {
+  await ondineWeek(page);
   await open(page);
   await page.locator('#t-summon').click();
   await rollSummons(page, 0.001);
@@ -445,6 +448,7 @@ test('the main menu opens each page, marks what is new and comes back', async ({
 });
 
 test('ten summons can be repeated from their results, and a hero there opens their page', async ({ page }) => {
+  await ondineWeek(page);
   await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 1650, limitedPity: 49 })));
   await open(page);
   await rollSummons(page, 0.4);
@@ -471,4 +475,36 @@ test('ten summons can be repeated from their results, and a hero there opens the
   await expect(page.locator('.hub-banner-actions')).toContainText('30 more needed');
   await page.locator('[data-view="hero_ondine"]').click();
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Ondine');
+});
+
+test('the featured hero can be tried first, and the first win leaves Opals to claim', async ({ page }) => {
+  await ondineWeek(page);
+  await open(page);
+  await page.locator('#t-summon').click();
+  await expect(page.locator('.hub-banner-info')).toContainText('Ondine leaves in 4 days');
+  await expect(page.locator('.hub-banner-actions')).toContainText('First win');
+  await page.locator('#h-trial').click();
+  await waitForPlayerTurn(page);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.leaderId)).toBe('hero_ondine');
+
+  // Leaving goes back to the banner, with no run left behind.
+  await page.keyboard.press('Escape');
+  const menu = page.getByRole('dialog', { name: 'Paused' });
+  await expect(menu.locator('h2')).toHaveText('Ondine’s Trial');
+  await expect(menu.locator('#m-abandon')).toHaveCount(0);
+  await menu.locator('#m-leave').click();
+  await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
+
+  await page.locator('#h-trial').click();
+  await waitForPlayerTurn(page);
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.endBattle(true));
+  await expect(page.locator('.result')).toContainText('40 Opals to claim on Goals');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('opalescent_save_v1')!));
+  expect([kept.run, kept.runs, kept.opals]).toEqual([null, [], 160]);
+  await page.locator('#r-goals').click();
+  await page.locator('[data-goals="weekly"]').click();
+  await page.locator('.goal-rows li', { hasText: 'Win Ondine’s Trial' }).locator('.goal-claim').click();
+  await expect(page.locator('.hub-wallet [data-held="opals"]')).toHaveText('200');
+  await page.locator('.hub-tab[data-tab="banner"]').click();
+  await expect(page.locator('.hub-banner-actions')).not.toContainText('First win');
 });

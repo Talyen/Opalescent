@@ -1,8 +1,9 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
 import { sound } from '../audio';
+import { featuredHero } from '../banners';
 import { heroArt, type HeroId, makeHero, paintingFace, paintingStyle, ROSTER, weaponArt } from '../content';
 import {
-  averageHeroRate, type BannerKind, COPY_MATERIALS, heroRank, heroWaits, LIMITED_FEATURED_HERO, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
+  averageHeroRate, type BannerKind, COPY_MATERIALS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
   type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_MATERIALS, SUMMON_HISTORY, weaponGrowth
 } from '../progression';
 import { reducedMotion } from '../settings';
@@ -19,10 +20,11 @@ const heroName = (id: Parameters<typeof makeHero>[0]) => makeHero(id, 0).name;
 /** Each hero's share when a hero answers. Mirrors pullStandardBanner and pullLimitedBanner. */
 function shares(save: SaveState, banner: BannerKind) {
   if (banner === 'limited') {
-    const others = ROSTER.filter((id) => id !== LIMITED_FEATURED_HERO);
+    const featured = featuredHero();
+    const others = ROSTER.filter((id) => id !== featured);
     return ROSTER.map((id) => {
-      if (save.limitedGuaranteed) return { id, share: id === LIMITED_FEATURED_HERO ? 1 : 0 };
-      return { id, share: id === LIMITED_FEATURED_HERO ? 0.5 : 0.5 / others.length };
+      if (save.limitedGuaranteed) return { id, share: id === featured ? 1 : 0 };
+      return { id, share: id === featured ? 0.5 : 0.5 / others.length };
     });
   }
   const missing = ROSTER.filter((id) => !save.ownedHeroes.includes(id));
@@ -31,7 +33,7 @@ function shares(save: SaveState, banner: BannerKind) {
 }
 
 export function openOdds(save: SaveState, banner: BannerKind) {
-  const featured = heroName(LIMITED_FEATURED_HERO);
+  const featured = heroName(featuredHero());
   const rise = pullChance(SOFT_PITY_START) - pullChance(SOFT_PITY_START - 1);
   // Every number a player might look for has its own row. Only what a number cannot say is a sentence.
   const table = (rows: readonly (readonly [string, string])[]) => `<dl class="odds-table">${rows.map(([what, value]) => `<div><dt>${what}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
@@ -54,6 +56,7 @@ export function openOdds(save: SaveState, banner: BannerKind) {
       ? save.limitedGuaranteed ? `The last hero was someone else, so the next is always ${featured}.` : `If the next hero is not ${featured}, the one after always is.`
       : 'Heroes you do not have come first. Once you have them all, each is equally likely.',
     'Ten summons cost the same as ten single ones and have the same odds.',
+    'The featured hero changes every Monday. What you have built toward the next hero stays.',
     'Featured and Standard count toward their own guarantee. Neither count is ever lost.'
   ];
   openDialog({
@@ -127,7 +130,7 @@ const gained = (materials: number) => (materials ? `<span>${resourceIcon('materi
 
 /** The banner's own hero, then heroes met for the first time, then the rest, and weapons after them all. */
 const place = ({ hero, result }: Told) =>
-  (!hero ? 3 : result.banner === 'limited' && result.heroId === LIMITED_FEATURED_HERO ? 0 : result.duplicate ? 2 : 1);
+  (!hero ? 3 : result.featured ? 0 : result.duplicate ? 2 : 1);
 const inOrder = (told: readonly Told[]) => [...told].sort((a, b) => place(a) - place(b));
 
 /** How long a weapon among ten is shown before the next. A hero always waits for the player. */

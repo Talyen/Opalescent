@@ -2,17 +2,20 @@
 import './qa.css';
 import { AFFLICTIONS, VIRTUES } from '../afflictions';
 import type { BattleStage } from '../BattleStage';
+import { featuredHero } from '../banners';
 import { BATTLE_BACKGROUNDS, type HeroId, ROSTER } from '../content';
 import { DEEPS } from '../deeps';
 import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type CombatEngine, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
 import { CHEST_OPALS, emptyGoals, recordRun } from '../goals';
 import { addCrowdControl, ccThreshold } from '../keywordRules';
-import { LIMITED_FEATURED_HERO, persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
+import { persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
 import { REWARDS } from '../rewards';
 import { settings, tryPace } from '../settings';
 import type { AfflictionId, Combatant, DeepId, EventId, RewardId, VirtueId } from '../types';
+import { trialPlan } from '../trial';
 import { catalog } from '../ui/catalog';
+import { playOpening } from '../ui/opening';
 import { cap, copyText, el } from '../ui/dom';
 import { EVENTS } from '../ui/screens/event';
 import { QA } from './mode';
@@ -30,7 +33,7 @@ interface Game {
 }
 
 type Option = readonly [value: string, name: string];
-const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'leader'] as const;
+const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'leader', 'opening', 'trial'] as const;
 type Screen = (typeof SCREENS)[number];
 const FIGHTS: readonly TestStop[] = ['skirmish', 'battle', 'elite', 'boss'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
@@ -71,13 +74,15 @@ function go(screen: Screen) {
   else if (screen === 'collections') engine.openCollections();
   else if (screen === 'modes') engine.openModes();
   else if (screen === 'leader') engine.startNewRun();
+  else if (screen === 'trial') engine.startTrial(trialPlan());
+  else if (screen === 'opening') { engine.returnToTitle(); playOpening(() => {}); }
   else hub.open(({ heroes: 'roster', summon: 'banner', goals: 'goals' } as const)[screen]);
 }
 
 /** Shows summons that land as asked. One result is shown alone; more end on the sheet of results. */
 function summoned(wanted: readonly (HeroId | null)[]) {
   const { save } = game;
-  const results = pullSet(save, wanted.includes(LIMITED_FEATURED_HERO) ? 'limited' : 'standard', wanted);
+  const results = pullSet(save, wanted.includes(featuredHero()) ? 'limited' : 'standard', wanted);
   persistSave(save);
   game.sync();
   go('summon');
@@ -166,7 +171,7 @@ const html = () => `
     <div class="qa-row">${pick('verdict', 'Resolve', [...VIRTUES, ...AFFLICTIONS].map((o): Option => [o.id, o.name]))}${press('resolve', 'Test')}</div>
     <div class="qa-buttons">${press('win', 'Win Battle')}${press('lose', 'Lose Battle')}</div></section>
   <section><h3>Summon Results</h3>
-    <div class="qa-row">${pick('pulled', 'Hero', heroes, LIMITED_FEATURED_HERO)}${press('pull', 'New', 'new')}${press('pull', 'Again', 'again')}</div>
+    <div class="qa-row">${pick('pulled', 'Hero', heroes, featuredHero())}${press('pull', 'New', 'new')}${press('pull', 'Again', 'again')}</div>
     <div class="qa-buttons">${press('ten', '×10, No Hero', '0')}${press('ten', '×10, One Hero', '1')}${press('ten', '×10, Three', '3')}${press('ten', '×10, All Heroes', '10')}</div></section>
   <section><h3>Progress</h3>
     <div class="qa-buttons">${Object.entries(PRESETS).map(([id, name]) => press('preset', name, id)).join('')}</div>

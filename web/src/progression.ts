@@ -6,6 +6,7 @@ import { readSeen } from './attention';
 import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
+import { featuredHero } from './banners';
 import { type HeroId, ROSTER, STARTER_ROSTER } from './content';
 import { DEEPS, readDeeps } from './deeps';
 import { ACT_BOSSES } from './enemies';
@@ -35,7 +36,6 @@ export const PITY_LIMIT = 50;
 export const SOFT_PITY_START = 35;
 /** Summons kept in the history. */
 export const SUMMON_HISTORY = 200;
-export const LIMITED_FEATURED_HERO: HeroId = 'hero_ondine';
 
 /** What each level and rank gives, in order. Every step gives something, so no copy or level is wasted. */
 export interface Growth {
@@ -147,6 +147,10 @@ export interface SaveState {
   /** The hero chosen to hold the title screen, if any. */
   titleHero: HeroId | null;
   clearedActs: number[];
+  /** The story opening has been seen or skipped. */
+  opening: boolean;
+  /** The week whose featured hero's trial has been won. */
+  trialWeek: string;
   /** Deeper roads open to every later run, and those cleared at least once. */
   deepsOpen: DeepId[];
   deepsCleared: DeepId[];
@@ -249,6 +253,8 @@ export function defaultSave(): SaveState {
     limitedGuaranteed: false,
     titleHero: null,
     clearedActs: [],
+    opening: false,
+    trialWeek: '',
     deepsOpen: [],
     deepsCleared: [],
     journal: emptyJournal(),
@@ -342,6 +348,9 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     ownedHeroes,
     ownedCharms,
     titleHero: isHero(parsed.titleHero) && owned.includes(parsed.titleHero) ? parsed.titleHero : null,
+    // A save from before the opening belongs to someone who has already set out.
+    opening: parsed.opening !== false,
+    trialWeek: typeof parsed.trialWeek === 'string' ? parsed.trialWeek : '',
     deepsOpen: readDeeps(parsed.deepsOpen),
     deepsCleared: readDeeps(parsed.deepsCleared),
     clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)].filter((act) => [1, 2, 3].includes(act)) : []
@@ -571,7 +580,7 @@ export function pullStandardBanner(save: SaveState, rng: Rng = Math.random): Pul
 export function pullLimitedBanner(
   save: SaveState,
   rng: Rng = Math.random,
-  featuredHero: HeroId = LIMITED_FEATURED_HERO
+  featured: HeroId = featuredHero()
 ): PullResult | null {
   if (save.opals < PULL_COST) return null;
   save.opals -= PULL_COST;
@@ -584,10 +593,10 @@ export function pullLimitedBanner(
   const wonFeatured = save.limitedGuaranteed || rng() < 0.5;
   if (wonFeatured) {
     save.limitedGuaranteed = false;
-    return grantPulledHero(save, 'limited', featuredHero, true);
+    return grantPulledHero(save, 'limited', featured, true);
   }
   save.limitedGuaranteed = true;
-  const standardPool = ROSTER.filter((id) => id !== featuredHero);
+  const standardPool = ROSTER.filter((id) => id !== featured);
   const heroId = standardPool[Math.floor(rng() * standardPool.length)];
   return grantPulledHero(save, 'limited', heroId, false);
 }
@@ -595,7 +604,7 @@ export function pullLimitedBanner(
 /** Summons several times for the full price, or not at all, and writes each one into the history. */
 export function summon(save: SaveState, banner: BannerKind, count: number, rng: Rng = Math.random, at = Date.now()): PullResult[] | null {
   if (save.opals < PULL_COST * count) return null;
-  const results = Array.from({ length: count }, () => (banner === 'limited' ? pullLimitedBanner(save, rng) : pullStandardBanner(save, rng))!);
+  const results = Array.from({ length: count }, () => (banner === 'limited' ? pullLimitedBanner(save, rng, featuredHero(new Date(at))) : pullStandardBanner(save, rng))!);
   const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;

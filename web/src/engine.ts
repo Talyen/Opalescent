@@ -13,6 +13,7 @@ import {
 import { type Rng, runRng, type SeededRng, seededRng } from './rng';
 import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS } from './deeps';
 import { DAILY_NAME, type DailyPlan } from './daily';
+import type { Trial } from './trial';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
@@ -362,6 +363,8 @@ export class CombatEngine {
   deep: DeepId | null = null;
   /** The day whose road this is, in a daily run. */
   daily: string | null = null;
+  /** The featured hero's trial being fought. One battle, outside any run. */
+  trial: Trial | null = null;
   /** Where the dice stood before a daily run borrowed them. */
   private ownDice: [number, number] | null = null;
   /** The Drowned Kings: whether an enemy has risen this battle. */
@@ -725,6 +728,15 @@ export class CombatEngine {
     this.proceed();
   }
 
+  /** Begins the featured hero's trial. Nothing it does is saved as a run. */
+  startTrial(trial: Trial) {
+    this.resetRun();
+    this.trial = trial;
+    this.heroes = trial.party.map((id, i) => makeHero(id, PARTY_SLOTS[i])).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.leaderId = trial.hero;
+    this.enterStop('battle');
+  }
+
   /** Begins a run at the choice of a leader. */
   startNewRun() {
     this.resetRun();
@@ -945,6 +957,7 @@ export class CombatEngine {
     this.ways = NO_WAYS;
     this.deep = null;
     this.daily = null;
+    this.trial = null;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -1084,6 +1097,13 @@ export class CombatEngine {
 
   /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
   private afterBattle() {
+    if (this.trial) {
+      this.checkpoint = null;
+      this.screen = 'victory';
+      this.react('boss', this.heroes.filter((h) => h.id === this.trial?.hero));
+      this.emit();
+      return;
+    }
     this.mark('won');
     const kind = this.currentStop.kind;
     if (kind === 'boss') {

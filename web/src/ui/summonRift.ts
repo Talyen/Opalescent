@@ -169,8 +169,8 @@ export interface Hearing {
 }
 
 export interface Rift {
-  /** Waits for the player's cut, then makes one more for each result. Heroes come last. */
-  begin: (lots: readonly Lot[]) => void;
+  /** Waits for the player's cut, for `patience` seconds at most, then makes one more for each result. Heroes come last. */
+  begin: (lots: readonly Lot[], patience?: number) => void;
   /** Cuts through a painting at once, onto what follows it. */
   turn: (skin: Skin, hero: boolean) => void;
   /** A press or swipe. Says whether the rift used it. */
@@ -209,6 +209,7 @@ export function openRift(canvas: HTMLCanvasElement, on: Hearing): Rift | undefin
   let skin: Skin | undefined;
   let from = Number.POSITIVE_INFINITY;
   let clock = 0;
+  let wait = UNCUT;
   let frame = 0;
   let made_ = 0;
   let said = { swell: false, open: false, cut: false };
@@ -304,7 +305,7 @@ export function openRift(canvas: HTMLCanvasElement, on: Hearing): Rift | undefin
       clock += gap / 1000;
       slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.25);
       if (slow > 6 && sharp > 0.45) { sharp *= 0.75; slow = 0; }
-      if (!Number.isFinite(from) && clock > UNCUT) from = clock;
+      if (!Number.isFinite(from) && clock > wait) from = clock;
       const s = clock - from;
       paint(clock, s);
       if (s >= 0) {
@@ -325,7 +326,8 @@ export function openRift(canvas: HTMLCanvasElement, on: Hearing): Rift | undefin
   }
 
   return {
-    begin(next) {
+    begin(next, patience = UNCUT) {
+      wait = patience;
       lots = next;
       turning = false;
       skin = undefined;

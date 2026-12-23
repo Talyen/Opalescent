@@ -8,12 +8,13 @@ import { ACT_BOSSES } from '../../enemies';
 import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalId, goalProgress, GOALS, resetsIn } from '../../goals';
 import { iconSvg } from '../../icons';
 import { dailyOpen, DAILY_PRIZE, type SaveState } from '../../progression';
+import { TRIAL_OPALS, trialName, trialPlan, trialWon } from '../../trial';
 import { openingFace } from '../openings';
 import { amount, RESOURCES, type Resource, resourceIcon } from '../resources';
 
 export type GoalTab = 'steps' | 'daily' | 'weekly' | 'feats';
 /** Where an unfinished goal sends the player. */
-export type Way = StepId | 'play';
+export type Way = StepId | 'play' | 'trial';
 
 const TABS: Record<GoalTab, string> = { steps: 'First Steps', daily: 'Today', weekly: 'This Week', feats: 'Achievements' };
 const ACTS = ['I', 'II', 'III'];
@@ -21,7 +22,7 @@ const ACTS = ['I', 'II', 'III'];
 const STEPS_AHEAD = 3;
 
 const tabOf = ({ id }: Claim): GoalTab =>
-  id.startsWith('step:') ? 'steps' : id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id === 'goal:leaders' ? 'weekly' : 'daily';
+  id.startsWith('step:') ? 'steps' : id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id === 'goal:leaders' || id === 'trial' ? 'weekly' : 'daily';
 
 export const goalTabs = (save: SaveState): GoalTab[] =>
   (Object.keys(TABS) as GoalTab[]).filter((tab) => tab !== 'steps' || STEPS.some(({ id }) => !claimed(save, `step:${id}`)));
@@ -59,7 +60,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
   };
   // What was finished before the list started over is still owed.
   const earlier = ready.filter((c) => c.on && c.on !== current.day && c.on !== current.week && tabOf(c) === tab).map((claim): Row => ({
-    title: claim.id === 'road' ? `Win ${DAILY_NAME}` : claim.id.startsWith('chest:') ? `Act ${ACTS[Number(claim.id.slice(6)) - 1]} Boss` : GOALS.find((g) => `goal:${g.id}` === claim.id)!.title,
+    title: claim.id === 'road' ? `Win ${DAILY_NAME}` : claim.id === 'trial' ? 'Win a hero’s trial' : claim.id.startsWith('chest:') ? `Act ${ACTS[Number(claim.id.slice(6)) - 1]} Boss` : GOALS.find((g) => `goal:${g.id}` === claim.id)!.title,
     note: 'From before', pay: claim.pay, claim
   }));
 
@@ -84,6 +85,9 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
       leaders.face = `<span class="goal-leaders" role="img" aria-label="${leaders.progress} of ${leaders.target}">${Array.from({ length: leaders.target! }, (_, i) =>
         current.leaders[i] ? `<img src="${makeHero(current.leaders[i], 0).portraitPath}" alt=""/>` : '<i></i>').join('')}</span>`;
       leaders.target = 1;
+      const trial: Row = {
+        title: `Win ${trialName(trialPlan(now))}`, pay: { opals: TRIAL_OPALS }, claim: owed('trial', current.week), done: trialWon(save, now), way: 'trial'
+      };
       const bosses = ACT_BOSSES.map(({ boss }, i) => {
         const { id, name, portraitPath } = makeEnemy(boss, 0);
         const claim = owed(`chest:${i + 1}`, current.week);
@@ -92,7 +96,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
         return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${save.journal.found.includes(id) ? '' : ' unmet'}">
           <img src="${portraitPath}" alt="${name}" draggable="false"/><div><b>Act ${ACTS[i]} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
       }).join('');
-      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, leaders])}<ul class="goal-bosses">${bosses}</ul>`;
+      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, leaders, trial])}<ul class="goal-bosses">${bosses}</ul>`;
     },
     feats: () => {
       const rows = ACHIEVEMENTS.map(({ id, name, how, art, opens, steps }): Row & { rank: number } => {

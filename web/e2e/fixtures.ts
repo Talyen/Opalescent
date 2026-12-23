@@ -33,8 +33,17 @@ export const test = base.extend<{ problems: string[] }>({
 
 export { expect };
 
-/** Load a page and wait until the engine is up and, in battle, the player can act. */
-export async function open(page: Page, query = '') {
+/** A week that features Ondine, for tests that summon from Featured or name who is on it. */
+export const ondineWeek = (page: Page) => page.clock.setFixedTime(new Date(2026, 11, 30, 12));
+
+/**
+ * Load a page and wait until the engine is up and, in battle, the player can act.
+ * A test without a save of its own begins past the story opening unless it asks for it.
+ */
+export async function open(page: Page, query = '', { opening = false } = {}) {
+  if (!opening) await page.addInitScript(() => {
+    if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', '{"opening":true}');
+  });
   await page.goto(`./${query}`);
   await page.waitForFunction((fromTitle) => {
     const e = window.__OPALESCENT_ENGINE__;

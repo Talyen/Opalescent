@@ -1,3 +1,4 @@
+import { featuredHero } from './banners';
 import { describe, expect, it } from 'vitest';
 import { type HeroId, makeHero, ROSTER } from './content';
 import { CombatEngine } from './engine';
@@ -17,7 +18,6 @@ import {
   heroRank,
   leaderReach,
   LEVEL_COSTS,
-  LIMITED_FEATURED_HERO,
   levelGrowth,
   levelUpHero,
   PITY_LIMIT,
@@ -209,7 +209,7 @@ describe('progression', () => {
     save.limitedPity = PITY_LIMIT - 1;
     const lost5050 = pullLimitedBanner(save, () => 0.9);
     expect(lost5050?.heroId).toBeTruthy();
-    expect(lost5050?.heroId).not.toBe(LIMITED_FEATURED_HERO);
+    expect(lost5050?.heroId).not.toBe(featuredHero());
     expect(lost5050?.featured).toBe(false);
     expect(save.limitedPity).toBe(0);
     expect(save.limitedGuaranteed).toBe(true);
@@ -217,7 +217,7 @@ describe('progression', () => {
     // Next hero on the Limited Banner is guaranteed to be the featured hero.
     save.limitedPity = PITY_LIMIT - 1;
     const guaranteed = pullLimitedBanner(save, () => 0.9);
-    expect(guaranteed?.heroId).toBe(LIMITED_FEATURED_HERO);
+    expect(guaranteed?.heroId).toBe(featuredHero());
     expect(guaranteed?.featured).toBe(true);
     expect(save.limitedGuaranteed).toBe(false);
   });

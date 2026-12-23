@@ -8,6 +8,7 @@ import { heroArt, type HeroId, paintingStyle } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 import { play, runLine } from '../modes';
+import { playOpening } from '../opening';
 import { openSettings } from '../settingsSheet';
 
 /** Vespera opens a new game. Every other hero follows once they belong to the player. */
@@ -21,7 +22,7 @@ export interface MenuPages {
 
 const READY = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
 
-export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, pages: MenuPages) {
+export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, pages: MenuPages, persist: () => void) {
   let keyIdx = 0;
   let keyTimer = 0;
 
@@ -67,7 +68,12 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       enterLandscape();
       sound.unlock();
       sound.playDepart();
-      play(engine, save);
+      if (save.opening) { play(engine, save); return; }
+      playOpening(() => {
+        save.opening = true;
+        persist();
+        play(engine, save);
+      });
     });
     host.querySelector('#t-settings')!.addEventListener('click', () => {
       sound.unlock();

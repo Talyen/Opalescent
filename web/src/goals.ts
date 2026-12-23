@@ -40,7 +40,8 @@ export const GOALS: readonly GoalDef[] = [
 export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-function weekKey(d: Date) {
+/** The Monday that began a date's week. */
+export function weekKey(d: Date) {
   // Calendar arithmetic, so a clock change never moves the week.
   return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 }

@@ -4,6 +4,7 @@ import { closedOffers, openedSince } from '../../achievements';
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
+import { featuredHero } from '../../banners';
 import { heroArt, HERO_ROLES, type HeroId, makeHero, paintingStyle, ROSTER } from '../../content';
 import { PLACES } from '../../discoveries';
 import { heroDot, type HeroSection as Section, lookAtHero, lookAtSummon, menuDots, sectionDot } from '../../attention';
@@ -13,10 +14,12 @@ import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
   applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
-  heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, LIMITED_FEATURED_HERO, MAX_HERO_LEVEL, MAX_HERO_RANK,
+  heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
+import { resetsIn } from '../../goals';
 import { TECHNIQUES } from '../../techniques';
+import { TRIAL_OPALS, trialPlan, trialWon } from '../../trial';
 import { playIdle } from '../artwork';
 import { begin, play } from '../modes';
 import { land as landClaims, lift } from '../flight';
@@ -49,6 +52,8 @@ export function createHubScreen(
 ) {
   let tab: HubTab = 'roster';
   let bannerKind: BannerKind = 'limited';
+  /** Who Featured last showed. */
+  let shownHero: HeroId | null = null;
   let selectedHero: HeroId = save.ownedHeroes[0] ?? 'hero_duelist';
   /** The last summons, while their outcome still stands on the page. */
   let landed: readonly PullResult[] = [];
@@ -342,7 +347,7 @@ export function createHubScreen(
     host.querySelector('#h-recruit')?.addEventListener('click', () => {
       sound.playTab();
       tab = 'banner';
-      bannerKind = selectedHero === LIMITED_FEATURED_HERO ? 'limited' : 'standard';
+      bannerKind = selectedHero === featuredHero() ? 'limited' : 'standard';
       render();
     });
     host.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((btn) => {
@@ -386,6 +391,7 @@ export function createHubScreen(
   function follow(way: Way) {
     sound.playTab();
     if (way === 'road') { sound.playDepart(); begin(engine, save, 'daily'); return; }
+    if (way === 'trial') { bannerKind = 'limited'; openTab('banner'); return; }
     if (way === 'summon') { openTab('banner'); return; }
     if (way === 'play' || way === 'battle' || way === 'boss') { sound.playDepart(); play(engine, save); return; }
     const best = inOrder(save, save.ownedHeroes, true);
@@ -438,11 +444,12 @@ export function createHubScreen(
 
   const missing = () => ROSTER.filter((id) => !save.ownedHeroes.includes(id));
   /** The hero whose painting fills Summon: the featured one, or the first the player still lacks. */
-  const bannerHero = () => (bannerKind === 'limited' ? LIMITED_FEATURED_HERO : missing()[0] ?? ROSTER[0]);
+  const bannerHero = () => (bannerKind === 'limited' ? featuredHero() : missing()[0] ?? ROSTER[0]);
 
   function renderBanner(): string {
     const isLimited = bannerKind === 'limited';
-    const featured = makeHero(LIMITED_FEATURED_HERO, 0);
+    const featured = makeHero(featuredHero(), 0);
+    shownHero = featuredHero();
     const activePity = isLimited ? save.limitedPity : save.pity;
     const rate = Math.round(pullChance(activePity) * 100);
     const within = PITY_LIMIT - activePity;
@@ -471,6 +478,7 @@ export function createHubScreen(
         <div class="hub-rates">
           <span>Chance of a hero <strong>${rate}%</strong></span>
           <span>${within === 1 ? 'Guaranteed <strong>next summon</strong>' : `Guaranteed within <strong>${within} summons</strong>`}</span>
+          ${isLimited ? `<span>${featured.name} leaves in <strong>${resetsIn('weekly', new Date())}</strong></span>` : ''}
         </div>
         <div class="hub-banner-actions">
           ${[1, 10].map((count) => {
@@ -478,9 +486,11 @@ export function createHubScreen(
             return `<div><button type="button" class="btn" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
               ${costLine('opals', PULL_COST * count)}</div>`;
           }).join('')}
+          ${isLimited ? `<div><button type="button" class="hub-chip" id="h-trial">Try ${featured.name}</button>
+            ${trialWon(save) ? '' : `<span class="hub-cost">First win ${resourceIcon('opals')}${TRIAL_OPALS}</span>`}</div>` : ''}
         </div>
         <nav class="hub-links" aria-label="About summoning">
-          ${isLimited ? `<button type="button" class="hub-chip" data-view="${LIMITED_FEATURED_HERO}">View ${featured.name}</button>` : ''}
+          ${isLimited ? `<button type="button" class="hub-chip" data-view="${featured.id}">View ${featured.name}</button>` : ''}
           <button type="button" class="hub-chip" id="h-odds">Details</button>
           <button type="button" class="hub-chip" id="h-history">History</button>
           <button type="button" class="hub-chip" id="h-earn">Earn Opals</button>
@@ -553,6 +563,7 @@ export function createHubScreen(
       btn.addEventListener('click', () => { sound.playTab(); viewHero(btn.dataset.view as HeroId); });
     });
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
+    link('#h-trial', () => { sound.playDepart(); engine.startTrial(trialPlan()); });
     link('#h-odds', () => { sound.playModal(); openOdds(save, bannerKind); });
     link('#h-history', () => { sound.playModal(); openHistory(save); });
     link('#h-earn', () => { sound.playTab(); arrive('goals'); openTab('goals'); });
@@ -584,6 +595,8 @@ export function createHubScreen(
   }
 
   function pull(count: number) {
+    // The week turned over with the page open, so show who is featured now before anything is spent.
+    if (bannerKind === 'limited' && shownHero !== featuredHero()) { render(); return; }
     const results = summon(save, bannerKind, count);
     if (!results) return;
     sound.playConfirm();
@@ -620,11 +633,17 @@ export function createHubScreen(
     engine.openHub();
   }
 
+  /** Back to the featured hero, as their trial ends. */
+  function openFeatured() {
+    bannerKind = 'limited';
+    open('banner');
+  }
+
   function open(page: HubTab) {
     arrive(page);
     tab = page;
     engine.openHub();
   }
 
-  return { render, showHero, open, land, dots: () => menuDots(save) };
+  return { render, showHero, open, openFeatured, land, dots: () => menuDots(save) };
 }

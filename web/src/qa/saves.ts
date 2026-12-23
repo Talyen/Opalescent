@@ -1,5 +1,6 @@
 // Ready-made progress and summon results for QA mode.
 import { ACHIEVEMENTS } from '../achievements';
+import { featuredHero } from '../banners';
 import { type HeroId, ROSTER } from '../content';
 import { FINAL_ACT } from '../engine';
 import { LESSONS } from '../lessons';
@@ -21,6 +22,7 @@ const run = (days: number, outcome: RunRecord['outcome'], act: number, party: He
 export function presetSave(preset: Preset, unlocks: readonly string[], at = Date.now()): SaveState {
   const save = defaultSave();
   if (preset === 'new') return save;
+  save.opening = true;
   const runs = [
     run(1, 'victory', FINAL_ACT, ['hero_crimson', 'hero_duelist', 'hero_bodyguard'], 5, at),
     run(2, 'defeat', 2, ['hero_flora', 'hero_melanthe', 'hero_duelist'], 3, at),
@@ -46,7 +48,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
 
 /** Summons that land exactly as asked: a hero, or null for a weapon. Ranks, Materials and history follow the real rules. */
 export function pullSet(save: SaveState, banner: BannerKind, wanted: readonly (HeroId | null)[], at = Date.now()): PullResult[] {
-  const results = wanted.map((id, i): PullResult => (id ? grantPulledHero(save, banner, id) : grantPulledWeapon(save, banner, ROSTER[(i * 3) % ROSTER.length])));
+  const results = wanted.map((id, i): PullResult => (id ? grantPulledHero(save, banner, id, banner === 'limited' && id === featuredHero()) : grantPulledWeapon(save, banner, ROSTER[(i * 3) % ROSTER.length])));
   const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;

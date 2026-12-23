@@ -13,6 +13,7 @@ import {
 } from '../../progression';
 import { begin } from '../modes';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
+import { TRIAL_OPALS, trialName } from '../../trial';
 import { openingFace } from '../openings';
 import { pathMarks } from './event';
 import type { HubTab } from './hub';
@@ -117,4 +118,34 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   };
   if (reducedMotion()) fill();
   else window.setTimeout(fill, 500);
+}
+
+/** How a trial ended. It was no run, so it shows only the hero, how long it took and the way back to their banner. */
+export function renderTrial(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, paid: boolean, go: { open: (page: HubTab) => void; openFeatured: () => void }) {
+  const trial = engine.trial!;
+  const win = engine.screen === 'victory';
+  const rounds = engine.stats.totalRounds;
+  const again = (id: string, cls: string) => `<button type="button" class="${cls}" id="${id}" data-go="again">Try Again</button>`;
+  const summon = (id: string, cls: string) => `<button type="button" class="${cls}" id="${id}" data-go="summon">Summon</button>`;
+  host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
+    <div class="key" style="${paintingStyle(win ? heroArt(trial.hero) : battleBackdrop)}"></div>
+    <div class="result-center z">
+      <b>${win ? 'Victory' : 'Defeat'}</b>
+      <div class="result-path"><span>${win ? `${trialName(trial)} won in ${rounds} ${rounds === 1 ? 'round' : 'rounds'}` : trialName(trial)}</span></div>
+      ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
+      ${paid ? `<div class="result-spoils"><span>${resourceIcon('opals')}<strong>${TRIAL_OPALS}</strong> Opals to claim on Goals</span></div>` : ''}
+      <div class="actions">
+        ${win ? summon('r-go', 'btn') + again('r-again', 'btn btn-quiet') : again('r-go', 'btn') + summon('r-summon', 'btn btn-quiet')}
+        <button type="button" class="btn btn-quiet" id="r-goals" data-go="goals">Goals${paid ? DOT : ''}</button>
+        <button type="button" class="btn btn-quiet" id="r-title" data-go="title">Main Menu</button>
+      </div>
+    </div>
+  </div>`;
+  const ways: Record<string, () => void> = {
+    again: () => { sound.playDepart(); engine.startTrial(trial); },
+    summon: () => { sound.playTab(); go.openFeatured(); },
+    goals: () => { sound.playTab(); go.open('goals'); },
+    title: () => { sound.playTab(); engine.returnToTitle(); }
+  };
+  for (const button of host.querySelectorAll<HTMLButtonElement>('[data-go]')) button.addEventListener('click', () => ways[button.dataset.go!]());
 }

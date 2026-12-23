@@ -7,7 +7,7 @@ import type { SaveState } from './progression';
 export interface Pay { xp?: number; materials?: number; opals?: number }
 
 export interface Claim {
-  /** What earned it: goal, chest, road, step or feat, then which one. */
+  /** What earned it: goal, chest, road, trial, step or feat, then which one. */
   id: string;
   /** The day or week it belongs to, for a reward that comes round again. */
   on?: string;
@@ -75,7 +75,7 @@ export function takeClaims(save: SaveState, which: readonly Claim[] = save.claim
 }
 
 const KNOWN = new Set([
-  ...['battles', 'boss', 'leaders'].map((id) => `goal:${id}`), ...[1, 2, 3].map((act) => `chest:${act}`), 'road',
+  ...['battles', 'boss', 'leaders'].map((id) => `goal:${id}`), ...[1, 2, 3].map((act) => `chest:${act}`), 'road', 'trial',
   ...STEPS.map(({ id }) => `step:${id}`), ...ACHIEVEMENTS.map(({ id }) => `feat:${id}`)
 ]);
 
