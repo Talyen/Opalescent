@@ -234,9 +234,15 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     if (!sound.toggleMute()) sound.playToggle();
   }
 
+  /** Reads on through a Profile longer than the screen. */
+  function scrollProfile(step: 1 | -1) {
+    profileWrap?.querySelector('.profile-right')?.scrollBy(0, step * 90);
+  }
+
   return {
     openProfile,
     cycleProfile,
+    scrollProfile,
     toggleSound,
     closeProfile,
     openMenu,

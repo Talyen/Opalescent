@@ -172,7 +172,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     html: `<section class="summoning gathering waiting">
       <div class="reveal" aria-live="polite"></div>
       <canvas aria-hidden="true"></canvas>
-      <footer class="z"><button type="button" class="btn" id="summon-next">Continue</button><button type="button" class="btn-quiet" id="summon-skip" data-autofocus>Skip</button></footer>
+      <footer class="z"><button type="button" class="btn" id="summon-next">Continue</button><button type="button" class="btn btn-quiet" id="summon-skip" data-autofocus>Skip</button></footer>
     </section>`
   });
   const { wrap } = dialog;

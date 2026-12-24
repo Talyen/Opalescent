@@ -1242,7 +1242,8 @@ button:focus-visible {
 .profile-right {
   position: relative;
   max-height: inherit;
-  padding: 8px 12px 8px 4px;
+  padding: 8px 12px 32px 4px;
+  mask-image: linear-gradient(black calc(100% - 32px), transparent);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--gold-base) 35%, transparent) transparent;
@@ -2769,6 +2770,8 @@ button:focus-visible {
 .hub-hero {
   position: relative;
   flex: 0 0 62px;
+  /* A portrait never stretches its tile as it loads. */
+  min-height: 0;
   width: 88px;
   border-radius: var(--cut-sm); corner-shape: bevel;
   border: 2px solid var(--ink-deep);
@@ -2837,7 +2840,7 @@ button:focus-visible {
 }
 .hub-stage.locked::before { opacity: .25; }
 .hub-stage.locked .hero-frame { filter: grayscale(1) brightness(.4); }
-.hub-figure { position: absolute; inset: 0; z-index: 1; }
+.hub-figure { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .hub-figure .hero-frame { overflow: visible; }
 .hub-figure .hero-frame > :is(img, canvas) { --body: min(84cqh, 118cqw); top: calc(93% + var(--body) * var(--dy)); }
 .hub-detail-title { position: absolute; top: 10px; left: 18px; z-index: 2; max-width: 330px; text-shadow: 0 2px 10px var(--ink-deep), 0 0 4px var(--ink-deep); pointer-events: none; }
@@ -3022,7 +3025,7 @@ button:focus-visible {
 .goal-all { grid-column: 1; align-self: end; padding-left: 10px; }
 .goal-head { flex: none; margin: 0; padding-bottom: 6px; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); }
 .hub-goals ul { margin: 0; padding: 0; list-style: none; }
-.goal-rows { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.hub-goals .goal-rows { min-height: 0; padding-bottom: 28px; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(black calc(100% - 28px), transparent); }
 .goal-rows > li { display: flex; align-items: center; gap: 20px; min-height: 92px; box-sizing: border-box; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-body); }
 .goal-rows > li > img { flex: none; width: 74px; height: 74px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
 .goal-rows.feats > li:not(.ready, .done) > img { filter: grayscale(1) brightness(.6); }
@@ -3241,7 +3244,7 @@ button:focus-visible {
 .summoned li { position: relative; box-sizing: border-box; display: grid; place-content: end center; justify-items: center; gap: 4px; flex: 0 0 calc((100% - 56px) / 5); height: 164px; overflow: hidden; border-radius: var(--cut-md); corner-shape: bevel; border: 3px solid transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, var(--opal-rim) border-box; font-size: var(--fs-md); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 10px var(--ink-deep); }
 .summoned .weapon { border-color: transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, color-mix(in srgb, var(--text-muted) 34%, var(--ink)) border-box; }
 .summoned .hero img { height: 74%; }
-.summoned .weapon img { object-position: 50% 42%; }
+.summoned .weapon img { object-position: 50% 42%; mask-image: linear-gradient(black 36%, #0004 74%, transparent); }
 .summoned .weapon span { font-weight: 400; color: var(--text); text-align: center; line-height: 1.1; }
 .summoned img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; mask-image: linear-gradient(black 55%, transparent); }
 .summoned li:has(button) { display: block; }
@@ -3400,7 +3403,8 @@ button:focus-visible {
 .story-selves button:focus-visible { outline: none; }
 .story-selves:hover button:focus-visible:not(:hover) { filter: brightness(.62) saturate(.8); }
 @media (orientation: landscape) { .story-selves:not([hidden]) ~ .story-words { max-width: 37vw; } }
-#story-skip { margin-left: auto; }
+/* The word, not its padding, lines up with the edge. */
+:is(#story-skip, #summon-skip) { margin-left: auto; margin-right: -20px; }
 .story-selves.chosen button:not(.sel) { opacity: 0; }
 @media (orientation: portrait) { .story-selves { inset: 9% 2% 400px; } }
 .reveal .story-quote { max-width: 17em; font-style: italic; color: var(--text-bright); text-wrap: balance; }
@@ -3421,6 +3425,9 @@ button:focus-visible {
   .hub-scroll { gap: 10px; padding-bottom: 20px; mask-image: linear-gradient(black calc(100% - 22px), transparent); }
   .hub-detail-title h3 { font-size: 50px; }
   .hub-detail-title .hub-role { max-width: 200px; }
+  /* The hero stands clear of their name. */
+  .hub-figure { translate: 16% 0; }
+  .hub-stage::after { left: 66%; }
   .hub-track:has(.next) .on { display: none; }
   .hub-weapon img { height: 116px; }
   .hub-skills article > img { width: 56px; height: 56px; }
@@ -3436,6 +3443,9 @@ button:focus-visible {
   .hub-links { margin-top: 0; }
   .hub-banner-actions .btn { white-space: nowrap; }
   .hub-missing img { width: 56px; height: 56px; }
+  /* The faces already say who is still to come, so the links under the buttons keep their room. */
+  .hub-missing:has(button) + .hub-pity p:last-child { display: none; }
+  .hub-banner-info:has(.hub-missing button) h3 { font-size: 56px; }
   /* The last summon stands over the painting's foot, where there is room for it. */
   .hub-outcome { position: absolute; right: 40px; bottom: 26px; min-height: 0; }
 
@@ -3468,6 +3478,12 @@ button:focus-visible {
   .summoned li { height: 146px; flex-basis: calc((100% - 40px) / 5); }
   .pause h2 { font-size: 68px; }
 }
+/* No room for both beside each other, and a face is never covered. Skills still says what the hero does. */
+@media (max-height: 520px) and (max-width: 740px) {
+  .hub-detail-title .hub-role { display: none; }
+  .hub-figure { translate: none; }
+  .hub-stage::after { left: 50%; }
+}
 @media (max-width: 659px) and (orientation: portrait) {
   .hub-goals { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); width: auto; padding: 0 22px 22px; }
   .goal-tabs { flex-flow: row; gap: 26px; padding: 0; overflow-x: auto; scrollbar-width: none; }
@@ -3492,6 +3508,10 @@ button:focus-visible {
   .hub-go, .goal-go { min-height: 56px; }
   .hub-charm { min-height: 60px; }
   .menu-actions button { min-height: 57px; }
+  .sheet-btn, .set-key { min-height: 56px; }
+  .summoning footer .btn { min-height: 72px; font-size: 26px; }
+  .summoning footer .btn-quiet::after { bottom: 18px; }
+  .status-icon { padding: 20px 6px 12px; margin: -20px -6px -12px; }
   .profile-browse > button { min-width: 72px; }
   .shrine-cap:not([data-gathered]) > .btn { min-height: calc(45px / var(--scene-z, var(--pick-scale))); }
   .shrine[data-scene="event"] .offer { min-height: calc(45px / var(--scene-z, var(--pick-scale))); align-items: center; }

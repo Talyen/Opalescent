@@ -306,12 +306,19 @@ export function createHubScreen(
 
   /** Keeps the chosen hero in sight, and offers the full roster once it runs past the edge. */
   function fitRail() {
+    railSize.disconnect();
     const rail = host.querySelector<HTMLElement>('.hub-rail');
     if (!rail) return;
-    const all = host.querySelector<HTMLElement>('#h-all')!;
-    all.hidden = rail.scrollHeight <= rail.clientHeight + 4;
+    measureRail();
+    railSize.observe(rail.parentElement!);
     rail.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
+  /** Measured against the whole side, so showing All never changes the answer. */
+  function measureRail() {
+    const rail = host.querySelector<HTMLElement>('.hub-rail');
+    if (rail) host.querySelector<HTMLElement>('#h-all')!.hidden = rail.scrollHeight <= rail.parentElement!.clientHeight + 4;
+  }
+  const railSize = new ResizeObserver(measureRail);
 
   function bindRoster() {
     host.querySelectorAll<HTMLButtonElement>('.hub-hero').forEach((btn) => {
@@ -350,9 +357,8 @@ export function createHubScreen(
     });
     host.querySelector('#h-recruit')?.addEventListener('click', () => {
       sound.playTab();
-      tab = 'banner';
       bannerKind = selectedHero === featuredHero() ? 'limited' : 'standard';
-      render();
+      openTab('banner');
     });
     host.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -478,8 +484,8 @@ export function createHubScreen(
     return `<div class="hub-banner">
       <div class="hub-banner-info">
         <div class="hub-banner-switch">
-          <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited">Featured</button>
-          <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard">Standard</button>
+          <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited" aria-pressed="${isLimited}">Featured</button>
+          <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
         <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
         ${isLimited ? `<p class="hub-leaves">${featured.name} leaves in ${resetsIn('weekly', new Date())}</p>` : ''}
@@ -551,6 +557,7 @@ export function createHubScreen(
         sound.playTab();
         bannerKind = btn.dataset.banner as BannerKind;
         render();
+        host.querySelector<HTMLButtonElement>('[data-banner].sel')?.focus({ preventScroll: true });
       });
     });
     host.querySelector('#h-title')?.addEventListener('click', () => {

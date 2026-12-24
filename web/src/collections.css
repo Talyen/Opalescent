@@ -54,6 +54,7 @@
   12%, 86% { --before: 44px; --after: 44px; }
   97%, to { --before: 44px; --after: 0px; }
 }
+.collections nav button:focus-visible { outline-offset: -3px; }
 .collections nav button {
   flex: none;
   background: transparent;

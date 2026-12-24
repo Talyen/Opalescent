@@ -235,14 +235,13 @@ async function bootstrap() {
     const sig = atEvent ? eventScreen.signature() : engine.screen;
     if (sig !== current) {
       modals!.closeAll();
+      titleScreen.stop();
       if (engine.screen === 'title') {
         lastSpoils = null;
         titleScreen.render();
       } else if (engine.screen === 'collections') {
-        titleScreen.stop();
         collections.open();
       } else if (engine.screen === 'hub') {
-        titleScreen.stop();
         hubScreen.render();
       } else if (atEvent) {
         // Any choice belongs to a run in progress, so the last result is over.

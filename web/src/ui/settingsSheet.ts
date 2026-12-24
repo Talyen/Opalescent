@@ -86,7 +86,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
       ${toggle('vibration', 'Vibration', settings.vibration)}`,
     guide: guideHtml,
     progress: () => `
-      <p class="sheet-note">Progress is stored in this browser. Clearing its data erases it, so keep an exported copy somewhere safe.</p>
+      <p class="sheet-note">Progress is stored only on this device. Clearing the game’s data erases it, so keep an exported copy somewhere safe.</p>
       ${row('Back Up', '<button type="button" class="sheet-btn" data-do="export">Export</button>', 'Saves a file with everything you have earned')}
       ${row('Restore', `<button type="button" class="sheet-btn${incoming ? ' danger' : ''}" data-do="import">${incoming ? 'Replace Progress' : 'Import'}</button>`,
         incoming ? `This file has ${incoming.ownedHeroes.length} heroes and ${incoming.runsCompleted} finished ${incoming.runsCompleted === 1 ? 'run' : 'runs'}` : 'Replaces what is here with an exported file')}

@@ -70,6 +70,11 @@ test('the roster fits every hero, moves by arrow keys and sends a locked hero to
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Ondine');
   await page.locator('#h-recruit').click();
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
+  await expect(page.locator('.hub-tab[data-tab="banner"]')).toBeFocused();
+  // The keyboard stays on the banner it chose, though the page is drawn again.
+  await page.locator('[data-banner="standard"]').press('Enter');
+  await expect(page.locator('[data-banner="standard"]')).toBeFocused();
+  await expect(page.locator('[data-banner="standard"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.hub-tab[data-tab="roster"]').click();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Morrow');
@@ -280,6 +285,17 @@ test('a summon lands in its own place, moves nothing, keeps focus and joins the 
   await page.locator('#h-odds').click();
   await expect(page.locator('.odds-table').first()).toContainText('The 50th summon without a heroAlways a hero');
   await expect(page.locator('.odds-heroes li')).toHaveCount(SUMMONABLE.length);
+});
+
+test('the full roster is offered only while the rail runs past the window', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-heroes').click();
+  const all = page.locator('#h-all');
+  await expect(all).toBeHidden();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(all).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(all).toBeHidden();
 });
 
 test('ten summons cost ten, show the hero then weapons, and end on every result', async ({ page }) => {

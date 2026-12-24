@@ -337,6 +337,8 @@ describe('exported progress', () => {
   });
 
   it('brings Morrow to a save from before them, and keeps the look the player chose', () => {
+    // Too few heroes falls back to the starting roster, and the title hero follows it.
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: ['hero_ondine'], titleHero: 'hero_ondine' } }))!.titleHero).toBeNull();
     const old = readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: ['hero_flora', 'hero_duelist', 'hero_melanthe'], look: 'neither' } }))!;
     expect(old.ownedHeroes).toEqual([MAIN_HERO, 'hero_flora', 'hero_duelist', 'hero_melanthe']);
     expect(old.look).toBe('woman');

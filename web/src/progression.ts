@@ -360,7 +360,7 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     seen: readSeen(parsed.seen, { ownedHeroes, ownedCharms }),
     ownedHeroes,
     ownedCharms,
-    titleHero: isHero(parsed.titleHero) && owned.includes(parsed.titleHero) ? parsed.titleHero : null,
+    titleHero: isHero(parsed.titleHero) && ownedHeroes.includes(parsed.titleHero) ? parsed.titleHero : null,
     look: readLook(parsed.look),
     // A save from before the opening belongs to someone who has already set out.
     opening: parsed.opening !== false,

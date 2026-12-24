@@ -39,7 +39,7 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
       return;
     }
     if (!dialogOpen() && (screen === 'battle' || isPickScreen(screen))) {
-      if (sideways) arrow(to);
+      if (sideways || modals.profileOpen) arrow(to);
       return;
     }
     moveFocus(scope(), to);

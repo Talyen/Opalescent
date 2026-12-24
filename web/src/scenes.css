@@ -173,11 +173,13 @@
   .shrine[data-scene="camp"] .shrine-hero .after {
     position: absolute;
     left: 50%;
-    bottom: calc(100% + 16px);
+    bottom: calc(100% + 10px);
     width: max-content;
     height: auto;
     margin: 0;
-    padding: 0;
+    padding: 6px 22px;
+    /* Weapons reach above a head, so the numbers carry their own shade. */
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 84%, transparent) 55%, transparent);
     translate: -50% 0;
     transform: none;
     flex-direction: row;
@@ -325,6 +327,8 @@
   box-shadow: none;
   font-size: var(--fs-md);
 }
+/* The painting already darkens behind these words. */
+.shrine[data-scene="event"] .shrine-cap .detail::before { content: none; }
 .shrine[data-scene="event"] .shrine-cap #offer-detail .offer-name { display: none; }
 .shrine[data-scene="event"] .shrine-cap .btn { position: relative; inset: auto; translate: none; margin: 16px 0 0; }
 

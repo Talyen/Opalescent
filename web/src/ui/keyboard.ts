@@ -63,6 +63,11 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       modals.cycleProfile(e.key === 'ArrowRight' ? 1 : -1);
       return;
     }
+    if (modals.profileOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      modals.scrollProfile(e.key === 'ArrowDown' ? 1 : -1);
+      return;
+    }
     if (modals.anyOpen) return;
     if (action === 'auto') {
       if (!e.repeat) hud.toggleAuto();

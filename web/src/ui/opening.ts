@@ -89,7 +89,7 @@ function tell({ label, scenes: paintings, choose: chooses, cut: cutWords, hero: 
       <div class="reveal of-hero" hidden></div>
       <canvas aria-hidden="true"></canvas>
       <p class="story-words z" aria-live="polite"></p>
-      <footer class="z"><button type="button" class="btn" id="story-next" data-autofocus>Continue</button><button type="button" class="btn-quiet" id="story-skip">Skip</button></footer>
+      <footer class="z"><button type="button" class="btn" id="story-next" data-autofocus>Continue</button><button type="button" class="btn btn-quiet" id="story-skip">Skip</button></footer>
     </section>`
   });
   const { wrap } = dialog;

@@ -173,6 +173,13 @@ test('inspecting a cooling Ultimate and browsing profiles leaves the action inta
   await expect(page.getByRole('dialog', { name: 'Vespera' })).toBeVisible();
   await page.getByRole('button', { name: 'Previous combatant' }).click();
   await expect(page.getByRole('dialog', { name: 'Oriel' })).toBeVisible();
+  // A Profile longer than the window reads on with up and down.
+  await page.addStyleTag({ content: '.profile-right { max-height: 160px !important; }' });
+  const read = () => page.locator('.profile-right').evaluate((el) => el.scrollTop);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(read).toBeGreaterThan(0);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(read).toBe(0);
   await page.keyboard.press('Escape');
   expect((await state(page)).target).toBe(before.target);
   expect((await state(page)).kind).toBe(before.kind);
