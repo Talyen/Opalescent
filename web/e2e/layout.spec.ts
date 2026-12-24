@@ -139,3 +139,31 @@ test('a finished run copies its report', async ({ page, context }) => {
   await expect(page.locator('[data-do="report"]')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Opalescent: Retreat in Act I');
 });
+
+test('a middle click neither casts nor chooses', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  const before = await state(page);
+  const foe = await unitPoint(page, before.target!);
+  await page.mouse.click(foe.x, foe.y, { button: 'middle' });
+  await page.waitForTimeout(300);
+  expect(await state(page)).toEqual(before);
+});
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const viewport of [{ width: 844, height: 390 }, { width: 667, height: 375 }]) {
+    test(`Summon’s links and a burden’s action stay on screen at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page);
+      await page.locator('#t-summon').click();
+      await expect(page.locator('#h-odds')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#h-earn')).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => {
+        const e = window.__OPALESCENT_ENGINE__;
+        e.startWithParty('burden');
+      });
+      await expect(page.locator('#s-confirm')).toHaveText('Carry');
+      await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 1 });
+    });
+  }
+});

@@ -938,6 +938,9 @@ export class CombatEngine {
     this.daily = saved.daily;
     this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
+    // A daily run resumed after a reload still borrows the dice, and a run of the player's own brings its own back.
+    if (!saved.daily) this.ownDice = null;
+    else if ('position' in this.rng && 'position' in this.packRng) this.ownDice ??= [(this.rng as SeededRng).position, (this.packRng as SeededRng).position];
     if (saved.rng !== null && 'position' in this.rng) (this.rng as SeededRng).position = saved.rng;
     if (saved.packRng !== null && 'position' in this.packRng) (this.packRng as SeededRng).position = saved.packRng;
     this.checkpoint = run;

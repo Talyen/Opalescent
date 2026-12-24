@@ -72,3 +72,21 @@ test('the look can be changed on Heroes, and stays changed', async ({ page }) =>
   await page.locator('#t-heroes').click();
   await expect(portrait).toHaveAttribute('src', /hero_morrow_man/);
 });
+
+test('Go on Goals opens a new game with its story, and leads to a run while Today’s Road is closed', async ({ page }) => {
+  await open(page, '', { opening: true });
+  await page.locator('#t-goals').click();
+  await page.locator('[data-way="battle"]').click();
+  await expect(page.locator('.opening-story')).toBeVisible();
+  await page.locator('#story-skip').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+
+  await page.evaluate(() => {
+    const taken = ['battle', 'level', 'weapon', 'summon', 'charm', 'form'].map((id) => `step:${id}`);
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({ opening: true, claims: { ready: [], taken } }));
+  });
+  await open(page, '', { opening: true });
+  await page.locator('#t-goals').click();
+  await page.locator('[data-way="road"]').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+});

@@ -367,6 +367,8 @@
   .offer-face.offer-words { padding-block: 8px; font-size: clamp(20px, 6dvh, 26px); line-height: 1; }
   .shrine[data-scene="event"] [data-many="five"] .offer-words { padding-block: 5px; }
   .shrine[data-scene="event"] .shrine-cap[data-many="five"] .detail { min-height: 72px; }
+  /* Four names take two rows, so the action under them stays on the screen. */
+  .shrine[data-scene="event"] [data-many="five"] .offer-row { grid-template-columns: repeat(2, max-content); column-gap: 34px; }
 }
 
 @media (max-aspect-ratio: 1/1) {
@@ -405,6 +407,8 @@
   .shrine:is([data-scene="road"], [data-scene="camp"]) .offer-tag { position: absolute; left: 50%; bottom: 0; translate: -50% 0; zoom: var(--scene-z); font-size: var(--fs-lg); }
   .shrine:is([data-scene="road"], [data-scene="camp"]) .offer.sel .offer-tag { visibility: hidden; }
   .shrine[data-scene="road"] .offer-tag { bottom: 104px; z-index: 1; color: var(--text); }
+  /* On a squarer screen the painting runs past the edge, so the way home is named on the part that shows. */
+  .shrine[data-scene="camp"] [data-id="retreat"] .offer-tag { translate: calc(-50% - max(0px, var(--place-w) - 100vw) / 4) 0; }
   /* Each road carries its own shade, so its name can stand over it. */
   .shrine[data-scene="road"] .dark { z-index: 0; background: var(--ink-deep); }
   .shrine[data-scene="road"] .offer::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 88%, transparent), transparent 34% 52%, color-mix(in srgb, var(--ink-deep) 94%, transparent) 92%); }
@@ -419,6 +423,14 @@
   .shrine:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"]) .shrine-cap #offer-detail { --tip-width: min(560px, 84vw); bottom: 46px; background: none; box-shadow: none; }
   .shrine:is([data-scene="road"], [data-scene="camp"]) .offer-tag { font-size: 20px; }
   .shrine[data-scene="road"] .offer-tag { bottom: 60px; }
+}
+
+/* A short window keeps its button at a finger's height, so the words above it move up to clear it. */
+@media (min-aspect-ratio: 5/4) and (max-height: 520px) and (hover: hover) {
+  .shrine[data-scene="road"] :is(.shrine-cap .detail, .offer-tag) { bottom: calc(42px + 45px / var(--scene-z)); }
+  .shrine[data-scene="event"] .shrine-cap { top: max(23vh, 112px); }
+  .shrine[data-scene="event"] .shrine-cap .detail { min-height: 84px; }
+  .shrine[data-scene="event"] [data-many="five"] .offer-row { grid-template-columns: repeat(2, max-content); column-gap: 34px; }
 }
 
 /* ---------- Many leaders ----------

@@ -3367,11 +3367,14 @@ button:focus-visible {
   .hub-gain > strong { font-size: 58px; }
 
   .hub-banner { padding: 0 56px 14px; }
-  .hub-banner-info { gap: 8px; }
+  /* The odds run along one line each, which leaves room for every link under the buttons. */
+  .hub-banner-info { gap: 6px; max-width: 680px; }
+  .hub-banner .hub-sub { text-wrap: wrap; }
   .hub-banner-info h3 { margin: 0 0 0 -3px; font-size: 64px; }
   .hub-banner-actions { padding-top: 4px; }
   .hub-banner-actions .hub-cost { font-size: var(--fs-sm); }
   .hub-links { margin-top: 0; }
+  .hub-banner-actions .btn { white-space: nowrap; }
   .hub-missing img { width: 56px; height: 56px; }
   /* The last summon stands over the painting's foot, where there is room for it. */
   .hub-outcome { position: absolute; right: 40px; bottom: 26px; min-height: 0; }

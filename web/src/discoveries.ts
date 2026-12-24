@@ -60,7 +60,7 @@ export function trackDiscoveries(save: SaveState, persist: () => void) {
       if (engine.activeResolveEvent) discover(`resolve_${engine.activeResolveEvent.outcomeId}`);
       if (backdrop) discover(backdrop);
       for (const enemy of engine.enemies) {
-        const id = enemy.id.replace(/_b$/, '');
+        const id = enemy.id.replace(/_[bc]$/, '');
         discover(id);
         journal.sightings[id] ??= [];
         const paths = journal.sightings[id];

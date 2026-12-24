@@ -1,4 +1,5 @@
 // A plain-text account of a finished run for playtesters to copy. Nothing is sent anywhere.
+import { afflictionById, virtueById } from './afflictions';
 import type { CombatEngine } from './engine';
 import type { RunStats, RunStop, StopKind } from './types';
 
@@ -36,7 +37,7 @@ export function runReport(engine: CombatEngine, build: string): string {
   const outcome = OUTCOMES[engine.screen as keyof typeof OUTCOMES] ?? 'Unfinished';
   const leader = engine.heroes.find((h) => h.id === engine.leaderId);
   const party = engine.heroes.map((h) => {
-    const mind = h.virtue ?? h.affliction;
+    const mind = h.virtue ? virtueById(h.virtue).name : h.affliction && afflictionById(h.affliction).name;
     return `${h.name} ${h.currentHP}/${h.maxHP} Health, ${h.sanity} Sanity${mind ? `, ${mind}` : ''}`;
   });
   const acts = [1, 2, 3].flatMap((act) => {

@@ -182,6 +182,20 @@ function recoveryLines(engine: CombatEngine, id: Offering): string[] {
   });
 }
 
+/** What a trade gave and took, hero by hero. */
+function tradeOutcome(engine: CombatEngine, id: Offering) {
+  const amounts = (health: number, sanity: number) => [health > 0 ? `${health} Health` : '', sanity > 0 ? `${sanity} Sanity` : ''].filter(Boolean).join(' and ');
+  return engine.heroes.flatMap((h) => {
+    if (h.currentHP <= 0) return [];
+    const after = conditionAfterOffer(engine.heroes, h, id);
+    const [health, sanity] = [after.health - h.currentHP, after.sanity - h.sanity];
+    const [gained, lost] = [amounts(health, sanity), amounts(-health, -sanity)];
+    const cured = id === 'gaze' && h.resolveState === 'afflicted' && h.affliction ? `was cured of ${afflictionById(h.affliction).name}` : '';
+    const parts = [gained && `regained ${gained}`, lost && `lost ${lost}`, cured].filter(Boolean);
+    return parts.length ? [`${h.name} ${parts.join(', ')}`] : [];
+  }).join('\n') || 'Nothing changes';
+}
+
 function recoveryOutcome(engine: CombatEngine, id: Offering) {
   return recoveryLines(engine, id).join('\n') || undefined;
 }
@@ -271,7 +285,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     offer: (engine) => ({
       id: 'drink', title: 'Give Blood to the Font', cta: 'Offer',
       detail: `Heroes restore ${FONT_SANITY} Sanity, or ${FONT_SANITY + 1} if Frayed\nHeroes lose ${FONT_COST} Health`,
-      outcome: engine ? recoveryOutcome(engine, 'drink') ?? 'Nothing changes' : undefined
+      outcome: engine ? tradeOutcome(engine, 'drink') : undefined
     })
   },
   hearth: {
@@ -279,7 +293,7 @@ export const EVENTS: Record<EventId, Encounter> = {
     offer: (engine) => ({
       id: 'warm', title: 'Burn a Keepsake for Warmth', cta: 'Burn',
       detail: `Heroes restore ${HEARTH_HEAL} Health\nHeroes lose 2 Sanity`,
-      outcome: engine ? recoveryOutcome(engine, 'warm') ?? 'Nothing changes' : undefined
+      outcome: engine ? tradeOutcome(engine, 'warm') : undefined
     })
   },
   bell: {
@@ -296,7 +310,7 @@ export const EVENTS: Record<EventId, Encounter> = {
       return {
         id: 'gaze', title: 'Trade a Reflection', cta: 'Trade',
         detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health`,
-        outcome: engine ? recoveryOutcome(engine, 'gaze') ?? 'Nothing changes' : undefined
+        outcome: engine ? tradeOutcome(engine, 'gaze') : undefined
       };
     }
   },

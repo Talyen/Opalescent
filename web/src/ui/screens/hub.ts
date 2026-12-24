@@ -13,7 +13,7 @@ import type { CombatEngine } from '../../engine';
 import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, equipCharm, type Growth,
+  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
@@ -391,13 +391,25 @@ export function createHubScreen(
     tab = 'roster';
   });
 
+  /** Play, wherever it is pressed. A new game opens with its story. */
+  function setOut() {
+    sound.playDepart();
+    if (save.opening) { play(engine, save); return; }
+    playOpening(save, () => {
+      save.opening = true;
+      onSaveChanged();
+      play(engine, save);
+    });
+  }
+
   /** Where an unfinished goal leads: the page, the hero and the tab where it can be done. */
   function follow(way: Way) {
+    // Today's Road opens with the first act boss, so until then the way to it is a run.
+    if (way === 'road' && dailyOpen(save)) { sound.playDepart(); begin(engine, save, 'daily'); return; }
+    if (way === 'road' || way === 'play' || way === 'battle' || way === 'boss') { setOut(); return; }
     sound.playTab();
-    if (way === 'road') { sound.playDepart(); begin(engine, save, 'daily'); return; }
     if (way === 'trial') { bannerKind = 'limited'; openTab('banner'); return; }
     if (way === 'summon') { openTab('banner'); return; }
-    if (way === 'play' || way === 'battle' || way === 'boss') { sound.playDepart(); play(engine, save); return; }
     const best = inOrder(save, save.ownedHeroes, true);
     const can: Record<'level' | 'weapon' | 'charm' | 'form', (id: HeroId) => boolean> = {
       level: (id) => canLevel(save, id), weapon: (id) => canUpgradeWeapon(save, id), charm: (id) => heroLevel(save, id) >= CHARM_LEVEL,
@@ -547,15 +559,7 @@ export function createHubScreen(
       sound.playTab();
       engine.returnToTitle();
     });
-    host.querySelector('#h-play')?.addEventListener('click', () => {
-      sound.playDepart();
-      if (save.opening) { play(engine, save); return; }
-      playOpening(save, () => {
-        save.opening = true;
-        onSaveChanged();
-        play(engine, save);
-      });
-    });
+    host.querySelector('#h-play')?.addEventListener('click', setOut);
     bindRoster();
     if (tab === 'goals') bindGoals();
     host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), chooseHero); });

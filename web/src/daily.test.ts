@@ -50,6 +50,26 @@ describe('Today’s Road', () => {
     expect(engine.checkpoint?.rng).toBe(fresh.checkpoint?.rng);
   });
 
+  it('gives the dice back after a reload, and never rewinds a run of the player’s own', () => {
+    const daily = begin(1);
+    const resumed = new CombatEngine({ ...runRng(77), delay: never });
+    resumed.resumeRun(readRun(JSON.parse(JSON.stringify(daily.checkpoint)))!);
+    resumed.startNewRun();
+    const dice = runRng(77);
+    const fresh = new CombatEngine({ ...dice, delay: never });
+    fresh.startNewRun();
+    for (const e of [resumed, fresh]) { e.chooseHero('hero_duelist'); e.continueFromHero(); }
+    expect(resumed.checkpoint?.rng).toBe(fresh.checkpoint?.rng);
+
+    const own = readRun(JSON.parse(JSON.stringify(fresh.checkpoint)))!;
+    fresh.startDaily(dailyPlan(day));
+    fresh.resumeRun(own);
+    dice.rng();
+    const { position } = dice.rng;
+    fresh.startNewRun();
+    expect(dice.rng.position).toBe(position);
+  });
+
   it('is a single act that ends with its boss, and resumes as a daily run', () => {
     const engine = begin(1);
     expect(engine.actStops).toBe(5);

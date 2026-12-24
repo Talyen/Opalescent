@@ -235,6 +235,7 @@ export class CombatantActor {
         onRightClick(this.id);
         return;
       }
+      if (ev.button !== 0) return;
       didHold = false;
       this.isPressed = true;
       if (this.holdTimer !== null) window.clearTimeout(this.holdTimer);
@@ -257,7 +258,7 @@ export class CombatantActor {
       }
     };
     this.hit.on('pointerup', (ev) => {
-      if (ev.button === 2) return;
+      if (ev.button !== 0) return;
       const held = didHold;
       clearHold();
       if (!held) {

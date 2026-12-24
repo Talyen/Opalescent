@@ -31,6 +31,12 @@ describe('run report', () => {
     expect(report).toContain('- Event. Passed By');
   });
 
+  it('names a Virtue as the game does', () => {
+    const engine = start();
+    Object.assign(engine.heroes[0], { resolveState: 'virtuous', virtue: 'stalwart' });
+    expect(runReport(engine, 'x')).toContain('Sanity, Valiant');
+  });
+
   it('counts a long pause as a minute at most', () => {
     const engine = start();
     addPlayTime(engine, 3_600_000);
