@@ -16,7 +16,9 @@
     "lint:fix": "biome lint --write",
     "frames": "tsx scripts/frame-check.ts",
     "sim": "tsx scripts/balance-sim.ts",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build",
+    "desktop": "npm run build && electron .",
+    "dev:desktop": "electron . --dev"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "^5.3.1",
@@ -27,6 +29,7 @@
     "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
+    "electron": "^45.8.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
@@ -34,5 +37,6 @@
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "main": "desktop/main.mjs"
 }

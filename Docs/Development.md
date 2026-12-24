@@ -11,9 +11,13 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm ci` | Fresh checkout or lockfile change |
 | `npm run dev` | Local play at `127.0.0.1:5173` on a strict port |
 | `npm run dev:lan` | Phone testing on the local network |
+| `npm run dev:desktop` | Opens [QA mode](#qa-mode) in its own macOS or Windows window, with live reload |
+| `npm run desktop` | Builds the game and plays that build in its own window |
 | `npm run lint:fix` | Apply safe Biome fixes. Formatting is off, so match nearby code. |
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
 | `npm run e2e` | Builds the app, then runs Playwright tests in installed Google Chrome against that build on port 4317. Runs alongside `npm run dev`. |
+
+[The desktop window](../web/desktop/main.mjs) is Electron, which downloads itself on first use. The browser and each desktop command keep separate progress.
 
 Keep `web/node_modules/` and `web/dist/` out of Git.
 
