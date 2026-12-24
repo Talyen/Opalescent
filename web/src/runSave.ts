@@ -8,8 +8,8 @@ export const NO_REACH: Reach = { recruits: 0, curios: 0 };
 /** Raise this when a change to the run's state would break older saves. They are then discarded. */
 export const RUN_VERSION = 1;
 
-/** The step a resumed run takes first: arrive at a stop, collect a won battle's rewards, or move on. */
-export type Resume = 'proceed' | 'won' | { stop: StopKind };
+/** The step a resumed run takes first: arrive at a stop, collect a won battle's rewards, pick a road, or move on. */
+export type Resume = 'proceed' | 'won' | 'route' | { stop: StopKind };
 
 export interface RunSnapshot {
   version: number;

@@ -69,9 +69,9 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'damage', amount: 3, damageType: 'holy' },
       { type: 'sanity', amount: 1, target: 'self' }
     ]],
-    ['Bright Vigil', 'Kindle restores 1 Health to every hero instead of 2 to Flora', 'Every hero restores 1 Health and 1 Sanity', [
+    ['Bright Vigil', 'Kindle restores 1 Health to every hero instead of 2 to Flora', 'Every hero restores 1 Health\nEvery hero restores 1 Sanity, or 2 if Frayed', [
       { type: 'heal', amount: 1, target: 'targets' },
-      { type: 'sanity', amount: 1, target: 'targets' }
+      { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 }
     ]],
     ['Last Ember', 'Pyre leaves Burn to run and restores 1 Sanity to every hero', 'Deal 2 Burn damage to all enemies\nEvery hero restores 1 Sanity', [
       { type: 'damage', amount: 2, damageType: 'burn' },

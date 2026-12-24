@@ -808,12 +808,14 @@ export class BattleStage {
 
   private tick(dt: number) {
     if (!this.app.stage.visible) return;
-    for (let i = this.scheduledBeats.length - 1; i >= 0; i--) {
-      const b = this.scheduledBeats[i];
-      b.remaining -= dt;
-      if (b.remaining <= 0 || b.ready?.()) {
-        this.scheduledBeats.splice(i, 1);
-        b.run();
+    if (dt > 0) {
+      for (let i = this.scheduledBeats.length - 1; i >= 0; i--) {
+        const b = this.scheduledBeats[i];
+        b.remaining -= dt;
+        if (b.remaining <= 0 || b.ready?.()) {
+          this.scheduledBeats.splice(i, 1);
+          b.run();
+        }
       }
     }
 

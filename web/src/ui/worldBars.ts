@@ -222,6 +222,12 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
   };
   requestAnimationFrame(loop);
 
+  const flashTimers = new Set<number>();
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => { flashTimers.delete(id); fn(); }, ms);
+    flashTimers.add(id);
+  };
+
   /** Briefly show bars on everyone involved in the latest animation event. */
   function trackAnimationEvent() {
     const ev = engine.latestAnimationEvent;
@@ -230,12 +236,12 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     // Only those the action touches: an attacker's untouched bar stays hidden.
     const struck = [...new Set([...ev.targetIds, ...ev.floatingTexts.filter((f) => !f.sanity).map((f) => f.targetId)])];
     if (!struck.length) return;
-    setTimeout(() => {
+    later(() => {
       if (engine.screen !== 'battle') return;
       const until = performance.now() + 1300;
       for (const id of struck) flash.set(id, until);
       render();
-      setTimeout(() => { if (engine.screen === 'battle') render(); }, 1350);
+      later(() => { if (engine.screen === 'battle') render(); }, 1350);
     }, 235);
   }
 
@@ -250,6 +256,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     trackAnimationEvent,
     peek,
     clearFlash: () => {
+      for (const id of flashTimers) clearTimeout(id);
+      flashTimers.clear();
       flash.clear();
       peeked = null;
       for (const ref of bars.values()) {

@@ -1,4 +1,4 @@
-import { REWARDS } from './rewards';
+import { EVENT_CURIOS, REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
@@ -1879,5 +1879,60 @@ describe('leader traits', () => {
       return engine.rewardOffers.some((offer) => offer === 'thornwreath' || offer === 'iron_rose');
     });
     expect(favored('hero_ysabel')).toBeGreaterThan(favored('hero_bodyguard') + 15);
+  });
+});
+
+describe('Salt Ward and Thorns edge cases', () => {
+  it('does not spend Salt Ward Block at zero Sanity and shields grief on hero fall', async () => {
+    const engine = setup();
+    engine.curios.push(EVENT_CURIOS.bell);
+    const [duelist, crimson, guard] = engine.heroes;
+    const foe = engine.enemies[0];
+    foe.abilities[0] = {
+      ...foe.abilities[0],
+      targetScope: 'allEnemies',
+      effects: [{ type: 'damage', amount: 2, damageType: 'holy', sanityDrain: 2 }]
+    };
+    foe.skillCooldown = 9;
+    duelist.sanity = 0;
+    duelist.resolveState = 'afflicted';
+    duelist.affliction = 'haunted';
+    duelist.shield = 4;
+    crimson.currentHP = 1;
+    crimson.shield = 0;
+    guard.sanity = 5;
+    guard.shield = 5;
+    await castThen(engine, foe.id, 'hero_bodyguard');
+    // Duelist took 2 damage (Block 4 -> 2) and spent 0 extra Block at 0 Sanity.
+    expect(duelist.shield).toBe(2);
+    // Guard took 2 damage (Block 5 -> 3), absorbed 2 drain + 1 grief with Block (3 -> 0), losing 0 Sanity.
+    expect(guard.shield).toBe(0);
+    expect(guard.sanity).toBe(5);
+  });
+
+  it('stops spending Thorns stacks and triggering Iron Rose once the attacker dies', async () => {
+    const engine = setup();
+    engine.curios.push(REWARDS.find((r) => r.id === 'iron_rose')!.curio!);
+    const [duelist, crimson, guard] = engine.heroes;
+    const foe = engine.enemies[0];
+    foe.abilities[0] = {
+      ...foe.abilities[0],
+      targetScope: 'allEnemies',
+      effects: [{ type: 'damage', amount: 1, damageType: 'physical' }]
+    };
+    foe.skillCooldown = 9;
+    foe.currentHP = 2;
+    engine.tapUnit(engine.enemies[1].id);
+    duelist.status.thorns = 2;
+    crimson.status.thorns = 2;
+    guard.status.thorns = 2;
+    await castThen(engine, foe.id, 'hero_duelist');
+    expect(foe.currentHP).toBe(0);
+    expect(duelist.status.thorns).toBe(0);
+    expect(duelist.status.forge).toBe(1);
+    expect(crimson.status.thorns).toBe(2);
+    expect(crimson.status.forge).toBe(0);
+    expect(guard.status.thorns).toBe(2);
+    expect(guard.status.forge).toBe(0);
   });
 });

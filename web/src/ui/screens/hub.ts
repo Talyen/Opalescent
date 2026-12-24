@@ -17,12 +17,13 @@ import {
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
-import { setLook } from '../../look';
+import { look, setLook } from '../../look';
 import { resetsIn } from '../../goals';
 import { TECHNIQUES } from '../../techniques';
 import { TRIAL_OPALS, trialPlan, trialWon } from '../../trial';
 import { playIdle } from '../artwork';
 import { begin, play } from '../modes';
+import { playOpening } from '../opening';
 import { land as landClaims, lift } from '../flight';
 import { crowded, inOrder, openRoster } from '../heroPicker';
 import { firstTab, type GoalTab, goalTabs, renderGoals, type Way } from './goals';
@@ -335,9 +336,10 @@ export function createHubScreen(
     });
     host.querySelector('#h-rank')?.addEventListener('click', () => {
       if (!canRank(save, selectedHero)) return;
+      const closed = closedOffers(save);
       grow(raiseRank(save, selectedHero));
       const rank = heroRank(save, selectedHero);
-      celebrate(`Rank ${rank}`, rankGrowth(selectedHero).find((step) => step.at === rank), closedOffers(save));
+      celebrate(`Rank ${rank}`, rankGrowth(selectedHero).find((step) => step.at === rank), closed);
     });
     host.querySelector('#h-show')?.addEventListener('click', () => {
       save.titleHero = save.titleHero === selectedHero ? null : selectedHero;
@@ -547,14 +549,19 @@ export function createHubScreen(
     });
     host.querySelector('#h-play')?.addEventListener('click', () => {
       sound.playDepart();
-      play(engine, save);
+      if (save.opening) { play(engine, save); return; }
+      playOpening(save, () => {
+        save.opening = true;
+        onSaveChanged();
+        play(engine, save);
+      });
     });
     bindRoster();
     if (tab === 'goals') bindGoals();
     host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), chooseHero); });
     host.querySelector('#h-look')?.addEventListener('click', () => {
       sound.playToggle();
-      save.look = save.look === 'woman' ? 'man' : 'woman';
+      save.look = look() === 'woman' ? 'man' : 'woman';
       setLook(save.look);
       onSaveChanged();
       render();

@@ -363,7 +363,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   function keys(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
     if (event.key === 'Escape') { if (viewer) sound.playModalClose(); else sound.playTab(); back(); }
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { sound.playTargetTick(); step(event.key === 'ArrowLeft' ? -1 : 1); }
+    else if ((viewer || current()) && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { sound.playTargetTick(); step(event.key === 'ArrowLeft' ? -1 : 1); }
     else if (viewer && ['+', '=', '-'].includes(event.key)) zoom?.(event.key === '-' ? -0.5 : 0.5);
     else if (viewer && event.key === ' ') root.querySelector('.art-view')!.classList.toggle('bare');
     else return;

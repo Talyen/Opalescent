@@ -13,7 +13,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
   function back() {
     if (modals.profileOpen) { sound.playModalClose(); modals.closeProfile(); return; }
     const { screen } = engine;
-    if (screen === 'battle' || (isPickScreen(screen) && screen !== 'leader')) {
+    if (screen === 'battle' || (isPickScreen(screen) && screen !== 'leader' && screen !== 'modes')) {
       hud.hideTip();
       sound.playModal();
       modals.openMenu();

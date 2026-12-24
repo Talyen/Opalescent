@@ -34,7 +34,7 @@ const counted = (of: number, done: (save: SaveState) => number) => ({
 /** Runs that got as far as a won battle. Setting out and turning back opens nothing. */
 const played = (save: SaveState) => save.runs.filter((r) => r.battles > 0).length;
 /** Different heroes who have led a party past an act boss. */
-const provenLeaders = (save: SaveState) => new Set(save.runs.filter((r) => !r.daily && (r.act > 1 || r.outcome === 'victory')).map((r) => r.party[0])).size;
+const provenLeaders = (save: SaveState) => new Set(save.runs.filter((r) => !r.daily && (r.act > 1 || r.outcome === 'victory' || (r.bosses ?? 0) > 0)).map((r) => r.party[0])).size;
 
 const won = (finish?: Finish) => finish?.record.outcome === 'victory' && !finish.record.daily;
 const curios = [...new Set([...REWARDS.flatMap((r) => (r.curio ? [r.curio.id] : [])), ...Object.values(EVENT_CURIOS).map((c) => c.id)])];

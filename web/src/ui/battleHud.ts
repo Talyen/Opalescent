@@ -279,7 +279,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     clear: () => {
       worldBars.clearFlash();
       // Auto lasts for the run it was started in.
-      if (['title', 'leader', 'victory', 'defeat', 'retreat'].includes(engine.screen)) setAuto(false);
+      if (['title', 'hub', 'leader', 'victory', 'defeat', 'retreat'].includes(engine.screen)) setAuto(false);
     }
   };
 }

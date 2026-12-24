@@ -73,6 +73,31 @@ describe('saved runs', () => {
     expect(bankRunRewards(save, later).xp).toBe(30);
   });
 
+  it('preserves boss defeat in the post-boss checkpoint and saves descent choices', async () => {
+    const engine = new CombatEngine({ ...runRng(5), delay: () => Promise.resolve() });
+    engine.openWays = () => ({ burden: true, deeps: ['drowned_kings'] });
+    engine.startTest({ stop: 'boss', act: 1, party: ['hero_duelist', 'hero_crimson'] });
+    engine.endBattle(true);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(engine.checkpoint?.stats.bossesDefeated).toContain(1);
+
+    const abandoned = new CombatEngine();
+    abandoned.abandonRun(structuredClone(engine.checkpoint!));
+    expect(abandoned.stats.bossesDefeated).toContain(1);
+
+    engine.startTest({ stop: 'descent', act: 2, party: ['hero_duelist', 'hero_crimson', 'hero_bodyguard'] });
+    engine.chooseDescent('drowned_kings');
+    expect(engine.screen).toBe('route');
+    expect(engine.checkpoint?.resume).toBe('route');
+    expect(engine.checkpoint?.deep).toBe('drowned_kings');
+
+    const resumed = new CombatEngine();
+    resumed.resumeRun(structuredClone(engine.checkpoint!));
+    expect(resumed.screen).toBe('route');
+    expect(resumed.act).toBe(2);
+    expect(resumed.deep).toBe('drowned_kings');
+  });
+
   it('survives storage and discards damaged or outdated runs', () => {
     let stored = '';
     const save = defaultSave();

@@ -193,6 +193,8 @@ export interface RunRecord {
   curios: string[];
   battles: number;
   minutes: number;
+  /** Act bosses defeated during this run, so a Camp retreat still counts a proven leader. */
+  bosses?: number;
   /** Today's Road, which counts toward no feat of a full run. */
   daily?: true;
 }
@@ -313,6 +315,7 @@ function readRuns(raw: unknown): RunRecord[] {
     .map((r) => ({
       at: r.at, outcome: r.outcome, act: r.act, party: r.party, battles: amount(r.battles, 0), minutes: amount(r.minutes, 0),
       curios: Array.isArray(r.curios) ? r.curios.filter((id: unknown) => typeof id === 'string' && isCurio(id)) : [],
+      ...(amount(r.bosses, 0) > 0 && { bosses: amount(r.bosses, 0) }),
       ...(r.daily === true && { daily: true as const })
     }))
     .slice(0, RUN_HISTORY);
@@ -719,7 +722,9 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     const leader = engine.leaderId ?? party[0];
     save.runs = [{
       at: now.getTime(), outcome, act: Math.min(3, engine.act), party: [leader, ...party.filter((id) => id !== leader)],
-      curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats), ...(day && { daily: true as const })
+      curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats),
+      ...(engine.stats.bossesDefeated.length && { bosses: engine.stats.bossesDefeated.length }),
+      ...(day && { daily: true as const })
     }, ...save.runs].slice(0, RUN_HISTORY);
     achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }

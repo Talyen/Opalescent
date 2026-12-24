@@ -84,7 +84,7 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
     [BUTTONS.confirm]: confirm,
     [BUTTONS.back]: () => {
       // Going back never pauses by accident. The menu button does that.
-      const inRun = engine.screen === 'battle' || (isPickScreen(engine.screen) && engine.screen !== 'leader');
+      const inRun = engine.screen === 'battle' || (isPickScreen(engine.screen) && engine.screen !== 'leader' && engine.screen !== 'modes');
       if (!inRun || dialogOpen() || modals.profileOpen) key('Escape');
     },
     [BUTTONS.inspect]: () => { if (!modals.anyOpen) key(settings.keys.profile); },

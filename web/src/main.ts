@@ -25,7 +25,7 @@ import { el } from './ui/dom';
 import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
 import { bindLight } from './ui/light';
-import { isPaused } from './ui/pause';
+import { isPaused, onPause } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
 import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
@@ -178,6 +178,7 @@ async function bootstrap() {
     persistSave(save);
   }
   let lastTick = performance.now();
+  onPause(() => { lastTick = performance.now(); });
   function renderUI() {
     if (lastScreen === null || lastScreen === engine.screen) { draw(); return; }
     const from = lastScreen;
@@ -200,7 +201,9 @@ async function bootstrap() {
 
   function draw() {
     const now = performance.now();
-    if (isRunScreen(engine.screen) && !isPaused()) addPlayTime(engine, now - lastTick);
+    if (lastScreen !== null && isRunScreen(lastScreen) && isRunScreen(engine.screen) && !isPaused()) {
+      addPlayTime(engine, now - lastTick);
+    }
     lastTick = now;
     sound.setMusic(trackFor(engine));
     stage.sync();

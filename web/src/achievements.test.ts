@@ -7,7 +7,7 @@ import { runRng } from './rng';
 import { readRun } from './runSave';
 import { bankRunRewards, defaultSave, encodeSave, readSave } from './progression';
 
-const finished = (screen: 'victory' | 'defeat', afflictions = 0) => {
+const finished = (screen: 'victory' | 'defeat' | 'retreat', afflictions = 0) => {
   const engine = new CombatEngine();
   engine.startWithParty('battle');
   engine.stats.battlesWon = 9;
@@ -77,6 +77,20 @@ describe('achievements', () => {
     const older = defaultSave();
     older.journal.found = ['mirror_shard', 'reliquary'];
     expect(closedOffers(older)).toHaveLength(OPENINGS.length - 2);
+  });
+
+  it('counts an Act I boss kill toward proven leaders even when retreating at the Act I Camp', () => {
+    const save = defaultSave();
+    const first = finished('retreat', 1);
+    first.leaderId = 'hero_duelist';
+    first.stats.bossesDefeated = [1];
+    bankRunRewards(save, first, () => 0);
+
+    const second = finished('retreat', 1);
+    second.leaderId = 'hero_crimson';
+    second.stats.bossesDefeated = [1];
+    const earned = bankRunRewards(save, second, () => 0).achievements;
+    expect(earned).toContain('leaders_2');
   });
 
   it('survive an export and drop unknown entries', () => {

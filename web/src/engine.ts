@@ -908,6 +908,7 @@ export class CombatEngine {
     const { resume } = saved;
     if (resume === 'proceed') this.proceed();
     else if (resume === 'won') this.afterBattle();
+    else if (resume === 'route') this.showRoute();
     else this.enterStop(resume.stop);
   }
 
@@ -1105,7 +1106,6 @@ export class CombatEngine {
       this.emit();
       return;
     }
-    this.mark('won');
     const kind = this.currentStop.kind;
     if (kind === 'boss') {
       if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
@@ -1121,6 +1121,7 @@ export class CombatEngine {
         return;
       }
     }
+    this.mark('won');
     if (kind === 'skirmish' || (kind === 'boss' && this.act === 1)) {
       if (this.heroes.length < 3) this.showRecruit();
       else this.proceed();
@@ -1208,6 +1209,7 @@ export class CombatEngine {
       this.deep = choice;
       this.recordChoice(DEEPS[choice].name);
     }
+    this.mark('route');
     this.showRoute();
   }
 
@@ -1738,9 +1740,9 @@ export class CombatEngine {
   }
 
   /** The Salt Ward: Block absorbs Sanity drain. Returns what gets through. */
-  private wardSanity(h: Combatant, drain: number): number {
-    if (h.currentHP <= 0 || !this.hasCurio('salt_ward')) return drain;
-    const absorbed = Math.min(h.shield, drain);
+  private wardSanity(h: Combatant, drain: number, remaining = h.sanity): number {
+    if (h.currentHP <= 0 || !this.hasCurio('salt_ward') || drain <= 0 || remaining <= 0) return drain;
+    const absorbed = Math.min(h.shield, drain, remaining);
     h.shield -= absorbed;
     return drain - absorbed;
   }
@@ -1748,7 +1750,8 @@ export class CombatEngine {
   /** Each fall costs the others 1 Sanity, on top of any drain. The Mourning Veil turns that grief into 3 Sanity. */
   private grieve(ctx: Resolution, h: Combatant, fallen: number, drain = 0) {
     const veiled = this.hasCurio('mourning_veil');
-    this.strain(ctx, h, drain + (veiled ? 0 : fallen));
+    const grief = veiled ? 0 : this.wardSanity(h, fallen, Math.max(0, h.sanity - drain));
+    this.strain(ctx, h, drain + grief);
     if (veiled && fallen) this.restoreSanity(ctx, h, fallen * VEIL_SANITY);
   }
 
@@ -1896,7 +1899,7 @@ export class CombatEngine {
       const hero = unit;
       if (hasAffliction(hero, 'wrathful')) {
         const ctx = this.liveResolution();
-        for (const ally of this.heroes) if (ally !== hero) this.strain(ctx, ally, 1);
+        for (const ally of this.heroes) if (ally !== hero) this.strain(ctx, ally, this.wardSanity(ally, 1));
         if (ctx.floats.length) {
           if (!(await this.playReaction(ctx, hero.id, [], 'dreadMist', gen))) return;
           this.isBusy = true;
@@ -2350,6 +2353,7 @@ export class CombatEngine {
     if ((thorns.length > 0 || reflected > 0) && enemy.currentHP > 0) {
       const reaction = this.liveResolution();
       for (const h of thorns) {
+        if (enemy.currentHP <= 0) break;
         const spent = h.status.thorns;
         // The Thornwreath: Thorns strike in full but lose only 1 stack.
         h.status.thorns = this.hasCurio('thornwreath') ? spent - 1 : 0;

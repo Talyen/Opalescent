@@ -28,7 +28,11 @@ const PATIENCE = 8;
 /** Presses this soon after something appears were meant for what came before. */
 const SETTLE_MS = 350;
 
+let playing = false;
+
 export function playOpening(save: SaveState, done: () => void) {
+  if (playing) return;
+  playing = true;
   const hero = makeHero(FIRST, 0);
   for (const path of [...SCENES.map((s) => s.art), ...LOOKS.map((as) => morrowArt(as).spritePath), heroArt(FIRST)]) new Image().src = path;
   let at = -1;
@@ -41,13 +45,14 @@ export function playOpening(save: SaveState, done: () => void) {
   const finish = () => {
     if (finished) return;
     finished = true;
+    playing = false;
     dialog.close();
     done();
   };
   const dialog = openDialog({
     label: 'Opening',
     back: () => { finish(); return true; },
-    onClose: () => rift?.stop(),
+    onClose: () => { playing = false; rift?.stop(); },
     html: `<section class="summoning opening-story">
       <div class="story-scenes" aria-hidden="true"></div>
       <div class="story-selves z" role="group" aria-label="Choose how you look" hidden>

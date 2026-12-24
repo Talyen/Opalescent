@@ -76,10 +76,7 @@ export function holdable(target: HTMLElement, h: Hold, gate: InputGate) {
   target.addEventListener('pointerdown', (ev) => {
     sound.unlock();
     if (ev.button === 2) {
-      if (h.sheet) {
-        ev.preventDefault();
-        h.sheet();
-      }
+      if (h.sheet) ev.preventDefault();
       return;
     }
     ev.stopPropagation();
@@ -97,6 +94,11 @@ export function holdable(target: HTMLElement, h: Hold, gate: InputGate) {
     if (state === 'peek' || state === 'sheet') gate.suppressUntil = performance.now() + 380;
     state = 'idle';
   };
-  target.addEventListener('pointerup', (ev) => { if (ev.button !== 2) up(true); });
+  target.addEventListener('pointerup', (ev) => {
+    if (ev.button === 2) return;
+    const r = target.getBoundingClientRect();
+    const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    up(inside);
+  });
   target.addEventListener('pointercancel', () => up(false));
 }

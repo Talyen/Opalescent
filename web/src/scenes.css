@@ -440,7 +440,7 @@
   h2 { grid-area: 1 / 1; justify-self: start; margin: 34px 0 6px; font-size: 48px; line-height: 1.1; }
   :is(.pick-filter, .offer-row) { pointer-events: auto; }
   .pick-filter { grid-area: 2 / 1; mask-image: linear-gradient(90deg, black calc(100% - 40px), transparent); padding-right: 40px; }
-  .offer-row { grid-area: 3 / 1 / -1 / 2; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 12px; height: auto; min-height: 0; margin: 0; padding: 8px 6px 30px 2px; overflow-y: auto; scrollbar-width: thin; mask-image: linear-gradient(transparent, black 8px calc(100% - 30px), transparent); }
+  .offer-row { grid-area: 3 / 1 / -1 / 2; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 12px; height: auto; min-height: 0; margin: 0; padding: 8px 6px 38px 2px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; mask-image: linear-gradient(transparent, black 8px calc(100% - 34px), transparent); }
   .offer { translate: none; animation: none; }
   .leader-figure { position: relative; grid-area: 1 / 2 / 4 / 3; min-height: 0; }
   .leader-figure .hero-frame { position: absolute; inset: 0; overflow: visible; }

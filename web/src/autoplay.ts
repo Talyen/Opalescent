@@ -1,6 +1,6 @@
 // The careful player behind Auto Battle and the simulator's tactical policy. It reads only what a player can see:
 // ready abilities and their previews. Enemy intent stays private to the engine.
-import type { CombatEngine } from './engine';
+import { type CombatEngine, hasAffliction } from './engine';
 import type { AbilityKind } from './types';
 
 /**
@@ -37,7 +37,13 @@ export function chooseTactically(engine: CombatEngine) {
       }
       for (const e of ability.effects) {
         if (e.type !== 'armor' && e.type !== 'forge' && e.type !== 'thorns') continue;
-        score += e.amount * (e.type === 'forge' ? 0.8 : 0.5) * (e.target === 'self' ? 1 : engine.heroes.filter((h) => h.currentHP > 0).length);
+        const recipients = e.target === 'self'
+          ? [hero]
+          : ability.targetScope === 'singleAlly'
+            ? (target ? [engine.unitById(target)!] : [])
+            : engine.heroes.filter((h) => h.currentHP > 0);
+        const count = recipients.filter((h) => h.currentHP > 0 && (h === hero || !hasAffliction(h, 'paranoid'))).length;
+        score += e.amount * (e.type === 'forge' ? 0.8 : 0.5) * count;
       }
       if (score > best.score) best = { score, kind: ability.kind, target };
     }

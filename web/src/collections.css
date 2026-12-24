@@ -79,16 +79,16 @@
 .collections .filters strong { font-size: var(--fs-lg); font-weight: 500; }
 .collections .filters span, .collections .pager span { font: var(--fs-body) var(--serif); color: var(--text-muted); }
 .collections select {
+  -webkit-appearance: none;
   appearance: none;
   padding-right: 28px;
   font: var(--fs-xs) var(--serif);
   color: var(--text-muted);
   cursor: pointer;
   /* A quiet chevron in place of the browser's. */
-  background:
-    linear-gradient(45deg, transparent 50%, var(--gold-base) 50%) right 15px center / 6px 6px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--gold-base) 50%) right 9px center / 6px 6px no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23cd9b51' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center / 12px 8px no-repeat;
 }
+.collections select::picker-icon { display: none; }
 .collections option { background: var(--ink-2); color: var(--text); }
 .collections select:first-of-type { margin-left: auto; }
 .collections .shelves {

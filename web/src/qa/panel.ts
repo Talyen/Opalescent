@@ -267,7 +267,7 @@ function act(name: string, value: string) {
     },
     ten: () => {
       const count = Number(value);
-      const first = SUMMONABLE.indexOf(field('pulled') as HeroId);
+      const first = Math.max(0, SUMMONABLE.indexOf(field('pulled') as HeroId));
       summoned(Array.from({ length: 10 }, (_, i) => (i < count ? SUMMONABLE[(first + i) % SUMMONABLE.length] : null)));
     },
     preset: () => {
