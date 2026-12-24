@@ -1,5 +1,6 @@
 // Victory / Defeat / Retreat screen: the word, the path and the rewards banked for later.
 import { sound } from '../../audio';
+import { embersIcon } from '../embers';
 import { PLACES } from '../../discoveries';
 import type { CombatEngine } from '../../engine';
 import { nextOpening, OPENINGS } from '../../achievements';
@@ -36,6 +37,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
     if (spoils.ingots > 0) parts.push(earned('ingots', spoils.ingots));
     if (spoils.crests > 0) parts.push(earned('crests', spoils.crests));
+    // What the run cost, or the good news that it cost nothing.
+    parts.push(`<span class="spent">${embersIcon()}${spoils.embers === null ? 'Out of Embers, so only Tomes' : spoils.embers ? `−${spoils.embers} Embers` : 'No Embers used'}</span>`);
   }
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>

@@ -299,8 +299,8 @@ describe('summoning', () => {
     // Its hero has not joined, and the weapon waits for them.
     expect(save.ownedHeroes).not.toContain(last);
     const results = summon(save, 'standard', 6, () => 0.99, 5)!;
-    expect(results.map((r) => [r.weapon, r.tier, r.crests])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 3]));
-    expect(save.crests).toBe(defaultSave().crests + 3);
+    expect(results.map((r) => [r.weapon, r.tier, r.crests])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 10]));
+    expect(save.crests).toBe(defaultSave().crests + 10);
     const kept = readSave(JSON.stringify({ game: 'opalescent', save }))!.summons;
     expect(kept).toHaveLength(6);
     expect(kept.every((r) => r.weapon === last)).toBe(true);

@@ -46,6 +46,8 @@ export function fadeOut(node: HTMLElement) {
   window.setTimeout(() => node.remove(), 180);
 }
 
+export const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
+
 export function openDialog(options: { label: string; html: string; onClose?: () => void; back?: () => boolean }): Dialog {
   const wrap = el('div', 'backdrop', options.html);
   wrap.setAttribute('role', 'dialog');

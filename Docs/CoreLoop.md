@@ -55,7 +55,7 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 ### Retreat, defeat and victory
 
-- **Retreat** from any Camp. Keep all Tomes, Ingots, Crests and equipment earned so far.
+- **Retreat** from any Camp. Keep all Tomes, Ingots, Crests and equipment earned so far. A defeat loses the Ingots of the act it happened in.
 - **Defeat** keeps the same rewards.
 - **Abandoning** a saved run counts as a retreat and keeps the same rewards.
 - **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. A chest's Crests and Tomes come every time and its Opals [once a week](#opals-and-earning).
@@ -168,6 +168,17 @@ A copy of a hero raises their rank, up to 6, which gives small variations rather
 
 **One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. Code and saves call Tomes `xp`.
 
+### Embers
+
+Embers are the game’s stamina. They keep Ingots and Crests from being ground without end, and are built never to punish play. The rules live in `embers.ts`.
+
+- **They return 1 every 6 minutes, 240 a day,** the scale used by Star Rail, Zenless Zone Zero and Wuthering Waves. The bank holds 720, so three days away waste nothing. New players start full.
+- **Each battle that pays uses 6.** A full win is about 16 battles, so a day covers two and a half of them, or about 100 minutes. Someone who plays a run or two a day never runs out.
+- **The act a party falls in uses none.** Its battles pay Tomes but no Ingots. Acts already cleared pay in full. Retreating brings everything home and pays for it.
+- **Any Embers at all cover a whole run.** The bank goes below 0, shows 0 and pays that back first, so nobody is paid for half a run.
+- **With none left everything else still counts:** Tomes, goals, Opals, charms, achievements and unlocks. Trials and the prize for Today’s Road are free. Battles on Today’s Road use Embers like any other, because it can be repeated.
+- **Never sell refills** without deciding it here first. Until accounts live on a server, a changed device clock can refill them.
+
 | Rank | Gives |
 | --- | --- |
 | 2 | A second form of the Ultimate |
@@ -198,7 +209,7 @@ There are no weapon banners or other banner types.
 - **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no Tomes and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Goals. Only Featured has one.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
-- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Crests instead, since Ranks are what is left to raise. All forty tiers together are worth 784 Ingots, once.
+- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 10 Crests instead, since Ranks are what is left to raise. All forty tiers together are worth 784 Ingots, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
 - **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or their new rank, rise once the skin is gone.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.
@@ -208,7 +219,7 @@ Whether heroes have rarity tiers, and whether past limited heroes later join the
 
 ### Opals and earning
 
-Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked behind stamina.** A player can always start a run for Tomes and equipment.
+Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked.** [Embers](#embers) limit only Ingots and Crests, so a player can always start a run for Tomes, goals and equipment.
 
 | Source | Opals | How often |
 | --- | --- | --- |

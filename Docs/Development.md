@@ -98,7 +98,7 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 - **Run** starts at any stop in any act with a chosen party, enemies, place, event, curios, roads, Health and Sanity. **Drawn** keeps the game's own draw.
 - **Party and Enemies** changes Health, Sanity, statuses and cooldowns, or tests a hero's Resolve with a chosen verdict. In battle it waits for a hero's turn. Win Battle and Lose Battle work at any time.
 - **Summon Results** shows a new hero, a repeated hero or ten summons with none, one, three or all.
-- **Progress** loads a New Player, Midway or Everything save, adds Opals, Tomes, Ingots and Crests, or finishes the goals.
+- **Progress** loads a New Player, Midway or Everything save, adds Opals, Tomes, Ingots and Crests, fills or empties the Embers, or finishes the goals.
 - **Speed** runs battles from a quarter to four times the usual pace. The top line shows the frame rate and the longest gap in the last second.
 
 **Copy Link** gives the address of the state set up under Run. Anyone running the game can open it:

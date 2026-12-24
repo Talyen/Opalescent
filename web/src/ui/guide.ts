@@ -24,7 +24,8 @@ const TOPICS: readonly { title: string; show: () => string; text: string }[] = [
   { title: 'Sanity', show: () => face(resolveArt('stalwart'), 'tall') + face(resolveArt('terrified'), 'tall'), text: `Heroes hold up to ${SANITY_MAX} Sanity and are Frayed below ${SANITY_LUCID}\nAt 0, Resolve brings a Virtue or an Affliction\nAn Affliction eases at ${AFFLICTION_RELIEF} Sanity` },
   { title: 'Long Battles', show: () => mark('hourglass', 'gold-light') + mark('brain', 'kw-sanity'), text: `Every hero loses 1 Sanity each round from round ${FATIGUE_ROUND}` },
   { title: 'Between Battles', show: () => (['elite', 'camp'] as const).map((road) => face(roadArt(road), 'wide')).join(''), text: 'Each fork offers a choice of road\nElites are harder and guard a curio, which changes the rules for the whole run\nCamps restore the party or let you retreat with what you have earned' },
-  { title: 'Between Runs', show: () => (['xp', 'ingots', 'crests', 'opals'] as const).map((key) => resourceIcon(key, 46)).join(''), text: 'Every run earns something, even a defeat\nTomes raise levels, Ingots raise weapons and Crests raise Ranks\nGoals and act bosses earn Opals, which summon heroes' }
+  { title: 'Between Runs', show: () => (['xp', 'ingots', 'crests', 'opals'] as const).map((key) => resourceIcon(key, 46)).join(''), text: 'Every run earns something, even a defeat\nTomes raise levels, Ingots raise weapons and Crests raise Ranks\nGoals and act bosses earn Opals, which summon heroes' },
+  { title: 'Embers', show: () => mark('campfire', 'flame'), text: 'Embers bring a run’s Ingots and Crests home, and return with time\nAn act you fall in uses none, and Tomes never need them\nWith none left you can still play as much as you like' }
 ];
 
 /** The mark each keyword wears over a combatant, so it is known when it appears in battle. */

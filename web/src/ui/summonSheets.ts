@@ -8,11 +8,10 @@ import {
 } from '../progression';
 import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
-import { openDialog } from './dialogs';
+import { CLOSE, openDialog } from './dialogs';
 import { amount, resourceIcon } from './resources';
 import { openRift, type Rift } from './summonRift';
 
-const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;
 const percent = (chance: number) => `${(chance * 100).toFixed(chance < 1 && chance * 100 % 1 ? 1 : 0)}%`;
 const NAMES: Record<BannerKind, string> = { limited: 'Featured', standard: 'Standard' };
 const heroName = (id: Parameters<typeof makeHero>[0]) => makeHero(id, 0).name;

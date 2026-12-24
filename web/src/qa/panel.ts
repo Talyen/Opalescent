@@ -1,4 +1,5 @@
 // The QA menu: reach any screen, fight anyone, change anyone and see any summon. Development only.
+import { fullEmbers } from '../embers';
 import './qa.css';
 import { AFFLICTIONS, VIRTUES } from '../afflictions';
 import type { BattleStage } from '../BattleStage';
@@ -177,7 +178,7 @@ const html = () => `
   <section><h3>Progress</h3>
     <div class="qa-buttons">${Object.entries(PRESETS).map(([id, name]) => press('preset', name, id)).join('')}</div>
     <div class="qa-buttons">${press('grant', '+8,000 Opals', 'opals')}${press('grant', '+500 Tomes', 'xp')}${press('grant', '+50 Ingots', 'ingots')}${press('grant', '+50 Crests', 'crests')}
-      ${press('pity', 'Next Summon Is a Hero')}${press('goals', 'Finish Goals', 'done')}${press('goals', 'Clear Goals')}</div></section>
+      ${press('embers', 'Full Embers', 'full')}${press('embers', 'No Embers')}${press('pity', 'Next Summon Is a Hero')}${press('goals', 'Finish Goals', 'done')}${press('goals', 'Clear Goals')}</div></section>
   <section><h3>Speed</h3><div class="qa-buttons">${SPEEDS.map((s) => `<button type="button" data-act="speed" data-value="${s}" aria-pressed="${settings.speed === s}">${s}×</button>`).join('')}</div></section>`;
 
 /** Redraws the menu in place, keeping where it was scrolled and who was chosen. */
@@ -275,6 +276,7 @@ function act(name: string, value: string) {
       const unlocks = [...new Set([...catalog(save.journal).values()].map((entry) => entry.unlock))];
       if (replaceSave(presetSave(value as Preset, unlocks))) window.location.assign(`${window.location.pathname}?qa`);
     },
+    embers: () => { save.embers = value ? fullEmbers() : { held: 0, at: Date.now() }; stored(); },
     grant: () => { save[value as 'opals' | 'xp' | 'ingots' | 'crests'] += { opals: 8000, xp: 500, ingots: 50, crests: 50 }[value as 'opals']; stored(); },
     pity: () => { save.pity = PITY_LIMIT - 1; save.limitedPity = PITY_LIMIT - 1; stored(); },
     goals: () => {

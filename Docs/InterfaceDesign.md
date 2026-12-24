@@ -26,9 +26,9 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **Opal answers light.** Each shard turns to a second color where the light crosses it. One light follows the pointer for every plate and the wordmark, easing after it rather than snapping. A plate starts to catch it about 150px away, so it brightens on approach and dims the same way on leaving. Away from the pointer a slow pass crosses each plate every seven seconds, and it gives way as the pointer nears. A rim glints once as its piece is chosen, then stays still. Nothing in battle glints on its own. Reduced motion keeps only the light under the pointer.
 
-**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for Tomes and Level, copper for Ingots and Weapon, jade for Charm, ruby for Skills, gold for Crests and Rank, amethyst for Opals.
+**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for Tomes and Level, copper for Ingots and Weapon, jade for Charm, ruby for Skills, gold for Crests and Rank, amethyst for Opals. Embers burn in flame.
 
-**Show a resource where it is spent.** Each page shows only what it spends, at the top beside Play: Tomes, Ingots and Crests on Heroes, Opals on Summon and all four on Goals, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
+**Show a resource where it is spent.** Embers stand beside the choice of a road and a leader, and say when they return only once they are gone. Pressing them explains the rest. Each page shows only what it spends, at the top beside Play: Tomes, Ingots and Crests on Heroes, Opals on Summon and all four on Goals, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
 
 **On a small screen say less, never smaller.** Battles scale with the window, but pages never draw below 80% (`--menu` in `main.ts`), so reading text stays near 16px and no word falls under about 13px. Everything a finger can press is at least 44px across. When a page no longer fits, drop what is already done, put numbers side by side and let the middle scroll under a fixed action. Do not shrink the type. On the narrowest phones Heroes drops a hero’s one-line role, because words never cross a face.
 

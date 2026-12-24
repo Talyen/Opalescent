@@ -212,7 +212,7 @@ button:focus-visible {
   zoom: var(--ui);
 }
 /* Pages keep a floor of their own (main.ts), so everything measured inside them follows it. */
-:is(.hub-shell, .sheet, .pause, .result-center, .screen-back) { --ui: var(--menu, 1); }
+:is(.hub-shell, .sheet, .pause, .result-center, .screen-back, .embers-purse) { --ui: var(--menu, 1); }
 
 .obj {
   position: absolute;
@@ -2684,6 +2684,7 @@ button:focus-visible {
 .result-opened strong { font: 600 var(--fs-md)/1.2 var(--serif); color: var(--text-bright); }
 /* Still to open: the same picture, waiting in the dark. */
 .result-opened .ahead img { filter: grayscale(1) brightness(.6); }
+
 .result-spoils strong {
   color: var(--gold-pale);
   font-weight: 600;
@@ -3127,6 +3128,9 @@ button:focus-visible {
 /* ---------- Pause, Settings and other sheets ---------- */
 .screen-menu { position: absolute; z-index: 3; top: calc(16px * var(--ui)); right: calc(16px * var(--ui) + env(safe-area-inset-right)); zoom: var(--ui); }
 .screen-back { position: absolute; z-index: 3; top: 14px; left: max(24px, env(safe-area-inset-left) / var(--ui)); zoom: var(--ui); }
+.embers-purse { position: absolute; z-index: 3; top: 14px; right: max(24px, env(safe-area-inset-right) / var(--ui)); zoom: var(--ui); display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 6px; border: 0; background: none; font: 500 var(--fs-md) var(--serif); font-variant-numeric: tabular-nums; color: var(--text-bright); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); cursor: pointer; }
+.embers-purse b { font-weight: 500; }
+.embers-purse small { font-size: var(--fs-body); color: var(--text-muted); }
 .backdrop.covered { visibility: hidden; }
 
 .sheet {
@@ -3506,7 +3510,7 @@ button:focus-visible {
 @media (max-height: 520px), (pointer: coarse) {
   .rail .coin::before { content: ''; position: absolute; inset: -8px -5px; }
   .hub-top .btn, :is(.hub-nav, .hub-sections) button, .goal-claim, .goal-tabs button { min-height: 56px; }
-  .hub-back, .hub-banner-actions .btn, .hub-panel footer .btn, .goal-all .btn, .screen-back, .sections > button { min-height: 56px; }
+  .hub-back, .hub-banner-actions .btn, .hub-panel footer .btn, .goal-all .btn, .screen-back, .embers-purse, .sections > button { min-height: 56px; }
   .hub-go, .goal-go { min-height: 56px; }
   .hub-charm { min-height: 60px; }
   .menu-actions button { min-height: 57px; }

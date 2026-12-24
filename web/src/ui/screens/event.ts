@@ -1,4 +1,5 @@
 // Pick 3: one way to choose between battles, staged in a different place each time. Styles live in scenes.css.
+import { embersPurse, openEmbers } from '../embers';
 import { actionFor, reducedMotion } from '../../settings';
 import { afflictionById, virtueById } from '../../afflictions';
 import { heroFigure } from '../heroFigure';
@@ -656,7 +657,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="dark"></div>
       ${event.scene === 'event' ? `<div class="event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}" style="background-image:url(${offers[0].art})"></div>` : ''}
       ${beforeRun()
-        ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
+        ? `<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>${embersPurse(save)}`
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
@@ -675,6 +676,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       sound.unlock();
       if (beforeRun()) { sound.playTab(); engine.returnToTitle(); }
       else { sound.playModal(); openMenu(); }
+    });
+    host.querySelector('#s-embers')?.addEventListener('click', () => {
+      sound.playModal();
+      openEmbers(save);
     });
     host.querySelector('.shrine-cap .btn')!.addEventListener('click', () => {
       commit();
