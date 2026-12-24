@@ -1,4 +1,7 @@
 .collections {
+  /* Grows with a large window like every other page. Small ones have sizes of their own below. */
+  --grow: max(1, var(--ui));
+  zoom: var(--grow);
   display: flex;
   flex-direction: column;
   padding: 0 max(48px, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -14,14 +17,16 @@
   gap: 12px;
 }
 .collections header {
-  min-height: clamp(54px, 11vh, 104px);
+  min-height: clamp(54px, 11vh / var(--grow), 104px);
   justify-content: space-between;
 }
 .collections header > :first-child, .collections header > :last-child { min-width: 94px; }
 .collections header > button:first-child { margin-left: -38px; text-align: left; color: var(--text-muted); }
 .collections header > div { text-align: right; }
+/* A replayed verdict or cut-in measures itself against the window already. */
+.collections > :is(.resolve, .ult) { zoom: calc(1 / var(--grow)); }
 .collections h1, .collections h2, .collections h3 { font-weight: 500; margin: 0; }
-.collections h1 { font-size: clamp(30px, 6vh, 56px); font-style: italic; color: var(--text-bright); }
+.collections h1 { font-size: clamp(30px, 6vh / var(--grow), 56px); font-style: italic; color: var(--text-bright); }
 .collections button, .collections select {
   border-radius: var(--cut-sm); corner-shape: bevel;
   min-height: 44px;
@@ -76,7 +81,7 @@
 .collections .sections { display: flex; margin: 0 14px 0 -10px; }
 .collections .sections button { padding-inline: 10px; color: var(--text-muted); font-size: var(--fs-body); }
 .collections .sections [aria-pressed=true] { color: var(--text-bright); }
-.collections .filters { margin: clamp(6px, 2vh, 24px) 0; }
+.collections .filters { margin: clamp(6px, 2vh / var(--grow), 24px) 0; }
 .collections .filters strong { font-size: var(--fs-lg); font-weight: 500; }
 .collections .filters span, .collections .pager span { font: var(--fs-body) var(--serif); color: var(--text-muted); }
 .collections select {
@@ -103,7 +108,7 @@
   margin: 0 -6px;
   scrollbar-color: var(--gold-deep) transparent;
 }
-.collections .shelves[data-tab=Heroes] { grid-template-columns: repeat(4, 1fr); }
+.collections .shelves[data-tab=Heroes] { grid-template-columns: repeat(auto-fill, minmax(min(260px, 22%), 1fr)); }
 .collections .shelves[data-tab=Locations] { grid-template-columns: repeat(auto-fill, minmax(min(340px, 47%), 1fr)); }
 .collections .shelves[data-tab="All Artwork"] { grid-template-columns: repeat(auto-fill, minmax(min(254px, 30%), 1fr)); }
 .collections .tile {
@@ -196,7 +201,7 @@
   mask-image: linear-gradient(black calc(100% - 44px), transparent);
   scrollbar-color: var(--gold-deep) transparent;
 }
-.collections h2 { font-size: clamp(34px, 6vh, 62px); color: var(--text-bright); margin: 5px 0 16px; font-style: italic; }
+.collections h2 { font-size: clamp(34px, 6vh / var(--grow), 62px); color: var(--text-bright); margin: 5px 0 16px; font-style: italic; }
 .collections h2 .piece-name { justify-content: start; }
 .collections h3 { color: var(--gold-light); margin: 20px 0 4px; }
 .collections .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }

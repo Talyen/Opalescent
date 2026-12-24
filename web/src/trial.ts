@@ -16,12 +16,12 @@ export interface Trial {
   party: HeroId[];
 }
 
-/** Steady company that suits anyone: a guard, a healer, and a blade when one of those is on trial. */
-const COMPANY: readonly HeroId[] = ['hero_bodyguard', 'hero_flora', 'hero_duelist'];
+/** Steady company that suits anyone: a guard and a healer. Both are starters, who are never on trial. */
+const COMPANY: readonly HeroId[] = ['hero_bodyguard', 'hero_flora'];
 
 export function trialPlan(now = new Date()): Trial {
   const hero = featuredHero(now);
-  return { hero, week: weekKey(now), party: [hero, ...COMPANY.filter((id) => id !== hero)].slice(0, 3) };
+  return { hero, week: weekKey(now), party: [hero, ...COMPANY] };
 }
 
 export const trialName = ({ hero }: Trial) => `${makeHero(hero, 0).name}’s Trial`;

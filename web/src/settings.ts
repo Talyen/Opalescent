@@ -28,6 +28,8 @@ export interface Settings {
   muted: boolean;
   speed: (typeof SPEEDS)[number];
   textSize: keyof typeof TEXT_SIZES;
+  /** Health bars stay up through a battle, rather than only where they answer something. */
+  healthBars: boolean;
   /** Null follows the device. */
   reduceMotion: boolean | null;
   shake: boolean;
@@ -39,7 +41,7 @@ export interface Settings {
 export const defaultKeys = () => Object.fromEntries(KEY_ACTIONS.map(({ id, key }) => [id, key])) as KeyBindings;
 
 export const defaultSettings = (): Settings => ({
-  master: 1, music: 1, effects: 1, muted: false, speed: 1, textSize: 'standard', reduceMotion: null, shake: true, vibration: true, keys: defaultKeys()
+  master: 1, music: 1, effects: 1, muted: false, speed: 1, textSize: 'standard', healthBars: false, reduceMotion: null, shake: true, vibration: true, keys: defaultKeys()
 });
 
 /** Keys that always do the same thing, so a player can never lock themselves out of a menu. */
@@ -78,6 +80,7 @@ export function readSettings(raw: unknown): Settings {
     muted: r.muted === true,
     speed: SPEEDS.find((s) => s === r.speed) ?? base.speed,
     textSize: r.textSize === 'large' ? 'large' : 'standard',
+    healthBars: r.healthBars === true,
     reduceMotion: typeof r.reduceMotion === 'boolean' ? r.reduceMotion : null,
     shake: r.shake !== false,
     vibration: r.vibration !== false,

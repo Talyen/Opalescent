@@ -1,5 +1,6 @@
 // Settings: game, sound, controls, How to Play, saved progress and credits, over any screen.
 import { sound } from '../audio';
+import { dateKey } from '../goals';
 import { QA } from '../qa/mode';
 import { encodeSave, type SaveState, defaultSave, persistSave, readSave, replaceSave } from '../progression';
 import {
@@ -69,6 +70,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
     game: () => `
       ${choice('speed', 'Battle Speed', SPEEDS.map((s) => ({ value: String(s), name: `${s}×` })), String(settings.speed))}
       ${choice('textSize', 'Text Size', [{ value: 'standard', name: 'Standard' }, { value: 'large', name: 'Large' }], settings.textSize)}
+      ${toggle('healthBars', 'Always Show Health Bars', settings.healthBars, 'Otherwise they appear when aimed at, struck or badly hurt')}
       ${toggle('reduceMotion', 'Reduce Motion', reducedMotion(), 'Stills the light, camera and screen changes')}
       ${reducedMotion() ? '' : toggle('shake', 'Screen Shake', settings.shake)}
       ${document.fullscreenEnabled ? toggle('fullscreen', 'Fullscreen', !!document.fullscreenElement) : ''}`,
@@ -157,6 +159,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
 
   const flip: Record<string, () => void> = {
     reduceMotion: () => changeSettings({ reduceMotion: !reducedMotion() }),
+    healthBars: () => changeSettings({ healthBars: !settings.healthBars }),
     shake: () => changeSettings({ shake: !settings.shake }),
     vibration: () => changeSettings({ vibration: !settings.vibration }),
     sound: () => { sound.toggleMute(); },
@@ -181,7 +184,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
       const link = document.createElement('a');
       const url = URL.createObjectURL(new Blob([encodeSave(save)], { type: 'application/json' }));
       link.href = url;
-      link.download = `opalescent-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `opalescent-${dateKey(new Date())}.json`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       message = 'Exported';

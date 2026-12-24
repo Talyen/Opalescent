@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { featuredHero } from './banners';
-import { SUMMONABLE } from './content';
+import { FEATURABLE, featuredHero } from './banners';
+import { STARTER_ROSTER } from './content';
 import { CombatEngine } from './engine';
 import { bankRunRewards, defaultSave, loadSave } from './progression';
 import { runRng } from './rng';
@@ -16,12 +16,14 @@ describe('Featured banner', () => {
     expect(featuredHero(new Date(2026, 11, 28))).not.toBe(hero);
   });
 
-  it('features every hero once a round, in a new order, and nobody twice running', () => {
-    const n = SUMMONABLE.length;
+  it('features every hero to be won once a round, in changing orders, and nobody twice running', () => {
+    const n = FEATURABLE.length;
     const all = weeks(-n * 5, n * 40);
     const rounds = Array.from({ length: 40 }, (_, i) => all.slice(i * n, (i + 1) * n));
     for (const round of rounds) expect(new Set(round).size).toBe(n);
-    expect(new Set(rounds.map(String)).size).toBeGreaterThan(30);
+    expect(new Set(rounds.map(String)).size).toBeGreaterThan(10);
+    // A banner led by someone every player has would be no banner at all.
+    expect(all.some((hero) => STARTER_ROSTER.includes(hero))).toBe(false);
     expect(all.some((hero, i) => hero === all[i + 1])).toBe(false);
   });
 });
@@ -40,7 +42,7 @@ describe('Trial', () => {
   };
 
   it('is led by the featured hero, with three different heroes every week', () => {
-    for (let i = 0; i < SUMMONABLE.length; i++) {
+    for (let i = 0; i < FEATURABLE.length; i++) {
       const { hero, party } = trialPlan(monday(i));
       expect(party[0]).toBe(hero);
       expect(hero).toBe(featuredHero(monday(i)));

@@ -3476,6 +3476,8 @@ button:focus-visible {
   .summoned { gap: 10px; }
   .result-path > span, .result-center:has(.result-opened) .party-quote { display: none; }
   .summoned li { height: 146px; flex-basis: calc((100% - 40px) / 5); }
+  /* The whole portrait stands above the name, so no word crosses the face. */
+  .summoned .hero img { height: 92px; object-fit: contain; object-position: 50% 0; mask-image: linear-gradient(90deg, transparent 19%, black 32% 68%, transparent 81%); }
   .pause h2 { font-size: 68px; }
 }
 /* No room for both beside each other, and a face is never covered. Skills still says what the hero does. */

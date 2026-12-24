@@ -34,7 +34,7 @@ export const test = base.extend<{ problems: string[] }>({
 export { expect };
 
 /** A week that features Ondine, for tests that summon from Featured or name who is on it. */
-export const ondineWeek = (page: Page) => page.clock.setFixedTime(new Date(2026, 11, 30, 12));
+export const ondineWeek = (page: Page) => page.clock.setFixedTime(new Date(2026, 11, 2, 12));
 
 /**
  * Load a page and wait until the engine is up and, in battle, the player can act.

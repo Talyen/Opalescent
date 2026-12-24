@@ -1,7 +1,7 @@
 // Ready-made progress and summon results for QA mode.
 import { ACHIEVEMENTS } from '../achievements';
 import { featuredHero } from '../banners';
-import { type HeroId, ROSTER } from '../content';
+import { type HeroId, ROSTER, SUMMONABLE } from '../content';
 import { FINAL_ACT } from '../engine';
 import { LESSONS } from '../lessons';
 import {
@@ -48,7 +48,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
 
 /** Summons that land exactly as asked: a hero, or null for a weapon. Ranks, Materials and history follow the real rules. */
 export function pullSet(save: SaveState, banner: BannerKind, wanted: readonly (HeroId | null)[], at = Date.now()): PullResult[] {
-  const results = wanted.map((id, i): PullResult => (id ? grantPulledHero(save, banner, id, banner === 'limited' && id === featuredHero()) : grantPulledWeapon(save, banner, ROSTER[(i * 3) % ROSTER.length])));
+  const results = wanted.map((id, i): PullResult => (id ? grantPulledHero(save, banner, id, banner === 'limited' && id === featuredHero()) : grantPulledWeapon(save, banner, SUMMONABLE[(i * 3) % SUMMONABLE.length])));
   const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;

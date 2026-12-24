@@ -497,7 +497,7 @@ test('the featured hero can be tried first, and the first win leaves Opals to cl
   await ondineWeek(page);
   await open(page);
   await page.locator('#t-summon').click();
-  await expect(page.locator('.hub-banner-info')).toContainText('Ondine leaves in 4 days');
+  await expect(page.locator('.hub-banner-info')).toContainText('Ends in 4 days');
   await expect(page.locator('.hub-banner-actions')).toContainText('First win');
   await page.locator('#h-trial').click();
   await waitForPlayerTurn(page);

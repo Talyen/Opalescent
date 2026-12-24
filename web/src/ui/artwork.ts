@@ -73,10 +73,12 @@ export function bindViewer(surface: HTMLElement, step: (offset: number) => void)
     surface.setPointerCapture(e.pointerId);
     press = { x: e.clientX, y: e.clientY, left: x, top: y };
   };
+  // Pointers are measured on the screen, the art in its own scaled page.
+  const page = () => surface.currentCSSZoom || 1;
   surface.onpointermove = e => {
     if (!press || !e.isPrimary || zoom === 1) return;
-    x = press.left + e.clientX - press.x;
-    y = press.top + e.clientY - press.y;
+    x = press.left + (e.clientX - press.x) / page();
+    y = press.top + (e.clientY - press.y) / page();
     scale(0);
   };
   surface.onpointercancel = () => { press = undefined; };

@@ -152,3 +152,14 @@ test('a finished run joins Runs, which stays in view in a narrow window', async 
   await expect(page.locator('.runs li')).toHaveCount(1);
   await expect(page.locator('.runs li')).toContainText('2 battles won');
 });
+
+test('Collections grows with a large window, as the other pages do', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-collections').click();
+  const tab = page.locator('.collections nav button').first();
+  const small = (await tab.boundingBox())!.height;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(async () => (await tab.boundingBox())!.height / small).toBeCloseTo(1.5, 1);
+  const whole = (await page.locator('.collections').boundingBox())!;
+  expect([Math.round(whole.width), Math.round(whole.height)]).toEqual([1920, 1080]);
+});

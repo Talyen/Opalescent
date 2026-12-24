@@ -217,3 +217,18 @@ test('a new screen can be used at once, and nothing of the last one stays over i
   // Nothing keeps a style from the journey.
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length)).toBe(0);
 });
+
+test('health bars can stay up for everyone, and the choice is kept', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  const shown = page.locator('.wbar:not(.leaving) .track:not(.track-hidden)');
+  const everyone = await page.evaluate(() => window.__OPALESCENT_ENGINE__.allUnits.length);
+  expect(await shown.count()).toBeLessThan(everyone);
+  await page.keyboard.press('Escape');
+  await page.locator('#m-settings').click();
+  await page.locator('[data-toggle="healthBars"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#m-resume').click();
+  await expect(shown).toHaveCount(everyone);
+  await open(page, '?battle=1&seed=42');
+  await expect(shown).toHaveCount(everyone);
+});

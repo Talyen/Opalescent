@@ -1,5 +1,5 @@
 // On-stage health bars and status icons, pinned over each combatant's art.
-// Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck, or injured.
+// Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck or injured, or always if the player asks.
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
 import { highlightKeywords } from '../keywords';
@@ -7,6 +7,7 @@ import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_MD, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
+import { onSettings, settings } from '../settings';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
@@ -76,7 +77,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       );
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
-      const showBar = isPreviewed || isAnimated || isInjured || peeked === id;
+      const showBar = isPreviewed || isAnimated || isInjured || peeked === id || settings.healthBars;
       const unitStatuses = statuses(u);
       const statusNames = new Set(unitStatuses.map((st) => st.name));
       const existingRef = bars.get(id);
@@ -221,6 +222,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+
+  onSettings(render);
 
   const flashTimers = new Set<number>();
   const later = (fn: () => void, ms: number) => {
