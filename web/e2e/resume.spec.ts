@@ -32,7 +32,7 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await expect(page.locator('.backdrop')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.locator('#m-abandon').click();
-  await expect(page.locator('#m-abandon')).toHaveText('Abandon and earn nothing?');
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon as a defeat?');
   await page.locator('#m-abandon').click();
   await expect(page.locator('.result-center > b')).toHaveText('Defeat');
   // The page was idle before this screen, so wait for its artwork rather than the network.

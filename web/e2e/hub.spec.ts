@@ -119,7 +119,7 @@ test('Levels past 5 and Ranks fit on a phone, and a Level 7 hero can hold the ti
   await page.addInitScript((heroes) => {
     if (localStorage.getItem('opalescent_save_v1')) return;
     localStorage.setItem('opalescent_save_v1', JSON.stringify({
-      ownedHeroes: heroes, xp: 1600, crests: 40, heroLevels: Object.fromEntries(heroes.map((id) => [id, 6]))
+      ownedHeroes: heroes, tomes: 80, crests: 40, heroLevels: Object.fromEntries(heroes.map((id) => [id, 6]))
     }));
   }, [...ROSTER]);
   await open(page);
@@ -155,7 +155,7 @@ test('a finished run leaves its rewards to claim, and dots lead to them and go o
     engine.screen = 'camp';
     engine.abandonRun();
   });
-  await expect(page.locator('.result-spoils')).not.toContainText('Opals');
+  await expect(page.locator('.result-spoils')).toContainText('to claim on Goals');
   await expect(page.locator('.result-opened strong')).toContainText(['Iron Rose', 'The Mirror Altar']);
   await expect(page.locator('#r-goals .hub-dot')).toBeVisible();
   await page.locator('#r-goals').click();
@@ -524,26 +524,4 @@ test('the featured hero can be tried first, and the first win leaves Opals to cl
   await expect(page.locator('.hub-wallet [data-held="opals"]')).toHaveText('200');
   await page.locator('.hub-tab[data-tab="banner"]').click();
   await expect(page.locator('.hub-banner-actions')).not.toContainText('First win');
-});
-
-test('Embers stand beside the choice of a leader, explain themselves and never stop a run', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ embers: { held: -4, at: Date.now() } })));
-  await open(page);
-  await page.evaluate(() => window.__OPALESCENT_ENGINE__.startNewRun());
-  const purse = page.locator('#s-embers');
-  await expect(purse).toHaveText('0Back in 30 minutes');
-  await purse.click();
-  await expect(page.getByRole('dialog', { name: 'Embers' })).toContainText('0 of 720');
-  await page.keyboard.press('Escape');
-  await expect(purse).toBeFocused();
-  await expect(page.locator('#s-confirm')).toBeEnabled();
-  // The run still counts, and says why it brought nothing home.
-  await page.evaluate(() => {
-    const engine = window.__OPALESCENT_ENGINE__;
-    engine.chooseHero('hero_duelist');
-    engine.stats.battlesWon = 3;
-    engine.screen = 'camp';
-    engine.abandonRun();
-  });
-  await expect(page.locator('.result-spoils')).toHaveText('Out of Embers');
 });

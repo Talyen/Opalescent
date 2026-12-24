@@ -15,12 +15,12 @@ const battled = (save: SaveState) => {
 describe('Claims', () => {
   it('pays every claim once, and everything waiting at once', () => {
     const save = battled(defaultSave());
-    const { xp, opals } = save;
+    const { tomes, opals } = save;
     expect(save.claims.ready.map((c) => c.id)).toContain('step:battle');
     save.claims.ready.push({ id: 'goal:battles', on: '2020-01-01', pay: { opals: 40 } });
     const waiting = [...save.claims.ready];
     const sum = takeClaims(save);
-    expect(save.xp).toBe(xp + sum.xp);
+    expect(save.tomes).toBe(tomes + sum.tomes);
     expect(save.opals).toBe(opals + sum.opals);
     expect(sum.opals).toBeGreaterThanOrEqual(40);
     // Neither pressing again nor another sync pays twice.
@@ -67,7 +67,7 @@ describe('Dots', () => {
 
   it('goes out once looked at, and comes back when there is something new', () => {
     const save = battled(defaultSave());
-    save.xp = 9999;
+    save.tomes = 9999;
     save.opals = 160;
     const leader = save.ownedHeroes[0];
     expect(heroDot(save, leader)).toBe(true);
@@ -89,7 +89,7 @@ describe('Dots', () => {
     const save = defaultSave();
     save.ownedHeroes = [...ROSTER];
     save.seen = ROSTER.map((id) => `hero:${id}`);
-    save.xp = 99999;
+    save.tomes = 99999;
     save.ingots = 9999;
     save.crests = 9999;
     battled(save);

@@ -1,13 +1,10 @@
-// Embers bring a run's Tomes, Ingots and Crests home. They return with time, never stop anyone from playing, and
-// follow the scale players know from the genre: 1 every 6 minutes, 240 a day.
+// Embers open the Ember Roads. They return with time, never stop anyone from playing the rest of the game, and follow
+// the scale players know from the genre: 1 every 6 minutes, 240 a day.
 
 const EMBER_MS = 6 * 60_000;
 /** Three days of rest, so a weekend away wastes nothing. */
 export const EMBERS_CAP = 720;
-/** Embers for each battle whose rewards come home. A full run is about 16. */
-export const BATTLE_EMBERS = 6;
 
-/** Held can fall below 0: any Embers at all cover a whole run, and the rest is paid back first. */
 export interface Embers {
   held: number;
   /** When `held` was last right. */
@@ -26,7 +23,7 @@ export function embersAt({ held, at }: Embers, now: number): Embers {
 
 export const spendEmbers = (embers: Embers, cost: number, now: number): Embers => {
   const { held, at } = embersAt(embers, now);
-  return { held: held - cost, at };
+  return { held: Math.max(0, held - cost), at };
 };
 
 /** Milliseconds until the bank holds this many. */
@@ -35,9 +32,9 @@ export function embersIn(embers: Embers, target: number, now: number): number {
   return held >= target ? 0 : (target - held) * EMBER_MS - (now - at);
 }
 
-/** Reads a stored bank. A save from before Embers starts with a full one. */
+/** Reads a stored bank. A save from before Embers starts with a full one, and a debt from when runs used them is forgiven. */
 export function readEmbers(raw: unknown): Embers {
   const { held, at } = (raw && typeof raw === 'object' ? raw : {}) as Partial<Embers>;
   if (!Number.isInteger(held) || !Number.isFinite(at)) return fullEmbers();
-  return { held: Math.max(-EMBERS_CAP, Math.min(EMBERS_CAP, held!)), at: at! };
+  return { held: Math.max(0, Math.min(EMBERS_CAP, held!)), at: at! };
 }

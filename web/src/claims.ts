@@ -2,12 +2,14 @@
 // yesterday can still be claimed today. First Steps leads a new player through each part of the game, and every step
 // pays for the next, so the reward itself shows where to go.
 import { ACHIEVEMENTS, earnAchievements } from './achievements';
+import { DEEPS } from './deeps';
 import type { SaveState } from './progression';
+import { XP_PER_TOME } from './limits';
 
-export interface Pay { xp?: number; ingots?: number; crests?: number; opals?: number }
+export interface Pay { tomes?: number; ingots?: number; crests?: number; opals?: number }
 
 export interface Claim {
-  /** What earned it: goal, chest, road, trial, step or feat, then which one. */
+  /** What earned it: goal, chest, deep, road, trial, step or feat, then which one. */
   id: string;
   /** The day or week it belongs to, for a reward that comes round again. */
   on?: string;
@@ -23,10 +25,10 @@ export interface Claims {
 export type StepId = 'battle' | 'level' | 'weapon' | 'summon' | 'charm' | 'form' | 'boss' | 'road';
 
 export const STEPS: readonly { id: StepId; title: string; pay: Pay; met: (save: SaveState) => boolean }[] = [
-  { id: 'battle', title: 'Win a battle', pay: { xp: 40 }, met: (s) => s.runs.some((r) => r.battles > 0) || s.clearedActs.length > 0 },
-  { id: 'level', title: 'Raise a hero to Level 2', pay: { ingots: 6 }, met: (s) => Object.values(s.heroLevels).some((level) => level >= 2) },
+  { id: 'battle', title: 'Win a battle', pay: { tomes: 5 }, met: (s) => s.runs.some((r) => r.battles > 0) || s.clearedActs.length > 0 },
+  { id: 'level', title: 'Raise a hero to Level 2', pay: { ingots: 10 }, met: (s) => Object.values(s.heroLevels).some((level) => level >= 2) },
   { id: 'weapon', title: 'Upgrade a weapon', pay: { opals: 80 }, met: (s) => Object.values(s.weaponTiers).some((tier) => tier >= 1) },
-  { id: 'summon', title: 'Summon once', pay: { xp: 120 }, met: (s) => s.summons.length > 0 },
+  { id: 'summon', title: 'Summon once', pay: { tomes: 10 }, met: (s) => s.summons.length > 0 },
   { id: 'charm', title: 'Give a hero a charm', pay: { opals: 80 }, met: (s) => Object.keys(s.equippedCharms).length > 0 },
   { id: 'form', title: 'Choose a second form of an ability', pay: { crests: 10 }, met: (s) => Object.values(s.techniques).some((kinds) => kinds.length > 0) },
   { id: 'boss', title: 'Defeat an act boss', pay: { opals: 160 }, met: (s) => s.clearedActs.length > 0 },
@@ -58,16 +60,16 @@ const ONCE = /^(step|feat):/;
 /** Takes the rewards given, or everything waiting. Returns what they came to. */
 export function takeClaims(save: SaveState, which: readonly Claim[] = save.claims.ready): Required<Pay> {
   const taking = save.claims.ready.filter((c) => which.includes(c));
-  const sum = { xp: 0, ingots: 0, crests: 0, opals: 0 };
+  const sum = { tomes: 0, ingots: 0, crests: 0, opals: 0 };
   for (const { id, pay } of taking) {
-    sum.xp += pay.xp ?? 0;
+    sum.tomes += pay.tomes ?? 0;
     sum.ingots += pay.ingots ?? 0;
     sum.crests += pay.crests ?? 0;
     sum.opals += pay.opals ?? 0;
     if (ONCE.test(id)) save.claims.taken.push(id);
   }
   save.claims.ready = save.claims.ready.filter((c) => !taking.includes(c));
-  save.xp += sum.xp;
+  save.tomes += sum.tomes;
   save.ingots += sum.ingots;
   save.crests += sum.crests;
   save.opals += sum.opals;
@@ -78,6 +80,7 @@ export function takeClaims(save: SaveState, which: readonly Claim[] = save.claim
 
 const KNOWN = new Set([
   ...['battles', 'boss', 'leaders'].map((id) => `goal:${id}`), ...[1, 2, 3].map((act) => `chest:${act}`), 'road', 'trial',
+  ...Object.keys(DEEPS).map((id) => `deep:${id}`),
   ...STEPS.map(({ id }) => `step:${id}`), ...ACHIEVEMENTS.map(({ id }) => `feat:${id}`)
 ]);
 
@@ -88,7 +91,7 @@ export function readClaims(raw: unknown, deepsCleared: readonly string[]): Claim
   const whole = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0);
   return {
     ready: (Array.isArray(ready) ? ready : []).filter((c) => c && typeof c === 'object' && KNOWN.has(c.id)).map(({ id, on, pay }): Claim => ({
-      id, ...(typeof on === 'string' && { on }), pay: { xp: whole(pay?.xp), ingots: whole(pay?.ingots ?? pay?.materials), crests: whole(pay?.crests ?? pay?.materials), opals: whole(pay?.opals) }
+      id, ...(typeof on === 'string' && { on }), pay: { tomes: whole(pay?.tomes ?? Math.ceil(whole(pay?.xp) / XP_PER_TOME)), ingots: whole(pay?.ingots ?? pay?.materials), crests: whole(pay?.crests ?? pay?.materials), opals: whole(pay?.opals) }
     })),
     taken: (Array.isArray(taken) ? [...new Set(taken)] : []).filter((id): id is string => typeof id === 'string' && KNOWN.has(id))
   };

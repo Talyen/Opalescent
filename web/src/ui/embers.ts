@@ -1,5 +1,6 @@
-// The Embers held, beside the choice of a run, and what they are for on demand.
-import { BATTLE_EMBERS, EMBERS_CAP, embersAt, embersIn } from '../embers';
+// The Embers held, beside the choice of a road, and what they are for on demand.
+import { ROAD_EMBERS } from '../emberRoads';
+import { EMBERS_CAP, embersAt, embersIn } from '../embers';
 import { iconSvg } from '../icons';
 import type { SaveState } from '../progression';
 import { CLOSE, openDialog } from './dialogs';
@@ -14,28 +15,25 @@ function wait(ms: number): string {
   return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
-/** An empty bank says when it is worth something again. Otherwise the number is enough. */
+/** A bank too low for any road says when it is worth something again. Otherwise the number is enough. */
 export function embersPurse(save: SaveState, now = Date.now()): string {
   const { held } = embersAt(save.embers, now);
-  const back = held > 0 ? '' : `<small>Back in ${wait(embersIn(save.embers, 1, now))}</small>`;
-  return `<button type="button" class="embers-purse" id="s-embers" aria-label="${amount(Math.max(0, held))} Embers">${embersIcon()}<b>${amount(Math.max(0, held))}</b>${back}</button>`;
+  const back = held >= ROAD_EMBERS ? '' : `<small>${ROAD_EMBERS} in ${wait(embersIn(save.embers, ROAD_EMBERS, now))}</small>`;
+  return `<button type="button" class="embers-purse" id="s-embers" aria-label="${amount(held)} Embers">${embersIcon()}<b>${amount(held)}</b>${back}</button>`;
 }
 
 export function openEmbers(save: SaveState, now = Date.now()) {
   const { held } = embersAt(save.embers, now);
   const rows = [
-    ['Held', `${amount(Math.max(0, held))} of ${amount(EMBERS_CAP)}`],
-    ...(held > 0 ? [] : [['Back in', wait(embersIn(save.embers, 1, now))]]),
+    ['Held', `${amount(held)} of ${amount(EMBERS_CAP)}`],
     ...(held < EMBERS_CAP ? [['Full in', wait(embersIn(save.embers, EMBERS_CAP, now))]] : []),
     ['Returns', '240 a day'],
-    ['Each battle won', `${BATTLE_EMBERS} Embers`]
+    ['Each reward', `${ROAD_EMBERS} Embers`]
   ];
   const rules = [
-    'Embers bring a run’s Tomes, Ingots and Crests home.',
-    'A defeat uses none and earns none.',
-    'Goals, Opals and unlocks never need them.',
-    'Any Embers at all cover a whole run.',
-    'With none left you can still play as much as you like.'
+    'Embers are spent on Ember Roads, for Tomes, Ingots or Crests.',
+    'Only a win spends them.',
+    'The Descent, Today’s Road and trials never need them.'
   ];
   openDialog({
     label: 'Embers',

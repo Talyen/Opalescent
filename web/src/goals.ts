@@ -1,9 +1,13 @@
 // Opals are limited by time, not by runs: act boss chests pay them once a week, and daily and weekly
 // goals pay once each. A free player who meets every goal earns about 1,000 a week, 75 pulls in six weeks.
 import { type HeroId, ROSTER } from './content';
+import { readDeeps } from './deeps';
+import type { DeepId } from './types';
 
 /** Opals in each act boss's chest, paid once a week. */
 export const CHEST_OPALS = [40, 80, 160] as const;
+/** Tomes, Ingots and Crests in the same chest, the same of each. A deeper road's boss has a second one. */
+export const CHEST_ITEMS = [10, 20, 30] as const;
 /** Opals for an act's first clear ever. */
 export const FIRST_CLEAR_OPALS = 40;
 
@@ -27,8 +31,10 @@ export interface GoalRecord {
   bosses: number;
   /** Leaders who have defeated an act boss this week. */
   leaders: HeroId[];
-  /** Acts whose chest has paid its Opals this week. */
+  /** Acts whose chest has been opened this week. */
   chests: number[];
+  /** Deeper roads whose chest has been opened this week. */
+  deeps: DeepId[];
 }
 
 export const GOALS: readonly GoalDef[] = [
@@ -46,7 +52,7 @@ export function weekKey(d: Date) {
   return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 }
 
-export const emptyGoals = (): GoalRecord => ({ day: '', week: '', battles: 0, bosses: 0, leaders: [], chests: [] });
+export const emptyGoals = (): GoalRecord => ({ day: '', week: '', battles: 0, bosses: 0, leaders: [], chests: [], deeps: [] });
 
 /** The record as it stands now, with a finished day or week cleared. */
 export function currentGoals(record: GoalRecord, now: Date): GoalRecord {
@@ -57,7 +63,8 @@ export function currentGoals(record: GoalRecord, now: Date): GoalRecord {
     battles: record.day === day ? record.battles : 0,
     bosses: record.day === day ? record.bosses : 0,
     leaders: record.week === week ? [...record.leaders] : [],
-    chests: record.week === week ? [...record.chests] : []
+    chests: record.week === week ? [...record.chests] : [],
+    deeps: record.week === week ? [...record.deeps] : []
   };
 }
 
@@ -88,9 +95,9 @@ export function goalProgress(record: GoalRecord, now: Date): GoalProgress[] {
 /** Adds a finished run. Returns the new record, the Opals it earned, the goals it completed and the chests it opened. */
 export function recordRun(
   record: GoalRecord,
-  run: { battlesWon: number; bossesDefeated: readonly number[]; leader: HeroId | null; /** Acts whose weekly chest it can open. */ chests?: readonly number[] },
+  run: { battlesWon: number; bossesDefeated: readonly number[]; leader: HeroId | null; /** Acts whose weekly chest it can open. */ chests?: readonly number[]; deeps?: readonly DeepId[] },
   now: Date
-): { record: GoalRecord; opals: number; completed: { id: GoalId; period: 'daily' | 'weekly'; opals: number }[]; chests: number[] } {
+): { record: GoalRecord; opals: number; completed: { id: GoalId; period: 'daily' | 'weekly'; opals: number }[]; chests: number[]; deeps: DeepId[] } {
   const next = currentGoals(record, now);
   const before = GOALS.map((g) => g.progress(next) >= g.target);
   let opals = 0;
@@ -104,9 +111,11 @@ export function recordRun(
     chests.push(act);
     opals += CHEST_OPALS[act - 1] ?? 0;
   }
+  const deeps = (run.deeps ?? []).filter((id) => !next.deeps.includes(id));
+  next.deeps.push(...deeps);
   const completed = GOALS.filter((g, i) => !before[i] && g.progress(next) >= g.target);
   for (const g of completed) opals += g.opals;
-  return { record: next, opals, completed: completed.map(({ id, period, opals: pays }) => ({ id, period, opals: pays })), chests };
+  return { record: next, opals, completed: completed.map(({ id, period, opals: pays }) => ({ id, period, opals: pays })), chests, deeps };
 }
 
 const count = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0);
@@ -122,6 +131,7 @@ export function readGoals(raw: unknown): GoalRecord {
     battles: count(r.battles),
     bosses: count(r.bosses),
     leaders: list(r.leaders).filter((id): id is HeroId => (ROSTER as readonly unknown[]).includes(id)),
-    chests: list(r.chests).filter((act): act is number => act === 1 || act === 2 || act === 3)
+    chests: list(r.chests).filter((act): act is number => act === 1 || act === 2 || act === 3),
+    deeps: readDeeps(r.deeps)
   };
 }

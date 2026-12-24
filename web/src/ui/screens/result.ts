@@ -15,15 +15,51 @@ import {
 } from '../../progression';
 import { begin } from '../modes';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
+import { type bankRoad, EMBER_ROADS, ROAD_EMBERS } from '../../emberRoads';
+import { embersAt } from '../../embers';
 import { TRIAL_OPALS, trialName } from '../../trial';
 import { openingFace } from '../openings';
 import { pathMarks } from './event';
 import type { HubTab } from './hub';
+import { TIERS } from './roads';
 
 /** Until 1.0 every player is a playtester, so each run offers its account to send. */
 const PLAYTEST = __VERSION__.startsWith('0.');
 const DOT = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
+const KEYS = ['tomes', 'ingots', 'crests', 'opals'] as const;
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
+
+/** Who fought, and how far the Tomes held carry each toward the next level. A diamond marks an upgrade ready now. */
+function partyHtml(engine: CombatEngine, save: SaveState, gained = 0) {
+  return `<div class="result-party">${engine.heroes.map((h) => {
+    const id = h.id as HeroId;
+    const level = heroLevel(save, id);
+    const cost = level < MAX_HERO_LEVEL ? LEVEL_COSTS[level] : 0;
+    const at = (tomes: number) => (cost ? Math.min(100, (100 * tomes) / cost) : 100);
+    const ready = heroDot(save, id);
+    return `<button type="button" class="result-hero${h.currentHP <= 0 ? ' fallen' : ''}${h.gilded ? ' gilded' : ''}" data-hero="${id}" aria-label="${h.name}, Level ${level}${ready ? ', something new' : ''}">
+      <img src="${h.portraitPath}" alt="" draggable="false"/>
+      <span>Lv ${level}</span>
+      <i class="xp" data-to="${at(save.tomes)}" style="--done:${at(save.tomes - gained)}%"></i>
+      ${ready ? '<i class="hub-dot"></i>' : ''}
+    </button>`;
+  }).join('')}</div>`;
+}
+
+function bindParty(host: HTMLElement, showHero: (id: HeroId) => void) {
+  host.querySelectorAll<HTMLButtonElement>('.result-hero').forEach((button) => {
+    button.addEventListener('click', () => {
+      sound.playTab();
+      showHero(button.dataset.hero as HeroId);
+    });
+  });
+  // The bars fill from where the battle began, once the word above has settled.
+  const fill = () => {
+    for (const bar of host.querySelectorAll<HTMLElement>('.xp')) bar.style.setProperty('--done', `${bar.dataset.to}%`);
+  };
+  if (reducedMotion()) fill();
+  else window.setTimeout(fill, 500);
+}
 
 /** Defeat falls on the landscape of the battle that was lost; Victory belongs to its leader. Retreat leaves from the Camp. */
 export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState,
@@ -32,14 +68,10 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const left = engine.screen === 'retreat';
   const leader = engine.leaderId ?? (engine.heroes[0]?.id as HeroId | undefined);
   const art = win && leader ? heroArt(leader) : left ? PLACES.camp : battleBackdrop;
-  const parts: string[] = [];
-  if (spoils) {
-    if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
-    if (spoils.ingots > 0) parts.push(earned('ingots', spoils.ingots));
-    if (spoils.crests > 0) parts.push(earned('crests', spoils.crests));
-    // What the run cost, or the good news that it cost nothing.
-    parts.push(`<span class="spent">${embersIcon()}${spoils.embers === null ? 'Out of Embers' : spoils.embers ? `−${spoils.embers} Embers` : 'No Embers used'}</span>`);
-  }
+  // Everything a run pays waits on Goals, so it shows what there is to claim.
+  const pay = { tomes: 0, ingots: 0, crests: 0, opals: 0 };
+  for (const claim of spoils?.claims ?? []) for (const key of KEYS) pay[key] += claim.pay[key] ?? 0;
+  const parts = KEYS.filter((key) => pay[key]).map((key) => earned(key, pay[key]));
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>
     `<li${ahead ? ' class="ahead"' : ''}><img src="${picture}" alt="" draggable="false"/><div><small>${note}</small><strong>${name}</strong></div></li>`;
@@ -59,22 +91,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     opened.push(found(`${next.how}${of > 1 ? `, ${done} of ${of}` : ''}`, name, picture, true));
   }
   const openedHtml = spoils && opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '';
-  const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
-
-  // Who fought, and how far the run's Tomes carry each toward the next level. A diamond marks an upgrade ready now.
-  const partyHtml = `<div class="result-party">${engine.heroes.map((h) => {
-    const id = h.id as HeroId;
-    const level = heroLevel(save, id);
-    const cost = level < MAX_HERO_LEVEL ? LEVEL_COSTS[level] : 0;
-    const at = (xp: number) => (cost ? Math.min(100, (100 * xp) / cost) : 100);
-    const ready = heroDot(save, id);
-    return `<button type="button" class="result-hero${h.currentHP <= 0 ? ' fallen' : ''}${h.gilded ? ' gilded' : ''}" data-hero="${id}" aria-label="${h.name}, Level ${level}${ready ? ', something new' : ''}">
-      <img src="${h.portraitPath}" alt="" draggable="false"/>
-      <span>Lv ${level}</span>
-      <i class="xp" data-to="${at(save.xp)}" style="--done:${at(save.xp - (spoils?.xp ?? 0))}%"></i>
-      ${ready ? '<i class="hub-dot"></i>' : ''}
-    </button>`;
-  }).join('')}</div>`;
+  const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}<span class="spent">to claim on Goals</span></div>` : '';
 
   const { battlesWon } = engine.stats;
   const minutes = playedMinutes(engine.stats);
@@ -89,7 +106,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      ${partyHtml}
+      ${partyHtml(engine, save)}
       ${spoilsHtml}
       ${openedHtml}
       <div class="actions">
@@ -121,18 +138,43 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     sound.playToggle();
     (currentTarget as HTMLElement).textContent = (await copyText(save.lastReport)) ? 'Copied' : 'Copy Failed';
   });
-  host.querySelectorAll<HTMLButtonElement>('.result-hero').forEach((button) => {
-    button.addEventListener('click', () => {
-      sound.playTab();
-      showHero(button.dataset.hero as HeroId);
-    });
-  });
-  // The bars fill from where the run began, once the word above has settled.
-  const fill = () => {
-    for (const bar of host.querySelectorAll<HTMLElement>('.xp')) bar.style.setProperty('--done', `${bar.dataset.to}%`);
+  bindParty(host, showHero);
+}
+
+/** How an Ember Road ended: what it paid, or that a loss cost nothing, and the way straight back in. */
+export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState, paid: ReturnType<typeof bankRoad>,
+  go: { open: (page: HubTab) => void; showHero: (id: HeroId) => void }) {
+  const road = engine.road!;
+  const { name, art } = EMBER_ROADS[road.id];
+  // With too few Embers for the same again, take as many rewards as they still cover.
+  const held = Math.floor(embersAt(save.embers, Date.now()).held / ROAD_EMBERS);
+  const next = { ...road, times: Math.min(road.times, held) };
+  const dots = menuDots(save);
+  const again = next.times ? `<button type="button" class="btn" id="r-go" data-go="again">${paid ? 'Fight Again' : 'Try Again'}${next.times > 1 ? ` ×${next.times}` : ''}</button>` : '';
+  host.innerHTML = `<div class="screen result${paid ? ' win' : ''}">
+    <div class="key" style="${paintingStyle(paid ? art : battleBackdrop)}"></div>
+    <div class="result-center z">
+      <b>${paid ? 'Victory' : 'Defeat'}</b>
+      <div class="result-path"><span>${name}, Tier ${TIERS[road.tier - 1]}${paid ? `, won in ${engine.roundNumber} ${engine.roundNumber === 1 ? 'round' : 'rounds'}` : ''}</span></div>
+      ${paid && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
+      ${partyHtml(engine, save, paid?.item === 'tomes' ? paid.amount : 0)}
+      <div class="result-spoils">${paid ? earned(paid.item, paid.amount) : ''}<span class="spent">${embersIcon()}${paid ? `−${paid.embers} Embers` : 'No Embers used'}</span></div>
+      <div class="actions">
+        ${again}
+        <button type="button" class="btn${again ? ' btn-quiet' : ''}" id="${again ? 'r-roads' : 'r-go'}" data-go="roads">Ember Roads</button>
+        <button type="button" class="btn btn-quiet" id="r-heroes" data-go="heroes">Heroes${dots.roster ? DOT : ''}</button>
+        <button type="button" class="btn btn-quiet" id="r-title" data-go="title">Main Menu</button>
+      </div>
+    </div>
+  </div>`;
+  const ways: Record<string, () => void> = {
+    again: () => { sound.playDepart(); engine.startRoad(next); },
+    roads: () => { sound.playTab(); engine.openRoads(); },
+    heroes: () => { sound.playTab(); go.open('roster'); },
+    title: () => { sound.playTab(); engine.returnToTitle(); }
   };
-  if (reducedMotion()) fill();
-  else window.setTimeout(fill, 500);
+  for (const button of host.querySelectorAll<HTMLButtonElement>('[data-go]')) button.addEventListener('click', () => ways[button.dataset.go!]());
+  bindParty(host, go.showHero);
 }
 
 /** How a trial ended. It was no run, so it shows only the hero, how long it took and the way back to their banner. */

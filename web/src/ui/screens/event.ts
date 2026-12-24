@@ -237,7 +237,7 @@ const CAMP: EventDefinition = {
       },
       {
         id: 'retreat', art: PLACES.camp, title: 'Take the Road Home', cta: 'Retreat',
-        detail: 'End the run and keep what you earned'
+        detail: 'End the run and keep what you have found'
       }
     ];
   },
@@ -537,14 +537,14 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
   });
 }
 
-export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void, save: SaveState) {
+export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void, save: SaveState, openRoads: () => void) {
   const MODES: EventDefinition = {
     scene: 'road',
     backdrop: PLACES.gate,
     heading: () => 'Choose a Road',
     continueLabel: 'Set Out',
     offers: () => modeOffers(save),
-    choose: (_, id) => begin(engine, save, id as Mode),
+    choose: (_, id) => (id === 'roads' ? openRoads() : begin(engine, save, id as 'descent' | 'daily')),
     finish: () => undefined
   };
   let event = CAMP;
@@ -657,7 +657,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       <div class="dark"></div>
       ${event.scene === 'event' ? `<div class="event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}" style="background-image:url(${offers[0].art})"></div>` : ''}
       ${beforeRun()
-        ? `<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>${embersPurse(save)}`
+        ? `<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>${engine.screen === 'modes' ? embersPurse(save) : ''}`
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>

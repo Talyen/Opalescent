@@ -111,7 +111,7 @@ test('muting with M cancels a pending abandon', async ({ page }) => {
   await open(page, '?battle=1');
   await page.keyboard.press('Escape');
   await page.locator('#m-abandon').click();
-  await expect(page.locator('#m-abandon')).toHaveText('Abandon and earn nothing?');
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon as a defeat?');
   await page.keyboard.press('m');
   await expect(page.locator('#m-abandon')).toHaveText('Abandon Run');
 });

@@ -177,7 +177,7 @@ const html = () => `
     <div class="qa-buttons">${press('ten', '×10, No Hero', '0')}${press('ten', '×10, One Hero', '1')}${press('ten', '×10, Three', '3')}${press('ten', '×10, All Heroes', '10')}</div></section>
   <section><h3>Progress</h3>
     <div class="qa-buttons">${Object.entries(PRESETS).map(([id, name]) => press('preset', name, id)).join('')}</div>
-    <div class="qa-buttons">${press('grant', '+8,000 Opals', 'opals')}${press('grant', '+500 Tomes', 'xp')}${press('grant', '+50 Ingots', 'ingots')}${press('grant', '+50 Crests', 'crests')}
+    <div class="qa-buttons">${press('grant', '+8,000 Opals', 'opals')}${press('grant', '+50 Tomes', 'tomes')}${press('grant', '+50 Ingots', 'ingots')}${press('grant', '+50 Crests', 'crests')}
       ${press('embers', 'Full Embers', 'full')}${press('embers', 'No Embers')}${press('pity', 'Next Summon Is a Hero')}${press('goals', 'Finish Goals', 'done')}${press('goals', 'Clear Goals')}</div></section>
   <section><h3>Speed</h3><div class="qa-buttons">${SPEEDS.map((s) => `<button type="button" data-act="speed" data-value="${s}" aria-pressed="${settings.speed === s}">${s}×</button>`).join('')}</div></section>`;
 
@@ -277,7 +277,7 @@ function act(name: string, value: string) {
       if (replaceSave(presetSave(value as Preset, unlocks))) window.location.assign(`${window.location.pathname}?qa`);
     },
     embers: () => { save.embers = value ? fullEmbers() : { held: 0, at: Date.now() }; stored(); },
-    grant: () => { save[value as 'opals' | 'xp' | 'ingots' | 'crests'] += { opals: 8000, xp: 500, ingots: 50, crests: 50 }[value as 'opals']; stored(); },
+    grant: () => { save[value as 'opals' | 'tomes' | 'ingots' | 'crests'] += { opals: 8000, tomes: 50, ingots: 50, crests: 50 }[value as 'opals']; stored(); },
     pity: () => { save.pity = PITY_LIMIT - 1; save.limitedPity = PITY_LIMIT - 1; stored(); },
     goals: () => {
       save.goals = emptyGoals();

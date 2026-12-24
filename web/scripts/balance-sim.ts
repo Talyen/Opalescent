@@ -1,9 +1,10 @@
 // Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden]
+//        npm run sim -- --roads [--runs 200] [--policy …] [--upgrades …] for the Ember Roads
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
 import { DEEPS, readDeeps } from '../src/deeps';
-import { type CampChoice, type PolicyName, simulateRun, summarize, type Upgrades } from '../src/sim';
+import { type CampChoice, type PolicyName, simulateRoads, simulateRun, summarize, type Upgrades } from '../src/sim';
 import type { DeepId } from '../src/types';
 
 // One process at low priority, so a long benchmark leaves the machine usable.
@@ -19,7 +20,8 @@ const { values } = parseArgs({
     all: { type: 'boolean', default: false },
     upgrades: { type: 'string', default: 'none' },
     deep: { type: 'string' },
-    burden: { type: 'boolean', default: false }
+    burden: { type: 'boolean', default: false },
+    roads: { type: 'boolean', default: false }
   }
 });
 
@@ -50,6 +52,12 @@ const policy = values.policy as PolicyName;
 const upgrades = values.upgrades as Upgrades;
 const leaders: HeroId[] = values.all ? [...ROSTER] : [values.leader as HeroId];
 const choices: CampChoice[] = values.choice ? [values.choice as CampChoice] : values.all ? ['brazier'] : [...CHOICES];
+
+if (values.roads) {
+  console.log(`Ember Roads: policy=${policy} upgrades=${upgrades}`);
+  console.table(await simulateRoads(runs, firstSeed, { policy, upgrades }));
+  process.exit(0);
+}
 
 const rows = [];
 for (const leader of leaders) {

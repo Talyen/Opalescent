@@ -1,11 +1,12 @@
 // The ways to play, once there is more than one. Play goes straight to a run until then.
 import { makeHero } from '../content';
 import { DAILY_NAME, dailyPlan, today } from '../daily';
+import { EMBER_ROADS } from '../emberRoads';
 import type { CombatEngine } from '../engine';
 import { dailyOpen, DAILY_PRIZE, type SaveState } from '../progression';
 import type { RunSnapshot } from '../runSave';
 
-export type Mode = 'descent' | 'daily';
+export type Mode = 'descent' | 'daily' | 'roads';
 
 const ROMAN = ['I', 'II', 'III'];
 /** Where a saved run stands, such as Act II with Oriel. */
@@ -15,7 +16,7 @@ export const runLine = ({ act, leaderId }: RunSnapshot) =>
 /** A daily run left on an earlier day is over. */
 export const savedDaily = (save: SaveState) => (save.dailyRun?.daily === today() ? save.dailyRun : null);
 
-export function begin(engine: CombatEngine, save: SaveState, mode: Mode) {
+export function begin(engine: CombatEngine, save: SaveState, mode: 'descent' | 'daily') {
   save.lastMode = mode;
   const run = mode === 'daily' ? savedDaily(save) : save.run;
   if (run) engine.resumeRun(run);
@@ -34,16 +35,20 @@ export function modeOffers(save: SaveState) {
   const plan = dailyPlan(today());
   const names = plan.party.map((id) => makeHero(id, 0).name);
   const best = save.daily.day === plan.day ? save.daily.rounds : null;
-  const cards = [
+  const cards: { id: Mode; title: string; art: string; cta: string; detail: string }[] = [
     {
-      id: 'descent' as const, title: 'The Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Set Out',
-      detail: save.run ? runLine(save.run) : 'Three acts with a party you gather\nOpens curios, events and roads'
+      id: 'descent', title: 'The Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Set Out',
+      detail: save.run ? runLine(save.run) : 'Three acts with a party you gather\nEach boss guards a weekly chest'
     },
     {
-      id: 'daily' as const, title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Set Out',
+      id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Set Out',
       detail: `One act with ${names[0]}, ${names[1]} and ${names[2]}, the same for everyone\n${best
-        ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : `First win today: ${DAILY_PRIZE.xp} Tomes and ${DAILY_PRIZE.crests} Crests`}`
+        ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : `First win today: ${DAILY_PRIZE.tomes} Tomes and ${DAILY_PRIZE.crests} Crests`}`
+    },
+    {
+      id: 'roads', title: 'Ember Roads', art: EMBER_ROADS.stacks.art, cta: 'Choose',
+      detail: 'One battle with heroes you choose\nSpend Embers for Tomes, Ingots or Crests'
     }
   ];
-  return save.lastMode === 'daily' ? cards.reverse() : cards;
+  return cards.sort((a, b) => Number(b.id === save.lastMode) - Number(a.id === save.lastMode));
 }

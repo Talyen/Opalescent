@@ -18,6 +18,8 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       sound.playModal();
       modals.openMenu();
     } else if (screen !== 'title' && screen !== 'collections') {
+      const up = screens.querySelector<HTMLButtonElement>('.roads #s-menu');
+      if (up) { up.click(); return; }
       sound.playTab();
       engine.returnToTitle();
     }

@@ -1,0 +1,122 @@
+// Ember Roads: where to go, how hard, with whom and for how many rewards, all on one page. What it pays and costs is
+// always in sight of the button that sets out.
+import { sound } from '../../audio';
+import { type HeroId, makeHero } from '../../content';
+import type { CombatEngine } from '../../engine';
+import { embersAt } from '../../embers';
+import {
+  EMBER_ROADS, MAX_TIMES, ROAD_IDS, roadAfforded, roadCost, roadFor, type RoadId, type RoadItem, roadPay, type RoadPlan, roadPlan, TIER_PAY, tierOpen
+} from '../../emberRoads';
+import { iconSvg } from '../../icons';
+import { heroLevel, type SaveState } from '../../progression';
+import { embersIcon, embersPurse, openEmbers } from '../embers';
+import { heroFigure } from '../heroFigure';
+import { crowded, inOrder, openRoster } from '../heroPicker';
+import { amount, RESOURCES, resourceIcon } from '../resources';
+
+export const TIERS = ['I', 'II', 'III'] as const;
+
+export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
+  let plan: RoadPlan = roadPlan(save);
+  /** The page the player came from, and goes back to. */
+  let from: 'modes' | 'hub' = 'modes';
+
+  function render() {
+    const road = EMBER_ROADS[plan.id];
+    const { name } = RESOURCES[road.item];
+    const short = roadCost(plan) - embersAt(save.embers, Date.now()).held;
+    host.innerHTML = `<div class="screen roads">
+      <div class="key" style="background-image:url(${road.art})"></div>
+      <div class="dark"></div>
+      <button type="button" class="hub-tab screen-back" id="s-menu">‹ ${from === 'hub' ? 'Heroes' : 'Roads'}</button>
+      ${embersPurse(save)}
+      <div class="roads-page z">
+        <nav class="roads-places" aria-label="Ember Roads">${ROAD_IDS.map((id) => {
+          const { name: place, item } = EMBER_ROADS[id];
+          return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
+            ${resourceIcon(item, 30)}<span>${place}<small>${amount(save[item])} ${RESOURCES[item].name} held</small></span></button>`;
+        }).join('')}</nav>
+        <div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
+          const hero = makeHero(id, 0);
+          return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
+        }).join('')}</div>
+        <section class="roads-plan">
+          <div class="roads-choice" role="group" aria-label="Tier">${TIERS.map((numeral, i) => {
+            const open = tierOpen(save, i + 1);
+            return `<button type="button" class="hub-chip${plan.tier === i + 1 ? ' sel' : ''}" data-tier="${i + 1}" aria-pressed="${plan.tier === i + 1}"${open ? '' : ` disabled aria-label="Tier ${numeral}, opens after Act ${numeral}"`}>
+              Tier ${numeral}<small>${open ? `${TIER_PAY[i]} ${name}` : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;
+          }).join('')}</div>
+          <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
+            `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
+          <p class="roads-pay" aria-live="polite">${resourceIcon(road.item, 34)}<strong>+${roadPay(plan)}</strong> ${name}</p>
+          <footer>
+            <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers<small>${short > 0 ? `${amount(short)} more needed` : 'Only if you win'}</small></span></span>
+            <button type="button" class="btn" id="r-out"${short > 0 ? ' disabled' : ''}>Set Out</button>
+          </footer>
+        </section>
+      </div>
+    </div>`;
+
+    const press = (selector: string, act: (button: HTMLButtonElement) => void) => {
+      for (const button of host.querySelectorAll<HTMLButtonElement>(selector)) button.addEventListener('click', () => act(button));
+    };
+    press('#s-menu', back);
+    press('#s-embers', () => { sound.playModal(); openEmbers(save); });
+    press('[data-road]', ({ dataset }) => { sound.playTab(); change({ id: dataset.road as RoadId }, `[data-road="${dataset.road}"]`); });
+    press('[data-tier]', ({ dataset }) => { sound.playToggle(); change({ tier: Number(dataset.tier) }, `[data-tier="${dataset.tier}"]`); });
+    press('[data-times]', ({ dataset }) => { sound.playToggle(); change({ times: Number(dataset.times) }, `[data-times="${dataset.times}"]`); });
+    press('[data-seat]', ({ dataset }) => {
+      const seat = Number(dataset.seat);
+      sound.playModal();
+      openRoster(save, crowded(inOrder(save, save.ownedHeroes, true)), plan.party[seat], () => sound.playTab(), (id) => { sound.playCardSelect(); seatHero(seat, id); });
+    });
+    press('#r-out', () => {
+      if (!roadAfforded(save, plan)) return;
+      sound.playDepart();
+      keep();
+      engine.startRoad(plan);
+    });
+  }
+
+  const keep = () => { save.road = { ...plan, party: [...plan.party] }; persist(); };
+
+  function change(next: Partial<RoadPlan>, focus: string) {
+    plan = { ...plan, ...next };
+    keep();
+    render();
+    host.querySelector<HTMLButtonElement>(focus)?.focus({ preventScroll: true });
+  }
+
+  /** Someone already in the party trades places. */
+  function seatHero(seat: number, id: HeroId) {
+    const party = [...plan.party];
+    const at = party.indexOf(id);
+    if (at >= 0) party[at] = party[seat];
+    party[seat] = id;
+    change({ party }, `[data-seat="${seat}"]`);
+  }
+
+  function back() {
+    sound.playTab();
+    if (from === 'hub') engine.openHub();
+    else engine.openModes();
+  }
+
+  return {
+    enter() {
+      plan = roadPlan(save);
+      // Opens on as many rewards as the Embers still cover.
+      while (plan.times > 1 && !roadAfforded(save, plan)) plan.times--;
+      render();
+    },
+    back,
+    /** Opens the way to one item, from the hero who needs it. */
+    openFor(item: RoadItem) {
+      save.road = roadPlan(save, roadFor(item));
+      from = 'hub';
+      engine.openRoads();
+    },
+    open() { from = 'modes'; save.lastMode = 'roads'; engine.openRoads(); }
+  };
+}

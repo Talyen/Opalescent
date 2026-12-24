@@ -14,6 +14,7 @@ import { type Rng, runRng, type SeededRng, seededRng } from './rng';
 import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS } from './deeps';
 import { DAILY_NAME, type DailyPlan } from './daily';
 import type { Trial } from './trial';
+import { EMBER_ROADS, type RoadPlan } from './emberRoads';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
 import { type Speech, Voices } from './voices';
@@ -366,6 +367,8 @@ export class CombatEngine {
   daily: string | null = null;
   /** The featured hero's trial being fought. One battle, outside any run. */
   trial: Trial | null = null;
+  /** The Ember Road being fought. One battle, outside any run. */
+  road: RoadPlan | null = null;
   /** Where the dice stood before a daily run borrowed them. */
   private ownDice: [number, number] | null = null;
   /** The Drowned Kings: whether an enemy has risen this battle. */
@@ -742,6 +745,31 @@ export class CombatEngine {
     this.enterStop('battle');
   }
 
+  /** Opens the choice of an Ember Road. */
+  openRoads() {
+    this.clearScreen();
+    this.heroes = [];
+    this.screen = 'roads';
+    this.emit();
+  }
+
+  /** Begins an Ember Road with the chosen party and everything they have bought. Nothing it does is saved as a run. */
+  startRoad(road: RoadPlan) {
+    this.resetRun();
+    this.road = { ...road, party: [...road.party] };
+    this.act = road.tier;
+    this.heroes = road.party.map((id, i) => {
+      const hero = makeHero(id, PARTY_SLOTS[i]);
+      this.heroModifier?.(hero);
+      return hero;
+    }).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.leaderId = road.party[0];
+    this.enterStop('battle');
+  }
+
+  /** A single battle that belongs to no run. */
+  get outing() { return this.trial !== null || this.road !== null; }
+
   /** Begins a run at the choice of a leader. */
   startNewRun() {
     this.resetRun();
@@ -968,6 +996,7 @@ export class CombatEngine {
     this.deep = null;
     this.daily = null;
     this.trial = null;
+    this.road = null;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -1050,7 +1079,8 @@ export class CombatEngine {
     const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health;
     const { foes } = this.fixed;
     const enemies =
-      foes ? makeFoes(foes, health)
+      this.road ? this.roadFoes(this.road)
+      : foes ? makeFoes(foes, health)
       : kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng())
       : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
     // Never outnumbered: no more enemies than living heroes, and never more than three.
@@ -1063,6 +1093,12 @@ export class CombatEngine {
     this.rebuildTurnQueue();
     if (kind === 'boss') void this.announceBoss(this.runGeneration);
     else void this.advanceToNextTurn(this.runGeneration);
+  }
+
+  private roadFoes({ id, tier }: RoadPlan) {
+    const { packs, health } = EMBER_ROADS[id];
+    const pool = packs[tier - 1];
+    return makeFoes(pool[Math.floor(this.packRng() * pool.length)], health[tier - 1]);
   }
 
   /** An act boss names itself before the first turn, on the same banner as its second phase. */
@@ -1102,10 +1138,10 @@ export class CombatEngine {
 
   /** What follows a won battle: a recruit, spoils, a curio, or the end of the run. */
   private afterBattle() {
-    if (this.trial) {
+    if (this.outing) {
       this.checkpoint = null;
       this.screen = 'victory';
-      this.react('boss', this.heroes.filter((h) => h.id === this.trial?.hero));
+      this.react('boss', this.trial ? this.heroes.filter((h) => h.id === this.trial?.hero) : this.heroes);
       this.emit();
       return;
     }
@@ -1822,7 +1858,6 @@ export class CombatEngine {
       if (!(await this.wait(1000, gen))) return;
       this.isBusy = false;
       this.stats.battlesWon += 1;
-      if (this.deep) this.stats.deepWins = (this.stats.deepWins ?? 0) + 1;
       this.recordBattle();
       this.afterBattle();
       return;

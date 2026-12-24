@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closedOffers } from './achievements';
 import { makeHero } from './content';
-import { DEEPS, SWORD_TURNS } from './deeps';
+import { SWORD_TURNS } from './deeps';
 import { CombatEngine, sanityAfterOffer, type TestSetup } from './engine';
 import { bankRunRewards, defaultSave, openWays } from './progression';
 import { REWARDS } from './rewards';
@@ -197,27 +197,22 @@ describe('the Drowned Kings', () => {
     expect(engine.screen).toBe('reward');
   });
 
-  it('pays twice for its battles and boss, and its first clear once', () => {
-    const run = (deep: boolean) => {
-      const save = { ...defaultSave(), clearedActs: [1, 2, 3] };
-      const engine = new CombatEngine({ ...runRng(3), delay: never });
-      engine.heroes = [makeHero('hero_duelist', 1)];
-      engine.leaderId = 'hero_duelist';
-      engine.stats.battlesWon = 10;
-      engine.stats.bossesDefeated = [1, 2];
-      if (deep) Object.assign(engine.stats, { deepWins: 5, deepsCleared: ['drowned_kings'] });
-      engine.screen = 'retreat';
-      const first = bankRunRewards(save, engine, () => 0);
-      const second = bankRunRewards(save, engine, () => 0);
-      return { first, second };
-    };
-    const known = run(false);
-    const deep = run(true);
-    expect(deep.first.xp - known.first.xp).toBe(5 * 15 + DEEPS.drowned_kings.act * 20);
-    expect(deep.first.ingots).toBeGreaterThan(known.first.ingots);
-    expect(deep.first.crests).toBeGreaterThan(known.first.crests);
-    // Clearing it leaves one reward to claim, once.
-    expect(deep.first.claims).toContainEqual({ id: 'feat:drowned_kings', pay: { opals: 40 } });
-    expect(deep.second.claims).toEqual([]);
+  it('guards a chest of its own once a week, and pays its first clear once', () => {
+    const save = { ...defaultSave(), clearedActs: [1, 2, 3] };
+    const engine = new CombatEngine({ ...runRng(3), delay: never });
+    engine.heroes = [makeHero('hero_duelist', 1)];
+    engine.leaderId = 'hero_duelist';
+    Object.assign(engine.stats, { battlesWon: 10, bossesDefeated: [1, 2], deepsCleared: ['drowned_kings'] });
+    engine.screen = 'retreat';
+    const bank = (day: number) => bankRunRewards(save, engine, () => 0, new Date(2026, 11, day)).claims;
+    const chest = { id: 'deep:drowned_kings', pay: { tomes: 20, ingots: 20, crests: 20 } };
+    const first = bank(22);
+    expect(first).toContainEqual({ id: 'feat:drowned_kings', pay: { opals: 40 } });
+    expect(first).toContainEqual(expect.objectContaining(chest));
+    // The next day has only its own daily goals to add.
+    expect(bank(23).filter((c) => !c.id.startsWith('goal:'))).toEqual([]);
+    const later = bank(29);
+    expect(later).toContainEqual(expect.objectContaining(chest));
+    expect(later.map((c) => c.id)).not.toContain('feat:drowned_kings');
   });
 });

@@ -44,7 +44,7 @@ describe('progression', () => {
   it('levels heroes, upgrades signature weapons, and equips charms with flat bonuses', () => {
     const save = defaultSave();
     expect(equipCharm(save, 'hero_duelist', 'glass_bead'), 'charms wait for Level 2').toBe(false);
-    save.xp = 300;
+    save.tomes = 300;
     save.ingots = 20;
     expect(levelUpHero(save, 'hero_duelist')).toBe(true);
     expect(heroLevel(save, 'hero_duelist')).toBe(2);
@@ -136,13 +136,13 @@ describe('progression', () => {
       return { gilded, rest };
     };
     const proven = enter();
-    save.xp = LEVEL_COSTS[5] + LEVEL_COSTS[6];
+    save.tomes = LEVEL_COSTS[5] + LEVEL_COSTS[6];
     expect(levelUpHero(save, 'hero_crimson')).toBe(true);
     expect(enter()).toEqual({ gilded: true, rest: proven.rest });
     expect(canHoldTitle(save, 'hero_crimson')).toBe(false);
     expect(levelUpHero(save, 'hero_crimson')).toBe(true);
     expect(canHoldTitle(save, 'hero_crimson')).toBe(true);
-    expect([levelUpHero(save, 'hero_crimson'), save.xp]).toEqual([false, 0]);
+    expect([levelUpHero(save, 'hero_crimson'), save.tomes]).toEqual([false, 0]);
 
     save.crests = RANK_COSTS.reduce<number>((sum, cost) => sum + cost, 0);
     for (let i = 0; i < 5; i++) expect(raiseRank(save, 'hero_crimson')).toBe(true);
@@ -231,10 +231,9 @@ describe('progression', () => {
     expect(save.limitedGuaranteed).toBe(false);
   });
 
-  it('banks Tomes, Ingots, Crests, boss chests and Opals on retreat or victory', () => {
+  it('leaves boss chests and goals to claim on retreat or victory, and pays nothing directly', () => {
     const save = defaultSave();
-    const startXp = save.xp;
-    const startOpals = save.opals;
+    const held = { tomes: save.tomes, ingots: save.ingots, crests: save.crests, opals: save.opals };
     const engine = new CombatEngine();
     engine.startWithParty('battle');
     engine.stats.battlesWon = 4;
@@ -243,16 +242,14 @@ describe('progression', () => {
 
     const summary = bankRunRewards(save, engine, () => 0);
     expect(summary.outcome).toBe('retreat');
-    expect(summary.xp).toBeGreaterThan(0);
     expect(summary.chests).toEqual([1]);
     // Both daily goals, then the chest with its first clear. They wait to be claimed, and the same run again adds none.
     const opals = (id: string) => summary.claims.find((c) => c.id === id)?.pay.opals;
     expect(['goal:battles', 'goal:boss', 'chest:1'].map(opals)).toEqual([40, 40, 80]);
+    expect(summary.claims.find((c) => c.id === 'chest:1')?.pay).toMatchObject({ tomes: 10, ingots: 10, crests: 10 });
     expect(summary.charmFound).toBeTruthy();
-    expect(save.xp).toBe(startXp + summary.xp);
-    expect(save.opals).toBe(startOpals);
+    expect(save).toMatchObject(held);
     const again = bankRunRewards(save, engine, () => 0);
-    expect(again.xp).toBe(summary.xp);
     expect(again.claims).toEqual([]);
   });
 
@@ -307,6 +304,8 @@ describe('summoning', () => {
     // Summons made before weapons could come gave plain Materials, now Crests.
     const old = { at: 1, banner: 'standard', materials: 3 };
     expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], summons: [old] } }))!.summons[0]).toMatchObject({ at: 1, crests: 3 });
+    // Tomes used to be counted as XP, 20 to each. The last one is never lost.
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], xp: 777 } }))!.tomes).toBe(39);
     // Materials used to buy either, so an older save keeps all of them as both.
     expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], materials: 30 } }))).toMatchObject({ ingots: 30, crests: 30 });
   });
@@ -342,7 +341,7 @@ describe('summoning', () => {
 
 describe('exported progress', () => {
   it('comes back as it was', () => {
-    const save = { ...defaultSave(), xp: 5, opals: PULL_COST * 3 };
+    const save = { ...defaultSave(), tomes: 7, opals: PULL_COST * 3 };
     summon(save, 'limited', 2, () => 0.99, 9);
     expect(readSave(encodeSave(save))).toEqual(JSON.parse(JSON.stringify(save)));
   });
@@ -361,10 +360,10 @@ describe('exported progress', () => {
       expect(readSave(text), text).toBeNull();
     }
     const save = readSave(JSON.stringify({ game: 'opalescent', save: {
-      ownedHeroes: [...ROSTER, 'hero_nobody'], xp: -4, heroLevels: { hero_duelist: 99, hero_nobody: 2 }, summons: [{ at: 'x' }, null]
+      ownedHeroes: [...ROSTER, 'hero_nobody'], tomes: -4, heroLevels: { hero_duelist: 99, hero_nobody: 2 }, summons: [{ at: 'x' }, null]
     } }))!;
     expect(save.ownedHeroes).toEqual([...ROSTER]);
-    expect(save.xp).toBeGreaterThanOrEqual(0);
+    expect(save.tomes).toBeGreaterThanOrEqual(0);
     expect(save.heroLevels).toEqual({ hero_duelist: 7 });
     expect(save.summons).toEqual([]);
   });

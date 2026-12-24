@@ -10,6 +10,7 @@ import { PLACES } from '../../discoveries';
 import { heroDot, type HeroSection as Section, lookAtHero, lookAtSummon, menuDots, sectionDot } from '../../attention';
 import { type Claim, takeClaims } from '../../claims';
 import type { CombatEngine } from '../../engine';
+import type { RoadItem } from '../../emberRoads';
 import { iconSvg } from '../../icons';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
@@ -50,7 +51,8 @@ export function createHubScreen(
   save: SaveState,
   onSaveChanged: () => void,
   /** Moves from one page to another in place. */
-  turn: (draw: () => void) => void
+  turn: (draw: () => void) => void,
+  openRoad: (item: RoadItem) => void
 ) {
   let tab: HubTab = 'roster';
   let bannerKind: BannerKind = 'limited';
@@ -97,7 +99,7 @@ export function createHubScreen(
   }
 
   /** What each page can spend, held once in the corner where players of the genre look for it. */
-  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['xp', 'ingots', 'crests'], banner: ['opals'], goals: ['xp', 'ingots', 'crests', 'opals'] };
+  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['tomes', 'ingots', 'crests'], banner: ['opals'], goals: ['tomes', 'ingots', 'crests', 'opals'] };
   const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}" data-held="${key}" data-amount="${save[key]}">${resourceIcon(key)}<b>${amount(save[key])}</b></span>`).join('');
 
   const PAGES: readonly (readonly [HubTab, string])[] = [['roster', 'Heroes'], ['banner', 'Summon'], ['goals', 'Goals']];
@@ -130,9 +132,11 @@ export function createHubScreen(
     if (!owns(selectedHero)) return `<footer><button type="button" class="btn" id="h-recruit">Summon</button></footer>`;
     if (maxed) return '<footer><span class="hub-max">Complete</span></footer>';
     const short = save[resource] < cost;
+    // Short of the price, the button leads to where the rest is earned.
     return `<footer>
       ${costLine(resource, cost)}
-      <button type="button" class="btn" id="${id}" ${short ? 'disabled' : ''}>${label}</button>
+      ${short && dailyOpen(save) ? `<button type="button" class="btn" data-get="${resource}">Get ${RESOURCES[resource].name}</button>`
+        : `<button type="button" class="btn" id="${id}" ${short ? 'disabled' : ''}>${label}</button>`}
     </footer>`;
   }
 
@@ -153,7 +157,7 @@ export function createHubScreen(
       ${track(levelGrowth(selectedHero).filter(({ at }) => lv < PROVEN_LEVEL ? at <= PROVEN_LEVEL : at > CHARM_LEVEL), lv, 'Level')}
       ${canHoldTitle(save, selectedHero)
         ? `<footer><button type="button" class="btn btn-quiet" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button></footer>`
-        : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'xp', maxed)}`;
+        : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'tomes', maxed)}`;
   }
 
   function weaponPanel(): string {
@@ -179,7 +183,7 @@ export function createHubScreen(
     return `<div class="hub-charms">${rows}</div>
       ${!owns(selectedHero) ? '' : !ready ? `<p class="hub-note">A hero can wear a charm from Level ${CHARM_LEVEL}</p>`
         : CHARMS.every(({ id }) => save.ownedCharms.includes(id)) ? '' : '<p class="hub-note">More are found on runs</p>'}
-      ${owns(selectedHero) ? '' : action('', '', 0, 'xp', false)}`;
+      ${owns(selectedHero) ? '' : action('', '', 0, 'tomes', false)}`;
   }
 
   function skillsPanel(): string {
@@ -327,6 +331,10 @@ export function createHubScreen(
     host.querySelectorAll<HTMLButtonElement>('[data-section]').forEach((btn) => {
       btn.addEventListener('click', () => chooseSection(btn.dataset.section as Section));
     });
+    host.querySelector<HTMLButtonElement>('[data-get]')?.addEventListener('click', ({ currentTarget }) => {
+      sound.playTab();
+      openRoad((currentTarget as HTMLElement).dataset.get as RoadItem);
+    });
     host.querySelector('#h-level')?.addEventListener('click', () => {
       if (!canLevel(save, selectedHero)) return;
       const closed = closedOffers(save);
@@ -449,7 +457,7 @@ export function createHubScreen(
   }
 
   function claim(which: readonly Claim[], icons: NodeListOf<Element>) {
-    const before = { xp: save.xp, ingots: save.ingots, crests: save.crests, opals: save.opals };
+    const before = { tomes: save.tomes, ingots: save.ingots, crests: save.crests, opals: save.opals };
     const lifted = lift(icons);
     takeClaims(save, which);
     sound.playGrow();

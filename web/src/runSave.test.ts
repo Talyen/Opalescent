@@ -70,7 +70,7 @@ describe('saved runs', () => {
     later.abandonRun(save.run!);
     expect(later.screen).toBe('retreat');
     expect(later.checkpoint).toBeNull();
-    expect(bankRunRewards(save, later).xp).toBe(30);
+    expect(bankRunRewards(save, later).outcome).toBe('retreat');
   });
 
   it('preserves boss defeat in the post-boss checkpoint and saves descent choices', async () => {

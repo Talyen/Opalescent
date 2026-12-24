@@ -1,5 +1,6 @@
 // Headless run simulator for balance checks. Drives the real CombatEngine with a seeded
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
+import { ROAD_IDS, type RoadPlan } from './emberRoads';
 import { chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { dailyPlan } from './daily';
@@ -7,7 +8,7 @@ import { CombatEngine, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } f
 import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_HERO_RANK, MAX_WEAPON_TIER, type SaveState } from './progression';
 import { ACHIEVEMENTS, closedOffers } from './achievements';
 import { isStory, planStory } from './stories';
-import { runRng } from './rng';
+import { runRng, seededRng } from './rng';
 import { readRun } from './runSave';
 import type { AbilityKind, DeepId, RewardId } from './types';
 
@@ -101,6 +102,8 @@ export interface SimOptions {
   deeps?: readonly DeepId[];
   /** Play the daily run of this day, such as 2026-12-22. */
   daily?: string;
+  /** Fight this one Ember Road battle instead of a run. */
+  road?: RoadPlan;
   /** Carry whatever burden an act boss leaves. */
   burden?: boolean;
   /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
@@ -155,7 +158,8 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     return fresh;
   };
   let engine = makeEngine(seed);
-  if (options.daily) engine.startDaily(dailyPlan(options.daily));
+  if (options.road) engine.startRoad(options.road);
+  else if (options.daily) engine.startDaily(dailyPlan(options.daily));
   else {
     engine.startNewRun();
     engine.chooseHero(options.leader ?? ROSTER[0]);
@@ -318,4 +322,23 @@ export function summarize(campChoice: CampChoice, results: RunResult[]): SimSumm
     avgMinutes: avg((r) => r.minutes, wins),
     openRate: avg((r) => Number(r.opened))
   };
+}
+
+/** Every Ember Road at every tier, with a different party of three for each seed. */
+export async function simulateRoads(runs: number, firstSeed: number, options: Pick<SimOptions, 'policy' | 'upgrades'>) {
+  const rows = [];
+  for (const id of ROAD_IDS) {
+    for (const tier of [1, 2, 3]) {
+      const results: RunResult[] = [];
+      for (let seed = firstSeed; seed < firstSeed + runs; seed++) {
+        const rng = seededRng(seed);
+        const party = ROSTER.map((hero) => ({ hero, at: rng() })).sort((a, b) => a.at - b.at).slice(0, 3).map(({ hero }) => hero);
+        results.push(await simulateRun(seed, { ...options, campChoice: 'brazier', road: { id, tier, times: 1, party } }));
+      }
+      const wins = results.filter((r) => r.outcome === 'victory');
+      const avg = (f: (r: RunResult) => number) => wins.reduce((sum, r) => sum + f(r), 0) / Math.max(1, wins.length);
+      rows.push({ road: id, tier, runs, 'win %': (100 * wins.length / runs).toFixed(1), 'rounds (wins)': avg((r) => r.rounds).toFixed(1), 'minutes (wins)': avg((r) => r.minutes).toFixed(1) });
+    }
+  }
+  return rows;
 }

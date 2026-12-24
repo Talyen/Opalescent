@@ -14,6 +14,7 @@ import { el, formatLines, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 import type { SaveState } from '../progression';
 import { trialName } from '../trial';
+import { EMBER_ROADS } from '../emberRoads';
 import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
 import { setPaused } from './pause';
 import { openSettings } from './settingsSheet';
@@ -21,8 +22,8 @@ import { openSettings } from './settingsSheet';
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
   onLayoutChange: () => void;
-  /** Leaves a trial for the banner it came from. */
-  leaveTrial: () => void;
+  /** Leaves a trial for its banner, or an Ember Road for the choice of one. */
+  leaveOuting: () => void;
 }
 
 export type Modals = ReturnType<typeof createModals>;
@@ -155,8 +156,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       return;
     }
     closeProfile();
-    const { trial } = engine;
-    const started = engine.checkpoint !== null && !trial;
+    const { trial, road } = engine;
+    const started = engine.checkpoint !== null && !engine.outing;
     setPaused('menu', true);
     const { bearer, deep } = engine;
     // The rule of the place and the burden come first: they change how the curios below are used.
@@ -173,13 +174,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       },
       html: `<section class="pause z">
         <div class="pause-menu">
-          <h2>${trial ? trialName(trial) : engine.daily ? DAILY_NAME : `Act ${['I', 'II', 'III'][Math.min(engine.act, FINAL_ACT) - 1]}`}</h2>
-          ${trial ? '' : pathMarks(engine)}
+          <h2>${trial ? trialName(trial) : road ? EMBER_ROADS[road.id].name : engine.daily ? DAILY_NAME : `Act ${['I', 'II', 'III'][Math.min(engine.act, FINAL_ACT) - 1]}`}</h2>
+          ${engine.outing ? '' : pathMarks(engine)}
           <div class="menu-actions">
             <button type="button" id="m-resume" data-close data-autofocus>Resume</button>
             <button type="button" id="m-settings">Settings</button>
             <button type="button" id="m-help">How to Play</button>
-            ${trial ? '<button type="button" id="m-leave">Leave Trial</button>' : '<button type="button" id="m-title">Main Menu</button>'}
+            ${engine.outing ? `<button type="button" id="m-leave">Leave ${trial ? 'Trial' : 'Battle'}</button>` : '<button type="button" id="m-title">Main Menu</button>'}
             ${started ? '<button type="button" class="danger" id="m-abandon">Abandon Run</button>' : ''}
           </div>
         </div>
@@ -204,14 +205,14 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     press('#m-leave', () => {
       sound.playTab();
       closeDialogs();
-      hooks.leaveTrial();
+      hooks.leaveOuting();
     });
     // Ending the run asks once, in place: the first press turns the row into the question.
     press('#m-abandon', (button) => {
       if (!button.classList.contains('armed')) {
         sound.playDeny();
         button.classList.add('armed');
-        button.textContent = engine.screen === 'battle' ? 'Abandon and earn nothing?' : 'Abandon this run?';
+        button.textContent = engine.screen === 'battle' ? 'Abandon as a defeat?' : 'Abandon this run?';
         return;
       }
       sound.playConfirm();

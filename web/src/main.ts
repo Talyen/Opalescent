@@ -34,7 +34,9 @@ import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
 import { bankTrial } from './trial';
-import { renderResult, renderTrial } from './ui/screens/result';
+import { bankRoad } from './emberRoads';
+import { createRoadsScreen } from './ui/screens/roads';
+import { renderResult, renderRoad, renderTrial } from './ui/screens/result';
 import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
 import { QA } from './qa/mode';
@@ -139,9 +141,10 @@ async function bootstrap() {
     () => debugEntry || save.lessons.includes('cast'));
   const onLayoutChange = () => { if (engine.screen === 'battle') battleHud.render(); };
   bindDialogs(modalL, [screens], onLayoutChange);
-  modals = createModals(ctx, modalL, save, { onLayoutChange, leaveTrial: () => hubScreen.openFeatured() });
+  modals = createModals(ctx, modalL, save, { onLayoutChange, leaveOuting: () => (engine.road ? engine.openRoads() : hubScreen.openFeatured()) });
   const renderOverlays = createOverlays(engine, stage, overlay);
-  const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine, passages.turn);
+  const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine, passages.turn, (item) => roadsScreen.openFor(item));
+  const roadsScreen = createRoadsScreen(engine, screens, save, () => persistSave(save));
   const titleScreen = createTitleScreen(engine, screens, save, hubScreen, () => persistSave(save));
   const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
@@ -152,7 +155,7 @@ async function bootstrap() {
     if (!engine.trial) track(engine, path);
   };
   let lastSpoils: RunSpoilsSummary | null = null;
-  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save);
+  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save, roadsScreen.open);
 
   // Default to Play or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
@@ -169,10 +172,10 @@ async function bootstrap() {
   // ---------- Frame sync ----------
   let current: string | null = null;
   let lastScreen: string | null = null;
-  const isRunScreen = (screen: string) => !['title', 'hub', 'collections', 'modes'].includes(screen);
+  const isRunScreen = (screen: string) => !['title', 'hub', 'collections', 'modes', 'roads'].includes(screen);
   /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
   function saveRun() {
-    if (debugEntry || engine.trial || !isRunScreen(engine.screen)) return;
+    if (debugEntry || engine.outing || !isRunScreen(engine.screen)) return;
     const slot = engine.daily ? 'dailyRun' : 'run';
     if (save[slot] === engine.checkpoint) return;
     save[slot] = engine.checkpoint;
@@ -243,10 +246,17 @@ async function bootstrap() {
         collections.open();
       } else if (engine.screen === 'hub') {
         hubScreen.render();
+      } else if (engine.screen === 'roads') {
+        roadsScreen.enter();
       } else if (atEvent) {
         // Any choice belongs to a run in progress, so the last result is over.
         lastSpoils = null;
         eventScreen.enter();
+      } else if (engine.road) {
+        const paid = bankRoad(save, engine);
+        if (paid) syncSaveToEngine();
+        if (paid) persistSave(save);
+        renderRoad(engine, screens, wonBackdrop, save, paid, hubScreen);
       } else if (engine.trial) {
         const paid = bankTrial(save, engine);
         if (paid) persistSave(save);

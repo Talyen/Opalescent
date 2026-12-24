@@ -5,6 +5,8 @@ import { KEYWORDS } from './keywords';
 import { look, morrowArt } from './look';
 import type { Ability, AbilityEffect, Combatant, CombatantStatus, EncounterId, EnemyTargeting } from './types';
 
+/** The battlefield of one Ember Road, which no other battle uses. */
+export const STACKS = 'assets/bg/bg_whispering_stacks.webp';
 // Keep the pool order stable for seeded replays.
 export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
   'assets/bg/bg_ash_toll.webp':      { key: 0xffae78, ambient: 0xae98aa, shade: 0x201325, dx:  0.035, depth: 0.24, softness: 2.6, opacity: 0.56 },
@@ -14,9 +16,12 @@ export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
   'assets/bg/bg_widows_haven.webp':  { key: 0xc2e6df, ambient: 0x90abae, shade: 0x101d21, dx: -0.055, depth: 0.15, softness: 4.5, opacity: 0.42 },
   'assets/bg/bg_saffron_downs.webp': { key: 0xffca78, ambient: 0xb39aaa, shade: 0x291423, dx:  0.145, depth: 0.23, softness: 2.5, opacity: 0.54 },
   'assets/bg/bg_glass_kilns.webp':   { key: 0xffbb97, ambient: 0x879bca, shade: 0x11152a, dx: -0.105, depth: 0.19, softness: 3.2, opacity: 0.50 },
-  'assets/bg/bg_drowned_kings.webp': { key: 0xc3f2e1, ambient: 0x98b9bd, shade: 0x203037, dx: -0.075, depth: 0.17, softness: 4.0, opacity: 0.41 }
+  'assets/bg/bg_drowned_kings.webp': { key: 0xc3f2e1, ambient: 0x98b9bd, shade: 0x203037, dx: -0.075, depth: 0.17, softness: 4.0, opacity: 0.41 },
+  [STACKS]:                          { key: 0xcfe6da, ambient: 0x9a9cc0, shade: 0x0d0e1c, dx:  0.020, depth: 0.16, softness: 3.4, opacity: 0.52 }
 };
-export const BATTLE_BACKGROUNDS = Object.keys(LANDSCAPE_LIGHTS);
+export const LANDSCAPES = Object.keys(LANDSCAPE_LIGHTS);
+/** Where the battles of a run can fall. */
+export const BATTLE_BACKGROUNDS = LANDSCAPES.filter((path) => path !== STACKS);
 
 export const emptyStatus = (): CombatantStatus => ({
   armor: 0, forge: 0, thorns: 0, burn: 0, poison: 0, bleed: 0,

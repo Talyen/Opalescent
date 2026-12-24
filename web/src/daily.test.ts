@@ -101,7 +101,6 @@ describe('Today’s Road', () => {
     // The prize waits on Goals, so only the first win leaves one and neither banks it.
     const prizes = [first, second].map((r) => r.claims.filter((c) => c.id === 'road').map((c) => c.pay));
     expect(prizes).toEqual([[DAILY_PRIZE], []]);
-    expect(first.xp).toBe(second.xp);
     expect((await win(40)).daily).toMatchObject({ rounds: 40, best: 24 });
     expect((await win(40, '2026-12-23')).daily).toMatchObject({ best: 40, first: true });
     expect([save.clearedActs, save.goals.chests, save.goals.leaders]).toEqual([[], [], []]);

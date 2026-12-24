@@ -1,5 +1,6 @@
 import { dailyPlan } from './daily';
 import { DEEPS } from './deeps';
+import { EMBER_ROADS } from './emberRoads';
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { reducedMotion, settings } from './settings';
 import { formationFor, slotX, stageSlot } from './staging';
@@ -148,8 +149,8 @@ export class BattleStage {
   fixedBackdrop: string | null = null;
 
   private pickBackdrop() {
-    const { deep, daily } = this.engine;
-    return this.fixedBackdrop ?? (daily ? dailyPlan(daily).art : deep ? DEEPS[deep].art : null) ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
+    const { deep, daily, road } = this.engine;
+    return this.fixedBackdrop ?? (road ? EMBER_ROADS[road.id].art : daily ? dailyPlan(daily).art : deep ? DEEPS[deep].art : null) ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
   }
 
   private async changeBackdrop() {
@@ -431,7 +432,7 @@ export class BattleStage {
     // Load behind the Pick 3 or result screen. A menu restart skips those
     // screens, but a new battle still replaces the enemy roster.
     const roster = isBattle ? this.engine.enemies : null;
-    const road = this.engine.daily ?? this.engine.deep;
+    const road = this.engine.road?.id ?? this.engine.daily ?? this.engine.deep;
     if (this.backdropEnemies && this.backdropEnemies !== roster) {
       // Release each departing pack's decoders and shared compressed strips.
       for (const { id, spritePath } of this.backdropEnemies) {

@@ -3,12 +3,14 @@
 import { ACHIEVEMENTS } from '../../achievements';
 import { type Claim, claimed, featPay, type Pay, STEPS, type StepId } from '../../claims';
 import { heroArt, type HeroId, makeEnemy, makeHero, weaponArt } from '../../content';
+import { DEEPS } from '../../deeps';
+import type { DeepId } from '../../types';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
 import { PLACES } from '../../discoveries';
 import { ACT_BOSSES } from '../../enemies';
 import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalId, goalProgress, GOALS, resetsIn } from '../../goals';
 import { iconSvg } from '../../icons';
-import { CHARMS, dailyOpen, DAILY_PRIZE, type SaveState } from '../../progression';
+import { CHARMS, chestItems, dailyOpen, DAILY_PRIZE, type SaveState } from '../../progression';
 import { featuredHero } from '../../banners';
 import { TRIAL_OPALS, trialName, trialPlan, trialWon } from '../../trial';
 import { inOrder } from '../heroPicker';
@@ -25,7 +27,7 @@ const ACTS = ['I', 'II', 'III'];
 const STEPS_AHEAD = 3;
 
 const tabOf = ({ id }: Claim): GoalTab =>
-  id.startsWith('step:') ? 'steps' : id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id === 'goal:leaders' || id === 'trial' ? 'weekly' : 'daily';
+  id.startsWith('step:') ? 'steps' : id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id.startsWith('deep:') || id === 'goal:leaders' || id === 'trial' ? 'weekly' : 'daily';
 
 export const goalTabs = (save: SaveState): GoalTab[] =>
   (Object.keys(TABS) as GoalTab[]).filter((tab) => tab !== 'steps' || STEPS.some(({ id }) => !claimed(save, `step:${id}`)));
@@ -36,7 +38,7 @@ export function firstTab(save: SaveState): GoalTab {
   return tabs.find((tab) => save.claims.ready.some((c) => tabOf(c) === tab)) ?? tabs[0];
 }
 
-const pays = (pay: Pay) => `<span class="goal-pay">${(['xp', 'ingots', 'crests', 'opals'] as Resource[]).filter((key) => pay[key]).map((key) =>
+const pays = (pay: Pay) => `<span class="goal-pay">${(['tomes', 'ingots', 'crests', 'opals'] as Resource[]).filter((key) => pay[key]).map((key) =>
   `<strong data-pays="${key}" role="img" aria-label="${amount(pay[key]!)} ${RESOURCES[key].name}">${resourceIcon(key, 26)}${amount(pay[key]!)}</strong>`).join('')}</span>`;
 const DONE = `<span class="goal-check" role="img" aria-label="Claimed">${iconSvg('check', { size: 26 })}</span>`;
 
@@ -53,7 +55,7 @@ function goalArt(save: SaveState, id: string, now: Date): string {
     boss: () => makeEnemy(ACT_BOSSES[0].boss, 0).portraitPath, road: () => dailyPlan(today(now)).art,
     trial: () => makeHero(trialPlan(now).hero, 0).portraitPath
   };
-  return (id.startsWith('chest:') ? art.boss : art[id.replace(/^(step|goal):/, '')])();
+  return id.startsWith('deep:') ? DEEPS[id.slice(5) as DeepId].art : (id.startsWith('chest:') ? art.boss : art[id.replace(/^(step|goal):/, '')])();
 }
 
 export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): string {
@@ -79,7 +81,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
   // each list asks only about its own.
   const since = tab === 'daily' ? current.day : current.week;
   const earlier = ready.filter((c) => c.on && c.on !== since && tabOf(c) === tab).map((claim): Row => ({
-    title: claim.id === 'road' ? `Win ${DAILY_NAME}` : claim.id === 'trial' ? 'Win a hero’s trial' : claim.id.startsWith('chest:') ? `Act ${ACTS[Number(claim.id.slice(6)) - 1]} Boss` : GOALS.find((g) => `goal:${g.id}` === claim.id)!.title,
+    title: claim.id === 'road' ? `Win ${DAILY_NAME}` : claim.id === 'trial' ? 'Win a hero’s trial' : claim.id.startsWith('deep:') ? DEEPS[claim.id.slice(5) as DeepId].name : claim.id.startsWith('chest:') ? `Act ${ACTS[Number(claim.id.slice(6)) - 1]} Boss` : GOALS.find((g) => `goal:${g.id}` === claim.id)!.title,
     note: 'From before', art: goalArt(save, claim.id, now), pay: claim.pay, claim
   }));
 
@@ -107,15 +109,19 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
       const trial: Row = {
         title: `Win ${trialName(trialPlan(now))}`, art: goalArt(save, 'trial', now), pay: { opals: TRIAL_OPALS }, claim: owed('trial', current.week), done: trialWon(save, now), way: 'trial'
       };
+      // Each deeper road the player has opened has a chest of its own.
+      const deeps = save.deepsOpen.map((id): Row => ({
+        title: `Defeat the boss of ${DEEPS[id].name}`, art: DEEPS[id].art, pay: chestItems(DEEPS[id].act), claim: owed(`deep:${id}`, current.week), done: current.deeps.includes(id), way: 'play'
+      }));
       const bosses = ACT_BOSSES.map(({ boss }, i) => {
         const { id, name, portraitPath } = makeEnemy(boss, 0);
         const claim = owed(`chest:${i + 1}`, current.week);
         const done = current.chests.includes(i + 1);
-        const pay = claim?.pay ?? { opals: CHEST_OPALS[i] + (save.clearedActs.includes(i + 1) ? 0 : FIRST_CLEAR_OPALS) };
+        const pay = claim?.pay ?? { ...chestItems(i + 1), opals: CHEST_OPALS[i] + (save.clearedActs.includes(i + 1) ? 0 : FIRST_CLEAR_OPALS) };
         return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${save.journal.found.includes(id) ? '' : ' unmet'}">
           <img src="${portraitPath}" alt="${name}" draggable="false"/><div><b>Act ${ACTS[i]} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
       }).join('');
-      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, leaders, trial])}<ul class="goal-bosses">${bosses}</ul>`;
+      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, leaders, trial, ...deeps])}<ul class="goal-bosses">${bosses}</ul>`;
     },
     feats: () => {
       const rows = ACHIEVEMENTS.map(({ id, name, how, art, opens, steps }): Row & { rank: number } => {

@@ -1,6 +1,6 @@
 import { OPENINGS } from '../achievements';
 import { outcomes, resolveArt, type ResolveOutcome } from '../afflictions';
-import { BATTLE_BACKGROUNDS, HABIT, type HeroId, makeEnemy, makeHero, ROSTER, STARTER_ROSTER } from '../content';
+import { LANDSCAPES, STACKS, HABIT, type HeroId, makeEnemy, makeHero, ROSTER, STARTER_ROSTER } from '../content';
 import { type Journal, PLACES } from '../discoveries';
 import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
 import { ACTS } from '../engine';
@@ -81,7 +81,7 @@ export function catalog(journal: Journal) {
         entries.get(unit.abilities.find((a) => a.kind === kind)!.id)!.details.push([`${gate} — ${form}`, description]);
       }
     } else {
-      entry.links.push(...(journal.sightings[id] ?? []).filter(path => BATTLE_BACKGROUNDS.includes(path)));
+      entry.links.push(...(journal.sightings[id] ?? []).filter(path => LANDSCAPES.includes(path)));
     }
   }
 
@@ -143,10 +143,10 @@ export function catalog(journal: Journal) {
   }
   const visits: Record<string, string> = {
     [PLACES.gate]: 'Choose a leader', [PLACES.camp]: 'Rest at a Camp', [PLACES.loft]: 'Visit Heroes',
-    [PLACES.hall]: 'Visit Goals', [PLACES.archive]: 'Open Collections'
+    [PLACES.hall]: 'Visit Goals', [PLACES.archive]: 'Open Collections', [STACKS]: 'Fight in The Whispering Stacks'
   };
-  for (const path of [...Object.values(PLACES), ...BATTLE_BACKGROUNDS]) {
-    const entry = add(path, 'Locations', locationName(path), path in visits ? 'Haven' : 'Battlefield',
+  for (const path of [...Object.values(PLACES), ...LANDSCAPES]) {
+    const entry = add(path, 'Locations', locationName(path), path in visits && path !== STACKS ? 'Haven' : 'Battlefield',
       visits[path] ?? 'Fight on this landscape');
     entry.art.push({ path, name: entry.name, owner: path });
     for (const [id, paths] of Object.entries(journal.sightings)) {

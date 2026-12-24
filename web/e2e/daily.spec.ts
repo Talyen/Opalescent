@@ -17,7 +17,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await page.locator('#t-go').click();
   await expect(page.locator('#s-confirm')).toHaveText('Continue');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#offer-detail')).toContainText('First win today: 100 Tomes and 10 Crests');
+  await expect(page.locator('#offer-detail')).toContainText('First win today: 5 Tomes and 10 Crests');
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Today’s Road');
   await page.locator('.offer').first().click();

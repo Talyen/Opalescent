@@ -36,7 +36,7 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 
 | Stop | Purpose |
 | --- | --- |
-| Battle | Tomes, an Ingot and a chance at equipment |
+| Battle | A fight, and a chance at equipment |
 | Elite | A harder fight with a guaranteed curio |
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
@@ -55,10 +55,10 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 ### Retreat, defeat and victory
 
-- **Retreat** from any Camp. Keep all Tomes, Ingots, Crests and equipment earned so far.
-- **Defeat changes nothing.** It pays no Tomes, Ingots, Crests or charm and uses no Embers. Goals, act clears and unlocks already met still count, because the party did beat them.
+- **Retreat** from any Camp. Keep the equipment found so far. Rewards for bosses beaten wait on Goals.
+- **Defeat changes nothing.** It pays no charm and costs nothing. Goals, boss chests, act clears and unlocks already met still count, because the party did beat them.
 - **Abandoning** between battles counts as a retreat. Walking out of a battle counts as a defeat, or nobody would ever lose, and the pause menu says so before it happens.
-- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. A chest's Crests and Tomes come every time and its Opals [once a week](#opals-and-earning).
+- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. Each chest opens [once a week](#opals-and-earning).
 
 A player should weigh entering Act 3 with two injured heroes against the chest they could miss. Pressing on past a Camp is the wager, and what is already banked is never at stake.
 
@@ -99,7 +99,7 @@ Difficulty comes from where a run goes, never from a setting. A player who has w
 
 | Road | Act | Rule | Pays |
 | --- | --- | --- | --- |
-| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | Double Tomes, Ingots and Crests for the act, and 40 Opals once for the first clear |
+| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | A second weekly chest of Tomes, Ingots and Crests, and 40 Opals once for the first clear |
 | The Hollow Choir | III, instead of The Procession | Long battles drain Sanity from round 3, not 5 | The same |
 
 - **The known road never gets harder because a player won.** Every deeper road and burden is a choice, shown in full before it is made.
@@ -144,8 +144,8 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
 - **Everything bought together moves the scripted player from about 40% wins to about 86%.** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
-- Five heroes reach Level 5 after about 15 runs.
-- **Levels 6 and 7 are honors, never power.** They cost 800 and 1,600 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
+- **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
+- **Levels 6 and 7 are honors, never power.** They cost 40 and 80 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
 ### Equipment
 
@@ -155,29 +155,46 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 A copy of a hero raises their rank, up to 6, which gives small variations rather than large stat gains. **Crests do the same** for 40, 60, 80, 100 and 120, so any hero can be finished by playing. Every rank gives something, and a copy past Rank 6 pays 40 Crests, enough for another hero's Rank 2. No duplicate is wasted.
 
-**A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 6, 14, 20, 26 and 32 Ingots.
+**A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 10, 15, 20, 25 and 30 Ingots.
 
 ### What each resource is for
 
 | Resource | Raises | Comes from |
 | --- | --- | --- |
-| Tomes | Levels | Battles and act bosses |
-| Ingots | Weapon tiers | Battles, 1 for each won |
-| Crests | Ranks | Act bosses, Today’s Road and repeat summons |
+| Tomes | Levels | [The Whispering Stacks](#ember-roads), weekly boss chests and Today’s Road |
+| Ingots | Weapon tiers | [The Undying Crucible](#ember-roads) and weekly boss chests |
+| Crests | Ranks | [The Hall of Fallen Houses](#ember-roads), weekly boss chests, Today’s Road and repeat summons |
 | Opals | Nothing. They summon | [Goals and act bosses](#opals-and-earning) |
 
-**One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. Code and saves call Tomes `xp`.
+**One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. All three share one scale: the same Embers buy the same number of each. Saves from before Tomes counted 20 XP to each, rounded up.
 
 ### Embers
 
 Embers are the game’s stamina. They keep Tomes, Ingots and Crests from being ground without end, and are built never to punish play. The rules live in `embers.ts`.
 
 - **They return 1 every 6 minutes, 240 a day,** the scale used by Star Rail, Zenless Zone Zero and Wuthering Waves. The bank holds 720, so three days away waste nothing. New players start full.
-- **Each battle that pays uses 6.** A full win is about 16 battles, so a day covers two and a half of them, or about 100 minutes. Someone who plays a run or two a day never runs out.
-- **A defeat uses none and earns none.** Winning or retreating brings everything home and pays for it.
-- **Any Embers at all cover a whole run.** The bank goes below 0, shows 0 and pays that back first, so nobody is paid for half a run.
-- **With none left everything else still counts:** goals, Opals, charms, achievements and unlocks. Trials and the prize for Today’s Road are free. Battles on Today’s Road use Embers like any other, because it can be repeated.
+- **Only Ember Roads use them,** 40 for each reward and only on a win. A day covers six. The Descent, Today’s Road and trials are always free.
+- **A loss uses none and pays none,** so trying a harder tier risks only the time.
 - **Never sell refills** without deciding it here first. Until accounts live on a server, a changed device clock can refill them.
+
+### Ember Roads
+
+Three places to go for one resource at a time, each a single battle of about 3 to 4 minutes. They live in `emberRoads.ts`.
+
+| Road | Pays | Who waits there |
+| --- | --- | --- |
+| The Whispering Stacks | Tomes | Moths, witches and shades |
+| The Undying Crucible | Ingots | Coalhorns, scarabs and beasts of the fire |
+| The Hall of Fallen Houses | Crests | The guards of a silent court, and its dead |
+
+- **The player chooses all three heroes,** at full strength with everything bought for them. The page remembers the road, tier, party and rewards last chosen.
+- **Tiers I, II and III pay 10, 15 and 20** and open after Acts I, II and III. The price stays 40 Embers.
+- **One win can be spent on up to 5 rewards,** so saved Embers never mean repeating the same fight. Auto Battle works.
+- **They pay on the spot.** A win counts as one battle toward the daily goal.
+- **A hero who is short of something leads straight there.** The button on their page names what is missing.
+- With no upgrades the scripted players win about 99%, 96% and 89% by tier. Check with `npm run sim -- --roads` before changing a pack or its Health.
+- A day’s Embers spent at Tier I finish all nine heroes, without Levels 6 and 7, in about 12 weeks, or 6 at Tier III.
+- **They wait for the first act boss,** so First Steps must carry a new player that far.
 
 | Rank | Gives |
 | --- | --- |
@@ -219,7 +236,7 @@ Whether heroes have rarity tiers, and whether past limited heroes later join the
 
 ### Opals and earning
 
-Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked.** [Embers](#embers) limit Tomes, Ingots and Crests, so a player can always start a run for goals, charms and unlocks.
+Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked.** Only [Ember Roads](#ember-roads) use Embers, so a player can always start a run.
 
 | Source | Opals | How often |
 | --- | --- | --- |
@@ -230,9 +247,11 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | Featured hero's trial | 40 | First win per week |
 | First clear of an act | 40 | Once |
 
+Act boss chests also hold 10, 20 and 30 each of Tomes, Ingots and Crests by act. The boss of a deeper road guards a second chest with the same three, and no more Opals.
+
 A full week is worth 1,040 Opals, or 78 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
-**Opals are claimed, not banked.** Tomes, Ingots, Crests and equipment arrive as a run ends. Goals, act chests and the prize for Today’s Road wait on Goals until the player claims them, and never expire: yesterday’s finished goal can still be claimed today. The rules live in `claims.ts`.
+**Opals are claimed, not banked.** Equipment arrives as a run ends, and an Ember Road pays as it is won. Goals, act chests and the prize for Today’s Road wait on Goals until the player claims them, and never expire: yesterday’s finished goal can still be claimed today. The rules live in `claims.ts`.
 
 Goals holds four lists:
 
@@ -287,7 +306,7 @@ The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **
 A short run for a day without 40 minutes: one act of four forks and a boss, about 12 minutes. It opens after the first act boss falls.
 
 - **The day decides everything, the same for everyone:** Act II or III, three heroes, two curios, one landscape and the dice. Levels, ranks, equipment, forms and wider offers do not apply, and a hero the player has yet to recruit can appear. The plan lives in `daily.ts` and comes from the local date, so it needs no server.
-- **It can be tried any number of times.** The first win each day pays 100 Tomes and 10 Crests on top of what its battles earn. The day's best win is kept in rounds, which is what there is to beat or compare.
+- **It can be tried any number of times.** The first win each day pays 5 Tomes and 10 Crests. The day's best win is kept in rounds, which is what there is to beat or compare.
 - It counts toward the daily goals. It opens no weekly act chest, clears no act, proves no leader and earns no feat for winning a run, so it never replaces the Descent.
 - It offers only what every player has, so meeting something there never opens it early.
 - A daily run left overnight is over, since its road has changed. The Descent waiting beside it is untouched.

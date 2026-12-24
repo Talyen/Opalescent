@@ -91,7 +91,7 @@ test('progress can be exported, erased and brought back', async ({ page }) => {
   });
   await open(page);
   const progress = async () => { await page.locator('#t-settings').click(); await tab(page, 'progress'); };
-  const xp = () => page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1).xp);
+  const tomes = () => page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1).tomes);
   await progress();
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-do="export"]').click()]);
   const file = { name: 'save.json', mimeType: 'application/json', buffer: await readFile(await download.path()) };
@@ -100,7 +100,7 @@ test('progress can be exported, erased and brought back', async ({ page }) => {
   await reset.click();
   await expect(reset).toHaveText('Erase everything?');
   await Promise.all([page.waitForEvent('load'), reset.click()]);
-  await expect.poll(xp).toBe(40);
+  await expect.poll(tomes).toBe(5);
 
   await progress();
   await page.locator('input[type=file]').setInputFiles({ ...file, buffer: Buffer.from('{"xp":1}') });
@@ -109,7 +109,7 @@ test('progress can be exported, erased and brought back', async ({ page }) => {
   await expect(page.locator('[data-do="import"]')).toHaveText('Replace Progress');
   await expect(page.locator('.sheet-body')).toContainText('4 finished runs');
   await Promise.all([page.waitForEvent('load'), page.locator('[data-do="import"]').click()]);
-  await expect.poll(xp).toBe(777);
+  await expect.poll(tomes).toBe(39);
 });
 
 test('a controller plays from the menu into battle, pauses and returns', async ({ page }) => {

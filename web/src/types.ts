@@ -9,6 +9,7 @@ export type AppScreen =
   | 'hub'
   | 'collections'
   | 'modes'
+  | 'roads'
   | 'leader'
   | 'battle'
   | 'recruit'
@@ -316,8 +317,6 @@ export interface RunStats {
   resolveChecks: number;
   virtues: number;
   afflictions: number;
-  /** Battles won on a deeper road, the deeper roads cleared and those opened for later runs. Missing until there are any. */
-  deepWins?: number;
   deepsCleared?: DeepId[];
   deepsOpened?: DeepId[];
   /** Time spent playing, without long pauses. Missing from older saves. */

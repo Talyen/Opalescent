@@ -1,6 +1,6 @@
 // Persistent between-run progression: hero levels, signature weapons, shared charms,
 // boss chests and the standard banner. Keeps combat numbers flat and small.
-import { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL } from './limits';
+import { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL, XP_PER_TOME } from './limits';
 import { type Claim, type Claims, emptyClaims, readClaims, syncClaims } from './claims';
 import { readSeen } from './attention';
 import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
@@ -11,7 +11,7 @@ import { type HeroId, MAIN_HERO, ROSTER, STARTER_ROSTER, SUMMONABLE } from './co
 import { type Look, readLook } from './look';
 import { DEEPS, readDeeps } from './deeps';
 import { ACT_BOSSES } from './enemies';
-import { CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
+import { CHEST_ITEMS, CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import { playedMinutes } from './runReport';
@@ -19,7 +19,8 @@ import { isCurio } from './rewards';
 import { QA } from './qa/mode';
 import type { Rng } from './rng';
 import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
-import { BATTLE_EMBERS, type Embers, embersAt, fullEmbers, readEmbers, spendEmbers } from './embers';
+import { type Embers, fullEmbers, readEmbers } from './embers';
+import { type RoadPlan, readRoad } from './emberRoads';
 import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, StartKey, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
@@ -136,23 +137,28 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
   hero_morrow: 'The Mended Sword'
 };
 
-export const LEVEL_COSTS = [0, 40, 120, 240, 400, 800, 1600] as const; // index = current level (1..6)
+// Every price is on one scale: a clear of an Ember Road pays 10, 15 or 20 of its item.
+/** Tomes. The last two levels are honors. */
+export const LEVEL_COSTS = [0, 5, 10, 15, 20, 40, 80] as const; // index = current level (1..6)
+/** Crests. */
 export const RANK_COSTS = [0, 40, 60, 80, 100, 120] as const; // index = current rank (1..5)
 /** Crests from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
 export const COPY_CRESTS = 4;
 export const SPARE_COPY_CRESTS = RANK_COSTS[1];
 /** Crests from a weapon that is already finished, since Ranks are what is left to raise. */
 export const SPARE_WEAPON_CRESTS = 10;
-export const WEAPON_COSTS = [6, 14, 20, 26, 32] as const; // index = current tier (0..4)
+/** Ingots. */
+export const WEAPON_COSTS = [10, 15, 20, 25, 30] as const; // index = current tier (0..4)
 
 export interface SaveState {
-  /** Shown as Tomes. */
-  xp: number;
+  tomes: number;
   ingots: number;
   crests: number;
   opals: number;
-  /** Bring a run's Tomes, Ingots and Crests home. See `embers.ts`. */
+  /** What Ember Roads cost. See `embers.ts`. */
   embers: Embers;
+  /** The Ember Road last set out on, to begin from next time. */
+  road: RoadPlan | null;
   ownedHeroes: HeroId[];
   heroLevels: Partial<Record<HeroId, number>>;
   weaponTiers: Partial<Record<HeroId, number>>;
@@ -189,7 +195,7 @@ export interface SaveState {
   /** The daily run in progress, kept apart, and the day's best win in rounds. */
   dailyRun: RunSnapshot | null;
   daily: { day: string; rounds: number | null };
-  lastMode: 'descent' | 'daily';
+  lastMode: 'descent' | 'daily' | 'roads';
   journal: Journal;
   /** First-run lessons already shown. */
   lessons: LessonId[];
@@ -247,11 +253,6 @@ export interface PullResult {
 
 export interface RunSpoilsSummary {
   outcome: 'victory' | 'defeat' | 'retreat';
-  xp: number;
-  ingots: number;
-  crests: number;
-  /** Embers the run used, or null when none were left to bring anything home. */
-  embers: number | null;
   /** Rewards this run left to claim on Goals. */
   claims: Claim[];
   chests: number[];
@@ -267,11 +268,12 @@ export interface RunSpoilsSummary {
 
 export function defaultSave(): SaveState {
   return {
-    xp: 40,
-    ingots: 2,
+    tomes: 5,
+    ingots: 0,
     crests: 0,
     opals: 160,
     embers: fullEmbers(),
+    road: null,
     ownedHeroes: [...STARTER_ROSTER],
     heroLevels: {},
     weaponTiers: {},
@@ -347,7 +349,7 @@ function readRuns(raw: unknown): RunRecord[] {
 }
 
 /** Fills in and checks stored progress, whatever version or file it came from. */
-function restoreSave(parsed: Partial<SaveState> & { materials?: number }): SaveState {
+function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: number }): SaveState {
   const base = defaultSave();
   const owned = Array.isArray(parsed.ownedHeroes) ? parsed.ownedHeroes.filter(isHero) : base.ownedHeroes;
   const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
@@ -355,12 +357,14 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number }): SaveS
   const ownedHeroes = owned.length >= 3 ? [...new Set<HeroId>([MAIN_HERO, ...owned])] : base.ownedHeroes;
   const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
   return {
-    xp: amount(parsed.xp, base.xp),
+    // Tomes were once experience, counted in twenties.
+    tomes: amount(parsed.tomes ?? (parsed.xp === undefined ? undefined : Math.ceil(parsed.xp / XP_PER_TOME)), base.tomes),
     // Saves from before Ingots and Crests held one Material that bought either, so they keep the full amount of both.
     ingots: amount(parsed.ingots ?? parsed.materials, base.ingots),
     crests: amount(parsed.crests ?? parsed.materials, base.crests),
     opals: amount(parsed.opals, base.opals),
     embers: readEmbers(parsed.embers),
+    road: readRoad(parsed.road),
     heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
     weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
     heroRanks: readSteps(parsed.heroRanks, 1, MAX_HERO_RANK),
@@ -379,7 +383,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number }): SaveS
     run: readRun(parsed.run),
     dailyRun: readRun(parsed.dailyRun),
     daily: { day: typeof parsed.daily?.day === 'string' ? parsed.daily.day : '', rounds: amount(parsed.daily?.rounds, 0) || null },
-    lastMode: parsed.lastMode === 'daily' ? 'daily' : 'descent',
+    lastMode: parsed.lastMode === 'daily' || parsed.lastMode === 'roads' ? parsed.lastMode : 'descent',
     goals: readGoals(parsed.goals),
     claims: readClaims(parsed.claims, readDeeps(parsed.deepsCleared)),
     seen: readSeen(parsed.seen, { ownedHeroes, ownedCharms }),
@@ -452,14 +456,14 @@ export function levelUpHero(save: SaveState, id: HeroId): boolean {
   const lv = heroLevel(save, id);
   if (lv >= MAX_HERO_LEVEL || !save.ownedHeroes.includes(id)) return false;
   const cost = LEVEL_COSTS[lv];
-  if (save.xp < cost) return false;
-  save.xp -= cost;
+  if (save.tomes < cost) return false;
+  save.tomes -= cost;
   save.heroLevels[id] = lv + 1;
   return true;
 }
 
 export const canLevel = (save: SaveState, id: HeroId) =>
-  save.ownedHeroes.includes(id) && heroLevel(save, id) < MAX_HERO_LEVEL && save.xp >= LEVEL_COSTS[heroLevel(save, id)];
+  save.ownedHeroes.includes(id) && heroLevel(save, id) < MAX_HERO_LEVEL && save.tomes >= LEVEL_COSTS[heroLevel(save, id)];
 export const canUpgradeWeapon = (save: SaveState, id: HeroId) =>
   save.ownedHeroes.includes(id) && weaponTier(save, id) < MAX_WEAPON_TIER && save.ingots >= WEAPON_COSTS[weaponTier(save, id)];
 
@@ -683,15 +687,18 @@ export function averageHeroRate(): number {
   return 1 / expected;
 }
 
-/** Today's Road opens with the first act boss, when a player knows how an act goes. */
+/** Tomes, Ingots and Crests in an act boss's weekly chest, the same of each. */
+export const chestItems = (act: number) => ({ tomes: CHEST_ITEMS[act - 1], ingots: CHEST_ITEMS[act - 1], crests: CHEST_ITEMS[act - 1] });
+
+/** Today's Road and the Ember Roads open with the first act boss, when a player knows how an act goes. */
 export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
 /** Paid once a day, for the first win. */
-export const DAILY_PRIZE = { xp: 100, crests: 10 };
+export const DAILY_PRIZE = { tomes: 5, crests: 10 };
 
 /** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
 export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
 
-/** Banks Tomes, Ingots and Crests at the end of a run. A defeat pays none and uses no Embers. Goals, chests and achievements wait to be claimed. */
+/** Banks a finished run. Goals, boss chests and achievements wait to be claimed, and only a boss beaten this week for the first time pays Tomes, Ingots and Crests. */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
@@ -701,29 +708,24 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   const chests = day ? [] : [...engine.stats.bossesDefeated];
   const closed = closedOffers(save);
   const waiting = [...save.claims.ready];
-  // A deeper road pays twice for its battles and its boss.
-  const { deepWins = 0, deepsOpened = [], deepsCleared = [] } = engine.stats;
-  const wins = engine.stats.battlesWon + deepWins;
-  let xp = wins * 15;
-  // Battles pay for weapons and bosses pay for Ranks.
-  let ingots = wins;
-  let crests = 0;
+  const { deepsOpened = [], deepsCleared = [] } = engine.stats;
   const earned = recordRun(save.goals, {
-    battlesWon: engine.stats.battlesWon, bossesDefeated: engine.stats.bossesDefeated, leader: day ? null : engine.leaderId, chests
+    battlesWon: engine.stats.battlesWon, bossesDefeated: engine.stats.bossesDefeated, leader: day ? null : engine.leaderId, chests, deeps: day ? [] : deepsCleared
   }, now);
   save.goals = earned.record;
   const claim = (id: string, pay: Claim['pay'], on?: string) => save.claims.ready.push({ id, pay, ...(on && { on }) });
   for (const { id, period, opals } of earned.completed) claim(`goal:${id}`, { opals }, period === 'daily' ? earned.record.day : earned.record.week);
 
   for (const act of chests) {
-    const times = deepsCleared.some((id) => DEEPS[id].act === act) ? 2 : 1;
-    xp += act * 20 * times;
-    crests += act * 2 * times;
     const first = !save.clearedActs.includes(act);
     if (first) save.clearedActs.push(act);
-    const opals = (earned.chests.includes(act) ? CHEST_OPALS[act - 1] : 0) + (first ? FIRST_CLEAR_OPALS : 0);
-    if (opals) claim(`chest:${act}`, { opals }, earned.record.week);
+    const pays = earned.chests.includes(act);
+    const opals = (pays ? CHEST_OPALS[act - 1] : 0) + (first ? FIRST_CLEAR_OPALS : 0);
+    if (opals) claim(`chest:${act}`, { opals, ...(pays && chestItems(act)) }, earned.record.week);
   }
+
+  // A deeper road's boss has a chest of its own beside the act's.
+  for (const id of earned.deeps) claim(`deep:${id}`, chestItems(DEEPS[id].act), earned.record.week);
 
   let daily: RunSpoilsSummary['daily'];
   if (day && outcome === 'victory') {
@@ -749,16 +751,6 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     save.ownedCharms.push(charmFound);
   }
 
-  // Any Embers at all cover the whole run, so nobody is paid for half of one.
-  const lost = outcome === 'defeat';
-  const covered = lost || embersAt(save.embers, now.getTime()).held > 0;
-  const embers = lost || !covered ? 0 : engine.stats.battlesWon * BATTLE_EMBERS;
-  save.embers = spendEmbers(save.embers, embers, now.getTime());
-  if (lost || !covered) xp = ingots = crests = 0;
-
-  save.xp += xp;
-  save.ingots += ingots;
-  save.crests += crests;
   save.runsCompleted += 1;
   const party = engine.heroes.map((h) => h.id as HeroId);
   let achievements: string[] = [];
@@ -774,5 +766,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
   syncClaims(save);
   const claims = save.claims.ready.filter((c) => !waiting.includes(c));
-  return { outcome, xp, ingots, crests, embers: covered ? embers : null, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  return { outcome, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }
