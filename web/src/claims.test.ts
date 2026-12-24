@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { heroDot, lookAtHero, lookAtSummon, menuDots } from './attention';
 import { claimed, featPay, readClaims, STEPS, syncClaims, takeClaims } from './claims';
-import { ROSTER } from './content';
+import { featuredHero } from './banners';
+import { makeHero, ROSTER } from './content';
 import { defaultSave, type SaveState } from './progression';
 import { COMPANY, filterChips, inOrder } from './ui/heroPicker';
 import { renderGoals } from './ui/screens/goals';
@@ -45,6 +46,13 @@ describe('Claims', () => {
     expect(renderGoals(save, 'daily', tuesday).match(/data-claim/g)).toHaveLength(1);
     expect(renderGoals(save, 'weekly', tuesday).match(/data-claim/g)).toHaveLength(1);
     expect(renderGoals(save, 'weekly', tuesday)).not.toContain('From before');
+  });
+
+  it('shows last week’s trial with the hero it was won with', () => {
+    const save = defaultSave();
+    save.claims.ready = [{ id: 'trial', on: '2026-12-14', pay: { opals: 40 } }];
+    const earlier = renderGoals(save, 'weekly', new Date(2026, 11, 22, 12)).split('</li>').find((row) => row.includes('From before'));
+    expect(earlier).toContain(makeHero(featuredHero(new Date(2026, 11, 14, 12)), 0).portraitPath);
   });
 
   it('does not pay an older save again for the deeper roads it was already paid for', () => {

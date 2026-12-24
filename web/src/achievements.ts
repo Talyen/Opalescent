@@ -1,5 +1,5 @@
 // Achievements mark what a player has done. Those that come from simply playing open a curio or an event for every
-// later run. The rest ask for a particular way to play, so they pay nothing.
+// later run. The rest ask for a particular way to play. Each pays a few Opals once (`featPay` in claims.ts).
 import { makeEnemy, ROSTER } from './content';
 import type { CombatEngine } from './engine';
 import { type EnemyKey, ENEMIES } from './enemies';

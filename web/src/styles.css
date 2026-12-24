@@ -3029,6 +3029,8 @@ button:focus-visible {
 .hub-goals .goal-rows { min-height: 0; padding-bottom: 28px; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(black calc(100% - 28px), transparent); }
 .goal-rows > li { display: flex; align-items: center; gap: 20px; min-height: 92px; box-sizing: border-box; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-body); }
 .goal-rows > li > img { flex: none; width: 74px; height: 74px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
+/* The middle of this landscape is bare salt, so a narrow crop keeps the fallen king on the left. */
+:is(.result-opened, .goal-rows, .offer) img[src*="bg_drowned_kings"] { object-position: 4% 50%; }
 .goal-rows.feats > li:not(.ready, .done) > img { filter: grayscale(1) brightness(.6); }
 .goal-rows > li > div { flex: 1; min-width: 0; }
 .hub-goals li b { font: 600 var(--fs-lg)/1.15 var(--serif); color: var(--text-bright); }

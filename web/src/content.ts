@@ -802,10 +802,10 @@ const FACES: Readonly<Record<HeroId, number>> = {
 /** Morrow stands further right in his cut-in than she does in hers. */
 const faceOf = (id: HeroId) => (id === MAIN_HERO && look() === 'man' ? 52 : FACES[id]);
 
-/** The inline style for a full-screen painting. Any other scenery stays centered. */
 /** The same place as a part of the painting's width, from 0 to 1. */
 export const paintingFace = (id: HeroId) => faceOf(id) / 100;
 
+/** The inline style for a full-screen painting. Any other scenery stays centered. */
 export function paintingStyle(path: string): string {
   const hero = ROSTER.find((id) => heroArt(id) === path);
   return `background-image:url(${path})${hero ? `;--face:${faceOf(hero)}%` : ''}`;

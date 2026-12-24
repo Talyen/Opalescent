@@ -2,7 +2,7 @@
 
 Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity**. The shared keywords keep their ids, labels and effects. Leech uses a lighter rose in Opalescent. All other shared colors match Alchemy. Mana is left out because Opalescent has no ability costs: abilities use cooldowns only. Opalescent's older keywords are gone. Composure is now Sanity, Ward is now Block and Lifesteal is now Leech. Strike, Foe, Ally, Marked, Guard, Crit and Execute were removed, along with the Marked, Guard, critical-hit and Execute mechanics.
 
-- **Registry:** `web/src/keywords.ts` holds every definition (label, description, text color, shine pair, optional pill background), the recognized words and inflections, `extractKeywordIds` and `highlightKeywords`. Tooltips, the Profile modal and the Battle Menu all highlight through `formatLines` in `web/src/ui/dom.ts`, so a keyword's color is defined in one place. Highlighted keywords carry no hover definition: they already sit inside a hover tooltip, and nested tooltips are not used.
+- **Registry:** `web/src/keywords.ts` holds every definition (label, description, text color, shine pair, optional pill background), the recognized words and inflections, `extractKeywordIds` and `highlightKeywords`. Tooltips, the Profile modal and the Battle Menu all highlight through `formatLines` in `web/src/ui/dom.ts`, so a keyword's color is defined in one place. Highlighted keywords inside a tooltip carry no hover definition, because tooltips are never nested. An enemy Profile is not a tooltip, so its keywords can be hovered, focused or tapped.
 - **Rules:** `web/src/keywordRules.ts` holds pure, engine-independent functions for each effect, covered by `web/src/keywords.test.ts`. `engine.ts` calls them for every live keyword below. The rest stay stubs until an ability needs them.
 - **Wording:** Alchemy's descriptions mention cards, hands and decks. Opalescent's wording replaces those with abilities and turns but keeps the effect. Damage over time ticks at the start of the afflicted combatant's turn, because Opalescent interleaves turns by speed rather than alternating sides.
 - **Ability text:** Follow the [tooltip copy rules](InterfaceDesign.md#tooltip-copy). Name the damage type in each effect, as in `Deal 2 Physical damage` or `Deal 2 Bleed damage to all enemies`. A status damage type deals that damage and applies the matching status, so there is no separate "Apply N Bleed" line. Keep numbers small; see [Small numbers](CombatDesignPrinciples.md#small-numbers).
@@ -30,7 +30,7 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity**. The sha
 | Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Live: Rebuke and Sevra's kit deal Stun damage, as do enemy attacks such as Quake and Sentence. |
 | Archery | `#4d7c0f` | Ranged attacks with varied damage types. | Stub: `archeryDamageType`. |
 | Companion | `#78350f` | Summons an allied creature that acts alongside its summoner. | Stub: `CompanionStub` shape only. |
-| Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils: after the first and third battles, choose one of three from `rewards.ts`. |
+| Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils and curios: choose one from `rewards.ts`. Regular battles offer spoils. Elites and the second act boss offer curios. |
 | Consume | `#a78bfa` | Consumed abilities can't be used again this battle. | Stub: `consumeAbility`. |
 | Gold | `#fde047` on a 15% gold pill | Exchanged for goods and services. | Stub: `spendGold`. |
 | Sanity | `#c8a2f7` | A hero's nerve. At zero, Resolve can grant a Virtue or Affliction. | Live: 0 to 10. Before Resolve, Lucid at 6 or more and Frayed below. A Virtue resets Sanity to 6 and is tested again at 0. An Affliction goes dormant at 4 or more. Living heroes lose 1 Sanity at the start of each round from round 5, 2 rounds later with the Slow Hourglass and 2 sooner in the Hollow Choir. Both outcomes draw from `afflictions.ts`; see [Resolve and Afflictions](CombatDesignPrinciples.md#1b-resolve-and-afflictions). The Mourning Veil restores 3 to every survivor when a hero falls, and can lift a hero off 0 before their check. |
@@ -54,5 +54,7 @@ These follow Alchemy's `Docs/GAME_RULES.md`. Use them when wiring a stub into `e
 1. Add or change the row in `keywords.ts`, and its words in `KEYWORD_WORDS`. Keep the Alchemy keywords in step with Alchemy's `src/lib/game-data/keywords.ts` and `src/lib/keyword-text.ts`.
 2. Put the rule in `keywordRules.ts` as a pure function, with a test in `keywords.test.ts`.
 3. When an ability uses it for real, add an `AbilityEffect` in `types.ts`, resolve it in `engine.ts` with `this.rng()` for any randomness, describe it in the ability text with the keyword's label, and update this table.
+
+## Enemy Profiles
 
 Enemy Profiles list a Basic and a Skill with its cooldown duration. Hover, focus or tap a keyword in the description to read its effect. Never disclose the next action.

@@ -72,7 +72,6 @@ Lead with the action, cost or trigger. Keep amounts, targets, timing and excepti
 
 Keep a tooltip to three lines or fewer at 1280×720, never with one word left alone on its last line. Say **heroes**, not “living heroes”: only a line about the fallen needs to tell them apart. Skip “up to” and “down to 1”, because the party strip shows the exact result on each hero. Open a condition with its keyword, such as `Frayed: Deal 1 more damage`. Use the same copy in Profile, the Battle Menu and event outcomes.
 
-
 For example, Block needs two lines.
 
 > Absorbs damage<br>
@@ -93,7 +92,6 @@ Menus follow what players know from other games. Save invention for the battle.
 
 - **Every page is somewhere.** Heroes is an armory loft, Goals a bounty hall, Collections an archive, and a run is led out of the dawn gate. Give a new page its own painting (`PLACES` in `discoveries.ts`) and keep the middle of it quiet enough to read on. Never reuse one room for two purposes.
 - **Profile has no box either.** The battle dims and the full figure steps forward with the words beside them.
-
 - **The paintings carry the player between screens** (`transitions.ts`). Never cut to black or wipe. The words leave first, the picture moves, and the next words arrive once the place is in view:
 
   | Passage | When | What moves |

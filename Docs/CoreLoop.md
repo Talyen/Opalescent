@@ -157,6 +157,16 @@ A copy of a hero raises their rank, up to 6, which gives small variations rather
 
 **A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 10, 15, 20, 25 and 30 Ingots.
 
+| Rank | Gives |
+| --- | --- |
+| 2 | A second form of the Ultimate |
+| 3 | As leader, choose from 1 more curio |
+| 4 | 1 Health |
+| 5 | Battle Start: Gain 1 Block |
+| 6 | Boss Battle Start: Restore 1 Sanity |
+
+Copies can be bought, so ranks stay the smallest steps of all. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
+
 ### What each resource is for
 
 | Resource | Raises | Comes from |
@@ -195,16 +205,6 @@ Three places to go for one resource at a time, each a single battle of about 3 t
 - With no upgrades the scripted players win about 99%, 96% and 89% by tier. Check with `npm run sim -- --roads` before changing a pack or its Health.
 - A day’s Embers spent at Tier I finish all nine heroes, without Levels 6 and 7, in about 12 weeks, or 6 at Tier III.
 - **They wait for the first act boss,** so First Steps must carry a new player that far.
-
-| Rank | Gives |
-| --- | --- |
-| 2 | A second form of the Ultimate |
-| 3 | As leader, choose from 1 more curio |
-| 4 | 1 Health |
-| 5 | Battle Start: Gain 1 Block |
-| 6 | Boss Battle Start: Restore 1 Sanity |
-
-Copies can be bought, so ranks stay the smallest steps of all. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
 
 ## Gacha
 
