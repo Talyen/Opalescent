@@ -42,7 +42,7 @@ export function modeOffers(save: SaveState) {
     {
       id: 'daily' as const, title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Set Out',
       detail: `One act with ${names[0]}, ${names[1]} and ${names[2]}, the same for everyone\n${best
-        ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : `First win today: ${DAILY_PRIZE.xp} XP and ${DAILY_PRIZE.materials} Materials`}`
+        ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : `First win today: ${DAILY_PRIZE.xp} Tomes and ${DAILY_PRIZE.crests} Crests`}`
     }
   ];
   return save.lastMode === 'daily' ? cards.reverse() : cards;

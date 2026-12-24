@@ -34,7 +34,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const parts: string[] = [];
   if (spoils) {
     if (spoils.xp > 0) parts.push(earned('xp', spoils.xp));
-    if (spoils.materials > 0) parts.push(earned('materials', spoils.materials));
+    if (spoils.ingots > 0) parts.push(earned('ingots', spoils.ingots));
+    if (spoils.crests > 0) parts.push(earned('crests', spoils.crests));
   }
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>
@@ -57,7 +58,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const openedHtml = spoils && opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '';
   const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
 
-  // Who fought, and how far the run's XP carries each toward the next level. A diamond marks an upgrade ready now.
+  // Who fought, and how far the run's Tomes carry each toward the next level. A diamond marks an upgrade ready now.
   const partyHtml = `<div class="result-party">${engine.heroes.map((h) => {
     const id = h.id as HeroId;
     const level = heroLevel(save, id);

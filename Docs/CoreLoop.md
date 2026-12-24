@@ -10,7 +10,7 @@ This guide owns the shape of the game outside a single battle. The playable prot
 | --- | --- | --- |
 | **Numbers** | Hero level and equipment | None |
 | **Rules** | A second form for each ability, opened by levels and ranks | Curios that change how the run plays |
-| **Resources** | XP, equipment, upgrade materials, Opals | Health, Sanity |
+| **Resources** | Tomes, Ingots, Crests, equipment, Opals | Health, Sanity |
 
 Permanent progression makes a hero more flexible and a little stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
 
@@ -36,7 +36,7 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 
 | Stop | Purpose |
 | --- | --- |
-| Battle | XP and a chance at equipment |
+| Battle | Tomes, an Ingot and a chance at equipment |
 | Elite | A harder fight with a guaranteed curio |
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
@@ -55,10 +55,10 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 ### Retreat, defeat and victory
 
-- **Retreat** from any Camp. Keep all XP, equipment and materials earned so far.
+- **Retreat** from any Camp. Keep all Tomes, Ingots, Crests and equipment earned so far.
 - **Defeat** keeps the same rewards.
 - **Abandoning** a saved run counts as a retreat and keeps the same rewards.
-- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. A chest's materials and XP come every time and its Opals [once a week](#opals-and-earning).
+- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. A chest's Crests and Tomes come every time and its Opals [once a week](#opals-and-earning).
 
 A player should weigh entering Act 3 with two injured heroes against the chest they could miss. They should never lose progress they have earned.
 
@@ -99,7 +99,7 @@ Difficulty comes from where a run goes, never from a setting. A player who has w
 
 | Road | Act | Rule | Pays |
 | --- | --- | --- | --- |
-| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | Double XP and Materials for the act, and 40 Opals once for the first clear |
+| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | Double Tomes, Ingots and Crests for the act, and 40 Opals once for the first clear |
 | The Hollow Choir | III, instead of The Procession | Long battles drain Sanity from round 3, not 5 | The same |
 
 - **The known road never gets harder because a player won.** Every deeper road and burden is a choice, shown in full before it is made.
@@ -143,9 +143,9 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 40% wins to about 87%.** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **Everything bought together moves the scripted player from about 40% wins to about 86%.** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - Five heroes reach Level 5 after about 15 runs.
-- **Levels 6 and 7 are honors, never power.** They cost 800 and 1,600 XP, so XP stays useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
+- **Levels 6 and 7 are honors, never power.** They cost 800 and 1,600 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
 ### Equipment
 
@@ -153,9 +153,20 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 - **Shared slots**, such as a charm, drop from runs. A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
-A copy of a hero raises their rank, up to 6, which gives small variations rather than large stat gains. **Materials do the same** for 40, 60, 80, 100 and 120, so any hero can be finished by playing and Materials stay useful after the weapons are. Every rank gives something, and a copy past Rank 6 pays 40 Materials, enough for another hero's Rank 2. No duplicate is wasted.
+A copy of a hero raises their rank, up to 6, which gives small variations rather than large stat gains. **Crests do the same** for 40, 60, 80, 100 and 120, so any hero can be finished by playing. Every rank gives something, and a copy past Rank 6 pays 40 Crests, enough for another hero's Rank 2. No duplicate is wasted.
 
-**A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 6, 14, 20, 26 and 32 Materials.
+**A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 6, 14, 20, 26 and 32 Ingots.
+
+### What each resource is for
+
+| Resource | Raises | Comes from |
+| --- | --- | --- |
+| Tomes | Levels | Battles and act bosses |
+| Ingots | Weapon tiers | Battles, 1 for each won |
+| Crests | Ranks | Act bosses, Today’s Road and repeat summons |
+| Opals | Nothing. They summon | [Goals and act bosses](#opals-and-earning) |
+
+**One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. Code and saves call Tomes `xp`.
 
 | Rank | Gives |
 | --- | --- |
@@ -184,20 +195,20 @@ There are no weapon banners or other banner types.
 - **The limited banner is a 50/50.** The guaranteed hero is either the featured limited hero or a random standard hero. After a loss, the next guaranteed hero is the featured one. A limited hero therefore costs at most 100 pulls.
 - Pity and the guarantee carry between limited banners.
 - **The featured hero changes every Monday, for now.** Every hero a player does not start with has a week in a shuffled order, then the order is shuffled again, and nobody is featured twice running. It is worked out from the date in `banners.ts`. A starter never leads the banner, because everyone already has them. They can still be the hero a lost 50/50 brings. This stands in for a real schedule, which comes with launch.
-- **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no XP and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Goals. Only Featured has one.
+- **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no Tomes and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Goals. Only Featured has one.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
-- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All forty tiers together are worth 784 Materials, once.
+- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Crests instead, since Ranks are what is left to raise. All forty tiers together are worth 784 Ingots, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
 - **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or their new rank, rise once the skin is gone.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.
-- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Materials as one sum. A hero there opens their page. Summon ×10 Again shows its price, appears only when it can be paid for and never holds the first focus. One summon leaves its outcome under the Summon buttons.
+- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Crests as one sum. A hero there opens their page. Summon ×10 Again shows its price, appears only when it can be paid for and never holds the first focus. One summon leaves its outcome under the Summon buttons.
 
 Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
 
 ### Opals and earning
 
-Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked behind stamina.** A player can always start a run for XP and equipment.
+Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked behind stamina.** A player can always start a run for Tomes and equipment.
 
 | Source | Opals | How often |
 | --- | --- | --- |
@@ -210,11 +221,11 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 
 A full week is worth 1,040 Opals, or 78 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
-**Opals are claimed, not banked.** XP, Materials and equipment arrive as a run ends. Goals, act chests and the prize for Today’s Road wait on Goals until the player claims them, and never expire: yesterday’s finished goal can still be claimed today. The rules live in `claims.ts`.
+**Opals are claimed, not banked.** Tomes, Ingots, Crests and equipment arrive as a run ends. Goals, act chests and the prize for Today’s Road wait on Goals until the player claims them, and never expire: yesterday’s finished goal can still be claimed today. The rules live in `claims.ts`.
 
 Goals holds four lists:
 
-- **First Steps** is a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win Today’s Road. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus XP and Materials that pay for the step after.
+- **First Steps** is a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win Today’s Road. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes, Ingots and Crests that pay for the step after.
 - **Today** and **This Week** say when they start over. This Week has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
 - **Achievements** pay 20 Opals each, once. Finishing a deeper road pays 40.
 
@@ -265,7 +276,7 @@ The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **
 A short run for a day without 40 minutes: one act of four forks and a boss, about 12 minutes. It opens after the first act boss falls.
 
 - **The day decides everything, the same for everyone:** Act II or III, three heroes, two curios, one landscape and the dice. Levels, ranks, equipment, forms and wider offers do not apply, and a hero the player has yet to recruit can appear. The plan lives in `daily.ts` and comes from the local date, so it needs no server.
-- **It can be tried any number of times.** The first win each day pays 100 XP and 10 Materials on top of what its battles earn. The day's best win is kept in rounds, which is what there is to beat or compare.
+- **It can be tried any number of times.** The first win each day pays 100 Tomes and 10 Crests on top of what its battles earn. The day's best win is kept in rounds, which is what there is to beat or compare.
 - It counts toward the daily goals. It opens no weekly act chest, clears no act, proves no leader and earns no feat for winning a run, so it never replaces the Descent.
 - It offers only what every player has, so meeting something there never opens it early.
 - A daily run left overnight is over, since its road has changed. The Descent waiting beside it is untouched.
@@ -325,4 +336,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Morrow`, `Oriel`, `Vespera`, `Rook`, `Flora`) are unlocked at start so leader select and both recruit offers present real choices, and four additional heroes (`Melanthe`, `Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring a different hero each week, with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus second forms of their abilities at Level 3, Level 5 and Rank 2, wider offers and small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 17 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank XP, upgrade materials, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Goals pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Goals follow the device's clock, which a server would have to own in a release. Five starter heroes (`Morrow`, `Oriel`, `Vespera`, `Rook`, `Flora`) are unlocked at start so leader select and both recruit offers present real choices, and four additional heroes (`Melanthe`, `Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring a different hero each week, with its own 50/50 guarantee and carried pity counter) using Opals earned from [goals and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus second forms of their abilities at Level 3, Level 5 and Rank 2, wider offers and small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 17 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward, and retreat, defeat and victory bank Tomes, Ingots, Crests, Opals, boss chests and shared charms back to Heroes. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.

@@ -45,7 +45,7 @@ describe('progression', () => {
     const save = defaultSave();
     expect(equipCharm(save, 'hero_duelist', 'glass_bead'), 'charms wait for Level 2').toBe(false);
     save.xp = 300;
-    save.materials = 20;
+    save.ingots = 20;
     expect(levelUpHero(save, 'hero_duelist')).toBe(true);
     expect(heroLevel(save, 'hero_duelist')).toBe(2);
     expect(upgradeWeapon(save, 'hero_duelist')).toBe(true);
@@ -126,7 +126,7 @@ describe('progression', () => {
       .toEqual({ hero_flora: ['basic'] });
   });
 
-  it('keeps XP, Materials and spare copies useful once a hero is complete, without adding power', () => {
+  it('keeps Tomes, Crests and spare copies useful once a hero is complete, without adding power', () => {
     const save = defaultSave();
     save.heroLevels.hero_crimson = 5;
     const enter = () => {
@@ -144,9 +144,9 @@ describe('progression', () => {
     expect(canHoldTitle(save, 'hero_crimson')).toBe(true);
     expect([levelUpHero(save, 'hero_crimson'), save.xp]).toEqual([false, 0]);
 
-    save.materials = RANK_COSTS.reduce<number>((sum, cost) => sum + cost, 0);
+    save.crests = RANK_COSTS.reduce<number>((sum, cost) => sum + cost, 0);
     for (let i = 0; i < 5; i++) expect(raiseRank(save, 'hero_crimson')).toBe(true);
-    expect([raiseRank(save, 'hero_crimson'), heroRank(save, 'hero_crimson'), save.materials]).toEqual([false, 6, 0]);
+    expect([raiseRank(save, 'hero_crimson'), heroRank(save, 'hero_crimson'), save.crests]).toEqual([false, 6, 0]);
     // A copy that cannot raise a Rank pays for someone else's first.
     grantPulledHero(save, 'standard', 'hero_crimson');
     expect(raiseRank(save, 'hero_duelist')).toBe(true);
@@ -191,7 +191,7 @@ describe('progression', () => {
 
     const miss = pullStandardBanner(save, () => 0.99);
     expect(miss?.heroId).toBeUndefined();
-    expect(miss).toMatchObject({ weapon: ROSTER.at(-1), tier: 1, materials: 0 });
+    expect(miss).toMatchObject({ weapon: ROSTER.at(-1), tier: 1, crests: 0 });
     expect(save.weaponTiers[ROSTER.at(-1)!]).toBe(1);
     expect(save.pity).toBe(1);
 
@@ -231,7 +231,7 @@ describe('progression', () => {
     expect(save.limitedGuaranteed).toBe(false);
   });
 
-  it('banks battle XP, materials, boss chests and Opals on retreat or victory', () => {
+  it('banks Tomes, Ingots, Crests, boss chests and Opals on retreat or victory', () => {
     const save = defaultSave();
     const startXp = save.xp;
     const startOpals = save.opals;
@@ -293,20 +293,22 @@ describe('summoning', () => {
     expect(save.summons[0].heroId).toBeUndefined();
   });
 
-  it('raises a weapon to its last tier, then pays Materials, and remembers which came', () => {
+  it('raises a weapon to its last tier, then pays Crests, and remembers which came', () => {
     const save = { ...defaultSave(), opals: PULL_COST * 6 };
     const last = ROSTER.at(-1)!;
     // Its hero has not joined, and the weapon waits for them.
     expect(save.ownedHeroes).not.toContain(last);
     const results = summon(save, 'standard', 6, () => 0.99, 5)!;
-    expect(results.map((r) => [r.weapon, r.tier, r.materials])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 3]));
-    expect(save.materials).toBe(defaultSave().materials + 3);
+    expect(results.map((r) => [r.weapon, r.tier, r.crests])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 3]));
+    expect(save.crests).toBe(defaultSave().crests + 3);
     const kept = readSave(JSON.stringify({ game: 'opalescent', save }))!.summons;
     expect(kept).toHaveLength(6);
     expect(kept.every((r) => r.weapon === last)).toBe(true);
-    // Summons made before weapons could come gave plain Materials.
+    // Summons made before weapons could come gave plain Materials, now Crests.
     const old = { at: 1, banner: 'standard', materials: 3 };
-    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], summons: [old] } }))!.summons[0]).toMatchObject(old);
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], summons: [old] } }))!.summons[0]).toMatchObject({ at: 1, crests: 3 });
+    // Materials used to buy either, so an older save keeps all of them as both.
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], materials: 30 } }))).toMatchObject({ ingots: 30, crests: 30 });
   });
 
   it('brings a hero or a weapon every time, each weapon about as often', () => {
@@ -370,7 +372,7 @@ describe('exported progress', () => {
 
 describe('summon history', () => {
   const list = (kinds: string): SummonRecord[] => [...kinds].map((kind, at) => ({
-    at, banner: kind.toLowerCase() === 's' ? 'standard' : 'limited', materials: 0, ...(kind === kind.toUpperCase() ? { heroId: 'hero_flora' } : { weapon: 'hero_flora' })
+    at, banner: kind.toLowerCase() === 's' ? 'standard' : 'limited', crests: 0, ...(kind === kind.toUpperCase() ? { heroId: 'hero_flora' } : { weapon: 'hero_flora' })
   }) as SummonRecord).reverse();
 
   it('counts each hero on its own banner, from the oldest summon', () => {

@@ -1,11 +1,13 @@
 // What a player earns between runs. Each shows its own icon and color beside the choice it pays for.
 import { type IconName, iconSvg } from '../icons';
 
-export type Resource = 'xp' | 'materials' | 'opals';
+export type Resource = 'xp' | 'ingots' | 'crests' | 'opals';
 
 export const RESOURCES: Record<Resource, { name: string; icon: IconName; tone: string }> = {
-  xp: { name: 'XP', icon: 'book', tone: 'var(--sapphire)' },
-  materials: { name: 'Materials', icon: 'hammer', tone: 'var(--copper)' },
+  // Tomes raise levels, Ingots raise weapons and Crests raise Ranks. Each has the color of the Heroes tab it pays for.
+  xp: { name: 'Tomes', icon: 'book', tone: 'var(--sapphire)' },
+  ingots: { name: 'Ingots', icon: 'ingot', tone: 'var(--copper)' },
+  crests: { name: 'Crests', icon: 'crest', tone: 'var(--gold-light)' },
   opals: { name: 'Opals', icon: 'gem', tone: 'var(--amethyst)' }
 };
 

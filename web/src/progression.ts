@@ -137,16 +137,18 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
 
 export const LEVEL_COSTS = [0, 40, 120, 240, 400, 800, 1600] as const; // index = current level (1..6)
 export const RANK_COSTS = [0, 40, 60, 80, 100, 120] as const; // index = current rank (1..5)
-/** Materials from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
-export const COPY_MATERIALS = 4;
-export const SPARE_COPY_MATERIALS = RANK_COSTS[1];
-/** Materials from a weapon that is already finished. */
-export const SPARE_WEAPON_MATERIALS = 3;
+/** Crests from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
+export const COPY_CRESTS = 4;
+export const SPARE_COPY_CRESTS = RANK_COSTS[1];
+/** Crests from a weapon that is already finished, since Ranks are what is left to raise. */
+export const SPARE_WEAPON_CRESTS = 3;
 export const WEAPON_COSTS = [6, 14, 20, 26, 32] as const; // index = current tier (0..4)
 
 export interface SaveState {
+  /** Shown as Tomes. */
   xp: number;
-  materials: number;
+  ingots: number;
+  crests: number;
   opals: number;
   ownedHeroes: HeroId[];
   heroLevels: Partial<Record<HeroId, number>>;
@@ -222,28 +224,29 @@ export interface SummonRecord {
   at: number;
   banner: BannerKind;
   heroId?: HeroId;
-  /** Whose signature weapon came. Older summons gave plain Materials and have neither. */
+  /** Whose signature weapon came. Older summons gave plain Crests and have neither. */
   weapon?: HeroId;
   duplicate?: boolean;
-  materials: number;
+  crests: number;
 }
 
 export interface PullResult {
   banner: 'standard' | 'limited';
   heroId?: HeroId;
   featured?: boolean;
-  /** Whose signature weapon came, and the tier it reached. A finished weapon pays Materials instead. */
+  /** Whose signature weapon came, and the tier it reached. A finished weapon pays Crests instead. */
   weapon?: HeroId;
   tier?: number;
   duplicate: boolean;
-  materials: number;
+  crests: number;
   pity: number;
 }
 
 export interface RunSpoilsSummary {
   outcome: 'victory' | 'defeat' | 'retreat';
   xp: number;
-  materials: number;
+  ingots: number;
+  crests: number;
   /** Rewards this run left to claim on Goals. */
   claims: Claim[];
   chests: number[];
@@ -260,7 +263,8 @@ export interface RunSpoilsSummary {
 export function defaultSave(): SaveState {
   return {
     xp: 40,
-    materials: 2,
+    ingots: 2,
+    crests: 0,
     opals: 160,
     ownedHeroes: [...STARTER_ROSTER],
     heroLevels: {},
@@ -319,7 +323,7 @@ function readSummons(raw: unknown): SummonRecord[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && (r.banner === 'standard' || r.banner === 'limited') &&
     (r.heroId === undefined || isHero(r.heroId)) && (r.weapon === undefined || isHero(r.weapon)))
-    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, weapon: r.weapon, duplicate: r.duplicate === true, materials: amount(r.materials, 0) }))
+    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, weapon: r.weapon, duplicate: r.duplicate === true, crests: amount(r.crests ?? r.materials, 0) }))
     .slice(0, SUMMON_HISTORY);
 }
 
@@ -337,7 +341,7 @@ function readRuns(raw: unknown): RunRecord[] {
 }
 
 /** Fills in and checks stored progress, whatever version or file it came from. */
-function restoreSave(parsed: Partial<SaveState>): SaveState {
+function restoreSave(parsed: Partial<SaveState> & { materials?: number }): SaveState {
   const base = defaultSave();
   const owned = Array.isArray(parsed.ownedHeroes) ? parsed.ownedHeroes.filter(isHero) : base.ownedHeroes;
   const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
@@ -346,7 +350,9 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
   const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
   return {
     xp: amount(parsed.xp, base.xp),
-    materials: amount(parsed.materials, base.materials),
+    // Saves from before Ingots and Crests held one Material that bought either, so they keep the full amount of both.
+    ingots: amount(parsed.ingots ?? parsed.materials, base.ingots),
+    crests: amount(parsed.crests ?? parsed.materials, base.crests),
     opals: amount(parsed.opals, base.opals),
     heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
     weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
@@ -448,18 +454,18 @@ export function levelUpHero(save: SaveState, id: HeroId): boolean {
 export const canLevel = (save: SaveState, id: HeroId) =>
   save.ownedHeroes.includes(id) && heroLevel(save, id) < MAX_HERO_LEVEL && save.xp >= LEVEL_COSTS[heroLevel(save, id)];
 export const canUpgradeWeapon = (save: SaveState, id: HeroId) =>
-  save.ownedHeroes.includes(id) && weaponTier(save, id) < MAX_WEAPON_TIER && save.materials >= WEAPON_COSTS[weaponTier(save, id)];
+  save.ownedHeroes.includes(id) && weaponTier(save, id) < MAX_WEAPON_TIER && save.ingots >= WEAPON_COSTS[weaponTier(save, id)];
 
 export const canRank = (save: SaveState, id: HeroId) =>
-  save.ownedHeroes.includes(id) && heroRank(save, id) < MAX_HERO_RANK && save.materials >= RANK_COSTS[heroRank(save, id)];
+  save.ownedHeroes.includes(id) && heroRank(save, id) < MAX_HERO_RANK && save.crests >= RANK_COSTS[heroRank(save, id)];
 /** Whether anything can be bought for this hero now. */
 export const canGrow = (save: SaveState, id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id) || canRank(save, id);
 
-/** Materials do what another copy would. */
+/** Crests do what another copy would. */
 export function raiseRank(save: SaveState, id: HeroId): boolean {
   if (!canRank(save, id)) return false;
   const rank = heroRank(save, id);
-  save.materials -= RANK_COSTS[rank];
+  save.crests -= RANK_COSTS[rank];
   save.heroRanks[id] = rank + 1;
   return true;
 }
@@ -471,8 +477,8 @@ export function upgradeWeapon(save: SaveState, id: HeroId): boolean {
   const tier = weaponTier(save, id);
   if (tier >= MAX_WEAPON_TIER || !save.ownedHeroes.includes(id)) return false;
   const cost = WEAPON_COSTS[tier];
-  if (save.materials < cost) return false;
-  save.materials -= cost;
+  if (save.ingots < cost) return false;
+  save.ingots -= cost;
   save.weaponTiers[id] = tier + 1;
   return true;
 }
@@ -570,25 +576,25 @@ export function grantPulledHero(
   const duplicate = save.ownedHeroes.includes(heroId);
   if (duplicate) {
     const rank = heroRank(save, heroId);
-    const materials = rank >= MAX_HERO_RANK ? SPARE_COPY_MATERIALS : COPY_MATERIALS;
+    const crests = rank >= MAX_HERO_RANK ? SPARE_COPY_CRESTS : COPY_CRESTS;
     save.heroRanks[heroId] = Math.min(MAX_HERO_RANK, rank + 1);
-    save.materials += materials;
-    return { banner, heroId, featured, duplicate: true, materials, pity: 0 };
+    save.crests += crests;
+    return { banner, heroId, featured, duplicate: true, crests, pity: 0 };
   }
   save.ownedHeroes = ROSTER.filter((id) => save.ownedHeroes.includes(id) || id === heroId);
   save.heroRanks[heroId] = 1;
-  return { banner, heroId, featured, duplicate: false, materials: 0, pity: 0 };
+  return { banner, heroId, featured, duplicate: false, crests: 0, pity: 0 };
 }
 
-/** A signature weapon rises a tier, whether or not its hero has joined. Once finished, another pays Materials. */
+/** A signature weapon rises a tier, whether or not its hero has joined. Once finished, another pays Crests. */
 export function grantPulledWeapon(save: SaveState, banner: BannerKind, weapon: HeroId, pity = 0): PullResult {
   const tier = weaponTier(save, weapon) + 1;
   if (tier > MAX_WEAPON_TIER) {
-    save.materials += SPARE_WEAPON_MATERIALS;
-    return { banner, weapon, duplicate: false, materials: SPARE_WEAPON_MATERIALS, pity };
+    save.crests += SPARE_WEAPON_CRESTS;
+    return { banner, weapon, duplicate: false, crests: SPARE_WEAPON_CRESTS, pity };
   }
   save.weaponTiers[weapon] = tier;
-  return { banner, weapon, tier, duplicate: false, materials: 0, pity };
+  return { banner, weapon, tier, duplicate: false, crests: 0, pity };
 }
 const anyWeapon = (rng: Rng) => SUMMONABLE[Math.floor(rng() * SUMMONABLE.length)];
 
@@ -637,7 +643,7 @@ export function pullLimitedBanner(
 export function summon(save: SaveState, banner: BannerKind, count: number, rng: Rng = Math.random, at = Date.now()): PullResult[] | null {
   if (save.opals < PULL_COST * count) return null;
   const results = Array.from({ length: count }, () => (banner === 'limited' ? pullLimitedBanner(save, rng, featuredHero(new Date(at))) : pullStandardBanner(save, rng))!);
-  const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
+  const records = results.map(({ heroId, weapon, duplicate, crests }) => ({ at, banner, heroId, weapon, duplicate, crests }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;
 }
@@ -673,12 +679,12 @@ export function averageHeroRate(): number {
 /** Today's Road opens with the first act boss, when a player knows how an act goes. */
 export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
 /** Paid once a day, for the first win. */
-export const DAILY_PRIZE = { xp: 100, materials: 10 };
+export const DAILY_PRIZE = { xp: 100, crests: 10 };
 
 /** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
 export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
 
-/** Banks XP and Materials at the end of a run (victory, defeat or retreat). Goals, chests and achievements wait to be claimed. */
+/** Banks Tomes, Ingots and Crests at the end of a run (victory, defeat or retreat). Goals, chests and achievements wait to be claimed. */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
@@ -692,7 +698,9 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   const { deepWins = 0, deepsOpened = [], deepsCleared = [] } = engine.stats;
   const wins = engine.stats.battlesWon + deepWins;
   let xp = wins * 15;
-  let materials = Math.floor(wins / 2);
+  // Battles pay for weapons and bosses pay for Ranks.
+  const ingots = wins;
+  let crests = 0;
   const earned = recordRun(save.goals, {
     battlesWon: engine.stats.battlesWon, bossesDefeated: engine.stats.bossesDefeated, leader: day ? null : engine.leaderId, chests
   }, now);
@@ -703,7 +711,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   for (const act of chests) {
     const times = deepsCleared.some((id) => DEEPS[id].act === act) ? 2 : 1;
     xp += act * 20 * times;
-    materials += act * 2 * times;
+    crests += act * 2 * times;
     const first = !save.clearedActs.includes(act);
     if (first) save.clearedActs.push(act);
     const opals = (earned.chests.includes(act) ? CHEST_OPALS[act - 1] : 0) + (first ? FIRST_CLEAR_OPALS : 0);
@@ -735,7 +743,8 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
 
   save.xp += xp;
-  save.materials += materials;
+  save.ingots += ingots;
+  save.crests += crests;
   save.runsCompleted += 1;
   const party = engine.heroes.map((h) => h.id as HeroId);
   let achievements: string[] = [];
@@ -751,5 +760,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
   syncClaims(save);
   const claims = save.claims.ready.filter((c) => !waiting.includes(c));
-  return { outcome, xp, materials, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  return { outcome, xp, ingots, crests, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }

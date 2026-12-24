@@ -25,7 +25,7 @@ export const DEEPS: Record<DeepId, Deep> = {
     known: { name: 'The Procession', art: 'assets/bg/bg_moonwake_pass.webp' }
   }
 };
-export const DEEP_REWARD = 'Double XP and Materials';
+export const DEEP_REWARD = 'Double Tomes, Ingots and Crests';
 /** The Hollow Choir: the round its battles start to drain Sanity. */
 export const CHOIR_FATIGUE_ROUND = 3;
 

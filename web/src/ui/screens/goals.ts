@@ -36,7 +36,7 @@ export function firstTab(save: SaveState): GoalTab {
   return tabs.find((tab) => save.claims.ready.some((c) => tabOf(c) === tab)) ?? tabs[0];
 }
 
-const pays = (pay: Pay) => `<span class="goal-pay">${(['xp', 'materials', 'opals'] as Resource[]).filter((key) => pay[key]).map((key) =>
+const pays = (pay: Pay) => `<span class="goal-pay">${(['xp', 'ingots', 'crests', 'opals'] as Resource[]).filter((key) => pay[key]).map((key) =>
   `<strong data-pays="${key}" role="img" aria-label="${amount(pay[key]!)} ${RESOURCES[key].name}">${resourceIcon(key, 26)}${amount(pay[key]!)}</strong>`).join('')}</span>`;
 const DONE = `<span class="goal-check" role="img" aria-label="Claimed">${iconSvg('check', { size: 26 })}</span>`;
 

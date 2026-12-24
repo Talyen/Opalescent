@@ -214,7 +214,8 @@ describe('the Drowned Kings', () => {
     const known = run(false);
     const deep = run(true);
     expect(deep.first.xp - known.first.xp).toBe(5 * 15 + DEEPS.drowned_kings.act * 20);
-    expect(deep.first.materials).toBeGreaterThan(known.first.materials);
+    expect(deep.first.ingots).toBeGreaterThan(known.first.ingots);
+    expect(deep.first.crests).toBeGreaterThan(known.first.crests);
     // Clearing it leaves one reward to claim, once.
     expect(deep.first.claims).toContainEqual({ id: 'feat:drowned_kings', pay: { opals: 40 } });
     expect(deep.second.claims).toEqual([]);

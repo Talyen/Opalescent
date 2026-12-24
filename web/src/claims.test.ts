@@ -90,7 +90,8 @@ describe('Dots', () => {
     save.ownedHeroes = [...ROSTER];
     save.seen = ROSTER.map((id) => `hero:${id}`);
     save.xp = 99999;
-    save.materials = 9999;
+    save.ingots = 9999;
+    save.crests = 9999;
     battled(save);
     save.runs[0].party = ROSTER.slice(2, 5);
     expect(ROSTER.filter((id) => heroDot(save, id))).toEqual(ROSTER.slice(2, 5));

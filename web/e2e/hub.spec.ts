@@ -119,7 +119,7 @@ test('Levels past 5 and Ranks fit on a phone, and a Level 7 hero can hold the ti
   await page.addInitScript((heroes) => {
     if (localStorage.getItem('opalescent_save_v1')) return;
     localStorage.setItem('opalescent_save_v1', JSON.stringify({
-      ownedHeroes: heroes, xp: 1600, materials: 40, heroLevels: Object.fromEntries(heroes.map((id) => [id, 6]))
+      ownedHeroes: heroes, xp: 1600, crests: 40, heroLevels: Object.fromEntries(heroes.map((id) => [id, 6]))
     }));
   }, [...ROSTER]);
   await open(page);
@@ -320,7 +320,7 @@ test('ten summons cost ten, show the hero then weapons, and end on every result'
   await expect(results.locator('.summoned li')).toHaveCount(10);
   await expect(results.locator('.summoned .hero')).toHaveCount(1);
   // Five tiers of one weapon, then four spares.
-  await expect(results).toContainText('+12 Materials');
+  await expect(results).toContainText('+12 Crests');
   for (const card of await results.locator('.summoned li').all()) await expect(card).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);

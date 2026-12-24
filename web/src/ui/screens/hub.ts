@@ -97,7 +97,7 @@ export function createHubScreen(
   }
 
   /** What each page can spend, held once in the corner where players of the genre look for it. */
-  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['xp', 'materials'], banner: ['opals'], goals: ['xp', 'materials', 'opals'] };
+  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['xp', 'ingots', 'crests'], banner: ['opals'], goals: ['xp', 'ingots', 'crests', 'opals'] };
   const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}" data-held="${key}" data-amount="${save[key]}">${resourceIcon(key)}<b>${amount(save[key])}</b></span>`).join('');
 
   const PAGES: readonly (readonly [HubTab, string])[] = [['roster', 'Heroes'], ['banner', 'Summon'], ['goals', 'Goals']];
@@ -160,7 +160,7 @@ export function createHubScreen(
     const tier = weaponTier(save, selectedHero);
     return `<div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/><h4>${SIGNATURE_WEAPONS[selectedHero]}</h4></div>
       ${track(weaponGrowth(selectedHero), tier, 'Tier')}
-      ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'materials', tier >= MAX_WEAPON_TIER)}`;
+      ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'ingots', tier >= MAX_WEAPON_TIER)}`;
   }
 
   function charmPanel(): string {
@@ -204,7 +204,7 @@ export function createHubScreen(
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
     return `${track(rankGrowth(selectedHero), rank, 'Rank')}
       ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again also raises Rank by 1</p>`}
-      ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'materials', rank >= MAX_HERO_RANK)}`;
+      ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'crests', rank >= MAX_HERO_RANK)}`;
   }
 
   const PANELS: Record<Section, () => string> = {
@@ -449,7 +449,7 @@ export function createHubScreen(
   }
 
   function claim(which: readonly Claim[], icons: NodeListOf<Element>) {
-    const before = { xp: save.xp, materials: save.materials, opals: save.opals };
+    const before = { xp: save.xp, ingots: save.ingots, crests: save.crests, opals: save.opals };
     const lifted = lift(icons);
     takeClaims(save, which);
     sound.playGrow();
@@ -477,9 +477,9 @@ export function createHubScreen(
     const within = PITY_LIMIT - activePity;
     let outcomeHtml = '';
     if (landed[0]?.banner === bannerKind) {
-      const [{ hero, name, image, outcome, materials }] = tell(save, landed);
+      const [{ hero, name, image, outcome, crests }] = tell(save, landed);
       outcomeHtml = `<div class="hub-pull-result" role="status"><img src="${image}" alt=""/>
-        <div><strong>${name}${hero ? ` ${outcome}` : ''}</strong><span>${materials ? `${resourceIcon('materials')}+${materials} Materials` : hero ? hero.title : outcome}</span></div></div>`;
+        <div><strong>${name}${hero ? ` ${outcome}` : ''}</strong><span>${crests ? `${resourceIcon('crests')}+${crests} Crests` : hero ? hero.title : outcome}</span></div></div>`;
     }
     return `<div class="hub-banner">
       <div class="hub-banner-info">

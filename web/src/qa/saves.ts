@@ -33,23 +33,23 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
   save.seen = ROSTER.map((id) => `hero:${id}`);
   if (preset === 'mid') {
     return {
-      ...save, xp: 320, materials: 18, opals: 1200, runs: runs.slice(1), runsCompleted: 2, clearedActs: [1],
+      ...save, xp: 320, ingots: 18, crests: 18, opals: 1200, runs: runs.slice(1), runsCompleted: 2, clearedActs: [1],
       heroLevels: { hero_duelist: 3, hero_crimson: 2 }, weaponTiers: { hero_duelist: 1 }, heroRanks: { hero_duelist: 2 },
       ownedCharms: CHARMS.slice(0, 3).map((c) => c.id), achievements: ['act_1'],
       journal: { ...save.journal, found: unlocks.filter((_, i) => i % 2 === 0) }
     };
   }
   return {
-    ...save, ending: true, xp: 9999, materials: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
+    ...save, ending: true, xp: 9999, ingots: 999, crests: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
     weaponTiers: every(MAX_WEAPON_TIER), heroRanks: every(MAX_HERO_RANK), ownedCharms: CHARMS.map((c) => c.id), clearedActs: [1, 2, 3],
     runs, runsCompleted: runs.length, achievements: ACHIEVEMENTS.map((a) => a.id), journal: { ...save.journal, found: [...unlocks] }
   };
 }
 
-/** Summons that land exactly as asked: a hero, or null for a weapon. Ranks, Materials and history follow the real rules. */
+/** Summons that land exactly as asked: a hero, or null for a weapon. Ranks, Crests and history follow the real rules. */
 export function pullSet(save: SaveState, banner: BannerKind, wanted: readonly (HeroId | null)[], at = Date.now()): PullResult[] {
   const results = wanted.map((id, i): PullResult => (id ? grantPulledHero(save, banner, id, banner === 'limited' && id === featuredHero()) : grantPulledWeapon(save, banner, SUMMONABLE[(i * 3) % SUMMONABLE.length])));
-  const records = results.map(({ heroId, weapon, duplicate, materials }) => ({ at, banner, heroId, weapon, duplicate, materials }));
+  const records = results.map(({ heroId, weapon, duplicate, crests }) => ({ at, banner, heroId, weapon, duplicate, crests }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;
 }

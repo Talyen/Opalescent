@@ -44,7 +44,11 @@ import flagBannerSvg from '@phosphor-icons/core/assets/fill/flag-banner-fill.svg
 import eyeSvg from '@phosphor-icons/core/assets/fill/eye-fill.svg?raw';
 import handGrabbingSvg from '@phosphor-icons/core/assets/fill/hand-grabbing-fill.svg?raw';
 import gemSvg from '@phosphor-icons/core/assets/fill/sketch-logo-fill.svg?raw';
+import crestSvg from '@phosphor-icons/core/assets/fill/shield-star-fill.svg?raw';
 import dotSvg from '@phosphor-icons/core/assets/fill/dot-fill.svg?raw';
+
+/** A cast bar of metal, drawn here because the icon set has none. */
+const ingotSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M80 66h96a8 8 0 0 1 7 4l22 38H51l22-38a8 8 0 0 1 7-4ZM45 122h166l27 64a8 8 0 0 1-7 11H25a8 8 0 0 1-7-11Z"/></svg>';
 
 const RAW_ICONS = {
   lock, axe, handHeart, wine, bell, flower,
@@ -88,6 +92,8 @@ const RAW_ICONS = {
   eye: eyeSvg,
   handGrabbing: handGrabbingSvg,
   gem: gemSvg,
+  crest: crestSvg,
+  ingot: ingotSvg,
   dot: dotSvg
 } as const;
 

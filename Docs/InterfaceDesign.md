@@ -26,9 +26,9 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **Opal answers light.** Each shard turns to a second color where the light crosses it. One light follows the pointer for every plate and the wordmark, easing after it rather than snapping. A plate starts to catch it about 150px away, so it brightens on approach and dims the same way on leaving. Away from the pointer a slow pass crosses each plate every seven seconds, and it gives way as the pointer nears. A rim glints once as its piece is chosen, then stays still. Nothing in battle glints on its own. Reduced motion keeps only the light under the pointer.
 
-**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for XP and Level, copper for Materials and Weapon, jade for Charm, ruby for Skills, gold for Rank, amethyst for Opals.
+**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for Tomes and Level, copper for Ingots and Weapon, jade for Charm, ruby for Skills, gold for Crests and Rank, amethyst for Opals.
 
-**Show a resource where it is spent.** Each page shows only what it spends, at the top beside Play: XP and Materials on Heroes, Opals on Summon and all three on Goals, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
+**Show a resource where it is spent.** Each page shows only what it spends, at the top beside Play: Tomes, Ingots and Crests on Heroes, Opals on Summon and all four on Goals, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
 
 **On a small screen say less, never smaller.** Battles scale with the window, but pages never draw below 80% (`--menu` in `main.ts`), so reading text stays near 16px and no word falls under about 13px. Everything a finger can press is at least 44px across. When a page no longer fits, drop what is already done, put numbers side by side and let the middle scroll under a fixed action. Do not shrink the type. On the narrowest phones Heroes drops a hero’s one-line role, because words never cross a face.
 
@@ -127,6 +127,6 @@ Menus follow what players know from other games. Save invention for the battle.
 - **How to Play explains rules, never plans.** Lead each topic with a figure made from the game's own art, then a line or two of text. List only keywords a player can meet today. Add a new keyword to `GLOSSARY` in `ui/guide.ts` when its mechanic ships.
 - **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen. Losing the controller in battle pauses it. Vibration can be turned off under Controls.
 - **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
-- **A result shows who fought,** the XP they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
+- **A result shows who fought,** the Tomes they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
 
 Leave out a currency bar that lists everything on every page, red notification badges, login pop-ups and locked modes marked “coming soon”.

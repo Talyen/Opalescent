@@ -3,8 +3,8 @@ import { sound } from '../audio';
 import { featuredHero } from '../banners';
 import { heroArt, type HeroId, makeHero, paintingFace, paintingStyle, SUMMONABLE, weaponArt } from '../content';
 import {
-  averageHeroRate, type BannerKind, COPY_MATERIALS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_MATERIALS, pullChance, type PullResult,
-  type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_MATERIALS, SUMMON_HISTORY, weaponGrowth
+  averageHeroRate, type BannerKind, COPY_CRESTS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_CRESTS, pullChance, type PullResult,
+  type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_CRESTS, SUMMON_HISTORY, weaponGrowth
 } from '../progression';
 import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
@@ -46,10 +46,10 @@ export function openOdds(save: SaveState, banner: BannerKind) {
   ] as const;
   const gains = [
     ['A new hero', 'Joins you'],
-    ['A hero you have', `+1 Rank and ${COPY_MATERIALS} Materials`],
-    [`A hero at Rank ${MAX_HERO_RANK}`, `${SPARE_COPY_MATERIALS} Materials`],
+    ['A hero you have', `+1 Rank and ${COPY_CRESTS} Crests`],
+    [`A hero at Rank ${MAX_HERO_RANK}`, `${SPARE_COPY_CRESTS} Crests`],
     ['A weapon, even before its hero joins', '+1 Tier'],
-    ['A finished weapon', `${SPARE_WEAPON_MATERIALS} Materials`]
+    ['A finished weapon', `${SPARE_WEAPON_CRESTS} Crests`]
   ] as const;
   const rules = [
     banner === 'limited'
@@ -86,9 +86,9 @@ export function openHistory(save: SaveState) {
   // Where each count stands now, so nobody has to add it up from the list.
   const counts = ([['limited', save.limitedPity], ['standard', save.pity]] as const).map(([banner, since]) =>
     `<div><dt>${NAMES[banner]}</dt><dd>${PITY_LIMIT - since === 1 ? 'Next summon is a hero' : `Hero within ${PITY_LIMIT - since} summons`}</dd></div>`).join('');
-  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, materials }, i) => `<li class="${heroId ? 'hero' : ''}">
+  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, crests }, i) => `<li class="${heroId ? 'hero' : ''}">
     <span>${date.format(at)}</span><span>${NAMES[banner]}</span>
-    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : materials) ? `, +${materials} Materials` : ''}` : `${materials} Materials`}${waits[i] ? `<small>${waits[i] === 1 ? 'First summon' : `After ${waits[i]} summons`}</small>` : ''}</strong></li>`);
+    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : crests) ? `, +${crests} Crests` : ''}` : `${crests} Crests`}${waits[i] ? `<small>${waits[i] === 1 ? 'First summon' : `After ${waits[i]} summons`}</small>` : ''}</strong></li>`);
   openDialog({
     label: 'Summon History',
     html: `<section class="sheet solo z">
@@ -108,25 +108,25 @@ export interface Told {
   /** A small picture of it: a face or the weapon. */
   image: string;
   outcome: string;
-  materials: number;
+  crests: number;
   result: PullResult;
 }
 
 export function tell(save: SaveState, results: readonly PullResult[]): Told[] {
   return results.map((result, i) => {
-    const { heroId, weapon, tier, duplicate, materials } = result;
+    const { heroId, weapon, tier, duplicate, crests } = result;
     if (heroId) {
       const hero = makeHero(heroId, 0);
       // The save already holds every result, so later copies of the same hero are counted back.
       const later = results.slice(i + 1).filter((r) => r.heroId === heroId).length;
       const outcome = duplicate ? `Rank ${Math.max(1, heroRank(save, heroId) - later)}` : 'Joins You';
-      return { hero, name: hero.name, image: hero.portraitPath, outcome, materials, result };
+      return { hero, name: hero.name, image: hero.portraitPath, outcome, crests, result };
     }
     const id = weapon ?? SUMMONABLE[0];
-    return { name: SIGNATURE_WEAPONS[id], image: weaponArt(id), outcome: tier ? `Tier ${tier}` : 'Finished', materials, result };
+    return { name: SIGNATURE_WEAPONS[id], image: weaponArt(id), outcome: tier ? `Tier ${tier}` : 'Finished', crests, result };
   });
 }
-const gained = (materials: number) => (materials ? `<span>${resourceIcon('materials')}+${materials} Materials</span>` : '');
+const gained = (crests: number) => (crests ? `<span>${resourceIcon('crests')}+${crests} Crests</span>` : '');
 
 /** The banner's own hero, then heroes met for the first time, then the rest, and weapons after them all. */
 const place = ({ hero, result }: Told) =>
@@ -190,7 +190,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
       stage.className = 'reveal of-hero';
       stage.innerHTML = `<div class="reveal-art" style="${paintingStyle(heroArt(now.result.heroId!))}"></div>
         <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
-          <p class="reveal-gain">${now.outcome}${gained(now.materials)}</p></div>`;
+          <p class="reveal-gain">${now.outcome}${gained(now.crests)}</p></div>`;
       return;
     }
     const owner = now.result.weapon ?? SUMMONABLE[0];
@@ -199,7 +199,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     stage.innerHTML = `<div class="reveal-haze" style="background-image:url(${now.image})"></div>
       <img class="reveal-weapon" src="${now.image}" alt="" draggable="false"/>
       <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
-        <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.materials)}</p></div>`;
+        <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.crests)}</p></div>`;
   }
 
   /** The result stands clear and says who or what it is. One the rift opened onto has already made its entrance. */
@@ -285,7 +285,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
 /** Everything ten summons brought, heroes first. */
 export function openResults(save: SaveState, results: readonly PullResult[], then: { view: (id: HeroId) => void; /** Missing when it cannot be paid for. */ again?: () => void }) {
   sound.playModal();
-  const materials = results.reduce((sum, r) => sum + r.materials, 0);
+  const crests = results.reduce((sum, r) => sum + r.crests, 0);
   const told = tell(save, results);
   const cards = inOrder(told).map(({ hero, name, image, outcome, result }, i) => {
     const face = `<img src="${image}" alt=""/><span>${name}</span><small>${outcome}</small>`;
@@ -296,7 +296,7 @@ export function openResults(save: SaveState, results: readonly PullResult[], the
     html: `<section class="sheet results z">
       <h2>Summoned</h2>
       <ul class="summoned">${cards.join('')}</ul>
-      <footer>${materials ? `<span class="hub-cost">${resourceIcon('materials')}+${materials} Materials</span>` : ''}
+      <footer>${crests ? `<span class="hub-cost">${resourceIcon('crests')}+${crests} Crests</span>` : ''}
         <div>${then.again ? `<span class="hub-cost">${resourceIcon('opals')}${amount(PULL_COST * results.length)}</span><button type="button" class="btn btn-quiet" id="summon-again">Summon ×${results.length} Again</button>` : ''}
         <button type="button" class="btn" data-close data-autofocus>Continue</button></div></footer>
     </section>`
