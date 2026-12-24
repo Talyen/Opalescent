@@ -154,6 +154,8 @@ export interface SaveState {
   clearedActs: number[];
   /** The story opening has been seen or skipped. */
   opening: boolean;
+  /** The ending has been seen or skipped. */
+  ending: boolean;
   /** The week whose featured hero's trial has been won. */
   trialWeek: string;
   /** Deeper roads open to every later run, and those cleared at least once. */
@@ -262,6 +264,7 @@ export function defaultSave(): SaveState {
     look: 'woman',
     clearedActs: [],
     opening: false,
+    ending: false,
     trialWeek: '',
     deepsOpen: [],
     deepsCleared: [],
@@ -361,6 +364,8 @@ function restoreSave(parsed: Partial<SaveState>): SaveState {
     look: readLook(parsed.look),
     // A save from before the opening belongs to someone who has already set out.
     opening: parsed.opening !== false,
+    // Whoever won before there was an ending sees it with their next win.
+    ending: parsed.ending === true,
     trialWeek: typeof parsed.trialWeek === 'string' ? parsed.trialWeek : '',
     deepsOpen: readDeeps(parsed.deepsOpen),
     deepsCleared: readDeeps(parsed.deepsCleared),

@@ -1,7 +1,8 @@
-// The story opening: a few paintings with a line each, ending on the player's first cut. It plays once, before the
-// first run, and can be watched again from Settings. The player chooses how Morrow, their own hero, looks on the way.
+// The story, told at both ends of the road: a few paintings with a line each, then a cut that shows a hero.
+// The opening plays before the first run, where the player chooses how Morrow, their own hero, looks. The ending plays
+// after the first full win and walks back through the same paintings to Morrow. Settings can play both again.
 import { sound } from '../audio';
-import { heroArt, type HeroId, makeHero, paintingStyle } from '../content';
+import { heroArt, type HeroId, MAIN_HERO, makeHero, paintingStyle } from '../content';
 import { type Look, LOOKS, morrowArt, setLook } from '../look';
 import type { SaveState } from '../progression';
 import { reducedMotion } from '../settings';
@@ -9,18 +10,40 @@ import { openDialog } from './dialogs';
 import { heroFigure } from './heroFigure';
 import { openRift, type Rift } from './summonRift';
 
-/** The first hero cut free, who also opens the title. */
-const FIRST: HeroId = 'hero_crimson';
-const WELCOME = 'You cut very neatly. Come, the others are waiting.';
+interface Tale {
+  label: string;
+  scenes: readonly { art: string; words: string }[];
+  /** The last scene waits for the player to choose who woke. */
+  choose?: boolean;
+  /** Said over the dark, before the cut. */
+  cut: string;
+  /** Who the cut shows, and the words beside them. */
+  hero: HeroId;
+  last: string;
+}
 
-/** The last scene before the cut is the player's own, and waits for them to choose who woke. */
-const SCENES: readonly { art: string; words: string }[] = [
-  { art: 'assets/bg/bg_widows_haven.webp', words: 'One opal lit the whole world.' },
-  { art: 'assets/bg/bg_ash_toll.webp', words: 'Then it broke, and the dark took everyone who had lived by its light.' },
-  { art: 'assets/bg/bg_moonwake_pass.webp', words: 'Its keepers still walk the road. They have forgotten what they were keeping.' },
-  { art: 'assets/bg/bg_saffron_downs.webp', words: 'You woke on that road with no name and a splinter of opal in your hand.' }
-];
-const CUT = 'The splinter cuts the dark.';
+/** Vespera is the first hero cut free, and also opens the title. */
+const OPENING: Tale = {
+  label: 'Opening', choose: true, hero: 'hero_crimson', cut: 'The splinter cuts the dark.',
+  last: '<p class="story-quote">“You cut very neatly. Come, the others are waiting.”</p>',
+  scenes: [
+    { art: 'assets/bg/bg_widows_haven.webp', words: 'One opal lit the whole world.' },
+    { art: 'assets/bg/bg_ash_toll.webp', words: 'Then it broke, and the dark took everyone who had lived by its light.' },
+    { art: 'assets/bg/bg_moonwake_pass.webp', words: 'Its keepers still walk the road. They have forgotten what they were keeping.' },
+    { art: 'assets/bg/bg_saffron_downs.webp', words: 'You woke on that road with no name and a splinter of opal in your hand.' }
+  ]
+};
+
+/** The opening's paintings in reverse, from the keepers back to the light. */
+const ENDING: Tale = {
+  label: 'Ending', hero: MAIN_HERO, cut: 'It cuts deeper now.',
+  last: '<p class="story-quote">One shard is home. The others are still out on the road.</p>',
+  scenes: [
+    { art: 'assets/bg/bg_moonwake_pass.webp', words: 'The Seraph falls, and remembers what it was keeping.' },
+    { art: 'assets/bg/bg_ash_toll.webp', words: 'Beneath the gold lies a shard of the opal, still warm.' },
+    { art: 'assets/bg/bg_widows_haven.webp', words: 'You set your splinter against it. They fit, and for one night there is light.' }
+  ]
+};
 /** How long the one not chosen takes to fade. */
 const CHOSEN_MS = 620;
 /** Longer than a summon waits, because this is the first cut anyone makes. */
@@ -30,11 +53,16 @@ const SETTLE_MS = 350;
 
 let playing = false;
 
-export function playOpening(save: SaveState, done: () => void) {
+export const playOpening = (save: SaveState, done: () => void) => tell(OPENING, save, done);
+/** Until the sword has opened its road, the ending points to it. */
+const SWORD = '<p class="story-quote">One shard is home. The Champion’s sword still lies on the road, and points to the next.</p>';
+export const playEnding = (save: SaveState, done: () => void) => tell(save.deepsOpen.length ? ENDING : { ...ENDING, last: SWORD }, save, done);
+
+function tell({ label, scenes: paintings, choose: chooses, cut: cutWords, hero: shows, last }: Tale, save: SaveState, done: () => void) {
   if (playing) return;
   playing = true;
-  const hero = makeHero(FIRST, 0);
-  for (const path of [...SCENES.map((s) => s.art), ...LOOKS.map((as) => morrowArt(as).spritePath), heroArt(FIRST)]) new Image().src = path;
+  const hero = makeHero(shows, 0);
+  for (const path of [...paintings.map((s) => s.art), ...(chooses ? LOOKS.map((as) => morrowArt(as).spritePath) : []), heroArt(shows)]) new Image().src = path;
   let at = -1;
   let shown = 0;
   let rift: Rift | undefined;
@@ -50,7 +78,7 @@ export function playOpening(save: SaveState, done: () => void) {
     done();
   };
   const dialog = openDialog({
-    label: 'Opening',
+    label,
     back: () => { finish(); return true; },
     onClose: () => { playing = false; rift?.stop(); },
     html: `<section class="summoning opening-story">
@@ -94,8 +122,8 @@ export function playOpening(save: SaveState, done: () => void) {
   }
 
   function cut() {
-    reveal.innerHTML = `<div class="reveal-art" style="${paintingStyle(heroArt(FIRST))}"></div>
-      <div class="reveal-words z"><h2>${hero.name}</h2><p>${hero.title}</p><p class="story-quote">“${WELCOME}”</p></div>`;
+    reveal.innerHTML = `<div class="reveal-art" style="${paintingStyle(heroArt(shows))}"></div>
+      <div class="reveal-words z"><h2>${hero.name}</h2><p>${hero.title}</p>${last}</div>`;
     if (!reducedMotion()) {
       rift = openRift(part<HTMLCanvasElement>('canvas'), {
         hear: (cue, rate) => sound.playSummon(cue, rate),
@@ -106,7 +134,7 @@ export function playOpening(save: SaveState, done: () => void) {
     }
     if (!rift) { sound.playSummon('reveal'); scenes.replaceChildren(); meet(); return; }
     cutting = true;
-    say(CUT);
+    say(cutWords);
     rift.begin([{ hero: true }], PATIENCE);
   }
 
@@ -137,16 +165,16 @@ export function playOpening(save: SaveState, done: () => void) {
 
   function next() {
     at += 1;
-    if (at > SCENES.length) { finish(); return; }
+    if (at > paintings.length) { finish(); return; }
     if (at) sound.playTab();
-    if (at === SCENES.length) { cut(); return; }
+    if (at === paintings.length) { cut(); return; }
     const scene = document.createElement('div');
-    scene.style.cssText = paintingStyle(SCENES[at].art);
+    scene.style.cssText = paintingStyle(paintings[at].art);
     scenes.append(scene);
     // The last painting stays beneath until the new one has covered it.
     while (scenes.children.length > 2) scenes.firstChild!.remove();
-    say(SCENES[at].words);
-    if (at === SCENES.length - 1) choose();
+    say(paintings[at].words);
+    if (chooses && at === paintings.length - 1) choose();
   }
 
   let from: [number, number] | undefined;

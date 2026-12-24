@@ -77,3 +77,9 @@ it('plays the opening for a new player only', () => {
   expect(loadSave({ getItem: () => '{}' }).opening).toBe(true);
   expect(loadSave({ getItem: () => JSON.stringify(defaultSave()) }).opening).toBe(false);
 });
+
+it('owes the ending to every save that has not seen it, wins before it included', () => {
+  expect(defaultSave().ending).toBe(false);
+  expect(loadSave({ getItem: () => JSON.stringify({ clearedActs: [1, 2, 3] }) }).ending).toBe(false);
+  expect(loadSave({ getItem: () => JSON.stringify({ ...defaultSave(), ending: true }) }).ending).toBe(true);
+});

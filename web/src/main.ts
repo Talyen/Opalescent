@@ -27,6 +27,7 @@ import { bindKeyboard } from './ui/keyboard';
 import { bindLight } from './ui/light';
 import { isPaused, onPause } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
+import { playEnding } from './ui/opening';
 import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
@@ -257,7 +258,14 @@ async function bootstrap() {
           save.lastReport = runReport(engine, __BUILD__);
           syncSaveToEngine();
         }
-        renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero, hubScreen.open);
+        const result = () => renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero, hubScreen.open);
+        result();
+        // The first full win ends the story, then shows its result from the start.
+        if (engine.screen === 'victory' && !engine.daily && !save.ending) playEnding(save, () => {
+          save.ending = true;
+          persistSave(save);
+          result();
+        });
       }
     }
     // After banking, so a finished run and its rewards are stored together.

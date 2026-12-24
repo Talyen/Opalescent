@@ -90,3 +90,35 @@ test('Go on Goals opens a new game with its story, and leads to a run while Toda
   await page.locator('[data-way="road"]').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
 });
+
+test('the first full win tells the ending once, then shows its result', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', '{"opening":true}');
+  });
+  const win = async () => {
+    await open(page, '?boss=1');
+    await page.evaluate(() => window.__OPALESCENT_ENGINE__.endBattle(true));
+    await expect(page.locator('.result.win')).toBeAttached();
+  };
+  await win();
+  const story = page.locator('.opening-story');
+  await expect(story).toContainText('The Seraph falls');
+  for (const words of ['Beneath the gold', 'You set your splinter', 'The Champion’s sword']) {
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Enter');
+    await expect(story).toContainText(words);
+  }
+  await expect(story.getByRole('heading', { name: 'Morrow' })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Enter');
+  await expect(story).toHaveCount(0);
+  await expect(page.locator('#r-go')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.locator('#r-report').click();
+  await expect(page.locator('#r-report')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('What was confusing?');
+
+  await win();
+  await expect(story).toHaveCount(0);
+});

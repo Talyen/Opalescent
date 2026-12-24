@@ -1,0 +1,48 @@
+name: Playtest
+
+# Started by hand: gh workflow run playtest.yml --ref main -f release=<run id of a finished Release>
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Run id of the Release whose build to put online
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: playtest
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # Only a build whose tests passed goes online.
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.release }}
+        run: |
+          state=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json workflowName,conclusion -q '.workflowName + " " + .conclusion')
+          test "$state" = "Release success" || { echo "::error::Run $RUN is '$state', not a finished Release"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.release }}
+          github-token: ${{ github.token }}
+          pattern: opalescent-*
+          merge-multiple: true
+          path: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

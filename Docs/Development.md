@@ -40,6 +40,10 @@ The full suite runs on GitHub so it does not tie up a laptop. Locally, run lint,
 
 To fix a shipped version while `main` holds unfinished work, branch from its tag, commit the fix there and run the workflow with `--ref <branch>`. Bring the fix back to `main` afterwards.
 
+### Playtests
+
+[Playtest](../.github/workflows/playtest.yml) puts the build from a finished Release run on GitHub Pages, at <https://talyen.github.io/Opalescent/>. Start it with `gh workflow run playtest.yml --ref main -f release=<run id>`. Each one replaces the last. Progress stays in the tester's browser and carries over to the next build. Testers send back the text from Copy Report, which names the build they played.
+
 ## Combat code
 
 Paths below are relative to [web/src](../web/src/). Follow the [combat design principles](CombatDesignPrinciples.md).
@@ -72,7 +76,7 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Stacked dialogs, the pause clock and How to Play | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
 | Summon details, history, the reveal and ten results | `ui/summonSheets.ts` |
 | The rift a summon is cut out of | `ui/summonRift.ts` |
-| The story opening | `ui/opening.ts` |
+| The story opening and ending | `ui/opening.ts` |
 | Who is featured this week, and their trial | `banners.ts`, `trial.ts` |
 | Controller input and arrow-key focus | `ui/gamepad.ts`, `ui/focusNav.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
@@ -110,7 +114,7 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 | `/?qa&stop=elite&act=2&deep=drowned_kings` | A fight on a deeper road |
 | `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. |
 | `/?qa&screen=goals` | A menu |
-| `/?qa&screen=opening` | The story opening |
+| `/?qa&screen=opening` or `ending` | The story opening or ending |
 | `/?qa&look=man&screen=heroes` | Any of these with Morrow’s other look, `woman` or `man` |
 | `/?qa&screen=trial` | This week's trial |
 | `/?qa&screen=leader&heroes=50` | A menu as it stands with fifty heroes, repeating the roster. Also for `screen=heroes` |

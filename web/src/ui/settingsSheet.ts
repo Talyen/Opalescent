@@ -8,7 +8,7 @@ import {
 import { captureKey, openDialog } from './dialogs';
 import { copyText } from './dom';
 import { guideHtml } from './guide';
-import { playOpening } from './opening';
+import { playEnding, playOpening } from './opening';
 
 const TABS = [
   { id: 'game', name: 'Game' },
@@ -92,6 +92,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
         incoming ? `This file has ${incoming.ownedHeroes.length} heroes and ${incoming.runsCompleted} finished ${incoming.runsCompleted === 1 ? 'run' : 'runs'}` : 'Replaces what is here with an exported file')}
       ${row('Last Run', `<button type="button" class="sheet-btn" data-do="report" ${save.lastReport ? '' : 'disabled'}>Copy Report</button>`, save.lastReport ? 'A written account to share' : 'Finish a run to have one')}
       ${row('Opening', '<button type="button" class="sheet-btn" data-do="opening">Watch</button>', 'How the story begins')}
+      ${save.ending ? row('Ending', '<button type="button" class="sheet-btn" data-do="ending">Watch</button>', 'What the first full win brought') : ''}
       ${row('Start Over', '<button type="button" class="sheet-btn" data-do="reset">Reset Progress</button>', 'Erases every hero, upgrade and discovery')}
       <p class="sheet-status" role="status">${message}</p>
       <input type="file" accept=".json,application/json" hidden/>`,
@@ -197,6 +198,7 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
       persistSave(save);
       body.querySelector<HTMLElement>('[data-do="opening"]')?.focus({ preventScroll: true });
     }),
+    ending: () => playEnding(save, () => body.querySelector<HTMLElement>('[data-do="ending"]')?.focus({ preventScroll: true })),
     reset: (button) => {
       if (button.classList.contains('danger')) { replace(defaultSave()); return; }
       sound.playDeny();

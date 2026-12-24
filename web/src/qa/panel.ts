@@ -15,7 +15,7 @@ import { settings, tryPace } from '../settings';
 import type { AfflictionId, Combatant, DeepId, EventId, RewardId, VirtueId } from '../types';
 import { trialPlan } from '../trial';
 import { catalog } from '../ui/catalog';
-import { playOpening } from '../ui/opening';
+import { playEnding, playOpening } from '../ui/opening';
 import { cap, copyText, el } from '../ui/dom';
 import { EVENTS } from '../ui/screens/event';
 import { QA } from './mode';
@@ -33,7 +33,7 @@ interface Game {
 }
 
 type Option = readonly [value: string, name: string];
-const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'leader', 'opening', 'trial'] as const;
+const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'leader', 'opening', 'ending', 'trial'] as const;
 type Screen = (typeof SCREENS)[number];
 const FIGHTS: readonly TestStop[] = ['skirmish', 'battle', 'elite', 'boss'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
@@ -76,6 +76,7 @@ function go(screen: Screen) {
   else if (screen === 'leader') engine.startNewRun();
   else if (screen === 'trial') engine.startTrial(trialPlan());
   else if (screen === 'opening') { engine.returnToTitle(); playOpening(game.save, () => persistSave(game.save)); }
+  else if (screen === 'ending') { engine.returnToTitle(); playEnding(game.save, () => {}); }
   else hub.open(({ heroes: 'roster', summon: 'banner', goals: 'goals' } as const)[screen]);
 }
 

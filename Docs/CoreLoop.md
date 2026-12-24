@@ -124,7 +124,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 - **One hero, two looks.** Name, abilities, levels, weapon and lines are the same. Only the art differs. `look.ts` holds the choice, and the save keeps it. Write about Morrow by name or as "they".
 - **Free, first and never summoned.** Every player has Morrow, including saves from before they existed. They are never featured and never a duplicate, and their sword never comes from a summon. Use `SUMMONABLE` for anything about banners and `ROSTER` for everything else.
-- **They help the others.** Morrow opens no party by themselves but fits any of them: a steady attack, a small repair for one hero and an Ultimate that sets off whatever Bleed, Burn and Poison the others have left. They are chosen first for a new player and should stay a sound choice without becoming the best one.
+- **They help the others.** Morrow opens no party by themselves but fits any of them: a steady attack, a small repair for one hero and an Ultimate that sets off whatever Bleed, Burn and Poison the others have left. They are chosen first for a new player and should stay a sound choice without becoming the best one. Mend’s 3 Health carries that: at 2 they led the scripted player to 22% wins, the fewest of anyone, and at 3 to 38%.
 
 ### Levels
 
@@ -237,6 +237,14 @@ A new player's first Play tells the story before the leader choice. Four paintin
 - **It plays once.** Skip and `Esc` end it at any point. Settings can play it again under Progress. A save from before it existed never sees it unasked.
 - **The player says who woke.** In the fourth painting both looks of [Morrow](#the-main-character) stand on the road. Choosing one is what moves the story on, so there is no form and no confirmation. Skipping keeps the look already set.
 - It uses paintings the game already has. Keep each scene to what can be read in a few seconds.
+
+## The ending
+
+The first full win ends the story before its result. It walks back through the opening's paintings: the Seraph falls where its battle stood, a shard of the opal lies beneath the gold, and the player's splinter fits it. The last cut shows Morrow, where the opening's showed Vespera.
+
+- **It points to the next run.** Its last line names the Champion’s Sword, which that win has just left on the road. Once the Drowned Kings are open, it says only that other shards remain.
+- **It plays once,** after a win on the full road and never after Today’s Road. Skip and `Esc` end it. Settings offers it again under Progress once it has been seen. A save that won before it existed sees it with its next win.
+- The opening and ending are two tales in `ui/opening.ts`. A deeper road that adds a line should add it here.
 
 ## Main menu and modes
 

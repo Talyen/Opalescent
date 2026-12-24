@@ -3343,7 +3343,7 @@ button:focus-visible {
 #story-skip { margin-left: auto; }
 .story-selves.chosen button:not(.sel) { opacity: 0; }
 @media (orientation: portrait) { .story-selves { inset: 9% 2% 400px; } }
-.reveal .story-quote { font-style: italic; color: var(--text-bright); }
+.reveal .story-quote { max-width: 17em; font-style: italic; color: var(--text-bright); text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) {
   .story-scenes > div { animation: story-in 1.1s ease both, story-drift 14s ease-out both; }
   .story-words span { animation: title-rise .8s .25s var(--ease) both; }
@@ -3403,7 +3403,7 @@ button:focus-visible {
   .roster-sheet h2 { font-size: 38px; }
   .sheet.results { gap: 12px; padding: 12px 20px; }
   .summoned { gap: 10px; }
-  .result-path > span { display: none; }
+  .result-path > span, .result-center:has(.result-opened) .party-quote { display: none; }
   .summoned li { height: 146px; flex-basis: calc((100% - 40px) / 5); }
   .pause h2 { font-size: 68px; }
 }

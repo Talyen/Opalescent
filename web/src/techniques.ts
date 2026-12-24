@@ -140,8 +140,8 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
     ['Bright Splinter', 'Splinter deals Holy damage and nothing more when Frayed', 'Deal 3 Holy damage', [
       { type: 'damage', amount: 3, damageType: 'holy' }
     ]],
-    ['Gilded Seam', 'Mend grants 2 Block instead of Forge', 'A hero restores 2 Health and 1 Sanity, and gains 2 Block', [
-      { type: 'heal', amount: 2, target: 'targets' },
+    ['Gilded Seam', 'Mend grants 2 Block instead of Forge', 'A hero restores 3 Health and 1 Sanity, and gains 2 Block', [
+      { type: 'heal', amount: 3, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets' },
       { type: 'shield', amount: 2, target: 'targets' }
     ]],

@@ -40,7 +40,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
     };
   }
   return {
-    ...save, xp: 9999, materials: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
+    ...save, ending: true, xp: 9999, materials: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
     weaponTiers: every(MAX_WEAPON_TIER), heroRanks: every(MAX_HERO_RANK), ownedCharms: CHARMS.map((c) => c.id), clearedActs: [1, 2, 3],
     runs, runsCompleted: runs.length, achievements: ACHIEVEMENTS.map((a) => a.id), journal: { ...save.journal, found: [...unlocks] }
   };

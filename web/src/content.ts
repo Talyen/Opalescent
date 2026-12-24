@@ -656,7 +656,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'morrow_skill',
         name: 'Mend',
         kind: 'skill',
-        description: 'A hero restores 2 Health and 1 Sanity, and gains 1 Forge',
+        description: 'A hero restores 3 Health and 1 Sanity, and gains 1 Forge',
         cardArt: 'assets/cards/card_morrow_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -664,7 +664,7 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'swornWard',
         accentHex: 0xe6d8ff,
         effects: [
-          { type: 'heal', amount: 2, target: 'targets' },
+          { type: 'heal', amount: 3, target: 'targets' },
           { type: 'sanity', amount: 1, target: 'targets' },
           { type: 'forge', amount: 1, target: 'targets' }
         ]

@@ -6,6 +6,7 @@ import { nextOpening, OPENINGS } from '../../achievements';
 import { heroDot, menuDots } from '../../attention';
 import { reducedMotion } from '../../settings';
 import { heroArt, type HeroId, paintingStyle } from '../../content';
+import { copyText } from '../dom';
 import { playedMinutes } from '../../runReport';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
@@ -18,6 +19,8 @@ import { openingFace } from '../openings';
 import { pathMarks } from './event';
 import type { HubTab } from './hub';
 
+/** Until 1.0 every player is a playtester, so each run offers its account to send. */
+const PLAYTEST = __VERSION__.startsWith('0.');
 const DOT = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
 
@@ -87,6 +90,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
         <button type="button" class="btn btn-quiet" id="r-goals">Goals${dots.goals ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-heroes">Heroes${dots.roster ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-title">Main Menu</button>
+        ${PLAYTEST ? '<button type="button" class="btn btn-quiet" id="r-report">Copy Report</button>' : ''}
       </div>
     </div>
   </div>`;
@@ -105,6 +109,10 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   host.querySelector('#r-title')!.addEventListener('click', () => {
     sound.playTab();
     engine.returnToTitle();
+  });
+  host.querySelector<HTMLButtonElement>('#r-report')?.addEventListener('click', async ({ currentTarget }) => {
+    sound.playToggle();
+    (currentTarget as HTMLElement).textContent = (await copyText(save.lastReport)) ? 'Copied' : 'Copy Failed';
   });
   host.querySelectorAll<HTMLButtonElement>('.result-hero').forEach((button) => {
     button.addEventListener('click', () => {
