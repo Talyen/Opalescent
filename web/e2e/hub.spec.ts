@@ -319,8 +319,8 @@ test('ten summons cost ten, show the hero then weapons, and end on every result'
   const results = page.getByRole('dialog', { name: 'Summoned' });
   await expect(results.locator('.summoned li')).toHaveCount(10);
   await expect(results.locator('.summoned .hero')).toHaveCount(1);
-  // Two tiers of one weapon, then seven spares.
-  await expect(results).toContainText('+21 Materials');
+  // Five tiers of one weapon, then four spares.
+  await expect(results).toContainText('+12 Materials');
   for (const card of await results.locator('.summoned li').all()) await expect(card).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);

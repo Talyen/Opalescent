@@ -48,7 +48,7 @@ import type {
   UltimateBannerEvent,
   VFXStyle,
   VirtueId,
-  Ways
+  Ways, StartKey
 } from './types';
 
 /** Encounters never field more than three enemies. */
@@ -658,7 +658,7 @@ export class CombatEngine {
     return map;
   }
 
-  private resetBattleCooldowns() {
+  private resetBattleCooldowns(boss: boolean) {
     this.risen = false;
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
@@ -668,21 +668,25 @@ export class CombatEngine {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
       const bonus = h.battleStartBonus;
+      const start = (key: StartKey, unit = h) =>
+        (unit.battleStartBonus?.[key] ?? 0) + (boss ? unit.battleStartBonus?.boss?.[key] ?? 0 : 0);
       h.riposte = false;
       // Statuses never carry between battles. Curios and permanent equipment apply Battle Start stacks here.
       h.status = {
         ...emptyStatus(),
-        forge: bonus?.forge ?? 0,
-        armor: bonus?.armor ?? 0,
-        thorns: (crown ? 2 : 0) + (bonus?.thorns ?? 0)
+        forge: start('forge'),
+        armor: start('armor'),
+        thorns: (crown ? 2 : 0) + start('thorns')
       };
-      h.shield = h.currentHP > 0 ? (saltWard ? 2 : 0) + (bonus?.block ?? 0) : 0;
+      // A boss's opening Block is a floor for what a hero always brings. What they bring only for a boss goes on top.
+      const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0);
+      h.shield = h.currentHP <= 0 ? 0 : boss ? Math.max(block, BOSS_OPENING_BLOCK) + (bonus?.boss?.block ?? 0) : block;
       if (h.currentHP > 0) {
         const given = hasAffliction(h, 'paranoid') ? 0 : this.heroes
           .filter((ally) => ally !== h && ally.currentHP > 0)
-          .reduce((sum, ally) => sum + (ally.battleStartBonus?.othersSanity ?? 0), 0);
-        h.currentHP = Math.min(h.maxHP, h.currentHP + (bonus?.heal ?? 0));
-        h.sanity = Math.min(SANITY_MAX, h.sanity + (bonus?.sanity ?? 0) + given);
+          .reduce((sum, ally) => sum + start('othersSanity', ally), 0);
+        h.currentHP = Math.min(h.maxHP, h.currentHP + start('heal'));
+        h.sanity = Math.min(SANITY_MAX, h.sanity + start('sanity') + given);
       }
       h.skillCooldown = skill?.initialCooldown ?? 0;
       // Never usable immediately on turn 1
@@ -1053,12 +1057,7 @@ export class CombatEngine {
     this.currentStop.foes = this.enemies.map((e) => e.name);
     this.roundNumber = 1;
     this.stats.totalRounds += 1;
-    this.resetBattleCooldowns();
-    if (kind === 'boss') {
-      for (const h of this.heroes) {
-        if (h.currentHP > 0) h.shield = Math.max(h.shield, BOSS_OPENING_BLOCK);
-      }
-    }
+    this.resetBattleCooldowns(kind === 'boss');
     this.screen = 'battle';
     this.rebuildTurnQueue();
     if (kind === 'boss') void this.announceBoss(this.runGeneration);

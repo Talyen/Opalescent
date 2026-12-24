@@ -116,7 +116,11 @@ export interface BattleStartBonus {
   sanity?: number;
   /** Sanity every other living hero restores. */
   othersSanity?: number;
+  /** Added on top when the battle is against a boss. */
+  boss?: Partial<Record<StartKey, number>>;
 }
+/** What a hero can gain at Battle Start. */
+export type StartKey = 'block' | 'armor' | 'forge' | 'thorns' | 'heal' | 'sanity' | 'othersSanity';
 
 /** Extra choices a leader's level and rank add to a run's offers. */
 export interface Reach { recruits: number; curios: number }

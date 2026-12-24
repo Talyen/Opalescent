@@ -19,7 +19,7 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
 
 /** A curio's trigger opens its line, such as `On Kill:`. */
-const TRIGGER = /^(On Kill|Battle Start):/;
+const TRIGGER = /^(On Kill|Battle Start|Boss Battle Start):/;
 
 /** Copies text. Pages served over plain HTTP have no clipboard API, so fall back to a selection. */
 export async function copyText(text: string): Promise<boolean> {

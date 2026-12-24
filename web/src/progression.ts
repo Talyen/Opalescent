@@ -19,11 +19,11 @@ import { isCurio } from './rewards';
 import { QA } from './qa/mode';
 import type { Rng } from './rng';
 import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
-import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, Ways } from './types';
+import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, StartKey, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
 export { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL };
-export const MAX_HERO_RANK = 5;
+export const MAX_HERO_RANK = 6;
 /** The level that lets a hero wear a charm. */
 export const CHARM_LEVEL = 2;
 /** The level and rank that widen a leader's offers. */
@@ -63,30 +63,42 @@ export function rankGrowth(id: HeroId): Growth[] {
     { at: 2, name: ultimate.name, detail: ultimate.detail },
     { at: SEEKER_RANK, detail: 'As leader, choose from 1 more curio' },
     { at: 4, detail: 'Health +1' },
-    { at: 5, detail: 'Battle Start: Gain 1 Block' }
+    { at: 5, detail: 'Battle Start: Gain 1 Block' },
+    { at: 6, detail: 'Boss Battle Start: Restore 1 Sanity' }
   ];
 }
 
-type WeaponStep = readonly [detail: string, bonus: Partial<BattleStartBonus>];
-const BLOCK: WeaponStep = ['Gain 1 Block', { block: 1 }];
-const ARMOR: WeaponStep = ['Gain 1 Armor', { armor: 1 }];
-const FORGE: WeaponStep = ['Gain 1 Forge', { forge: 1 }];
+/** Each step adds 1. A step taken before says so. */
+const STEP_TEXT: Record<StartKey, (more: string) => string> = {
+  block: (more) => `Gain 1 ${more}Block`,
+  armor: (more) => `Gain 1 ${more}Armor`,
+  forge: (more) => `Gain 1 ${more}Forge`,
+  thorns: (more) => `Gain 1 ${more}Thorns`,
+  heal: (more) => `Restore 1 ${more}Health`,
+  sanity: (more) => `Restore 1 ${more}Sanity`,
+  othersSanity: (more) => `Other heroes restore 1 ${more}Sanity`
+};
 
-/** What each tier of a signature weapon adds at Battle Start. Each answers to what the weapon is. */
-const WEAPON_STEPS: Record<HeroId, readonly [WeaponStep, WeaponStep]> = {
-  hero_duelist: [BLOCK, FORGE],
-  hero_crimson: [['Restore 1 Health', { heal: 1 }], ['Restore 1 more Health', { heal: 1 }]],
-  hero_bodyguard: [BLOCK, ARMOR],
-  hero_flora: [['Restore 1 Sanity', { sanity: 1 }], ['Other heroes restore 1 Sanity', { othersSanity: 1 }]],
-  hero_melanthe: [BLOCK, ARMOR],
-  hero_ysabel: [['Gain 1 Thorns', { thorns: 1 }], ['Gain 1 more Thorns', { thorns: 1 }]],
-  hero_sevra: [ARMOR, FORGE],
-  hero_ondine: [['Restore 1 Sanity', { sanity: 1 }], ['Restore 1 Health', { heal: 1 }]],
-  hero_morrow: [['Restore 1 Sanity', { sanity: 1 }], FORGE]
+/** What each tier of a signature weapon adds at Battle Start. Each answers to what the weapon is. The first two hold in
+    every battle and the last three only against a boss, because a party carries three weapons and small steps add up. */
+const EVERY_BATTLE_TIERS = 2;
+const WEAPON_STEPS: Record<HeroId, readonly [StartKey, StartKey, StartKey, StartKey, StartKey]> = {
+  hero_duelist: ['block', 'forge', 'block', 'sanity', 'block'],
+  hero_crimson: ['heal', 'heal', 'heal', 'sanity', 'heal'],
+  hero_bodyguard: ['block', 'armor', 'block', 'sanity', 'block'],
+  hero_flora: ['sanity', 'othersSanity', 'sanity', 'heal', 'sanity'],
+  hero_melanthe: ['block', 'armor', 'sanity', 'block', 'sanity'],
+  hero_ysabel: ['thorns', 'thorns', 'thorns', 'sanity', 'thorns'],
+  hero_sevra: ['armor', 'forge', 'block', 'sanity', 'block'],
+  hero_ondine: ['sanity', 'heal', 'sanity', 'heal', 'sanity'],
+  hero_morrow: ['sanity', 'forge', 'block', 'sanity', 'block']
 };
 
 export const weaponGrowth = (id: HeroId): Growth[] =>
-  WEAPON_STEPS[id].map(([detail], i) => ({ at: i + 1, detail: `Battle Start: ${detail}` }));
+  WEAPON_STEPS[id].map((step, i, steps) => ({
+    at: i + 1,
+    detail: `${i < EVERY_BATTLE_TIERS ? '' : 'Boss '}Battle Start: ${STEP_TEXT[step](steps.indexOf(step) < i ? 'more ' : '')}`
+  }));
 
 export type CharmId = 'iron_talisman' | 'glass_bead' | 'whet_pin' | 'briar_ring' | 'silver_locket';
 
@@ -124,13 +136,13 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
 };
 
 export const LEVEL_COSTS = [0, 40, 120, 240, 400, 800, 1600] as const; // index = current level (1..6)
-export const RANK_COSTS = [0, 40, 60, 80, 100] as const; // index = current rank (1..4)
+export const RANK_COSTS = [0, 40, 60, 80, 100, 120] as const; // index = current rank (1..5)
 /** Materials from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
 export const COPY_MATERIALS = 4;
 export const SPARE_COPY_MATERIALS = RANK_COSTS[1];
 /** Materials from a weapon that is already finished. */
 export const SPARE_WEAPON_MATERIALS = 3;
-export const WEAPON_COSTS = [6, 14] as const; // index = current tier (0..1)
+export const WEAPON_COSTS = [6, 14, 20, 26, 32] as const; // index = current tier (0..4)
 
 export interface SaveState {
   xp: number;
@@ -486,7 +498,10 @@ export function heroBonuses(save: SaveState, id: HeroId) {
   const charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   const charm = charmId ? charmById(charmId) : undefined;
   const steps = WEAPON_STEPS[id].slice(0, weaponTier(save, id));
-  const weapon = (key: keyof BattleStartBonus) => steps.reduce((sum, [, bonus]) => sum + (bonus[key] ?? 0), 0);
+  const count = (from: readonly StartKey[], key: StartKey) => from.filter((step) => step === key).length;
+  const everyBattle = steps.slice(0, EVERY_BATTLE_TIERS);
+  const boss = [...steps.slice(EVERY_BATTLE_TIERS), ...(rank >= MAX_HERO_RANK ? ['sanity' as const] : [])];
+  const weapon = (key: StartKey) => count(everyBattle, key);
   return {
     maxHP: rank >= 4 ? 1 : 0,
     block: weapon('block') + (rank >= 5 ? 1 : 0) + (charm?.block ?? 0),
@@ -495,7 +510,8 @@ export function heroBonuses(save: SaveState, id: HeroId) {
     thorns: weapon('thorns') + (charm?.thorns ?? 0),
     heal: weapon('heal'),
     sanity: weapon('sanity') + (charm?.sanity ?? 0),
-    othersSanity: weapon('othersSanity')
+    othersSanity: weapon('othersSanity'),
+    boss: Object.fromEntries([...new Set(boss)].map((key) => [key, count(boss, key)])) as BattleStartBonus['boss']
   };
 }
 

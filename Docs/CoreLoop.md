@@ -143,17 +143,19 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 40% wins to about 65%.** Weapons and charms carry nearly all of that. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **Everything bought together moves the scripted player from about 40% wins to about 87%.** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - Five heroes reach Level 5 after about 15 runs.
 - **Levels 6 and 7 are honors, never power.** They cost 800 and 1,600 XP, so XP stays useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
 ### Equipment
 
-- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Each of its 2 tiers adds a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. Edit them in `WEAPON_STEPS` in `progression.ts`.
+- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Each of its 5 tiers adds a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. **The first two hold in every battle and the last three only against a boss.** Given in every battle, three more tiers moved a finished roster to 95% wins. Edit them in `WEAPON_STEPS` in `progression.ts`.
 - **Shared slots**, such as a charm, drop from runs. A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
-A copy of a hero raises their rank, up to 5, which gives small variations rather than large stat gains. **Materials do the same** for 40, 60, 80 and 100, so any hero can be finished by playing and Materials stay useful after the weapons are. Every rank gives something, and a copy past Rank 5 pays 40 Materials, enough for another hero's Rank 2. No duplicate is wasted.
+A copy of a hero raises their rank, up to 6, which gives small variations rather than large stat gains. **Materials do the same** for 40, 60, 80, 100 and 120, so any hero can be finished by playing and Materials stay useful after the weapons are. Every rank gives something, and a copy past Rank 6 pays 40 Materials, enough for another hero's Rank 2. No duplicate is wasted.
+
+**A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 6, 14, 20, 26 and 32 Materials.
 
 | Rank | Gives |
 | --- | --- |
@@ -161,6 +163,7 @@ A copy of a hero raises their rank, up to 5, which gives small variations rather
 | 3 | As leader, choose from 1 more curio |
 | 4 | 1 Health |
 | 5 | Battle Start: Gain 1 Block |
+| 6 | Boss Battle Start: Restore 1 Sanity |
 
 Copies can be bought, so ranks stay the smallest steps of all. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
 
@@ -184,7 +187,7 @@ There are no weapon banners or other banner types.
 - **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no XP and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Goals. Only Featured has one.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
-- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All sixteen tiers together are worth 160 Materials, once.
+- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 3 Materials instead. All forty tiers together are worth 784 Materials, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
 - **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or their new rank, rise once the skin is gone.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.

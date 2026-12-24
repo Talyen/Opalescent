@@ -4,6 +4,7 @@ import { type HeroId, MAIN_HERO, makeHero, ROSTER, SUMMONABLE } from './content'
 import { CombatEngine } from './engine';
 import { readRun } from './runSave';
 import { TECHNIQUES } from './techniques';
+import type { Combatant } from './types';
 import {
   heroWaits,
   applyHeroProgression,
@@ -59,21 +60,22 @@ describe('progression', () => {
   });
 
   it('gives each signature weapon its own Battle Start', () => {
-    const party = (...ids: HeroId[]) => {
+    const at = (tier: number, stop: 'battle' | 'boss', ...ids: HeroId[]) => {
       const save = defaultSave();
       save.ownedHeroes = [...ROSTER];
       const engine = new CombatEngine();
       engine.startWithParty('camp', 1, (heroes) => {
         heroes.splice(0, 3, ...ids.map((id, i) => {
-          save.weaponTiers[id] = 2;
+          save.weaponTiers[id] = tier;
           const hero = makeHero(id, i);
           applyHeroProgression(save, hero);
           return Object.assign(hero, { sanity: 5, currentHP: 5 });
         }));
       });
-      engine.jumpTo('battle');
+      engine.jumpTo(stop);
       return engine.heroes;
     };
+    const party = (...ids: HeroId[]) => at(2, 'battle', ...ids);
     const [flora, crimson, ysabel] = party('hero_flora', 'hero_crimson', 'hero_ysabel');
     // Flora's light reaches everyone; Vespera's chalice heals her alone.
     expect([flora, crimson, ysabel].map((h) => h.sanity)).toEqual([6, 6, 6]);
@@ -84,7 +86,13 @@ describe('progression', () => {
     expect(duelist.status.forge).toBe(1);
     expect(sevra.status).toMatchObject({ armor: 1, forge: 1 });
     expect([ondine.sanity, ondine.currentHP]).toEqual([6, 6]);
-    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2]);
+    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2, 3, 4, 5]);
+    // The last three tiers wait for a boss, and their Block adds to the 2 every hero opens a boss with.
+    const ids: HeroId[] = ['hero_duelist', 'hero_flora', 'hero_ysabel'];
+    const start = (heroes: Combatant[]) => heroes.map((h) => [h.shield, h.sanity, h.status.thorns]);
+    expect(start(at(5, 'battle', ...ids))).toEqual(start(at(2, 'battle', ...ids)));
+    expect(start(at(2, 'boss', ...ids))).toEqual([[2, 6, 0], [2, 6, 0], [2, 6, 2]]);
+    expect(start(at(5, 'boss', ...ids))).toEqual([[4, 7, 0], [2, 8, 0], [2, 7, 4]]);
   });
 
   it('opens a second form for each ability and leaves the choice to the player', () => {
@@ -137,8 +145,8 @@ describe('progression', () => {
     expect([levelUpHero(save, 'hero_crimson'), save.xp]).toEqual([false, 0]);
 
     save.materials = RANK_COSTS.reduce<number>((sum, cost) => sum + cost, 0);
-    for (let i = 0; i < 4; i++) expect(raiseRank(save, 'hero_crimson')).toBe(true);
-    expect([raiseRank(save, 'hero_crimson'), heroRank(save, 'hero_crimson'), save.materials]).toEqual([false, 5, 0]);
+    for (let i = 0; i < 5; i++) expect(raiseRank(save, 'hero_crimson')).toBe(true);
+    expect([raiseRank(save, 'hero_crimson'), heroRank(save, 'hero_crimson'), save.materials]).toEqual([false, 6, 0]);
     // A copy that cannot raise a Rank pays for someone else's first.
     grantPulledHero(save, 'standard', 'hero_crimson');
     expect(raiseRank(save, 'hero_duelist')).toBe(true);
@@ -151,12 +159,13 @@ describe('progression', () => {
       save.heroRanks.hero_crimson = rank;
       const hero = makeHero('hero_crimson', 1);
       applyHeroProgression(save, hero);
-      return { health: hero.maxHP, block: hero.battleStartBonus?.block, charge: hero.abilities[2].initialCooldown };
+      return { health: hero.maxHP, block: hero.battleStartBonus?.block, boss: hero.battleStartBonus?.boss, charge: hero.abilities[2].initialCooldown };
     };
     const base = at(3);
     expect(at(4)).toEqual({ ...base, health: base.health + 1 });
     expect(at(5)).toEqual({ ...base, health: base.health + 1, block: 1 });
-    expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5]);
+    expect(at(6)).toEqual({ ...base, health: base.health + 1, block: 1, boss: { sanity: 1 } });
+    expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6]);
     expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6, 7]);
 
     const engine = new CombatEngine();
@@ -285,15 +294,15 @@ describe('summoning', () => {
   });
 
   it('raises a weapon to its last tier, then pays Materials, and remembers which came', () => {
-    const save = { ...defaultSave(), opals: PULL_COST * 3 };
+    const save = { ...defaultSave(), opals: PULL_COST * 6 };
     const last = ROSTER.at(-1)!;
     // Its hero has not joined, and the weapon waits for them.
     expect(save.ownedHeroes).not.toContain(last);
-    const results = summon(save, 'standard', 3, () => 0.99, 5)!;
-    expect(results.map((r) => [r.weapon, r.tier, r.materials])).toEqual([[last, 1, 0], [last, 2, 0], [last, undefined, 3]]);
+    const results = summon(save, 'standard', 6, () => 0.99, 5)!;
+    expect(results.map((r) => [r.weapon, r.tier, r.materials])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 3]));
     expect(save.materials).toBe(defaultSave().materials + 3);
     const kept = readSave(JSON.stringify({ game: 'opalescent', save }))!.summons;
-    expect(kept).toHaveLength(3);
+    expect(kept).toHaveLength(6);
     expect(kept.every((r) => r.weapon === last)).toBe(true);
     // Summons made before weapons could come gave plain Materials.
     const old = { at: 1, banner: 'standard', materials: 3 };
