@@ -38,7 +38,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     if (spoils.ingots > 0) parts.push(earned('ingots', spoils.ingots));
     if (spoils.crests > 0) parts.push(earned('crests', spoils.crests));
     // What the run cost, or the good news that it cost nothing.
-    parts.push(`<span class="spent">${embersIcon()}${spoils.embers === null ? 'Out of Embers, so only Tomes' : spoils.embers ? `−${spoils.embers} Embers` : 'No Embers used'}</span>`);
+    parts.push(`<span class="spent">${embersIcon()}${spoils.embers === null ? 'Out of Embers' : spoils.embers ? `−${spoils.embers} Embers` : 'No Embers used'}</span>`);
   }
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>

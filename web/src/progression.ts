@@ -151,7 +151,7 @@ export interface SaveState {
   ingots: number;
   crests: number;
   opals: number;
-  /** Bring a run's Ingots and Crests home. See `embers.ts`. */
+  /** Bring a run's Tomes, Ingots and Crests home. See `embers.ts`. */
   embers: Embers;
   ownedHeroes: HeroId[];
   heroLevels: Partial<Record<HeroId, number>>;
@@ -250,7 +250,7 @@ export interface RunSpoilsSummary {
   xp: number;
   ingots: number;
   crests: number;
-  /** Embers the run used, or null when none were left and only Tomes came home. */
+  /** Embers the run used, or null when none were left to bring anything home. */
   embers: number | null;
   /** Rewards this run left to claim on Goals. */
   claims: Claim[];
@@ -691,16 +691,7 @@ export const DAILY_PRIZE = { xp: 100, crests: 10 };
 /** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
 export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
 
-/** Battles won in the act where the party fell. Every other act came home with them. */
-function battlesLost(engine: CombatEngine): number {
-  const { battlesWon, bossesDefeated } = engine.stats;
-  if (bossesDefeated.includes(engine.act)) return 0;
-  // The last stop is the one that was lost.
-  const won = engine.path.slice(0, -1).filter(({ act, kind }) => act === engine.act && kind !== 'event' && kind !== 'camp').length;
-  return Math.min(battlesWon, won);
-}
-
-/** Banks Tomes, Ingots and Crests at the end of a run (victory, defeat or retreat). Goals, chests and achievements wait to be claimed. */
+/** Banks Tomes, Ingots and Crests at the end of a run. A defeat pays none and uses no Embers. Goals, chests and achievements wait to be claimed. */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
@@ -714,11 +705,9 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   const { deepWins = 0, deepsOpened = [], deepsCleared = [] } = engine.stats;
   const wins = engine.stats.battlesWon + deepWins;
   let xp = wins * 15;
-  // Battles pay for weapons and bosses pay for Ranks. The act a party falls in pays neither and uses no Embers.
-  const lost = outcome === 'defeat' ? battlesLost(engine) : 0;
-  let ingots = wins - lost * (engine.deep ? 2 : 1);
+  // Battles pay for weapons and bosses pay for Ranks.
+  let ingots = wins;
   let crests = 0;
-  const cost = (engine.stats.battlesWon - lost) * BATTLE_EMBERS;
   const earned = recordRun(save.goals, {
     battlesWon: engine.stats.battlesWon, bossesDefeated: engine.stats.bossesDefeated, leader: day ? null : engine.leaderId, chests
   }, now);
@@ -755,15 +744,17 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   // Boss chests or winning runs can drop an unowned charm.
   let charmFound: CharmId | undefined;
   const unownedCharms = CHARMS.map((c) => c.id).filter((id) => !save.ownedCharms.includes(id));
-  if (unownedCharms.length > 0 && (chests.length > 0 || engine.stats.battlesWon >= 3)) {
+  if (outcome !== 'defeat' && unownedCharms.length > 0 && (chests.length > 0 || engine.stats.battlesWon >= 3)) {
     charmFound = unownedCharms[Math.floor(rng() * unownedCharms.length)];
     save.ownedCharms.push(charmFound);
   }
 
   // Any Embers at all cover the whole run, so nobody is paid for half of one.
-  const covered = !cost || embersAt(save.embers, now.getTime()).held > 0;
-  if (covered) save.embers = spendEmbers(save.embers, cost, now.getTime());
-  else ingots = crests = 0;
+  const lost = outcome === 'defeat';
+  const covered = lost || embersAt(save.embers, now.getTime()).held > 0;
+  const embers = lost || !covered ? 0 : engine.stats.battlesWon * BATTLE_EMBERS;
+  save.embers = spendEmbers(save.embers, embers, now.getTime());
+  if (lost || !covered) xp = ingots = crests = 0;
 
   save.xp += xp;
   save.ingots += ingots;
@@ -783,5 +774,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
   syncClaims(save);
   const claims = save.claims.ready.filter((c) => !waiting.includes(c));
-  return { outcome, xp, ingots, crests, embers: covered ? cost : null, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  return { outcome, xp, ingots, crests, embers: covered ? embers : null, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }

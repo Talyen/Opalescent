@@ -206,7 +206,7 @@ describe('the Drowned Kings', () => {
       engine.stats.battlesWon = 10;
       engine.stats.bossesDefeated = [1, 2];
       if (deep) Object.assign(engine.stats, { deepWins: 5, deepsCleared: ['drowned_kings'] });
-      engine.screen = 'defeat';
+      engine.screen = 'retreat';
       const first = bankRunRewards(save, engine, () => 0);
       const second = bankRunRewards(save, engine, () => 0);
       return { first, second };

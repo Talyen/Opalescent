@@ -916,12 +916,13 @@ export class CombatEngine {
     else this.enterStop(resume.stop);
   }
 
-  /** Ends the current run, or a saved one, where it stands. It keeps what it has earned, as a Retreat does. */
+  /** Ends the current run, or a saved one, where it stands. It keeps what it has earned, as a Retreat does, unless it walks out of a battle. */
   abandonRun(run?: RunSnapshot) {
+    const fled = !run && this.screen === 'battle';
     if (run) this.restore(run);
     this.clearScreen();
     this.checkpoint = null;
-    this.screen = 'retreat';
+    this.screen = fled ? 'defeat' : 'retreat';
     this.emit();
   }
 

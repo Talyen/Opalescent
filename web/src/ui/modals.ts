@@ -211,7 +211,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       if (!button.classList.contains('armed')) {
         sound.playDeny();
         button.classList.add('armed');
-        button.textContent = 'Abandon this run?';
+        button.textContent = engine.screen === 'battle' ? 'Abandon and earn nothing?' : 'Abandon this run?';
         return;
       }
       sound.playConfirm();

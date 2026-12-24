@@ -1,4 +1,4 @@
-// Embers bring a run's Ingots and Crests home. They return with time, never stop anyone from playing, and
+// Embers bring a run's Tomes, Ingots and Crests home. They return with time, never stop anyone from playing, and
 // follow the scale players know from the genre: 1 every 6 minutes, 240 a day.
 
 const EMBER_MS = 6 * 60_000;

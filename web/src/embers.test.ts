@@ -11,9 +11,8 @@ const NOW = new Date(2026, 11, 24, 12);
 function ended(screen: 'victory' | 'defeat' | 'retreat', ...acts: StopKind[][]) {
   const engine = new CombatEngine();
   engine.startWithParty('battle');
-  engine.path = acts.flatMap((kinds, i) => kinds.map((kind) => ({ kind, act: i + 1 })));
+  const fights = acts.flat().filter((kind) => kind !== 'event' && kind !== 'camp').length;
   engine.act = acts.length;
-  const fights = engine.path.filter(({ kind }) => kind !== 'event' && kind !== 'camp').length;
   engine.stats.battlesWon = fights - (screen === 'defeat' ? 1 : 0);
   engine.stats.bossesDefeated = acts.flatMap((kinds, i) => (kinds.includes('boss') && !(screen === 'defeat' && i === acts.length - 1) ? [i + 1] : []));
   engine.screen = screen;
@@ -40,28 +39,38 @@ describe('Embers', () => {
     expect(readSave(encodeSave(save))!.embers).toEqual({ held: -30, at: 5 });
   });
 
-  it('charges for the battles that pay, and nothing for the act the party falls in', () => {
+  it('charges for the battles that pay, and nothing for a defeat, which pays nothing', () => {
     const bank = (engine: CombatEngine) => {
       const save = defaultSave();
       const spoils = bankRunRewards(save, engine, () => 0, NOW);
       expect(save.embers.held).toBe(EMBERS_CAP - spoils.embers!);
-      return spoils;
+      return { spoils, save };
     };
-    expect(bank(ended('retreat', ACT_1, ['battle', 'camp']))).toMatchObject({ ingots: 5, crests: 2, embers: 5 * BATTLE_EMBERS });
-    // Act I comes home in full. The two battles won in Act II pay Tomes alone.
-    const fell = bank(ended('defeat', ACT_1, ['battle', 'elite', 'battle']));
-    expect(fell).toMatchObject({ xp: 6 * 15 + 20, ingots: 4, crests: 2, embers: 4 * BATTLE_EMBERS });
-    expect(bank(ended('defeat', ['skirmish', 'battle', 'boss']))).toMatchObject({ xp: 30, ingots: 0, crests: 0, embers: 0 });
-    expect(bank(ended('defeat', ['skirmish']))).toMatchObject({ xp: 0, embers: 0 });
+    expect(bank(ended('retreat', ACT_1, ['battle', 'camp'])).spoils).toMatchObject({ xp: 95, ingots: 5, crests: 2, embers: 5 * BATTLE_EMBERS });
+    const { spoils, save } = bank(ended('defeat', ACT_1, ['battle', 'elite', 'battle']));
+    expect(spoils).toMatchObject({ xp: 0, ingots: 0, crests: 0, embers: 0 });
+    expect(spoils.charmFound).toBeUndefined();
+    // The act it did clear still counts for goals and unlocks.
+    expect(save.clearedActs).toEqual([1]);
   });
 
-  it('covers a whole run with any Embers at all, then pays Tomes until they return', () => {
+  it('counts walking out of a battle as a defeat, and leaving from anywhere else as a retreat', () => {
+    const engine = new CombatEngine();
+    engine.startWithParty('battle');
+    engine.abandonRun();
+    expect(engine.screen).toBe('defeat');
+    engine.startWithParty('camp');
+    engine.abandonRun();
+    expect(engine.screen).toBe('retreat');
+  });
+
+  it('covers a whole run with any Embers at all, then pays nothing until they return', () => {
     const save = { ...defaultSave(), embers: { held: 1, at: NOW.getTime() } };
     const run = () => bankRunRewards(save, ended('retreat', ACT_1), () => 0, NOW);
     expect(run()).toMatchObject({ ingots: 4, crests: 2, embers: 24 });
     expect(save.embers.held).toBe(-23);
-    const held = { ingots: save.ingots, crests: save.crests };
-    expect(run()).toMatchObject({ xp: 80, ingots: 0, crests: 0, embers: null });
+    const held = { xp: save.xp, ingots: save.ingots, crests: save.crests };
+    expect(run()).toMatchObject({ xp: 0, ingots: 0, crests: 0, embers: null });
     expect(save).toMatchObject({ ...held, embers: { held: -23 } });
   });
 });

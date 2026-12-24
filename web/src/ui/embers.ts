@@ -31,9 +31,9 @@ export function openEmbers(save: SaveState, now = Date.now()) {
     ['Each battle won', `${BATTLE_EMBERS} Embers`]
   ];
   const rules = [
-    'Embers bring a run’s Ingots and Crests home.',
-    'Tomes, goals and unlocks never need them.',
-    'An act you fall in uses none, and pays only Tomes.',
+    'Embers bring a run’s Tomes, Ingots and Crests home.',
+    'A defeat uses none and earns none.',
+    'Goals, Opals and unlocks never need them.',
     'Any Embers at all cover a whole run.',
     'With none left you can still play as much as you like.'
   ];

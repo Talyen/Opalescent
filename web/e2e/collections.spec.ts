@@ -141,6 +141,7 @@ test('a finished run joins Runs, which stays in view in a narrow window', async 
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.stats.battlesWon = 2;
+    engine.screen = 'camp';
     engine.abandonRun();
   });
   await page.locator('#r-title').click();

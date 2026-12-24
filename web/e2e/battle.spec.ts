@@ -140,10 +140,10 @@ test('Escape opens the pause menu, and Abandon Run asks once, then ends the run'
 
   // The first tap asks; the second ends the run.
   await page.locator('#m-abandon').click();
-  await expect(page.locator('#m-abandon')).toHaveText('Abandon this run?');
+  await expect(page.locator('#m-abandon')).toHaveText('Abandon and earn nothing?');
   expect((await state(page)).round).toBeGreaterThan(0);
   await page.locator('#m-abandon').click();
-  await expect(page.locator('.result-center > b')).toHaveText('Retreat');
+  await expect(page.locator('.result-center > b')).toHaveText('Defeat');
   expect((await state(page)).busy).toBe(false);
   await page.locator('#r-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');

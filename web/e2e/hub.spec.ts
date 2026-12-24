@@ -152,6 +152,7 @@ test('a finished run leaves its rewards to claim, and dots lead to them and go o
     const engine = window.__OPALESCENT_ENGINE__;
     engine.stats.battlesWon = 3;
     engine.stats.bossesDefeated = [1];
+    engine.screen = 'camp';
     engine.abandonRun();
   });
   await expect(page.locator('.result-spoils')).not.toContainText('Opals');
@@ -536,12 +537,13 @@ test('Embers stand beside the choice of a leader, explain themselves and never s
   await page.keyboard.press('Escape');
   await expect(purse).toBeFocused();
   await expect(page.locator('#s-confirm')).toBeEnabled();
-  // The run still counts, and says why it brought only Tomes.
+  // The run still counts, and says why it brought nothing home.
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.chooseHero('hero_duelist');
     engine.stats.battlesWon = 3;
+    engine.screen = 'camp';
     engine.abandonRun();
   });
-  await expect(page.locator('.result-spoils')).toHaveText(/\+45 Tomes\s*Out of Embers, so only Tomes/);
+  await expect(page.locator('.result-spoils')).toHaveText('Out of Embers');
 });

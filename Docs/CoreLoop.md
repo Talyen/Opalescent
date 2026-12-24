@@ -55,12 +55,12 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 ### Retreat, defeat and victory
 
-- **Retreat** from any Camp. Keep all Tomes, Ingots, Crests and equipment earned so far. A defeat loses the Ingots of the act it happened in.
-- **Defeat** keeps the same rewards.
-- **Abandoning** a saved run counts as a retreat and keeps the same rewards.
+- **Retreat** from any Camp. Keep all Tomes, Ingots, Crests and equipment earned so far.
+- **Defeat changes nothing.** It pays no Tomes, Ingots, Crests or charm and uses no Embers. Goals, act clears and unlocks already met still count, because the party did beat them.
+- **Abandoning** between battles counts as a retreat. Walking out of a battle counts as a defeat, or nobody would ever lose, and the pause menu says so before it happens.
 - **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. A chest's Crests and Tomes come every time and its Opals [once a week](#opals-and-earning).
 
-A player should weigh entering Act 3 with two injured heroes against the chest they could miss. They should never lose progress they have earned.
+A player should weigh entering Act 3 with two injured heroes against the chest they could miss. Pressing on past a Camp is the wager, and what is already banked is never at stake.
 
 ### Opening curios and events
 
@@ -170,13 +170,13 @@ A copy of a hero raises their rank, up to 6, which gives small variations rather
 
 ### Embers
 
-Embers are the game’s stamina. They keep Ingots and Crests from being ground without end, and are built never to punish play. The rules live in `embers.ts`.
+Embers are the game’s stamina. They keep Tomes, Ingots and Crests from being ground without end, and are built never to punish play. The rules live in `embers.ts`.
 
 - **They return 1 every 6 minutes, 240 a day,** the scale used by Star Rail, Zenless Zone Zero and Wuthering Waves. The bank holds 720, so three days away waste nothing. New players start full.
 - **Each battle that pays uses 6.** A full win is about 16 battles, so a day covers two and a half of them, or about 100 minutes. Someone who plays a run or two a day never runs out.
-- **The act a party falls in uses none.** Its battles pay Tomes but no Ingots. Acts already cleared pay in full. Retreating brings everything home and pays for it.
+- **A defeat uses none and earns none.** Winning or retreating brings everything home and pays for it.
 - **Any Embers at all cover a whole run.** The bank goes below 0, shows 0 and pays that back first, so nobody is paid for half a run.
-- **With none left everything else still counts:** Tomes, goals, Opals, charms, achievements and unlocks. Trials and the prize for Today’s Road are free. Battles on Today’s Road use Embers like any other, because it can be repeated.
+- **With none left everything else still counts:** goals, Opals, charms, achievements and unlocks. Trials and the prize for Today’s Road are free. Battles on Today’s Road use Embers like any other, because it can be repeated.
 - **Never sell refills** without deciding it here first. Until accounts live on a server, a changed device clock can refill them.
 
 | Rank | Gives |
@@ -219,7 +219,7 @@ Whether heroes have rarity tiers, and whether past limited heroes later join the
 
 ### Opals and earning
 
-Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked.** [Embers](#embers) limit only Ingots and Crests, so a player can always start a run for Tomes, goals and equipment.
+Opals, the premium currency, can be earned by playing. Earning is limited by time and cannot be farmed. **Runs are never locked.** [Embers](#embers) limit Tomes, Ingots and Crests, so a player can always start a run for goals, charms and unlocks.
 
 | Source | Opals | How often |
 | --- | --- | --- |
