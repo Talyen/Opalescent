@@ -59,6 +59,14 @@ Morrow’s keys place the sprite 600 pixels wide on green. She raises a closed h
 
 Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Rook needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
 
+### Close-ups for Heroes and Collections
+
+One hero fills most of the screen there, about 1200 pixels tall on a Retina display, so the battle strips look soft and grainy. Run `python3 Scripts/stage_hero_closeups.py` after changing a hero's take. It needs ffmpeg and the battle bake's `<hero>Motion.json`, and writes `<hero>_closeup.mp4` and `web/src/closeupMotion.json`. [closeup.ts](../web/src/ui/closeup.ts) plays them and falls back to the strips.
+
+- **One video per loop.** Drawings compressed separately, at any WebP or AVIF quality worth shipping, each carry different errors and shimmer at this size. A video carries still areas over from frame to frame. The premultiplied drawing sits above its mask because H.264 has no transparency.
+- **Decode with smooth color.** OpenCV repeats the half-size color of the takes, which leaves a dotted green fringe along outlines. The script decodes through ffmpeg instead.
+- The bake averages out video grain where neighboring frames match, strips the key color from outlines and bends the last 16 frames toward the first.
+
 ### Act boss idles
 
 Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed camera and green background. Center the Champion at 872 pixels wide on a 1280 × 720 landscape plate to fit the extended blade. The Witness and Seraph use 720 × 1280 portrait plates at widths of 640 and 594 pixels. The Champion nods as his cape stirs. Both hands keep the sword in a low guard above the ground. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.

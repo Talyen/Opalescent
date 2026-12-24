@@ -42,7 +42,9 @@ def soles(alpha):
     return np.array(points)
 
 
-def samples():
+def samples(size=(WIDTH, HEIGHT), video=None, extract=None):
+    """The timed, steadied idle. Close-ups pass their own cleaned frames and key."""
+    extract = extract or key
     cap = cv2.VideoCapture(str(VIDEO))
     if not cap.isOpened() or cap.get(cv2.CAP_PROP_FPS) != 24 or cap.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
         raise ValueError("Expected the approved 192-frame, 24 fps Flow take")
@@ -57,7 +59,7 @@ def samples():
             raise ValueError(f"Invalid source frame {i}")
         if i not in indices:
             continue
-        rgba = key(frame)
+        rgba = extract(frame if video is None else video[i])
         feet = soles(rgba[:, :, 3])
         if not frames:
             reference = feet
@@ -68,7 +70,7 @@ def samples():
         crop = rgba[y:y + H, x:x + W]
         if np.max(crop[:, [0, -1], 3]) > 128 or np.max(crop[0, :, 3]) > 128:
             raise ValueError(f"Clipped silhouette at {i}")
-        frames.append(cv2.resize(crop, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA))
+        frames.append(cv2.resize(crop, size, interpolation=cv2.INTER_AREA))
         anchors.append((feet - reference - drift) / 1.5)
     cap.release()
     for i in range(12):

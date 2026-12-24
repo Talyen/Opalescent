@@ -1,0 +1,122 @@
+{
+  "bodyguard": {
+    "path": "assets/animations/bodyguard_closeup.mp4",
+    "width": 606,
+    "height": 1052,
+    "gap": 16,
+    "bounds": {
+      "left": 8.61,
+      "bottom": 1.44,
+      "width": 437.54,
+      "height": 759.56
+    }
+  },
+  "crimson": {
+    "path": "assets/animations/crimson_closeup.mp4",
+    "width": 602,
+    "height": 1100,
+    "gap": 16,
+    "bounds": {
+      "left": 15.9,
+      "bottom": 0.69,
+      "width": 415.82,
+      "height": 759.81
+    }
+  },
+  "duelist": {
+    "path": "assets/animations/duelist_closeup.mp4",
+    "width": 564,
+    "height": 1136,
+    "gap": 16,
+    "bounds": {
+      "left": 14.67,
+      "bottom": 0.67,
+      "width": 376.0,
+      "height": 757.33
+    }
+  },
+  "flora": {
+    "path": "assets/animations/flora_closeup.mp4",
+    "width": 622,
+    "height": 1002,
+    "gap": 16,
+    "bounds": {
+      "left": 14.37,
+      "bottom": 1.49,
+      "width": 464.68,
+      "height": 748.56
+    }
+  },
+  "melanthe": {
+    "path": "assets/animations/melanthe_closeup.mp4",
+    "width": 604,
+    "height": 1078,
+    "gap": 16,
+    "bounds": {
+      "left": -16.78,
+      "bottom": 1.41,
+      "width": 425.54,
+      "height": 759.5
+    }
+  },
+  "morrow": {
+    "path": "assets/animations/morrow_closeup.mp4",
+    "width": 610,
+    "height": 934,
+    "gap": 16,
+    "bounds": {
+      "left": 10.7,
+      "bottom": 1.66,
+      "width": 506.59,
+      "height": 775.66
+    }
+  },
+  "morrow_man": {
+    "path": "assets/animations/morrow_man_closeup.mp4",
+    "width": 636,
+    "height": 940,
+    "gap": 16,
+    "bounds": {
+      "left": -8.85,
+      "bottom": 0.83,
+      "width": 527.73,
+      "height": 779.98
+    }
+  },
+  "ondine": {
+    "path": "assets/animations/ondine_closeup.mp4",
+    "width": 586,
+    "height": 810,
+    "gap": 16,
+    "bounds": {
+      "left": 11.2,
+      "bottom": 1.88,
+      "width": 549.73,
+      "height": 759.87
+    }
+  },
+  "sevra": {
+    "path": "assets/animations/sevra_closeup.mp4",
+    "width": 618,
+    "height": 1114,
+    "gap": 16,
+    "bounds": {
+      "left": -26.09,
+      "bottom": 0.68,
+      "width": 422.35,
+      "height": 761.33
+    }
+  },
+  "ysabel": {
+    "path": "assets/animations/ysabel_closeup.mp4",
+    "width": 656,
+    "height": 758,
+    "gap": 16,
+    "bounds": {
+      "left": -53.0,
+      "bottom": 1.0,
+      "width": 656.0,
+      "height": 758.0
+    }
+  }
+}

@@ -13,6 +13,7 @@ import { dress, LOOKS, morrowArt, setLook } from './look';
 import { motionClips } from './motion';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, REWARDS } from './rewards';
+import { closeupOf } from './ui/closeup';
 import { abilityText, statuses } from './ui/combatantInfo';
 import { PLACES } from './discoveries';
 import { itemArt, offerArt, roadArt } from './ui/screens/event';
@@ -266,7 +267,20 @@ describe('assets', () => {
     }
   });
 
-  it('ships runtime art as WebP only', () => {
+  it('ships a full-size idle for every hero, standing where the still stands', () => {
+    const videos = new Set(Object.keys(import.meta.glob('../public/assets/animations/*.mp4')).map((k) => k.replace('../public/', '')));
+    expect(videos.size).toBe(heroMeasurements.size);
+    for (const [sprite, still] of heroMeasurements) {
+      const clip = closeupOf(sprite)!;
+      expect(videos.has(clip.path), sprite).toBe(true);
+      expect(clip.bounds.width / clip.width, sprite).toBeCloseTo(clip.bounds.height / clip.height, 1);
+      // Trimmed to the figure, so its lowest row is within a few pixels of the footline.
+      expect(Math.abs(clip.bounds.bottom), sprite).toBeLessThan(12);
+      expect(clip.height, sprite).toBeGreaterThan(still.height * 0.9);
+    }
+  });
+
+  it('ships runtime stills as WebP only', () => {
     for (const p of shippedAssets) expect(p, p).toMatch(/\.webp$/);
   });
 

@@ -124,7 +124,7 @@ ROADS = ("battle", "elite", "event", "camp")
 def stage_roads(raw_dir: Path, web_assets: Path):
     for road in ROADS:
         im = Image.open(raw_dir / f"road_{road}.jpg").convert("RGB")
-        im.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+        im.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
         save_webp(im, web_assets / "bg" / f"road_{road}.webp")
 
 
@@ -133,7 +133,7 @@ def stage_items(raw_dir: Path, web_assets: Path):
     (web_assets / "items").mkdir(parents=True, exist_ok=True)
     for src in sorted(raw_dir.glob("item_*.png")):
         im = Image.open(src)
-        im.thumbnail((440, 440), Image.Resampling.LANCZOS)
+        im.thumbnail((640, 640), Image.Resampling.LANCZOS)
         save_webp(im, web_assets / "items" / f"{src.stem.removeprefix('item_')}.webp")
 
 
@@ -172,7 +172,7 @@ def main():
         if args.input_dir and PORTRAITS.get(key) and (args.input_dir / PORTRAITS[key]).exists():
             shutil.copy2(args.input_dir / PORTRAITS[key], raw_dir / f"{key}.jpg")
         im = Image.open(raw_dir / f"{key}.jpg").convert("RGB")
-        im.thumbnail((600, 800), Image.Resampling.LANCZOS)
+        im.thumbnail((864, 1152), Image.Resampling.LANCZOS)
         save_webp(im, web_assets / "cards" / f"{key}.webp")
 
     # 2. Stage exact-footline transparent sprites + portraits

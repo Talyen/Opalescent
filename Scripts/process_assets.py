@@ -304,9 +304,8 @@ def make_portrait_crop(sprite_rgba: Image.Image, focus: tuple[float, float, floa
 
 def load_backdrop(src: Path) -> Image.Image:
     img = Image.open(src).convert("RGB")
-    # Preserve the detail of the 2720 x 1530 battle paintings on large screens.
-    if src.stem not in BATTLE_BACKGROUNDS:
-        img.thumbnail((2048, 1152) if src.stem in PLACES else (1600, 900), Image.Resampling.LANCZOS)
+    # A full-screen painting needs every pixel of its 2720 x 1530 source on a Retina screen.
+    img.thumbnail((2720, 1530), Image.Resampling.LANCZOS)
     return img
 
 

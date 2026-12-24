@@ -1,8 +1,26 @@
 import { figureStyle } from './heroFigure';
+import { closeupOf, playCloseup } from './closeup';
 import { loadMotion, motionClips, MotionWindow } from '../motion';
 
-// A single idle at a time, using the same bounded decoder as the stage.
+/** Sets one idle moving in place of its still: the full-size loop where there is one, else the stage's strips. */
 export function playIdle(image: HTMLImageElement, path: string) {
+  const closeup = closeupOf(path);
+  if (!closeup) return playStrips(image, path);
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = figureStyle(path, closeup.bounds);
+  let stop: (() => void) | undefined = playCloseup(closeup, canvas, () => {
+    image.hidden = true;
+    image.after(canvas);
+  }, () => {
+    canvas.remove();
+    image.hidden = false;
+    stop = playStrips(image, path);
+  });
+  return () => stop?.();
+}
+
+// Uses the same bounded decoder as the stage.
+function playStrips(image: HTMLImageElement, path: string) {
   const idle = motionClips.get(path)?.idle;
   if (!idle) return;
   const canvas = document.createElement('canvas');
