@@ -14,6 +14,9 @@ function build() {
 
 export default defineConfig({
   base: './',
+  // The stylesheet sits beside the page. Its variables hold images, which browsers may look for from either one, so a
+  // game served from a folder finds them only when both are in the same place.
+  build: { assetsDir: '' },
   define: { __BUILD__: JSON.stringify(build()), __VERSION__: JSON.stringify(project.version) },
   server: {
     port: 5173,
