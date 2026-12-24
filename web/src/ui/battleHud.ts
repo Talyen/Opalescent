@@ -274,7 +274,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     pulseSelected: actionBar.pulseSelected,
     hideTip: actionBar.hideTip,
     /** Called when the battle screen is entered again. */
-    reset: () => { actionBar.reset(); lesson?.reset(); autoTurn = ''; autoStep += 1; },
+    reset: () => { actionBar.reset(); lesson?.reset(); delete rail.dataset.key; autoTurn = ''; autoStep += 1; },
     /** Called when leaving battle. */
     clear: () => {
       worldBars.clearFlash();

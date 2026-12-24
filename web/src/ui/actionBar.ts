@@ -234,7 +234,11 @@ export function createActionBar({ engine, gate }: UiContext) {
     render,
     pressKey,
     hideTip: () => showCardTip(null, true),
-    /** Forget the last active hero so the tooltip resets when battle starts again. */
-    reset: () => { lastActive = null; }
+    /** Forget the last battle, so its cooldowns, art and tooltip never carry into this one. */
+    reset: () => {
+      lastActive = null;
+      cdMax.clear();
+      for (const c of cards) c.heroId = null;
+    }
   };
 }

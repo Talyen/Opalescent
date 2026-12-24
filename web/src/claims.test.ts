@@ -4,6 +4,7 @@ import { claimed, featPay, readClaims, STEPS, syncClaims, takeClaims } from './c
 import { ROSTER } from './content';
 import { defaultSave, type SaveState } from './progression';
 import { COMPANY, filterChips, inOrder } from './ui/heroPicker';
+import { renderGoals } from './ui/screens/goals';
 
 const battled = (save: SaveState) => {
   save.runs = [{ party: [...save.ownedHeroes], battles: 1, daily: false }] as unknown as SaveState['runs'];
@@ -35,6 +36,15 @@ describe('Claims', () => {
     const read = readClaims(old, []);
     expect(read.ready.map((c) => [c.id, c.on, c.pay.opals])).toEqual([['goal:boss', '2020-01-01', 40]]);
     expect(read.taken).toEqual(['step:battle']);
+  });
+
+  it('still offers a Monday’s daily reward on Tuesday, though the week began that day too', () => {
+    const save = defaultSave();
+    save.claims.ready = [{ id: 'goal:battles', on: '2026-12-21', pay: { opals: 40 } }, { id: 'chest:1', on: '2026-12-21', pay: { opals: 80 } }];
+    const tuesday = new Date(2026, 11, 22, 12);
+    expect(renderGoals(save, 'daily', tuesday).match(/data-claim/g)).toHaveLength(1);
+    expect(renderGoals(save, 'weekly', tuesday).match(/data-claim/g)).toHaveLength(1);
+    expect(renderGoals(save, 'weekly', tuesday)).not.toContain('From before');
   });
 
   it('does not pay an older save again for the deeper roads it was already paid for', () => {

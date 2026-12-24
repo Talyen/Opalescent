@@ -555,9 +555,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   let scene = '';
   const mouse = { x: -1, y: -1 };
 
-  /** Nothing is at stake yet, so the way back is the menu. */
   /** Choosing a mode, a leader or a road sets out. Anything else is only a choice. */
   const commit = () => (beforeRun() || engine.screen === 'route' ? sound.playDepart() : sound.playConfirm());
+  /** Nothing is at stake yet, so the way back is the menu. */
   const beforeRun = () => engine.screen === 'leader' || engine.screen === 'modes';
 
   function select(index: number, animateDetail = true) {

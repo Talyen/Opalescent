@@ -261,7 +261,7 @@
 .shrine[data-scene="event"] .shrine-cap {
   left: max(40px, 6vw);
   /* Held from the top, so a longer description never moves the choices under the pointer. */
-  top: 23vh;
+  top: calc(23vh / var(--scene-z));
   translate: none;
   width: calc((94vw - var(--art)) / var(--scene-z));
   max-width: 620px;
@@ -307,7 +307,7 @@
 /* More choices than an event has stay one line each, so the action below them keeps its place. */
 .shrine[data-scene="event"] [data-many="five"] .offer-words { padding-block: 5px; white-space: nowrap; }
 .shrine[data-scene="event"] .shrine-cap[data-many="five"] .detail { min-height: 84px; }
-@media (min-aspect-ratio: 1/1) and (min-height: 500px) { .shrine[data-scene="event"] .shrine-cap[data-many="five"] { top: 16vh; } }
+@media (min-aspect-ratio: 1/1) and (min-height: 500px) { .shrine[data-scene="event"] .shrine-cap[data-many="five"] { top: calc(16vh / var(--scene-z)); } }
 /* A landscape is shown from its landmark, and its pale ground sinks into the page. */
 .event-art.wide { background-position: 6% 0; }
 .event-art.wide::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--ink-page) 88%, transparent) 88%); }
@@ -331,8 +331,15 @@
 @media (max-aspect-ratio: 1/1) {
   /* Between the party and the words, so neither covers the painting. */
   .event-art { inset: 20vh 0 auto; width: 100%; height: 30vh; mask-image: linear-gradient(transparent, black 22% 70%, transparent); }
-  .shrine[data-scene="event"] .shrine-party { left: 50%; translate: -50% 0; }
+  .shrine[data-scene="event"] .shrine-party { left: 50%; top: calc(20vh / var(--pick-scale) - 100px); translate: -50% 0; }
   .shrine[data-scene="event"] .shrine-cap { top: calc(49vh / var(--pick-scale)); translate: none; width: calc(100vw / var(--pick-scale) - 80px); max-width: none; padding: 0; }
+}
+@media (max-width: 659px) and (orientation: portrait) {
+  .shrine[data-scene="event"] .shrine-party { top: calc(20vh / var(--pick-scale) - 140px); }
+}
+/* What a choice changes hangs under each portrait, clear of the heading. */
+@media (min-width: 660px) and (max-aspect-ratio: 5/4) {
+  .shrine:not([data-scene="event"]) .shrine-party { top: max(18px, 50% - 374px); }
 }
 @media (max-aspect-ratio: 1/1) {
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 158px; }

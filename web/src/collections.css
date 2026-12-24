@@ -218,6 +218,8 @@
   background: color-mix(in srgb, var(--ink-page) 75%, transparent);
 }
 .collections .art-view header { justify-content: space-between; top: 0; }
+/* The page's own margin is not here to hang into. */
+.collections .art-view header > button:first-child { margin-left: 0; }
 .collections footer { bottom: 0; }
 .collections .bare :is(header, footer) { visibility: hidden; }
 .collections .qa {

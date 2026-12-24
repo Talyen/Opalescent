@@ -75,8 +75,10 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
     const { title, period, opals, progress, target } = goalProgress(save.goals, now).find((g) => g.id === id)!;
     return { title, art: goalArt(save, id, now), pay: { opals }, claim: owed(`goal:${id}`, period === 'daily' ? current.day : current.week), done: progress >= target, progress, target, way: 'play' };
   };
-  // What was finished before the list started over is still owed.
-  const earlier = ready.filter((c) => c.on && c.on !== current.day && c.on !== current.week && tabOf(c) === tab).map((claim): Row => ({
+  // What was finished before the list started over is still owed. A Monday shares its date with the week it opens, so
+  // each list asks only about its own.
+  const since = tab === 'daily' ? current.day : current.week;
+  const earlier = ready.filter((c) => c.on && c.on !== since && tabOf(c) === tab).map((claim): Row => ({
     title: claim.id === 'road' ? `Win ${DAILY_NAME}` : claim.id === 'trial' ? 'Win a hero’s trial' : claim.id.startsWith('chest:') ? `Act ${ACTS[Number(claim.id.slice(6)) - 1]} Boss` : GOALS.find((g) => `goal:${g.id}` === claim.id)!.title,
     note: 'From before', art: goalArt(save, claim.id, now), pay: claim.pay, claim
   }));

@@ -3058,7 +3058,7 @@ button:focus-visible {
 .hub-banner-actions > div { display: grid; justify-items: center; gap: 8px; }
 .hub-banner-actions .hub-cost { margin: 0; }
 #h-trial { height: 50px; color: var(--text-bright); }
-.party-quote + .result-spoils { margin-top: 14px; }
+.party-quote + :is(.result-spoils, .result-party) { margin-top: 14px; }
 /* The result has its own place, so nothing moves when it lands. */
 .hub-outcome { min-height: 60px; display: flex; align-items: center; }
 .hub-links { display: flex; gap: 26px; margin-top: 14px; }
@@ -3292,18 +3292,32 @@ button:focus-visible {
   .screen-menu { top: 6px; right: calc(12px + env(safe-area-inset-right)); zoom: .82; }
   .title-run { top: calc(100% + 4px); }
   .result-party { margin-bottom: 14px; }
-  .result-center:has(.result-opened) { bottom: 22px; }
+  .result-center:has(.result-party) { bottom: 22px; }
+  .result-center:has(.result-party) > b { font-size: 96px; }
   .result-center:has(.result-opened) > b { font-size: 72px; }
   .result-center:has(.result-opened) .result-path { display: flex; align-items: center; gap: 22px; }
   .result-center:has(.result-opened) .result-path > span { margin: 0; }
   .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 12px; }
-  .result-opened { gap: 6px 18px; max-width: 1000px; }
+  /* One line to swipe along, so a run that opens a great deal still leaves room for its outcome. */
+  .result-opened { gap: 18px; flex-wrap: nowrap; max-width: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / var(--ui) - 84px); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, black var(--before), black calc(100% - var(--after)), transparent); }
+  .result-opened li { flex: none; }
+  @supports (animation-timeline: scroll()) {
+    .result-opened { animation: more-tabs linear both; animation-timeline: scroll(self inline); }
+  }
   .result-opened img { width: 48px; height: 62px; }
+}
+/* A second row of what opened. */
+@media (min-height: 561px) {
+  .result-center:has(.result-opened li:nth-child(5)) { bottom: 34px; }
+  .result-center:has(.result-opened li:nth-child(5)) > b { font-size: 76px; }
 }
 /* The smallest phones keep every action on one line, so the title stays in view. */
 @media (max-height: 500px) and (max-width: 740px) {
   .result-center .actions { flex-wrap: nowrap; gap: 0; }
   .result-center .actions .btn-quiet { --pad: 14px; }
+  .result-center:has(.result-party) { bottom: 14px; }
+  .result-center:has(.result-opened) > b { font-size: 60px; }
+  .result-center:has(.result-opened) .result-path { margin-block: 12px; }
   .hub-pity { margin-top: 0; }
   .hub-pity img { width: 60px; height: 60px; }
   .screen.hub[data-page="banner"] .key { --shift: clamp(0%, 72% - var(--face, 60%), 36%); }
