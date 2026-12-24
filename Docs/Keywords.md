@@ -14,7 +14,7 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity**. The sha
 | Keyword | Color | Effect | Opalescent status |
 | --- | --- | --- | --- |
 | Physical | `#cbd5e1` | Physical damage type. | Live: Lunge, Siphon and most enemy attacks. |
-| Holy | `#fde68a` | Holy damage type. | Live in enemy kits only, such as Scourge and Moonfall. |
+| Holy | `#fde68a` | Holy damage type. | Live: Ondine's kit, Morrow's Ultimate, and enemy attacks such as Scourge and Moonfall. |
 | Nature | `#059669` | Nature damage type. | Live: Thorns deal Nature damage, as do enemy attacks such as Hex and Flutter. |
 | Health | `#f87171` | Health keeps you alive. | Live: `currentHP` and `maxHP`. Tithe pays Health. |
 | Block | `#7dd3fc` | Absorbs damage before Health. Halves each turn. | Live: `shield`, halved at its owner's turn start. Riposte and Interpose grant it, as do several enemy abilities; the White Hart's Rime and the Veil Weaver's Cocoon shield every enemy. Heroes enter the boss with 2. With the Salt Ward, hero Block also absorbs Sanity drain. With the Bulwark Charm, hero Block no longer halves. |
@@ -23,11 +23,11 @@ Opalescent uses Alchemy’s keyword set except Mana and adds **Sanity**. The sha
 | Armor | `#9ca3af` | Reduces incoming Physical and Stun damage by 1 per stack. Lose 1 Armor when damaged. | Live: `status.armor` through `resolveHit`. Rebuke and Aegis grant it, as do several enemy abilities; the Seraph gains 3 when unbound. |
 | Forge | `#fdba74` | Adds 1 Physical and Stun damage per stack. | Live: `status.forge`. Pommel and Rally grant it. With the Iron Rose, a hero gains 1 when their Thorns strike. |
 | Thorns | `#059669` | Consumed when hit, dealing Nature damage to the attacker. | Live: `status.thorns`. Interpose grants it, and the Crown of Gilded Thorns gives every hero 2 at the start of each battle. With the Thornwreath, Thorns strike in full but lose only 1 stack. |
-| Burn | `#fb923c` | Deals damage, then halves. | Live in enemy kits only, such as the Ember Bearer's Scatter. |
-| Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Live in enemy kits only: Pierce and Venom. |
+| Burn | `#fb923c` | Deals damage, then halves. | Live: Flora's kit and enemy attacks such as the Ember Bearer's Scatter. |
+| Poison | `#15803d` | Deals damage, then loses 20% of its stacks (at least 1). | Live: Ysabel's kit and enemy attacks such as Pierce and Venom. |
 | Bleed | `#dc2626` | Deals extra damage once, then clears. | Live: Tithe, Communion, Sever and the Riposte counter apply it, and enemy attacks such as Snap Bleed heroes. Sever detonates it. The Bloodletter's Hook gives a hero's Physical hit a 20% chance to Bleed. |
-| Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Live in enemy kits only, such as Frostbite and Rime. |
-| Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Live: Rebuke deals Stun damage, as do enemy attacks such as Quake and Sentence. |
+| Freeze | `#67e8f9` | Builds toward Frozen, which skips a turn. | Live: Melanthe's kit and enemy attacks such as Frostbite and Rime. |
+| Stun | `#fcd34d` | Builds toward Stunned, which skips a turn. | Live: Rebuke and Sevra's kit deal Stun damage, as do enemy attacks such as Quake and Sentence. |
 | Archery | `#4d7c0f` | Ranged attacks with varied damage types. | Stub: `archeryDamageType`. |
 | Companion | `#78350f` | Summons an allied creature that acts alongside its summoner. | Stub: `CompanionStub` shape only. |
 | Wish | `#f0abfc` | Choose one reward from an offer, normally three choices. | Live as spoils: after the first and third battles, choose one of three from `rewards.ts`. |

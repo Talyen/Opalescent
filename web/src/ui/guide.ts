@@ -35,7 +35,7 @@ const GLYPHS: Partial<Record<KeywordId, IconName>> = {
 
 /** Keywords a player can meet today. The rest of the registry waits on mechanics that are not in the game. */
 export const GLOSSARY: readonly KeywordId[] = [
-  'health', 'block', 'armor', 'dodge', 'sanity', 'physical', 'holy', 'nature', 'forge', 'thorns', 'leech',
+  'health', 'block', 'armor', 'sanity', 'physical', 'holy', 'nature', 'forge', 'thorns', 'leech',
   'bleed', 'burn', 'poison', 'freeze', 'stun'
 ];
 

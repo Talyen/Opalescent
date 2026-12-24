@@ -55,7 +55,9 @@ function goalArt(save: SaveState, id: string, now: Date): string {
     boss: () => makeEnemy(ACT_BOSSES[0].boss, 0).portraitPath, road: () => dailyPlan(today(now)).art,
     trial: () => makeHero(trialPlan(now).hero, 0).portraitPath
   };
-  return id.startsWith('deep:') ? DEEPS[id.slice(5) as DeepId].art : (id.startsWith('chest:') ? art.boss : art[id.replace(/^(step|goal):/, '')])();
+  if (id.startsWith('deep:')) return DEEPS[id.slice(5) as DeepId].art;
+  if (id.startsWith('chest:')) return makeEnemy(ACT_BOSSES[Number(id.slice(6)) - 1].boss, 0).portraitPath;
+  return art[id.replace(/^(step|goal):/, '')]();
 }
 
 export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): string {
@@ -118,8 +120,9 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
         const claim = owed(`chest:${i + 1}`, current.week);
         const done = current.chests.includes(i + 1);
         const pay = claim?.pay ?? { ...chestItems(i + 1), opals: CHEST_OPALS[i] + (save.clearedActs.includes(i + 1) ? 0 : FIRST_CLEAR_OPALS) };
-        return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${save.journal.found.includes(id) ? '' : ' unmet'}">
-          <img src="${portraitPath}" alt="${name}" draggable="false"/><div><b>Act ${ACTS[i]} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
+        const met = save.journal.found.includes(id);
+        return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${met ? '' : ' unmet'}">
+          <img src="${portraitPath}" alt="${met ? name : ''}" draggable="false"/><div><b>Act ${ACTS[i]} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
       }).join('');
       return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, leaders, trial, ...deeps])}<ul class="goal-bosses">${bosses}</ul>`;
     },

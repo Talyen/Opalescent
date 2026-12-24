@@ -10,7 +10,7 @@ import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type CombatEngine, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
 import { CHEST_OPALS, emptyGoals, recordRun } from '../goals';
 import { addCrowdControl, ccThreshold } from '../keywordRules';
-import { persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
+import { chestItems, persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
 import { REWARDS } from '../rewards';
 import { settings, tryPace } from '../settings';
 import type { AfflictionId, Combatant, DeepId, EventId, RewardId, VirtueId } from '../types';
@@ -34,7 +34,7 @@ interface Game {
 }
 
 type Option = readonly [value: string, name: string];
-const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'leader', 'opening', 'ending', 'trial'] as const;
+const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'roads', 'leader', 'opening', 'ending', 'trial'] as const;
 type Screen = (typeof SCREENS)[number];
 const FIGHTS: readonly TestStop[] = ['skirmish', 'battle', 'elite', 'boss'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
@@ -48,6 +48,7 @@ const pick = (name: string, label: string, list: readonly Option[], value = '') 
 const press = (act: string, label: string, value = '') =>
   `<button type="button" data-act="${act}" data-value="${value}">${label}</button>`;
 const heroes: readonly Option[] = ROSTER.map((id) => [id, heroName(id)]);
+const summonableHeroes: readonly Option[] = SUMMONABLE.map((id) => [id, heroName(id)]);
 const foes: readonly Option[] = (Object.keys(ENEMIES) as EnemyKey[]).map((key) => [key, ENEMIES[key].name]);
 const place = (path: string) => path.split('bg_')[1].split('.')[0].split('_').map(cap).join(' ');
 
@@ -74,6 +75,7 @@ function go(screen: Screen) {
   if (screen === 'title') engine.returnToTitle();
   else if (screen === 'collections') engine.openCollections();
   else if (screen === 'modes') engine.openModes();
+  else if (screen === 'roads') engine.openRoads();
   else if (screen === 'leader') engine.startNewRun();
   else if (screen === 'trial') engine.startTrial(trialPlan());
   else if (screen === 'opening') { engine.returnToTitle(); playOpening(game.save, () => persistSave(game.save)); }
@@ -173,7 +175,7 @@ const html = () => `
     <div class="qa-row">${pick('verdict', 'Resolve', [...VIRTUES, ...AFFLICTIONS].map((o): Option => [o.id, o.name]))}${press('resolve', 'Test')}</div>
     <div class="qa-buttons">${press('win', 'Win Battle')}${press('lose', 'Lose Battle')}</div></section>
   <section><h3>Summon Results</h3>
-    <div class="qa-row">${pick('pulled', 'Hero', heroes, featuredHero())}${press('pull', 'New', 'new')}${press('pull', 'Again', 'again')}</div>
+    <div class="qa-row">${pick('pulled', 'Hero', summonableHeroes, featuredHero())}${press('pull', 'New', 'new')}${press('pull', 'Again', 'again')}</div>
     <div class="qa-buttons">${press('ten', '×10, No Hero', '0')}${press('ten', '×10, One Hero', '1')}${press('ten', '×10, Three', '3')}${press('ten', '×10, All Heroes', '10')}</div></section>
   <section><h3>Progress</h3>
     <div class="qa-buttons">${Object.entries(PRESETS).map(([id, name]) => press('preset', name, id)).join('')}</div>
@@ -286,7 +288,7 @@ function act(name: string, value: string) {
         const { record, completed, chests } = recordRun(save.goals, { battlesWon: 3, bossesDefeated: [1, 2, 3], leader }, new Date());
         save.goals = record;
         save.claims.ready.push(...completed.map(({ id, period, opals }) => ({ id: `goal:${id}`, on: period === 'daily' ? record.day : record.week, pay: { opals } })),
-          ...chests.map((act) => ({ id: `chest:${act}`, on: record.week, pay: { opals: CHEST_OPALS[act - 1] } })));
+          ...chests.map((act) => ({ id: `chest:${act}`, on: record.week, pay: { ...chestItems(act), opals: CHEST_OPALS[act - 1] } })));
       }
       stored();
     },

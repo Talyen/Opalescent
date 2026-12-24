@@ -82,7 +82,8 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
 | Shared UI context built once in `main.ts` | `ui/context.ts` |
-| Title, between-battle offers and results | `ui/screens/title.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Every `EventOffer` needs `art`. |
+| Title, modes, Ember Roads, between-battle offers and results | `ui/screens/title.ts`, `ui/modes.ts`, `ui/screens/roads.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Every `EventOffer` needs `art`. |
+| Screen transitions | `ui/transitions.ts` |
 | Interface styling and icons | `styles.css`, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects, impact timing and sound | `shaders.ts`, `vfxTextures.ts`, `hitStop.ts`, `audio.ts`, `ui/rumble.ts` |
@@ -113,7 +114,7 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 | `/?qa&stop=descent&act=3` | The choice of a deeper road, in Act 2 or 3 |
 | `/?qa&stop=elite&act=2&deep=drowned_kings` | A fight on a deeper road |
 | `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. |
-| `/?qa&screen=goals` | A menu |
+| `/?qa&screen=goals` or `roads` | A menu, including Ember Roads |
 | `/?qa&screen=opening` or `ending` | The story opening or ending |
 | `/?qa&look=man&screen=heroes` | Any of these with Morrow’s other look, `woman` or `man` |
 | `/?qa&screen=trial` | This week's trial |

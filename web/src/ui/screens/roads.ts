@@ -25,6 +25,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     const road = EMBER_ROADS[plan.id];
     const { name } = RESOURCES[road.item];
     const short = roadCost(plan) - embersAt(save.embers, Date.now()).held;
+    const ready = tierOpen(save, plan.tier) && short <= 0;
     host.innerHTML = `<div class="screen roads">
       <div class="key" style="background-image:url(${road.art})"></div>
       <div class="dark"></div>
@@ -52,7 +53,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
           <p class="roads-pay" aria-live="polite">${resourceIcon(road.item, 34)}<strong>+${roadPay(plan)}</strong> ${name}</p>
           <footer>
             <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers<small>${short > 0 ? `${amount(short)} more needed` : 'Only if you win'}</small></span></span>
-            <button type="button" class="btn" id="r-out"${short > 0 ? ' disabled' : ''}>Set Out</button>
+            <button type="button" class="btn" id="r-out"${ready ? '' : ' disabled'}>Set Out</button>
           </footer>
         </section>
       </div>
@@ -72,7 +73,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
       openRoster(save, crowded(inOrder(save, save.ownedHeroes, true)), plan.party[seat], () => sound.playTab(), (id) => { sound.playCardSelect(); seatHero(seat, id); });
     });
     press('#r-out', () => {
-      if (!roadAfforded(save, plan)) return;
+      if (!tierOpen(save, plan.tier) || !roadAfforded(save, plan)) return;
       sound.playDepart();
       keep();
       engine.startRoad(plan);

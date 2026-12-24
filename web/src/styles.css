@@ -1353,8 +1353,8 @@ button:focus-visible {
 #ui-layer:has(.backdrop.pausing:not(.closing)) .shrine > .z { opacity: 0; }
 .pause { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
 .pause > * { pointer-events: auto; }
-.pause-menu { position: absolute; left: min(82px, calc(6vw / var(--ui))); top: 50%; translate: 0 -50%; }
-.pause h2 { margin: 0; font: italic 500 96px/1 var(--serif); color: var(--text-bright); }
+.pause-menu { position: absolute; left: min(82px, calc(6vw / var(--ui))); top: 50%; translate: 0 -50%; max-width: min(620px, calc(100vw / var(--ui) - 2 * min(82px, calc(6vw / var(--ui))))); }
+.pause h2 { margin: 0; font: italic 500 clamp(54px, 7vw, 96px)/1.04 var(--serif); color: var(--text-bright); text-wrap: balance; }
 .pause .path-marks { margin: 14px 0 26px -4px; }
 .pause .act-numeral { display: none; }
 .menu-actions { display: grid; justify-items: start; }
