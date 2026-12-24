@@ -482,19 +482,18 @@ export function createHubScreen(
           <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard">Standard</button>
         </div>
         <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
-        <p class="hub-sub">${
-          isLimited
-            ? save.limitedGuaranteed ? `The next hero is always ${featured.name}` : `The next hero has a 50% chance to be ${featured.name}. If not, the one after always is`
-            : missing().length ? 'Heroes you do not have come first' : 'Every hero is equally likely'
-        }</p>
+        ${isLimited ? `<p class="hub-leaves">${featured.name} leaves in ${resetsIn('weekly', new Date())}</p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
         }).join('')}${missing().length > MISSING_SHOWN ? `<span>+${missing().length - MISSING_SHOWN}</span>` : ''}</div>`}
-        <div class="hub-rates">
-          <span>Chance of a hero <strong>${rate}%</strong></span>
-          <span>${within === 1 ? 'Guaranteed <strong>next summon</strong>' : `Guaranteed within <strong>${within} summons</strong>`}</span>
-          ${isLimited ? `<span>${featured.name} leaves in <strong>${resetsIn('weekly', new Date())}</strong></span>` : ''}
+        <div class="hub-pity">
+          <div><p><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${rate}% each</span></p>
+            <i style="--done:${100 * activePity / PITY_LIMIT}%"></i>
+            <p>${isLimited
+              ? save.limitedGuaranteed ? `It will be ${featured.name}` : `50% chance it is ${featured.name}`
+              : missing().length ? 'Heroes you do not have come first' : 'Every hero is equally likely'}</p></div>
+          ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}"><img src="${featured.portraitPath}" alt="" draggable="false"/></button>` : ''}
         </div>
         <div class="hub-banner-actions">
           ${[1, 10].map((count) => {
@@ -506,7 +505,6 @@ export function createHubScreen(
             ${trialWon(save) ? '' : `<span class="hub-cost">First win ${resourceIcon('opals')}${TRIAL_OPALS}</span>`}</div>` : ''}
         </div>
         <nav class="hub-links" aria-label="About summoning">
-          ${isLimited ? `<button type="button" class="hub-chip" data-view="${featured.id}">View ${featured.name}</button>` : ''}
           <button type="button" class="hub-chip" id="h-odds">Details</button>
           <button type="button" class="hub-chip" id="h-history">History</button>
           <button type="button" class="hub-chip" id="h-earn">Earn Opals</button>

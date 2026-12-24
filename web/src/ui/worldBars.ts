@@ -5,7 +5,7 @@ import type { Combatant } from '../types';
 import { highlightKeywords } from '../keywords';
 import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
-import { el, ICON_SM, pct } from './dom';
+import { el, ICON_MD, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
@@ -15,7 +15,7 @@ function statusIcons(u: Combatant, prevKeys?: Set<string>) {
     const label = st.count ? `${st.name} ${st.count}` : st.name;
     const fresh = prevKeys && !prevKeys.has(st.name) ? ' status-in' : '';
     return `<button type="button" class="status-icon${fresh}" data-status="${st.name}" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
-      ${iconSvg(st.icon, { size: ICON_SM, color: 'currentColor' })}
+      ${iconSvg(st.icon, { size: ICON_MD, color: 'currentColor' })}
       <span class="status-tip" role="tooltip"><strong>${label}</strong><span>${highlightKeywords(st.desc)}</span></span>
     </button>`;
   }).join('');

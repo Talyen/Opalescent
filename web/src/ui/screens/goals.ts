@@ -2,13 +2,16 @@
 // paid is to press it. An unfinished one offers the way there.
 import { ACHIEVEMENTS } from '../../achievements';
 import { type Claim, claimed, featPay, type Pay, STEPS, type StepId } from '../../claims';
-import { makeEnemy, makeHero } from '../../content';
-import { DAILY_NAME, today } from '../../daily';
+import { heroArt, type HeroId, makeEnemy, makeHero, weaponArt } from '../../content';
+import { DAILY_NAME, dailyPlan, today } from '../../daily';
+import { PLACES } from '../../discoveries';
 import { ACT_BOSSES } from '../../enemies';
 import { CHEST_OPALS, currentGoals, FIRST_CLEAR_OPALS, type GoalId, goalProgress, GOALS, resetsIn } from '../../goals';
 import { iconSvg } from '../../icons';
-import { dailyOpen, DAILY_PRIZE, type SaveState } from '../../progression';
+import { CHARMS, dailyOpen, DAILY_PRIZE, type SaveState } from '../../progression';
+import { featuredHero } from '../../banners';
 import { TRIAL_OPALS, trialName, trialPlan, trialWon } from '../../trial';
+import { inOrder } from '../heroPicker';
 import { openingFace } from '../openings';
 import { amount, RESOURCES, type Resource, resourceIcon } from '../resources';
 
@@ -39,6 +42,20 @@ const DONE = `<span class="goal-check" role="img" aria-label="Claimed">${iconSvg
 
 interface Row { title: string; note?: string; art?: string; face?: string; pay: Pay; claim?: Claim; done?: boolean; progress?: number; target?: number; way?: Way }
 
+/** Each goal shows the thing it is about, so the list reads before its words do. */
+function goalArt(save: SaveState, id: string, now: Date): string {
+  const lead = makeHero(inOrder(save, save.ownedHeroes, true)[0], 0);
+  const foe = makeEnemy('wolf', 0).portraitPath;
+  const art: Record<string, () => string> = {
+    battle: () => foe, battles: () => foe, leaders: () => PLACES.gate,
+    level: () => lead.portraitPath, weapon: () => weaponArt(lead.id as HeroId), form: () => lead.abilities[0].cardArt,
+    summon: () => heroArt(featuredHero()), charm: () => `assets/cards/${CHARMS[0].id}.webp`,
+    boss: () => makeEnemy(ACT_BOSSES[0].boss, 0).portraitPath, road: () => dailyPlan(today(now)).art,
+    trial: () => makeHero(trialPlan(now).hero, 0).portraitPath
+  };
+  return (id.startsWith('chest:') ? art.boss : art[id.replace(/^(step|goal):/, '')])();
+}
+
 export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): string {
   const { ready } = save.claims;
   const act = (row: Pick<Row, 'claim' | 'done' | 'way'>) =>
@@ -56,19 +73,19 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
   const owed = (id: string, on: string) => ready.find((c) => c.id === id && c.on === on);
   const goal = (id: GoalId): Row => {
     const { title, period, opals, progress, target } = goalProgress(save.goals, now).find((g) => g.id === id)!;
-    return { title, pay: { opals }, claim: owed(`goal:${id}`, period === 'daily' ? current.day : current.week), done: progress >= target, progress, target, way: 'play' };
+    return { title, art: goalArt(save, id, now), pay: { opals }, claim: owed(`goal:${id}`, period === 'daily' ? current.day : current.week), done: progress >= target, progress, target, way: 'play' };
   };
   // What was finished before the list started over is still owed.
   const earlier = ready.filter((c) => c.on && c.on !== current.day && c.on !== current.week && tabOf(c) === tab).map((claim): Row => ({
     title: claim.id === 'road' ? `Win ${DAILY_NAME}` : claim.id === 'trial' ? 'Win a hero’s trial' : claim.id.startsWith('chest:') ? `Act ${ACTS[Number(claim.id.slice(6)) - 1]} Boss` : GOALS.find((g) => `goal:${g.id}` === claim.id)!.title,
-    note: 'From before', pay: claim.pay, claim
+    note: 'From before', art: goalArt(save, claim.id, now), pay: claim.pay, claim
   }));
 
   const pages: Record<GoalTab, () => string> = {
     steps: () => {
       const rows = STEPS.filter(({ id }) => !claimed(save, `step:${id}`)).map(({ id, title, pay }): Row => {
         const claim = ready.find((c) => c.id === `step:${id}`);
-        return { title, pay, claim, way: id };
+        return { title, art: goalArt(save, id, now), pay, claim, way: id };
       });
       const due = rows.filter((row) => row.claim);
       return head(`${STEPS.filter(({ id }) => claimed(save, `step:${id}`)).length} of ${STEPS.length} claimed`)
@@ -76,7 +93,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
     },
     daily: () => {
       const won = save.daily.day === today(now) && save.daily.rounds !== null;
-      const road: Row[] = dailyOpen(save) ? [{ title: `Win ${DAILY_NAME}`, pay: DAILY_PRIZE, claim: owed('road', current.day), done: won, way: 'road' }] : [];
+      const road: Row[] = dailyOpen(save) ? [{ title: `Win ${DAILY_NAME}`, art: goalArt(save, 'road', now), pay: DAILY_PRIZE, claim: owed('road', current.day), done: won, way: 'road' }] : [];
       return head(`Starts over in ${resetsIn('daily', now)}`) + list([...earlier, goal('battles'), goal('boss'), ...road]);
     },
     weekly: () => {
@@ -86,7 +103,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
         current.leaders[i] ? `<img src="${makeHero(current.leaders[i], 0).portraitPath}" alt=""/>` : '<i></i>').join('')}</span>`;
       leaders.target = 1;
       const trial: Row = {
-        title: `Win ${trialName(trialPlan(now))}`, pay: { opals: TRIAL_OPALS }, claim: owed('trial', current.week), done: trialWon(save, now), way: 'trial'
+        title: `Win ${trialName(trialPlan(now))}`, art: goalArt(save, 'trial', now), pay: { opals: TRIAL_OPALS }, claim: owed('trial', current.week), done: trialWon(save, now), way: 'trial'
       };
       const bosses = ACT_BOSSES.map(({ boss }, i) => {
         const { id, name, portraitPath } = makeEnemy(boss, 0);

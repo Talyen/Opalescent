@@ -490,7 +490,10 @@ function partyStrip(engine: CombatEngine, standing = false): string {
 
 function cardFace(offer: EventOffer, scene: Scene) {
   // An event's painting fills the page, so its choices are words.
-  if (scene === 'event') return `<span class="offer-face offer-words" aria-hidden="true">${offer.title}</span>`;
+  if (scene === 'event') {
+    const bearer = ROSTER.find((id) => offer.id === `carry:${id}`);
+    return `<span class="offer-face offer-words" aria-hidden="true">${bearer ? `<img src="${makeHero(bearer, 0).portraitPath}" alt=""/>` : ''}${offer.title}</span>`;
+  }
   const painting = /^assets\/(cards|bg|items)\//.test(offer.art);
   return `<span class="offer-face" aria-hidden="true">${painting
     ? `<img src="${offer.art}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
@@ -657,7 +660,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head${engine.daily ? ' long' : ''}"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result

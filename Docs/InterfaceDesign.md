@@ -18,7 +18,7 @@ Let interface objects behave consistently too. A raised card invites attention. 
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
-**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade and Summon are ink with an opal rim. Mark tabs with an underline exactly as wide as the word, never a box or the width of the cell. Widen the area that takes a press with an unseen `::before`. Where a list or a row of tabs runs past its edge, fade that edge. State a fact once: a tab that names the page needs no heading repeating it, and a track that shows its steps needs no pips.
+**One plated action per screen.** Give the opal plate to the step most players want next. Set the others beside it as plain words (`btn-quiet`) that underline on hover. On Heroes, Summon and Goals, Play is the plate, so Level Up, Upgrade, Summon and Claim are ink with an opal rim. Mark tabs with an underline exactly as wide as the word, never a box or the width of the cell. Widen the area that takes a press with an unseen `::before`. Where a list or a row of tabs runs past its edge, fade that edge. State a fact once: a tab that names the page needs no heading repeating it, and a track that shows its steps needs no pips.
 
 ## Ink and opal
 
@@ -34,7 +34,7 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **A dot leads, then leaves.** One small opal diamond means “there is something here for you now”. It leads from the main menu to the page, the hero and the tab, and fades once the player has looked. A dot over a reward stays until the reward is claimed. Dots follow only the last party led out and any hero who has just joined, so a roster of fifty never lights up at once, and nothing points anywhere until the first battle is won. The rules live in `attention.ts`. Never add a dot for something the player cannot act on.
 
-**Rewards are taken, not announced.** What a run finishes waits on Goals as a Claim button. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done.
+**Rewards are taken, not announced.** What a run finishes waits on Goals as a Claim button. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done. Each goal leads with a picture of what it asks for, such as the boss, the hero or the charm (`goalArt` in `goals.ts`).
 
 **Teach by leading, never by taking over.** First Steps on Goals pays a new player for each part of the game in turn, and each reward pays for the next step. No screen is ever covered to explain another. In the first battle a dot on the ability shows what to press, with words only for a screen reader.
 
@@ -42,7 +42,9 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordmark are large italics. Everything else is roman in sentence case, without tracked capitals or gradients.
 
-**Let the paintings do the work.** The game's identity is in its art, so a hero's key painting fills the title, Summon, a summoned hero's reveal and Victory. Set words directly on its dark side, without a panel. Never cover a face, and never show a hero the player does not have on the title. In narrow windows the words move below the figure and the painting stands on the hero's face (`paintingStyle` in `content.ts`). Give every new painting its place there.
+**Let the paintings do the work.** The game's identity is in its art, so a hero's key painting fills the title, Summon, a summoned hero's reveal and Victory. Set words directly on its dark side, without a panel. Never cover a face, and never show a hero the player does not have on the title. In narrow windows the words move below the figure and the painting stands on the hero's face (`paintingStyle` in `content.ts`). On Summon a painting whose face sits under the words slides right until they clear it. Give every new painting its place there.
+
+**Show odds as a track.** Summon draws the count toward a promised hero as a bar that ends at the featured hero's portrait, which opens their page. The full rules wait in Details.
 
 ## Reveal information progressively
 
@@ -122,7 +124,7 @@ Menus follow what players know from other games. Save invention for the battle.
 - **Screens change with one wipe.** A sheet of ink is drawn aside at the angle of the opal's light, with a thin opal edge. It only moves, never blocks input and is still under reduced motion.
 - **Settings is one sheet** with Game, Sound, Controls, How to Play, Progress and Credits. Every change applies and saves at once, with no Apply button. Settings belong to the device and stay out of the save file.
 - **Replacing progress asks twice.** An import says what the file holds before it replaces anything, and a reset asks again in place.
-- **How to Play explains rules, never plans.** List only keywords a player can meet today. Add a new keyword to `GLOSSARY` in `ui/guide.ts` when its mechanic ships.
+- **How to Play explains rules, never plans.** Lead each topic with a figure made from the game's own art, then a line or two of text. List only keywords a player can meet today. Add a new keyword to `GLOSSARY` in `ui/guide.ts` when its mechanic ships.
 - **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen. Losing the controller in battle pauses it. Vibration can be turned off under Controls.
 - **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
 - **A result shows who fought,** the XP they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.

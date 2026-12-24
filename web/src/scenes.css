@@ -225,9 +225,7 @@
   .shrine[data-scene="road"] .offer.sel .offer-face { filter: none; }
   .shrine[data-scene="road"] .offer .offer-face > img { transition: scale .6s var(--ease); }
   .shrine[data-scene="road"] .offer.sel .offer-face > img { scale: 1.05; }
-  .shrine[data-scene="road"] .shrine-cap .road-head { justify-self: center; margin-top: 92px; }
-  /* A longer name reaches under the party, so it clears what a road would cost them. */
-  .shrine[data-scene="road"] .shrine-cap .road-head.long { margin-top: 114px; }
+  .shrine[data-scene="road"] .shrine-cap .road-head { justify-self: center; margin-top: 116px; }
   .shrine[data-scene="road"] .shrine-cap :is(.detail, .btn) { position: absolute; left: calc(50% + var(--slot, 0) * (50vw + var(--cut) * .2) / var(--scene-z)); translate: -50% 0; transition: left .34s var(--ease); }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 104px; width: max-content; max-width: 440px; text-align: center; }
   .shrine[data-scene="road"] .shrine-cap .btn { bottom: 34px; }
@@ -295,6 +293,9 @@
   text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep);
   transition: color .18s, padding .2s var(--ease);
 }
+.offer-words:has(img) { display: flex; align-items: center; gap: 14px; }
+.offer-words img { width: 52px; height: 52px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); filter: brightness(.65); transition: filter .18s; }
+.offer:is(.sel, :hover) .offer-words img { filter: none; }
 .offer:hover .offer-words { color: var(--text-bright); }
 .shrine[data-scene="event"] .offer.sel .offer-words {
   padding-left: 28px;
@@ -348,7 +349,6 @@
   .shrine[data-scene="camp"] .shrine-hero .after { flex-direction: column; align-items: center; gap: 0; bottom: calc(100% + 13px); font-size: 16px; line-height: 1.05; }
   .shrine[data-scene="camp"] .shrine-party .condition { white-space: nowrap; }
   .shrine[data-scene="road"] .shrine-cap .road-head { margin-top: 66px; }
-  .shrine[data-scene="road"] .shrine-cap .road-head.long { margin-top: 84px; }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 60px; max-width: 46vw; }
   .shrine[data-scene="road"] .shrine-cap .btn { bottom: max(8px, env(safe-area-inset-bottom)); }
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { top: 0; width: min(100%, 35dvh); }
@@ -357,7 +357,7 @@
   .shrine[data-scene="spoils"] .shrine-cap .detail { z-index: 3; }
   .shrine[data-scene="spoils"] [data-many="five"] :is(.offer-face, .offer-face-out) { width: min(100%, 28dvh); }
   .shrine[data-scene="spoils"] .shrine-cap .detail { background: none; box-shadow: none; bottom: 48px; }
-  .shrine[data-scene="event"] .shrine-party { left: max(24px, env(safe-area-inset-left)); }
+  .shrine[data-scene="event"] .shrine-party { left: max(24px, env(safe-area-inset-left)); margin-left: 0; }
   .shrine[data-scene="event"] .shrine-cap { left: max(24px, env(safe-area-inset-left)); top: 66px; bottom: 8px; translate: none; width: 48vw; padding: 0; }
   .shrine[data-scene="event"] .shrine-cap h2 { margin: 0; }
   .shrine[data-scene="event"] .shrine-cap .party-quote { margin: 0; font-size: 17px; }
@@ -366,6 +366,8 @@
   .shrine[data-scene="event"] .shrine-cap .btn { margin: auto 0 0; }
   .offer-face.offer-words { padding-block: 8px; font-size: clamp(20px, 6dvh, 26px); line-height: 1; }
   .shrine[data-scene="event"] [data-many="five"] .offer-words { padding-block: 5px; }
+  .shrine[data-scene="event"] [data-many="five"] .offer-row { align-items: center; }
+  .offer-words img { width: 44px; height: 44px; }
   .shrine[data-scene="event"] .shrine-cap[data-many="five"] .detail { min-height: 72px; }
   /* Four names take two rows, so the action under them stays on the screen. */
   .shrine[data-scene="event"] [data-many="five"] .offer-row { grid-template-columns: repeat(2, max-content); column-gap: 34px; }

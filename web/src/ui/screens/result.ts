@@ -37,21 +37,24 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     if (spoils.materials > 0) parts.push(earned('materials', spoils.materials));
   }
   // What this run opened for the ones after it, or the nearest thing still to open.
-  const found = (kind: string, name: string, picture: string) =>
-    `<li><img src="${picture}" alt="" draggable="false"/><div><small>New ${kind}</small><strong>${name}</strong></div></li>`;
+  const found = (note: string, name: string, picture: string, ahead = false) =>
+    `<li${ahead ? ' class="ahead"' : ''}><img src="${picture}" alt="" draggable="false"/><div><small>${note}</small><strong>${name}</strong></div></li>`;
   const charm = spoils?.charmFound && charmById(spoils.charmFound);
   const opened = OPENINGS.filter((a) => spoils?.opened.includes(a.id)).map((a) => {
     const { name, art: picture, kind } = openingFace(a);
-    return found(kind, name, picture);
+    return found(`New ${kind}`, name, picture);
   });
-  if (charm) opened.unshift(found('Charm', charm.name, `assets/cards/${charm.id}.webp`));
-  if (spoils?.dailyOpened) opened.unshift(found('Way to Play', DAILY_NAME, dailyPlan(today()).art));
+  if (charm) opened.unshift(found('New Charm', charm.name, `assets/cards/${charm.id}.webp`));
+  if (spoils?.dailyOpened) opened.unshift(found('New Way to Play', DAILY_NAME, dailyPlan(today()).art));
   // Today's Road opens nothing, so it points nowhere.
   const next = engine.daily ? undefined : nextOpening(save);
   const [done, of] = next?.steps?.(save) ?? [0, 1];
-  const nextHtml = next ? `<p class="result-next">${next.how} to open ${openingFace(next).name}${of > 1 ? `, ${done} of ${of}` : ''}</p>` : '';
   // The road ahead shows only when this run opened nothing itself.
-  const openedHtml = !spoils ? '' : (opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '') + (spoils.opened.length ? '' : nextHtml);
+  if (next && !opened.length) {
+    const { name, art: picture } = openingFace(next);
+    opened.push(found(`${next.how}${of > 1 ? `, ${done} of ${of}` : ''}`, name, picture, true));
+  }
+  const openedHtml = spoils && opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '';
   const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}</div>` : '';
 
   // Who fought, and how far the run's XP carries each toward the next level. A diamond marks an upgrade ready now.
