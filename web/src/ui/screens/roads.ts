@@ -8,13 +8,13 @@ import {
   EMBER_ROADS, MAX_TIMES, ROAD_IDS, roadAfforded, roadCost, roadFor, type RoadId, type RoadItem, roadPay, type RoadPlan, roadPlan, TIER_PAY, tierOpen
 } from '../../emberRoads';
 import { iconSvg } from '../../icons';
+import { NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
 import { embersIcon, embersPurse, openEmbers } from '../embers';
 import { heroFigure } from '../heroFigure';
 import { crowded, inOrder, openRoster } from '../heroPicker';
 import { amount, RESOURCES, resourceIcon } from '../resources';
 
-export const TIERS = ['I', 'II', 'III'] as const;
 
 export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
   let plan: RoadPlan = roadPlan(save);
@@ -43,7 +43,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
         }).join('')}</div>
         <section class="roads-plan">
-          <div class="roads-choice" role="group" aria-label="Tier">${TIERS.map((numeral, i) => {
+          <div class="roads-choice" role="group" aria-label="Tier">${NUMERALS.map((numeral, i) => {
             const open = tierOpen(save, i + 1);
             return `<button type="button" class="hub-chip${plan.tier === i + 1 ? ' sel' : ''}" data-tier="${i + 1}" aria-pressed="${plan.tier === i + 1}"${open ? '' : ` disabled aria-label="Tier ${numeral}, opens after Act ${numeral}"`}>
               Tier ${numeral}<small>${open ? `${TIER_PAY[i]} ${name}` : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;

@@ -19,6 +19,17 @@ export function seededRng(seed: number): SeededRng {
   return Object.defineProperty(next, 'position', { get: () => a, set: (at: number) => { a = at >>> 0; } }) as SeededRng;
 }
 
+/** Takes one item out of `pool`, the likelier the greater its weight. Rolls once. */
+export function drawWeighted<T>(pool: T[], weight: (item: T) => number, rng: Rng): T {
+  const roll = rng() * pool.reduce((sum, item) => sum + weight(item), 0);
+  let reach = 0;
+  const index = pool.findIndex((item) => {
+    reach += weight(item);
+    return roll < reach;
+  });
+  return pool.splice(index < 0 ? pool.length - 1 : index, 1)[0];
+}
+
 /** Reads `?seed=<int>` so a run can be replayed. Returns null when absent or invalid. */
 export function seedFromQuery(search: string): number | null {
   const raw = new URLSearchParams(search).get('seed');

@@ -3,15 +3,15 @@ import { makeHero } from '../content';
 import { DAILY_NAME, dailyPlan, today } from '../daily';
 import { EMBER_ROADS } from '../emberRoads';
 import type { CombatEngine } from '../engine';
+import { actName } from '../numerals';
 import { dailyOpen, DAILY_PRIZE, type SaveState } from '../progression';
 import type { RunSnapshot } from '../runSave';
 
 export type Mode = 'descent' | 'daily' | 'roads';
 
-const ROMAN = ['I', 'II', 'III'];
 /** Where a saved run stands, such as Act II with Oriel. */
 export const runLine = ({ act, leaderId }: RunSnapshot) =>
-  `Act ${ROMAN[act - 1]}${leaderId ? ` with ${makeHero(leaderId, 0).name}` : ''}`;
+  `${actName(act)}${leaderId ? ` with ${makeHero(leaderId, 0).name}` : ''}`;
 
 /** A daily run left on an earlier day is over. */
 export const savedDaily = (save: SaveState) => (save.dailyRun?.daily === today() ? save.dailyRun : null);
