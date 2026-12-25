@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, closedOffers, earnAchievements, nextOpening, OPENINGS, readAchievements } from './achievements';
+import type { HeroId } from './content';
 import { CombatEngine } from './engine';
 import { REWARDS } from './rewards';
 import { runRng } from './rng';
 import { readRun } from './runSave';
-import { bankRunRewards, defaultSave, encodeSave, readSave } from './progression';
+import { bankRunRewards, defaultSave, encodeSave, readSave, RUN_HISTORY } from './progression';
 
 const finished = (screen: 'victory' | 'defeat' | 'retreat', afflictions = 0) => {
   const engine = new CombatEngine();
@@ -91,6 +92,37 @@ describe('achievements', () => {
     second.stats.bossesDefeated = [1];
     const earned = bankRunRewards(save, second, () => 0).achievements;
     expect(earned).toContain('leaders_2');
+  });
+
+  it('remember every leader after their runs leave the history', () => {
+    const save = defaultSave();
+    const lead = (leader: HeroId, screen: 'victory' | 'defeat', daily: string | null = null) => {
+      const engine = finished(screen, 1);
+      Object.assign(engine, { leaderId: leader, daily });
+      return bankRunRewards(save, engine, () => 0).achievements;
+    };
+    const bury = () => { for (let i = 0; i < RUN_HISTORY; i++) lead('hero_morrow', 'defeat'); };
+    lead('hero_duelist', 'victory');
+    // Today's Road proves nobody.
+    lead('hero_flora', 'victory', '2026-12-25');
+    bury();
+    expect(save.runs.some((r) => r.outcome === 'victory')).toBe(false);
+    expect(lead('hero_crimson', 'victory')).toContain('leaders_2');
+    bury();
+    expect(readSave(encodeSave(save))!.leaders).toEqual(save.leaders);
+    expect(lead('hero_bodyguard', 'victory')).toContain('leaders');
+    expect(save.achievements).not.toContain('leaders_4');
+  });
+
+  it('credit the leaders an older save still has in its history', () => {
+    const save = defaultSave();
+    const engine = finished('victory');
+    engine.leaderId = 'hero_crimson';
+    bankRunRewards(save, engine, () => 0);
+    const { leaders: _, ...older } = save;
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: older }))!.leaders).toEqual({ proven: ['hero_crimson'], won: ['hero_crimson'] });
+    const damaged = { ...defaultSave(), leaders: { proven: ['hero_nobody', 'hero_flora', 'hero_flora'], won: 4 } };
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: damaged }))!.leaders).toEqual({ proven: ['hero_flora'], won: [] });
   });
 
   it('survive an export and drop unknown entries', () => {

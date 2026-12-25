@@ -3,7 +3,7 @@
 import { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL, XP_PER_TOME } from './limits';
 import { type Claim, type Claims, emptyClaims, readClaims, syncClaims } from './claims';
 import { readSeen } from './attention';
-import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
+import { closedOffers, creditLeaders, earnAchievements, openedSince, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { featuredHero } from './banners';
@@ -205,8 +205,15 @@ export interface SaveState {
   lastReport: string;
   /** Finished runs, newest first. */
   runs: RunRecord[];
+  leaders: Leaders;
   /** Ids of achievements earned. */
   achievements: string[];
+}
+
+/** Heroes who have led a run past an act boss, and those who have led one to a full win. */
+export interface Leaders {
+  proven: HeroId[];
+  won: HeroId[];
 }
 
 export interface RunRecord {
@@ -297,6 +304,7 @@ export function defaultSave(): SaveState {
     summons: [],
     lastReport: '',
     runs: [],
+    leaders: { proven: [], won: [] },
     achievements: [],
     run: null,
     dailyRun: null,
@@ -348,6 +356,12 @@ function readRuns(raw: unknown): RunRecord[] {
     .slice(0, RUN_HISTORY);
 }
 
+/** Saves from before leaders were kept have only the runs in their history to go by. */
+function readLeaders(raw: Partial<Record<keyof Leaders, unknown>> | undefined, runs: readonly RunRecord[]): Leaders {
+  const heroes = (list: unknown) => (Array.isArray(list) ? list.filter(isHero) : []);
+  return creditLeaders({ proven: heroes(raw?.proven), won: heroes(raw?.won) }, runs);
+}
+
 /** Fills in and checks stored progress, whatever version or file it came from. */
 function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: number }): SaveState {
   const base = defaultSave();
@@ -355,6 +369,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
   const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
   // Morrow belongs to everyone, so a save from before joins them to whoever was there.
   const ownedHeroes = owned.length >= 3 ? [...new Set<HeroId>([MAIN_HERO, ...owned])] : base.ownedHeroes;
+  const runs = readRuns(parsed.runs);
   const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
   return {
     // Tomes were once experience, counted in twenties.
@@ -376,7 +391,8 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     runsCompleted: amount(parsed.runsCompleted, 0),
     summons: readSummons(parsed.summons),
     lastReport: typeof parsed.lastReport === 'string' ? parsed.lastReport : '',
-    runs: readRuns(parsed.runs),
+    runs,
+    leaders: readLeaders(parsed.leaders, runs),
     achievements: readAchievements(parsed.achievements),
     journal: readJournal(parsed.journal),
     lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
@@ -762,6 +778,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
       ...(engine.stats.bossesDefeated.length && { bosses: engine.stats.bossesDefeated.length }),
       ...(day && { daily: true as const })
     }, ...save.runs].slice(0, RUN_HISTORY);
+    save.leaders = creditLeaders(save.leaders, save.runs.slice(0, 1));
     achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }
   syncClaims(save);

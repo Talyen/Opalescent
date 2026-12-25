@@ -4,7 +4,7 @@ import { makeEnemy, ROSTER } from './content';
 import type { CombatEngine } from './engine';
 import { type EnemyKey, ENEMIES } from './enemies';
 import { PROVEN_LEVEL, MAX_WEAPON_TIER } from './limits';
-import type { RunRecord, SaveState } from './progression';
+import type { Leaders, RunRecord, SaveState } from './progression';
 import { BURDENS, DEEPS } from './deeps';
 import type { DeepId, EventId, RewardId } from './types';
 import { EVENT_CURIOS, REWARDS } from './rewards';
@@ -33,8 +33,15 @@ const counted = (of: number, done: (save: SaveState) => number) => ({
 });
 /** Runs that got as far as a won battle. Setting out and turning back opens nothing. */
 const played = (save: SaveState) => save.runs.filter((r) => r.battles > 0).length;
-/** Different heroes who have led a party past an act boss. */
-const provenLeaders = (save: SaveState) => new Set(save.runs.filter((r) => !r.daily && (r.act > 1 || r.outcome === 'victory' || (r.bosses ?? 0) > 0)).map((r) => r.party[0])).size;
+/** Adds whoever led these runs past an act boss or to a win. Kept apart from the history, which forgets older runs. */
+export function creditLeaders({ proven, won }: Leaders, runs: readonly RunRecord[]): Leaders {
+  const led = (test: (r: RunRecord) => boolean) => runs.filter((r) => !r.daily && test(r)).map((r) => r.party[0]);
+  return {
+    proven: [...new Set([...proven, ...led((r) => r.act > 1 || r.outcome === 'victory' || (r.bosses ?? 0) > 0)])],
+    won: [...new Set([...won, ...led((r) => r.outcome === 'victory')])]
+  };
+}
+const provenLeaders = (save: SaveState) => save.leaders.proven.length;
 
 const won = (finish?: Finish) => finish?.record.outcome === 'victory' && !finish.record.daily;
 const curios = [...new Set([...REWARDS.flatMap((r) => (r.curio ? [r.curio.id] : [])), ...Object.values(EVENT_CURIOS).map((c) => c.id)])];
@@ -60,7 +67,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'hollow_choir', name: 'The Last Note', how: `Win a run through ${DEEPS.hollow_choir.name}`, art: DEEPS.hollow_choir.art, run: true,
     met: (s) => s.deepsCleared.includes('hollow_choir') },
   { id: 'leaders', name: 'Three Banners', how: 'Win a run with 3 different leaders', art: card('event_roll'), run: true,
-    met: (s) => new Set(s.runs.filter((r) => r.outcome === 'victory' && !r.daily).map((r) => r.party[0])).size >= 3 },
+    met: (s) => s.leaders.won.length >= 3 },
   { id: 'standing', name: 'None Left Behind', how: 'Win a run with every hero standing', art: card('resolve_stalwart'), run: true,
     met: (_, finish) => won(finish) && finish!.engine.heroes.every((h) => h.currentHP > 0) },
   { id: 'calm', name: 'Steady Hands', how: 'Win a run without an Affliction', art: card('resolve_focused'), run: true,

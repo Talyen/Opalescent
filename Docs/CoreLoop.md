@@ -345,7 +345,7 @@ Each Virtue or Affliction unlocks on its first verdict. Replay shows the origina
 
 **Achievements** lists 20 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play. Each pays a few Opals once, claimed on [Goals](#opals-and-earning), where the list stands. They live in `achievements.ts`.
 
-**Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed.
+**Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed. Achievements that count different leaders keep their own list, so progress outlasts the history.
 
 - Ownership reveals a hero, their abilities and signature weapon together. Shared charms appear in color once owned. Older saves inherit these discoveries.
 - Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because landscapes are drawn independently. Only static kits and general habits appear here.
