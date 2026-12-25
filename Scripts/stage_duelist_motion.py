@@ -7,12 +7,14 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from takes import cut, read
+
 ROOT = Path(__file__).resolve().parents[1]
 VIDEO = ROOT / "RawAssets/animations/duelist_idle.mp4"
 OUT = ROOT / "web/public/assets/animations"
 # Fixed crop of the 720 x 1280 portrait plate, matching the 406 x 774 static art.
 X, Y, W, H = 55, 59, 609, 1161
-WIDTH, HEIGHT, PAD = 320, 610, 4
+WIDTH, HEIGHT, PAD = 456, 870, 4
 COUNT = 144
 STRIP = 2
 BOOTS = {"leftBoot": (149, 28), "rightBoot": (331, 0)}
@@ -44,22 +46,17 @@ def soles(alpha):
 
 def samples(size=(WIDTH, HEIGHT), video=None, extract=None):
     """The timed, steadied idle. Close-ups pass their own cleaned frames and key."""
-    extract = extract or key
-    cap = cv2.VideoCapture(str(VIDEO))
-    if not cap.isOpened() or cap.get(cv2.CAP_PROP_FPS) != 24 or cap.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
-        raise ValueError("Expected the approved 192-frame, 24 fps Flow take")
+    extract = extract or (lambda frame: cut(frame, 15, 1))
+    video = read(VIDEO) if video is None else video
     # Shorten the prolonged closed eyes and exhale. Overlap the quiet ends
     # by twelve samples so the last displayed frame flows directly into the first.
     indices = np.rint(np.interp(np.arange(COUNT + 12),
                       [0, 54, 61, 70, 82, 92, 155], [0, 54, 61, 78, 94, 123, 191])).astype(int)
     frames, anchors = [], []
     for i in range(192):
-        ok, frame = cap.read()
-        if not ok or frame.shape[:2] != (1280, 720):
-            raise ValueError(f"Invalid source frame {i}")
         if i not in indices:
             continue
-        rgba = extract(frame if video is None else video[i])
+        rgba = extract(video[i])
         feet = soles(rgba[:, :, 3])
         if not frames:
             reference = feet
@@ -72,7 +69,6 @@ def samples(size=(WIDTH, HEIGHT), video=None, extract=None):
             raise ValueError(f"Clipped silhouette at {i}")
         frames.append(cv2.resize(crop, size, interpolation=cv2.INTER_AREA))
         anchors.append((feet - reference - drift) / 1.5)
-    cap.release()
     for i in range(12):
         weight = (i + 1) / 13
         frames[i] = frames[i + COUNT] * (1 - weight) + frames[i] * weight
@@ -133,17 +129,12 @@ def guard_clip(name, video, plate, crop, indices, fps, size, ease=0, reach=None,
     left, top, right, bottom = crop
     bounds = dict(left=round((left - origin) * k, 2), bottom=round((bottom - sole - 1) * k, 2),
                   width=round((right - left) * k, 2), height=round((bottom - top) * k, 2))
-    cap = cv2.VideoCapture(str(VIDEO.with_name(video)))
-    if cap.get(cv2.CAP_PROP_FPS) != 24 or cap.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
-        raise ValueError(name)
+    drawings = read(VIDEO.with_name(video))
     art, contacts = {}, {}
     for i in range(192):
-        ok, frame = cap.read()
-        if not ok:
-            raise ValueError(f"{name} {i}")
         if i not in indices:
             continue
-        rgba = body(key(frame), reach(i) if reach else None)
+        rgba = body(cut(drawings[i], 15, 1), reach(i) if reach else None)
         ys, xs = np.where(rgba[:, :, 3] > 140)
         if xs.min() <= left or xs.max() >= right - 1 or ys.min() <= top or ys.max() >= bottom - 1:
             raise ValueError(f"Clipped {name} {i}: {xs.min(), ys.min(), xs.max(), ys.max()}")
@@ -156,7 +147,6 @@ def guard_clip(name, video, plate, crop, indices, fps, size, ease=0, reach=None,
                 lift = round(float(np.interp(i, at, up)) * k, 1)
                 contacts[i][boot] = dict(**point, lift=lift) if lift else point
         art[i] = cv2.resize(rgba[top:bottom, left:right], size, interpolation=cv2.INTER_AREA)
-    cap.release()
     frames = [art[i].copy() for i in indices]
     for i in range(1, ease + 1):
         frames[-i] = cv2.addWeighted(frames[-i], i / (ease + 1), frames[0], 1 - i / (ease + 1), 0)
@@ -175,7 +165,7 @@ def bake(name, frames, fps, poses, bounds, hero="duelist"):
             image = Image.fromarray(np.clip(rgba + 0.5, 0, 255).astype(np.uint8))
             sheet.paste(image, (PAD, PAD + j * (height + PAD * 2)))
         path = OUT / f"{hero}_{name}_{start // STRIP:02}.webp"
-        sheet.save(path, quality=90, method=4, alpha_quality=100)
+        sheet.save(path, quality=80, method=4, alpha_quality=90)
         paths.append(str(path.relative_to(ROOT / "web/public")))
     print(name, len(frames), width, height, 'two strips MiB', round(sheet.width * sheet.height * 8 / 2**20, 2))
     return dict(fps=fps, width=width, height=height, pad=PAD, cells=STRIP, paths=paths,
@@ -208,7 +198,7 @@ if __name__ == "__main__":
     takes = dict(
         idle=(idle, (), {}),
         guard=take("guard", "duelist_guard_idle.mp4", (1.55, 62, 1150), (36, 214, 668, 1160),
-                         list(range(192)), 24, (381, 571), ease=5),
+                         list(range(192)), 24, (568, 850), ease=5),
         lunge=take("lunge", "duelist_guard_lunge.mp4", (0.86, 330, 665), (100, 0, 1036, 680),
                          lunge, 60, (936, 680), reach=reach, impact=48,
                          # Frame, plate x and y of the painted sole, clearance above the floor.

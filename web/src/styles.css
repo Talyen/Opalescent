@@ -3374,7 +3374,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .summoning [hidden] { display: none; }
 .reveal { position: absolute; inset: 0; overflow: hidden; }
 .reveal-haze { position: absolute; inset: -60px; filter: blur(34px) brightness(.38) saturate(1.2); }
-.reveal-weapon { position: absolute; top: 9%; right: 13%; height: 82%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--cut-lg, 18px); corner-shape: bevel; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+.reveal-weapon { position: absolute; top: 9%; right: 13%; height: 82%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--cut-lg, 18px); corner-shape: bevel; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
 @media (max-aspect-ratio: 1/1) { .reveal-weapon { top: 7%; right: 13%; width: 74%; height: auto; } }
 .reveal-art { position: absolute; inset: 0; }
 .reveal-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 90%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 62%, transparent), transparent 52%); }

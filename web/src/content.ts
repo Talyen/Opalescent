@@ -792,6 +792,8 @@ function enemyAbility(key: EnemyKey, kind: 'basic' | 'skill'): Ability {
 }
 
 /** A hero's full-screen painting, used wherever the interface is about one hero. */
+/** Every painting in `cards` has a small copy. Use it wherever one shows under 250 px wide, because decoding the big one there drops frames. */
+export const small = (path: string) => path.replace('assets/cards/', 'assets/cards/small/');
 export const weaponArt = (id: HeroId) => `assets/cards/weapon_${id}.webp`;
 export const heroArt = (id: HeroId): string => makeHero(id, 0).ultimateArtPath!;
 

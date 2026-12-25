@@ -233,7 +233,7 @@ describe('assets', () => {
       expect(clip.poses, key).toHaveLength(frames);
       for (const pose of clip.poses) expect(Object.keys(pose.contacts).length, key).toBeGreaterThanOrEqual(2);
       expect((clip.width + 2 * clip.pad) * (clip.height + 2 * clip.pad) * clip.cells * 8, key)
-        .toBeLessThan(6 * 1024 ** 2);
+        .toBeLessThan(11 * 1024 ** 2);
       for (const path of clip.paths) expect(shippedAssets.has(path), path).toBe(true);
     }
   });
@@ -259,7 +259,7 @@ describe('assets', () => {
     for (const [key, clip] of Object.entries(enemyIdles)) {
       expect(clip.paths.length * clip.cells, key).toBe(184);
       expect((clip.width + 2 * clip.pad) * (clip.height + 2 * clip.pad) * clip.cells * 8, key)
-        .toBeLessThan(3.1 * 1024 ** 2);
+        .toBeLessThan(7.6 * 1024 ** 2);
       for (const [i, path] of clip.paths.entries()) {
         expect(path).toBe(`assets/animations/enemy_${key}_idle_${String(i).padStart(2, '0')}.webp`);
         expect(shippedAssets.has(path), path).toBe(true);

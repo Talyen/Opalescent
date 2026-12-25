@@ -2,7 +2,7 @@
 // paid is to press it. An unfinished one offers the way there.
 import { ACHIEVEMENTS } from '../../achievements';
 import { type Claim, claimed, featPay, type Pay, STEPS, type StepId } from '../../claims';
-import { heroArt, type HeroId, makeEnemy, makeHero, weaponArt } from '../../content';
+import { heroArt, type HeroId, makeEnemy, makeHero, small, weaponArt } from '../../content';
 import { DEEPS } from '../../deeps';
 import type { DeepId } from '../../types';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
@@ -66,7 +66,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
     row.claim ? `<button type="button" class="btn goal-claim" data-claim="${ready.indexOf(row.claim)}">Claim</button>`
       : row.done ? DONE : row.way ? `<button type="button" class="hub-chip goal-go" data-way="${row.way}">Go</button>` : '';
   const line = (row: Row) => `<li class="${row.claim ? 'ready' : row.done ? 'done' : ''}">
-    ${row.art ? `<full-painting src="${row.art}"></full-painting>` : ''}
+    ${row.art ? `<full-painting src="${small(row.art)}"></full-painting>` : ''}
     <div><b>${row.title}</b>${row.note ? `<small>${row.note}</small>` : ''}${row.face ?? ''}${
       !row.claim && !row.done && (row.target ?? 1) > 1 ? `<span class="goal-bar" style="--done:${100 * row.progress! / row.target!}%"><i></i>${row.progress} of ${row.target}</span>` : ''}</div>
     ${pays(row.pay)}${act(row)}</li>`;

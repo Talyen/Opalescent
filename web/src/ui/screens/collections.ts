@@ -4,7 +4,7 @@ import { RESOLVE_MS } from '../../afflictions';
 import { resolveReveal } from '../resolveReveal';
 import { earnAchievements } from '../../achievements';
 import { sound } from '../../audio';
-import { type HeroId, makeHero, painting } from '../../content';
+import { type HeroId, makeHero, painting, small } from '../../content';
 import { curioArt, currentCurio } from '../../rewards';
 import type { CombatEngine } from '../../engine';
 import { DAILY_NAME } from '../../daily';
@@ -51,7 +51,7 @@ function runHistory(runs: readonly RunRecord[], sections: string) {
   const rows = runs.map((r) => `<li class="${r.outcome}">
     <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? DAILY_NAME : actName(r.act)}</small></div>
     <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`; }).join('')}</div>
-    <div class="run-curios">${r.curios.map((id) => `<img src="${curioArt(id)}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
+    <div class="run-curios">${r.curios.map((id) => `<img src="${small(curioArt(id))}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>
   </li>`).join('');
   return `<div class="filters">${sections}<span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span></div>
@@ -106,7 +106,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     const bounds = art && entry.category === 'Enemies' && motionClips.get(art.path)?.idle.bounds;
     const scale = bounds ? ` style="--still-scale:${1 + 2 * bounds.left / bounds.width}"` : '';
     const picture = art && heroMeasurements.has(art.path) ? heroFigure(art.path, '', lazy)
-      : art ? `<img${scale} ${lazy ? 'loading="lazy"' : ''} src="${art.path}" alt="" draggable="false">`
+      : art ? `<img${scale} ${lazy ? 'loading="lazy"' : ''} src="${lazy ? small(art.path) : art.path}" alt="" draggable="false">`
       : iconSvg(entry.icon ?? 'book', { size: 80 });
     return `<span class="piece${unlocked(entry) ? '' : ' grayscale'}">${picture}</span>`;
   }
@@ -151,7 +151,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   function related(entry: Entry) {
     return entry.links.map(id => {
       const link = entries.get(id)!;
-      return button(`entry:${id}`, artwork(link, illustrated(link)) + label(link, link.name), 'class="related"');
+      return button(`entry:${id}`, artwork(link, illustrated(link), true) + label(link, link.name), 'class="related"');
     }).join('');
   }
   function siblings(entry: Entry) {

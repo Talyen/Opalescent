@@ -1,5 +1,6 @@
 """Cut individual attack drawings from matched Veo takes. Run from the repo root."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 
 import cv2
@@ -8,6 +9,7 @@ from PIL import Image
 
 from stage_duelist_motion import ROOT, OUT, bake
 from stage_starter_idles import extract
+from takes import read
 
 # Key height, fixed horizontal crop, contact frame (output), source drawings.
 # Each cut has a distinct compression, brief extension, hit hold and recovery.
@@ -44,24 +46,19 @@ RELEASE = {
 
 
 def stage(hero):
+    cv2.setNumThreads(1)
     placed, left, right, hit, cut = CUTS[hero]
     source = ROOT / 'RawAssets/animations'
-    cap = cv2.VideoCapture(str(source / f'{hero}_basic.mp4'))
-    if cap.get(cv2.CAP_PROP_FPS) != 24 or cap.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
-        raise ValueError(hero)
+    video = read(source / f'{hero}_basic.mp4')
     w, h = Image.open(ROOT / f'web/public/assets/sprites/hero_{hero}.webp').size
     # Key center x=510, sole y=652. Work in original sprite pixels throughout.
     scale = h / placed
     bounds = dict(left=round(w / 2 + (left - 510) * scale, 2), bottom=round(68 * scale, 2),
                   width=round((right-left) * scale, 2), height=round(720 * scale, 2))
-    size = (round((right-left) * .75), 540)
+    size = (right - left, 720)
     frames, poses = {}, {}
-    for i in range(max(cut) + 1):
-        ok, frame = cap.read()
-        if i not in cut:
-            continue
-        if not ok or frame.shape != (720, 1280, 3):
-            raise ValueError(f'Invalid frame {hero} {i}')
+    for i in sorted(set(cut)):
+        frame = video[i]
         if hero == 'crimson':
             frame[:, 955:] = (84, 223, 21)  # Discard the detached speed streak.
         # Nothing Morrow wears is green, so more of the key's spill can go.
@@ -109,7 +106,6 @@ def stage(hero):
                                    lift=80 if flight else 0)
         poses[i] = dict(contacts=contacts)
         frames[i] = cv2.resize(rgba[:, left:right], size, interpolation=cv2.INTER_AREA)
-    cap.release()
     x, y = RELEASE[hero]
     origin = dict(x=round((x - 510) * scale, 1), y=round((y - 652) * scale, 1))
     return dict(**bake('basic', [frames[i].copy() for i in cut], 32,
@@ -118,12 +114,12 @@ def stage(hero):
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    cv2.setNumThreads(1)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--hero', choices=CUTS, action='append', help='rebuild only these, keeping the rest')
     chosen = parser.parse_args().hero
     path = ROOT / 'web/src/basicMotion.json'
     clips = json.loads(path.read_text()) if chosen else {}
-    for hero in chosen or CUTS:
-        clips[hero] = stage(hero)
+    heroes = chosen or list(CUTS)
+    with ProcessPoolExecutor(3) as pool:
+        clips.update(zip(heroes, pool.map(stage, heroes)))
     path.write_text(json.dumps(clips, indent=2) + '\n')

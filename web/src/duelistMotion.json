@@ -1,8 +1,8 @@
 {
   "idle": {
     "fps": 24,
-    "width": 320,
-    "height": 610,
+    "width": 456,
+    "height": 870,
     "pad": 4,
     "cells": 2,
     "paths": [
@@ -84,8 +84,8 @@
   },
   "guard": {
     "fps": 24,
-    "width": 381,
-    "height": 571,
+    "width": 568,
+    "height": 850,
     "pad": 4,
     "cells": 2,
     "paths": [

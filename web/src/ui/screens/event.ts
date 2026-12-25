@@ -10,7 +10,7 @@ import {
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
-import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER } from '../../content';
+import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER, small } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
@@ -497,7 +497,7 @@ function cardFace(offer: EventOffer, scene: Scene) {
   }
   const painting = /^assets\/(cards|bg|items)\//.test(offer.art);
   return `<span class="offer-face" aria-hidden="true">${painting
-    ? offer.art.includes('/bg/') ? `<full-painting src="${offer.art}"></full-painting>` : `<img src="${offer.art}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
+    ? offer.art.includes('/bg/') ? `<full-painting src="${offer.art}"></full-painting>` : `<img src="${small(offer.art)}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
 
 /** Every choice says what it is where it stands, so none has to be opened to be known. A hero adds their level. */

@@ -5,7 +5,7 @@ import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { featuredHero } from '../../banners';
-import { heroArt, HERO_ROLES, type HeroId, MAIN_HERO, makeHero, painting, ROSTER, SUMMONABLE } from '../../content';
+import { heroArt, HERO_ROLES, type HeroId, MAIN_HERO, makeHero, painting, ROSTER, small, SUMMONABLE, weaponArt } from '../../content';
 import { PLACES } from '../../discoveries';
 import { heroDot, type HeroSection as Section, lookAtHero, lookAtSummon, menuDots, sectionDot } from '../../attention';
 import { type Claim, takeClaims } from '../../claims';
@@ -162,7 +162,7 @@ export function createHubScreen(
 
   function weaponPanel(): string {
     const tier = weaponTier(save, selectedHero);
-    return `<div class="hub-weapon"><img src="assets/cards/weapon_${selectedHero}.webp" alt="" draggable="false"/><h4>${SIGNATURE_WEAPONS[selectedHero]}</h4></div>
+    return `<div class="hub-weapon"><img src="${small(weaponArt(selectedHero))}" alt="" draggable="false"/><h4>${SIGNATURE_WEAPONS[selectedHero]}</h4></div>
       ${track(weaponGrowth(selectedHero), tier, 'Tier')}
       ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'ingots', tier >= MAX_WEAPON_TIER)}`;
   }
@@ -175,7 +175,7 @@ export function createHubScreen(
       const holder = ROSTER.find((h) => h !== selectedHero && save.equippedCharms[h] === id);
       const wearer = holder && makeHero(holder, 0);
       return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && ready ? '' : 'disabled'}>
-        <img class="${owned ? '' : 'grayscale'}" src="assets/cards/${id}.webp" alt="" draggable="false"/>
+        <img class="${owned ? '' : 'grayscale'}" src="assets/cards/small/${id}.webp" alt="" draggable="false"/>
         <span><strong>${name}</strong>${owned ? formatLines(detail) : ''}</span>
         ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
       </button>`;
@@ -195,7 +195,7 @@ export function createHubScreen(
         const choice = (use: boolean, label: string) =>
           `<button type="button" class="hub-chip${use === second ? ' sel' : ''}" data-form="${a.kind}" data-second="${use}" aria-pressed="${use === second}">${label}</button>`;
         return `<article>
-          <img src="${a.cardArt}" alt="" draggable="false"/>
+          <img src="${small(a.cardArt)}" alt="" draggable="false"/>
           <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
             ${formatLines(a.description)}
             ${open ? '' : `<div class="hub-later"><b>${form.gate}</b><span>${highlightKeywords(form.detail)}</span></div>`}</div>
@@ -486,7 +486,7 @@ export function createHubScreen(
     let outcomeHtml = '';
     if (landed[0]?.banner === bannerKind) {
       const [{ hero, name, image, outcome, crests }] = tell(save, landed);
-      outcomeHtml = `<div class="hub-pull-result" role="status"><img src="${image}" alt=""/>
+      outcomeHtml = `<div class="hub-pull-result" role="status"><img src="${small(image)}" alt=""/>
         <div><strong>${name}${hero ? ` ${outcome}` : ''}</strong><span>${crests ? `${resourceIcon('crests')}+${crests} Crests` : hero ? hero.title : outcome}</span></div></div>`;
     }
     return `<div class="hub-banner">

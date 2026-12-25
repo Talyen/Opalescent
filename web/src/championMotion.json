@@ -1,8 +1,8 @@
 {
   "idle": {
     "fps": 24,
-    "width": 480,
-    "height": 353,
+    "width": 768,
+    "height": 565,
     "pad": 4,
     "cells": 2,
     "paths": [

@@ -6,7 +6,7 @@ import type { CombatEngine } from '../../engine';
 import { nextOpening, OPENINGS } from '../../achievements';
 import { heroDot, menuDots } from '../../attention';
 import { reducedMotion } from '../../settings';
-import { heroArt, type HeroId, painting } from '../../content';
+import { heroArt, type HeroId, painting, small } from '../../content';
 import { copyText } from '../dom';
 import { playedMinutes } from '../../runReport';
 import { NUMERALS } from '../../numerals';
@@ -74,7 +74,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const parts = KEYS.filter((key) => pay[key]).map((key) => earned(key, pay[key]));
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>
-    `<li${ahead ? ' class="ahead"' : ''}><img src="${picture}" alt="" draggable="false"/><div><small>${note}</small><strong>${name}</strong></div></li>`;
+    `<li${ahead ? ' class="ahead"' : ''}><img src="${small(picture)}" alt="" draggable="false"/><div><small>${note}</small><strong>${name}</strong></div></li>`;
   const charm = spoils?.charmFound && charmById(spoils.charmFound);
   const opened = OPENINGS.filter((a) => spoils?.opened.includes(a.id)).map((a) => {
     const { name, art: picture, kind } = openingFace(a);

@@ -3,7 +3,7 @@ import { DAILY_NAME } from '../daily';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../deeps';
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
-import { HABIT } from '../content';
+import { HABIT, small } from '../content';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { curioArt } from '../rewards';
@@ -59,7 +59,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
               cd > 0
                 ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
                 : '';
-            const orb = a.cardArt ? `<img class="ab-orb" src="${a.cardArt}" alt=""/>` : '';
+            const orb = a.cardArt ? `<img class="ab-orb" src="${small(a.cardArt)}" alt=""/>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
               ${orb}
               <div>
@@ -93,7 +93,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
             ? `<div class="sec-title">Statuses</div><div class="st-grid">${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${s.art ? `<img src="${s.art}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${highlightKeywords(s.desc)}</em></div></div>`
+                    `<div class="st-row">${s.art ? `<img src="${small(s.art)}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${highlightKeywords(s.desc)}</em></div></div>`
                 )
                 .join('')}</div>`
             : ''
@@ -186,7 +186,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           </div>
         </div>
         ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
-          `<li><img src="${c.art}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
+          `<li><img src="${small(c.art)}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
       </section>`
     });
     const { wrap } = menu;

@@ -75,7 +75,7 @@ test('prepares reusable sounds and HUD art before the first input', async ({ pag
   await open(page, '?battle=1');
   await expect(page.locator('#preparing')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-sounds', '36');
-  expect(requests.has('/assets/cards/card_bodyguard_skill.webp')).toBe(true);
+  expect(requests.has('/assets/cards/small/card_bodyguard_skill.webp')).toBe(true);
   expect(requests.has('/assets/bg/ult_duelist.webp')).toBe(true);
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_crimson');

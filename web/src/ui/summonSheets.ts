@@ -1,7 +1,7 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
 import { sound } from '../audio';
 import { featuredHero } from '../banners';
-import { heroArt, type HeroId, makeHero, paintingFace, painting, SUMMONABLE, weaponArt } from '../content';
+import { heroArt, type HeroId, makeHero, paintingFace, painting, small, SUMMONABLE, weaponArt } from '../content';
 import {
   averageHeroRate, type BannerKind, COPY_CRESTS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_CRESTS, pullChance, type PullResult,
   type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_CRESTS, SUMMON_HISTORY, weaponGrowth
@@ -9,6 +9,7 @@ import {
 import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
 import { CLOSE, openDialog } from './dialogs';
+import { preparePainting } from './painting';
 import { amount, resourceIcon } from './resources';
 import { openRift, type Rift } from './summonRift';
 
@@ -142,13 +143,21 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   const order = inOrder(tell(save, results));
   const many = order.length > 1;
   const paintings = new Map<string, HTMLImageElement>();
-  for (const { hero, image, result } of order) {
-    const path = hero ? heroArt(result.heroId!) : image;
+  const pathOf = ({ hero, image, result }: (typeof order)[number]) => (hero ? heroArt(result.heroId!) : image);
+  /** Decodes what a result shows while the one before it stands, or its painting would drop frames as it appears. */
+  const prepare = (i: number) => {
+    if (!order[i]) return;
+    void preparePainting(pathOf(order[i]));
+    if (!order[i].hero) void preparePainting(small(order[i].image));
+  };
+  for (const told of order) {
+    const path = pathOf(told);
     if (paintings.has(path)) continue;
     const painting = new Image();
     painting.src = path;
     paintings.set(path, painting);
   }
+  prepare(0);
   let at = 0;
   let shown = performance.now();
   let timer = 0;
@@ -184,6 +193,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   function build(i: number) {
     window.clearTimeout(timer);
     at = i;
+    prepare(i + 1);
     const now = order[i];
     if (now.hero) {
       stage.className = 'reveal of-hero';
@@ -195,8 +205,8 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     const owner = now.result.weapon ?? SUMMONABLE[0];
     const step = weaponGrowth(owner).find((growth) => growth.at === now.result.tier);
     stage.className = 'reveal of-weapon';
-    stage.innerHTML = `${painting(now.image, 'reveal-haze')}
-      <img class="reveal-weapon" src="${now.image}" alt="" draggable="false"/>
+    stage.innerHTML = `${painting(small(now.image), 'reveal-haze')}
+      ${painting(now.image, 'reveal-weapon')}
       <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
         <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.crests)}</p></div>`;
   }
@@ -287,7 +297,7 @@ export function openResults(save: SaveState, results: readonly PullResult[], the
   const crests = results.reduce((sum, r) => sum + r.crests, 0);
   const told = tell(save, results);
   const cards = inOrder(told).map(({ hero, name, image, outcome, result }, i) => {
-    const face = `<img src="${image}" alt=""/><span>${name}</span><small>${outcome}</small>`;
+    const face = `<img src="${small(image)}" alt=""/><span>${name}</span><small>${outcome}</small>`;
     return `<li class="${hero ? 'hero' : 'weapon'}" style="--i:${i}">${hero ? `<button type="button" data-view="${result.heroId}">${face}</button>` : face}</li>`;
   });
   const dialog = openDialog({

@@ -141,7 +141,7 @@ Other programs cause late frames too, so the report shows the processor and grap
 
 What has caused stutters here:
 
-- **A big picture put straight on the page.** The whole page waits until it is decoded, about 60 ms for a full-screen painting. Use `painting` or `<full-painting>` from [painting.ts](../web/src/ui/painting.ts), which adds it once it is ready.
+- **A big picture put straight on the page.** The whole page waits until it is decoded, about 60 ms for a full-screen painting. Use `painting` or `<full-painting>` from [painting.ts](../web/src/ui/painting.ts), which adds it once it is ready. When you know what comes next, as in a summon, call `preparePainting` a beat early.
 - **A new WebGL context or shader on a click.** Make it behind the opening screen and keep it, as `prepareCloseups` and `prepareRift` do.
 - **Asking the graphics chip a question.** `getParameter`, `getImageData` and reading a picture back all wait for it to catch up. Do it once, or in a worker.
 - **Everything at once.** Spread uploads over frames and limit decodes under way.

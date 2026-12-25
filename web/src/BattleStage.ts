@@ -11,7 +11,7 @@ import { CombatantActor, STRIKE_IMPACT, type VFXSpriteParticle } from './Combata
 import { approach } from './easing';
 import { HitStop } from './hitStop';
 import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
-import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
+import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty, small } from './content';
 import { battleArt } from './heroScale';
 import { prepareMask } from './alphaMask';
 import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
@@ -197,7 +197,7 @@ export class BattleStage {
     const hudPaths = new Set(units.flatMap((unit) => [
       unit.portraitPath,
       ...(unit.ultimateArtPath ? [unit.ultimateArtPath] : []),
-      ...unit.abilities.map((ability) => ability.cardArt).filter(Boolean)
+      ...unit.abilities.map((ability) => small(ability.cardArt)).filter(Boolean)
     ]));
     const fresh = [...hudPaths].filter((p) => !this.preparedHudPaths.has(p));
     for (const p of fresh) this.preparedHudPaths.add(p);

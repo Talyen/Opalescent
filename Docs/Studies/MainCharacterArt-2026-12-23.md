@@ -13,16 +13,16 @@ Production art for both looks of [Morrow](../CoreLoop.md#the-main-character), fr
 
 His first idle, `e51c6078`, was rejected because the sword vanishes when he raises his hand. The five clips cost 50 credits.
 
-## Waiting for Nano Banana
+## Cards, weapon and event
 
-Nano Banana 3 reached its usage limit on 23 December 2026. The last completed item is his Ultimate cut-in. All ten 3:4 outputs below failed without a charge. Crops of approved art stand in for them, so replacing a file in `RawAssets` and restaging is all that is left.
+The 3:4 outputs first failed on Nano Banana 3's usage limit. They were made on 24 December 2026 at 2K, two takes each, without a charge.
 
-| File | Stand-in | Brief |
+| File | Chosen take | Brief |
 | --- | --- | --- |
-| `card_morrow_basic.jpg` | Her sprite | The mended sword splits a black iron shield. The opal half of the blade is through, the iron half still outside. |
-| `card_morrow_skill.jpg` | A cut-in | A hand with fine opal seams presses a cracked steel breastplate, and the crack closes behind it in opal. |
-| `card_morrow_ult.jpg` | A cut-in | One white ray enters a shard of raw opal and leaves as five colored beams. |
-| `weapon_hero_morrow.jpg` | His cut-in | The mended sword stands point down between road stones, a strip of white cloth and a plain belt tied at the guard. |
-| `event_milestone.jpg` | Moonwake Pass | A hand sets a splinter of opal into the empty niche of a dark milestone at night, and the road beyond it begins to show. |
+| `card_morrow_basic.jpg` | `cb456038` | The mended sword splits a black iron shield. The opal half of the blade is through, the iron half still outside. |
+| `card_morrow_skill.jpg` | `4e257df9` | A hand with fine opal seams presses a cracked steel breastplate, and the crack closes behind it in opal. |
+| `card_morrow_ult.jpg` | `958d703e` | One white ray enters a shard of raw opal and leaves as five colored beams. |
+| `weapon_hero_morrow.jpg` | `6fbda364` | The mended sword stands point down between road stones, a strip of white cloth and a plain belt tied at the guard. |
+| `event_milestone.jpg` | `673e9f72` | A hand sets a splinter of opal into the empty niche of a dark milestone at night, and the road beyond it begins to show. |
 
-Use the [objects template](../ArtStylePromptGuide.md#objects-and-props) at 3:4, two takes each. Show hands and forearms only, since both looks share these paintings.
+These used the [objects template](../ArtStylePromptGuide.md#objects-and-props) at 3:4, showing hands and forearms only, since both looks share these paintings.

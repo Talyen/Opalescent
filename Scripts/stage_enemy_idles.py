@@ -1,5 +1,6 @@
 """Bake the 19 non-boss Flow takes into the same two-frame strips as the bosses."""
 from concurrent.futures import ProcessPoolExecutor
+import argparse
 import json
 
 import cv2
@@ -9,30 +10,34 @@ from PIL import Image
 from blackthorn import PLATES, matte
 from stage_duelist_motion import ROOT, OUT, bake
 from stage_starter_idles import extract
+from takes import lift, read
 
 # Centered key width, fixed crop width (including moving extremities),
 # runtime width, first source frame of the 184-frame loop.
 ENEMIES = {
-    'adder': (611, 728, 320, 0),
-    'aurochs': (710, 982, 464, 1),
-    'bearer': (474, 776, 336, 0),
-    'boar': (762, 828, 416, 1),
-    'bowman': (598, 658, 254, 1),
-    'coalhorn': (742, 766, 328, 1),
-    'duelist': (598, 612, 320, 0),
-    'fallen': (456, 696, 390, 1),
-    'hart': (790, 894, 440, 0),
-    'hollow_moon': (598, 598, 340, 1),
-    'palace_moth': (522, 736, 368, 2),
-    'reach': (880, 880, 332, 0),
-    'revenant': (598, 652, 264, 2),
-    'scarab': (826, 1000, 352, 2),
-    'shade': (598, 608, 296, 0),
-    'veil_moth': (480, 648, 356, 1),
-    'weaver': (798, 798, 412, 2),
-    'witch': (546, 584, 352, 0),
-    'wolf': (1062, 1100, 352, 0),
+    'adder': (611, 728, 512, 0),
+    'aurochs': (710, 982, 744, 1),
+    'bearer': (474, 776, 536, 0),
+    'boar': (762, 828, 664, 1),
+    'bowman': (598, 658, 408, 1),
+    'coalhorn': (742, 766, 524, 1),
+    'duelist': (598, 612, 512, 0),
+    'fallen': (456, 696, 624, 1),
+    'hart': (790, 894, 704, 0),
+    'hollow_moon': (598, 598, 544, 1),
+    'palace_moth': (522, 736, 588, 2),
+    'reach': (880, 880, 532, 0),
+    'revenant': (598, 652, 424, 2),
+    'scarab': (826, 1000, 564, 2),
+    'shade': (598, 608, 472, 0),
+    'veil_moth': (480, 648, 568, 1),
+    'weaver': (798, 798, 660, 2),
+    'witch': (546, 584, 564, 0),
+    'wolf': (1062, 1100, 564, 0),
 }
+
+# Breath, veils, threads and pale flames, on art without any green.
+MIST = {'coalhorn', 'hart', 'hollow_moon', 'palace_moth', 'revenant', 'veil_moth', 'weaver', 'wolf'}
 
 
 def stage(name):
@@ -40,9 +45,7 @@ def stage(name):
     placed, crop, width, first = ENEMIES[name]
     key = f'enemy_{name}'
     source = ROOT / 'RawAssets/animations'
-    video = cv2.VideoCapture(str(source / f'{key}_idle.mp4'))
-    if video.get(cv2.CAP_PROP_FPS) != 24 or video.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
-        raise ValueError(f'Expected 8 seconds at 24 fps for {key}')
+    video = read(source / f'{key}_idle.mp4')
     w, h = Image.open(ROOT / f'web/public/assets/sprites/{key}.webp').size
     pw, ph = Image.open(source / f'{key}_key.png').size
     # A wide tail, wing stroke or raised brazier can exceed one plate dimension.
@@ -61,12 +64,7 @@ def stage(name):
         left=round(w * (1 - scale) / 2, 3), bottom=round(h * (scale - 1) / 2, 3),
         width=round(w * scale, 3), height=round(h * scale, 3))
     frames = []
-    for i in range(first + 184):
-        ok, frame = video.read()
-        if not ok or frame.shape != (ph, pw, 3):
-            raise ValueError(f'Invalid frame {key} {i}')
-        if i < first:
-            continue
+    for frame in video[first:first + 184]:
         if name == 'fallen':
             # A few stray flecks appear below the planted boots (last row 911).
             frame[920:] = (84, 223, 21)
@@ -87,14 +85,26 @@ def stage(name):
             area = cv2.copyMakeBorder(area, max(0, -y), max(0, y + height - ph),
                                       max(0, -x), max(0, x + crop - pw),
                                       cv2.BORDER_CONSTANT, value=(84, 223, 21))
-        # Protect the green rune on the Aurochs's brow while removing the green plate.
-        frames.append(extract(area, 56 if name == 'aurochs' else 23, 1, size))
-    video.release()
+        if name in MIST:
+            clear = lift(area)
+            if name == 'hollow_moon':
+                # The plate shows through the lilac shawl and turns it teal.
+                clear[:, :, 0] = np.maximum(clear[:, :, 0], clear[:, :, 1] * 0.97)
+            frames.append(cv2.resize(clear, size, interpolation=cv2.INTER_AREA))
+        else:
+            # Protect the green rune on the Aurochs's brow while removing the green plate.
+            frames.append(extract(area, 56 if name == 'aurochs' else 23, 1, size))
     return bake('idle', frames, 24, [], bounds, key)
 
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--enemy', choices=ENEMIES, action='append', help='rebuild only these, keeping the rest')
+    chosen = parser.parse_args().enemy
+    path = ROOT / 'web/src/enemyMotion.json'
+    clips = json.loads(path.read_text()) if chosen else {}
+    names = chosen or list(ENEMIES)
     with ProcessPoolExecutor(max_workers=3) as pool:
-        clips = dict(zip(ENEMIES, pool.map(stage, ENEMIES)))
-    (ROOT / 'web/src/enemyMotion.json').write_text(json.dumps(clips, indent=2) + '\n')
+        clips.update(zip(names, pool.map(stage, names)))
+    path.write_text(json.dumps(clips, indent=2) + '\n')

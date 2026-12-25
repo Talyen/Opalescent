@@ -1,5 +1,6 @@
 """Bake matching-frame Veo idles from their fixed portrait plates."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 
 import cv2
@@ -7,29 +8,25 @@ import numpy as np
 from PIL import Image
 
 from stage_duelist_motion import ROOT, OUT, bake
+from takes import cut, read
 
 
 HEROES = ('crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondine', 'morrow', 'morrow_man')
 
 
-def extract(frame, threshold, channel, size=(324, 576)):
-    # Keep the Bodyguard's teal lining opaque. Only suppress spill at the key.
-    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB).astype(np.float32)
-    key = rgb[:, :, channel]
-    other = np.maximum(rgb[:, :, 0], rgb[:, :, 3 - channel])
-    dominance = key - other
-    alpha = np.clip((120 - dominance) / (120 - threshold), 0, 1)
-    rgb[:, :, channel] = np.minimum(key, other + threshold * alpha)
-    premult = np.dstack((rgb * alpha[:, :, None], alpha * 255))
-    return cv2.resize(premult, size, interpolation=cv2.INTER_AREA)
+# The hero whose turn it is stands about 870 real pixels tall on a Retina screen. This keeps 871 of the take's 1161.
+SIZE = (540, 960)
+
+
+def extract(frame, threshold, channel, size=SIZE):
+    return cv2.resize(cut(frame, threshold, channel), size, interpolation=cv2.INTER_AREA)
 
 
 def stage(hero):
     source = ROOT / 'RawAssets/animations'
-    video = cv2.VideoCapture(str(source / f'{hero}_idle.mp4'))
+    cv2.setNumThreads(2)
+    video = read(source / f'{hero}_idle.mp4')
     plate = cv2.imread(str(source / f'{hero}_key.png'))
-    if video.get(cv2.CAP_PROP_FPS) != 24 or video.get(cv2.CAP_PROP_FRAME_COUNT) != 192:
-        raise ValueError(f'Expected 8 seconds at 24 fps for {hero}')
     # Leave the whole plate for moving hair and capes. The lowest solid key
     # pixel coincides with the footline of the trimmed sprite.
     w, h = Image.open(ROOT / f'web/public/assets/sprites/hero_{hero}.webp').size
@@ -42,12 +39,8 @@ def stage(hero):
     bounds = dict(left=round(w / 2 - 360 * scale, 2), bottom=round((1280 - bottom) * scale, 2),
                   width=round(720 * scale, 2), height=round(1280 * scale, 2))
     frames = []
-    for i in range(192):
-        ok, frame = video.read()
-        if not ok or frame.shape != (1280, 720, 3):
-            raise ValueError(f'Invalid frame {hero} {i}')
+    for frame in video:
         frames.append(extract(frame, 55 if hero == 'bodyguard' else 6 if hero.startswith('morrow') else 23, channel))
-    video.release()
     if hero == 'ysabel':
         # A few outer leaves brush the left edge as the bouquet rises.
         for frame in frames:
@@ -68,5 +61,5 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--hero', choices=HEROES, action='append')
-    for name in parser.parse_args().hero or HEROES:
-        stage(name)
+    with ProcessPoolExecutor(3) as pool:
+        list(pool.map(stage, parser.parse_args().hero or HEROES))

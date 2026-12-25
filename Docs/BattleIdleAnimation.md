@@ -47,7 +47,7 @@ python3 Scripts/stage_duelist_motion.py
 - Check for 192 frames at 24 fps. Read green dominance, remove spill around the outlines and resize with premultiplied alpha to avoid colored edges.
 - Track each sole in a separate search window. Remove common translation from the crop. Smooth residual motion over five samples across the loop boundary. Suppress subpixel noise. These boots stayed fixed, so this take uses the authored contacts with no overrides.
 - Shorten the slow blink and lip movement, then blend the quiet ends over twelve samples. This leaves a slight mouth movement. Reject clips with changes to anatomy, moving ground, or large endpoint discrepancies. A dissolve over a big movement produces double edges.
-- Export 144 transparent 320 × 610 idle frames at 24 fps. Pack consecutive pairs vertically with four pixels of padding per side. Keep lossless alpha. The runtime reads the paths, timing, bounds and contacts in `web/src/duelistMotion.json`. Commit source PNGs, MP4s and runtime WebPs via LFS.
+- Export 144 transparent 456 × 870 idle frames at 24 fps. Pack consecutive pairs vertically with four pixels of padding per side. Save at WebP quality 80 and alpha quality 90. The runtime reads the paths, timing, bounds and contacts in `web/src/duelistMotion.json`. Commit source PNGs, MP4s and runtime WebPs via LFS.
 
 ### Matching-frame hero idles
 
@@ -57,25 +57,27 @@ Use `--hero ysabel --hero sevra --hero ondine` to rebuild only the three banner 
 
 Morrow’s keys place the sprite 600 pixels wide on green. She raises a closed hand with her eyes shut and lowers it again. He turns his palm up and glances down at the blade. Ask for the free hand to stay below the belt: in his first take the sword vanished as he raised it. Ask for a closed mouth and no breath too: her take has a puff of mist in its first half, so the bake plays the clean second half backwards and then forwards from the still point at frame 108. Her loop is 168 frames.
 
-Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Rook needs a higher green threshold to protect the teal cape. Each runtime frame is 324 × 576 with four pixels of padding per edge. Two strips cost 2.96 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
+Keep the whole 720 × 1280 plate for moving fabric and hair. The script derives scale and vertical offset from the centered key's footline, then bakes 192 frames at 24 fps into 96 paired WebPs per hero. Rook needs a higher green threshold to protect the teal cape. Each runtime frame is 540 × 960 with four pixels of padding per edge, because the hero whose turn it is stands about 870 real pixels tall on a Retina screen. Two strips cost 8.09 MiB per copy. Inspect light and dark backgrounds before accepting a new take.
 
 ### Close-ups for Heroes and Collections
 
 One hero fills most of the screen there, about 1200 pixels tall on a Retina display, so the battle strips look soft and grainy. Run `python3 Scripts/stage_hero_closeups.py` after changing a hero's take. It needs ffmpeg and the battle bake's `<hero>Motion.json`, and writes `<hero>_closeup.mp4` and `web/src/closeupMotion.json`. [closeup.ts](../web/src/ui/closeup.ts) plays them and falls back to the strips.
 
 - **One video per loop.** Drawings compressed separately, at any WebP or AVIF quality worth shipping, each carry different errors and shimmer at this size. A video carries still areas over from frame to frame. The premultiplied drawing sits above its mask because H.264 has no transparency.
-- **Decode with smooth color.** OpenCV repeats the half-size color of the takes, which leaves a dotted green fringe along outlines. The script decodes through ffmpeg instead.
-- The bake averages out video grain where neighboring frames match, strips the key color from outlines and bends the last 16 frames toward the first.
+- **Decode with smooth color.** OpenCV repeats the half-size color of the takes, which leaves a dotted green fringe along outlines. The scripts read every take through ffmpeg in [takes.py](../Scripts/takes.py), which also averages out the video grain where neighboring frames match.
+- The bake strips the key color from outlines and bends the last 16 frames toward the first.
 
 ### Act boss idles
 
 Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed camera and green background. Center the Champion at 872 pixels wide on a 1280 × 720 landscape plate to fit the extended blade. The Witness and Seraph use 720 × 1280 portrait plates at widths of 640 and 594 pixels. The Champion nods as his cape stirs. Both hands keep the sword in a low guard above the ground. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
 
-Use frames 2–185 for the Champion and 1–184 for the Witness and Seraph, inclusive and zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 2.69, 2.42 and 3.03 MiB respectively.
+Use frames 2–185 for the Champion and 1–184 for the Witness and Seraph, inclusive and zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 6.78, 6.12 and 7.56 MiB respectively.
 
 ### Regular enemies and boss attendants
 
-Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and `web/src/enemyMotion.json`. Each `RawAssets/animations/enemy_<key>_idle.mp4` uses the matching `enemy_<key>_key.png` at both ends in Veo 3.1 Lite. Center the shipped sprite on a green (`#15df54`) 1280 × 720 or 720 × 1280 plate at the width in the script. Leave room around the whole gesture, especially the wingtips and antennae on both moths.
+Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and `web/src/enemyMotion.json`, or add `--enemy hart` to rebuild one. Each `RawAssets/animations/enemy_<key>_idle.mp4` uses the matching `enemy_<key>_key.png` at both ends in Veo 3.1 Lite. Center the shipped sprite on a green (`#15df54`) 1280 × 720 or 720 × 1280 plate at the width in the script. Leave room around the whole gesture, especially the wingtips and antennae on both moths.
+
+Breath, veils, threads and pale flames show the green plate through them. List such art in `MIST` so the script subtracts the plate with `lift()` from [takes.py](../Scripts/takes.py), which keeps mist pale and ink dark. It removes all green, so leave out art with green of its own. Compare each clip with its still.
 
 The archived Witch and Adder keys include the original illustrated shadows. For these two takes the width in the script describes the cleaned figure. Rebuild the stills first. Apply the same masks to the video and recenter the crop on the cleaned figure. The Adder’s tail sweeps over the painted shadow, so isolate its moving outline by scale color along the underside of the coil. Check the entire sweep on a light background. For new takes use clean keys and remove the old plate adjustments.
 
@@ -124,7 +126,7 @@ The matching start and end plates are `RawAssets/animations/<hero>_basic_key.png
 
 Run `python3 Scripts/stage_basic_attacks.py` from the repository root to rebuild the WebP strips and `web/src/basicMotion.json`. Select individual source drawings for anticipation, a rapid extension, a brief hold at contact and a controlled recovery. Keep the crop fixed. Check both boot contacts and any trailing cloth. Set `RELEASE` on the contact drawing at the attacking hand or weapon in source pixels. The stage connects that point to the target with a short streak in the ability color.
 
-These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688 ms), then resume idle. Frame 8 or 9 drives sound, hit effects and shake. Keep the ordinary 740 ms action window even when a basic shares Oriel’s effect. Check that the two decoded strips together stay under 6 MiB per attacker.
+These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688 ms), then resume idle. Frame 8 or 9 drives sound, hit effects and shake. Keep the ordinary 740 ms action window even when a basic shares Oriel’s effect. Check that the two decoded strips together stay under 11 MiB per attacker.
 
 ## 5. Ground contacts and lighting
 
@@ -139,11 +141,11 @@ These one-shot clips play at 32 fps for 20 frames (625 ms) or 22 for Ondine (688
 | Scenario | Decoded RGBA per copy of the texture data |
 | --- | ---: |
 | Original 72-frame idle atlas, one actor | 55.7 MiB |
-| New idle, one actor | 3.09 MiB |
-| Oriel's guard, one actor | 3.44 MiB |
+| New idle, one actor | 6.22 MiB |
+| Oriel's guard, one actor | 7.54 MiB |
 | Lunge, one actor | 9.91 MiB |
 | Riposte entrance, one actor | 7.34 MiB |
-| Six relaxed Oriel idles | 18.56 MiB |
+| Six relaxed Oriel idles | 37.32 MiB |
 
 Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 390 used six independently timed instances of the same Oriel clips and reached 25,969,120 bytes across live strips. These counts exclude compressed storage, decoder scratch space, masks, renderer buffers, device pixel ratio, and any additional GPU copies. Larger monsters need their own budgets. Repeated decoding trades memory for processor time.
 

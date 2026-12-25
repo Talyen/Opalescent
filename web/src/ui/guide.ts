@@ -3,13 +3,13 @@
 import { AFFLICTION_RELIEF, FATIGUE_ROUND, SANITY_LUCID, SANITY_MAX } from '../engine';
 import { KEYWORDS, type KeywordId } from '../keywords';
 import { resolveArt } from '../afflictions';
-import { makeEnemy, makeHero } from '../content';
+import { makeEnemy, makeHero, small } from '../content';
 import { type IconName, iconSvg } from '../icons';
 import { formatLines } from './dom';
 import { resourceIcon } from './resources';
 import { roadArt } from './screens/event';
 
-const face = (src: string, cls = '') => `<img class="${cls}" src="${src}" alt="" draggable="false"/>`;
+const face = (src: string, cls = '') => `<img class="${cls}" src="${small(src)}" alt="" draggable="false"/>`;
 const [first, second, third] = (['hero_duelist', 'hero_crimson', 'hero_bodyguard'] as const).map((id) => makeHero(id, 0));
 const foe = makeEnemy('wolf', 0).portraitPath;
 const cards = first.abilities.map((a) => a.cardArt);

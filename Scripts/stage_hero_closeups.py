@@ -1,4 +1,4 @@
-"""Bake the hero idles at the full size of their takes, for Heroes and Collections. Battles keep the small strips.
+"""Bake the hero idles at the full size of their takes, for Heroes and Collections. Battles use smaller strips.
 
 Each loop is one video with the premultiplied drawing above its mask. Separately compressed
 drawings each carry different errors, which shimmer once they are seen this large.
@@ -13,6 +13,7 @@ import numpy as np
 
 from stage_duelist_motion import H, OUT, ROOT, W, samples
 from stage_starter_idles import HEROES
+from takes import cut, read
 
 SOURCE = ROOT / 'RawAssets/animations'
 WIDE, TALL = 720, 1280
@@ -20,45 +21,6 @@ WIDE, TALL = 720, 1280
 GAP = 16
 # Frames that ease the end of a loop into its start.
 SEAM = 16
-
-
-def read(hero):
-    # The takes store color at half size. Smooth it while decoding, or it leaves a dotted fringe along every outline.
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(SOURCE / f'{hero}_idle.mp4'), '-sws_flags',
-                          'lanczos+accurate_rnd+full_chroma_int+full_chroma_inp', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
-                         capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.uint8).reshape(-1, TALL, WIDE, 3)
-
-
-def calm(video):
-    """Average out the grain of the compressed video wherever a drawing matches its neighbors."""
-    soft = [cv2.GaussianBlur(f, (0, 0), 1.5).astype(np.int16) for f in video]
-    out = np.empty_like(video)
-    for i, frame in enumerate(video):
-        total, weight = frame.astype(np.float32), np.ones(frame.shape[:2], np.float32)
-        for j in range(max(0, i - 3), min(len(video), i + 4)):
-            if j == i:
-                continue
-            near = np.exp(-(np.abs(soft[i] - soft[j]).max(axis=2).astype(np.float32) / 6) ** 2)
-            total += video[j] * near[:, :, None]
-            weight += near
-        out[i] = np.clip(total / weight[:, :, None] + 0.5, 0, 255)
-    return out
-
-
-def cut(frame, threshold, channel):
-    """Key a frame, taking all of the key color off its outline but leaving the same hue alone inside."""
-    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB).astype(np.float32)
-    key = rgb[:, :, channel]
-    other = np.maximum(rgb[:, :, 0], rgb[:, :, 3 - channel])
-    spill = key - other
-    alpha = np.clip((120 - spill) / (120 - threshold), 0, 1)
-    outline = cv2.dilate((alpha < 0.5).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(np.float32)
-    outline = np.maximum(cv2.GaussianBlur(outline, (0, 0), 1.5), alpha < 0.99)
-    rgb[:, :, channel] = np.minimum(key, other + threshold * alpha * (1 - outline))
-    # Outlines are ink, so what the key color lit goes dark instead of gray.
-    rgb *= (1 - outline * np.clip((spill - 6) / 114, 0, 1))[:, :, None]
-    return np.dstack((rgb * alpha[:, :, None], alpha * 255))
 
 
 def close(frames):
@@ -97,7 +59,7 @@ def encode(path, frames):
 
 def stage(hero):
     cv2.setNumThreads(2)
-    video = calm(read(hero))
+    video = read(SOURCE / f'{hero}_idle.mp4')
     if hero == 'duelist':
         frames, _ = samples((W, H), video, lambda f: cut(f, 15, 1))
         frames = np.array([np.clip(f + 0.5, 0, 255).astype(np.uint8) for f in frames])
