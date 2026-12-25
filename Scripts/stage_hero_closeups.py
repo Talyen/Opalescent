@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from stage_duelist_motion import H, OUT, ROOT, W, samples
-from stage_starter_idles import HEROES
+from stage_starter_idles import HEROES, keep_main_body
 from takes import cut, read
 
 SOURCE = ROOT / 'RawAssets/animations'
@@ -71,11 +71,9 @@ def stage(hero):
         frames = np.array([np.clip(cut(f, threshold, channel) + 0.5, 0, 255).astype(np.uint8) for f in video])
         if hero == 'ysabel':
             frames[:, :, :9] = frames[:, :, :9] * np.linspace(0, 1, 9)[None, None, :, None]
+        close(frames)
         if hero == 'morrow':
-            # The clean half, there and back. See stage_starter_idles.py.
-            frames = np.concatenate((frames[:107:-1], frames[108:]))
-        else:
-            close(frames)
+            frames = np.array([keep_main_body(f) for f in frames])
     # Trim to everything the loop touches. Video needs even sides, so an odd crop gains an empty row or column.
     tall, wide = frames.shape[1:3]
     frames = np.pad(frames, ((0, 0), (0, tall % 2), (0, wide % 2), (0, 0)))

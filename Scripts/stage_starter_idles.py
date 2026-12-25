@@ -18,6 +18,19 @@ HEROES = ('crimson', 'bodyguard', 'flora', 'melanthe', 'ysabel', 'sevra', 'ondin
 SIZE = (540, 960)
 
 
+def keep_main_body(frame):
+    """Drop detached floating specks on the key background while keeping the full character silhouette."""
+    mask = (frame[:, :, 3] > 32).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    if count <= 2:
+        return frame
+    main = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    keep = cv2.dilate((labels == main).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    out = frame.copy()
+    out[~keep] = 0
+    return out
+
+
 def extract(frame, threshold, channel, size=SIZE):
     return cv2.resize(cut(frame, threshold, channel), size, interpolation=cv2.INTER_AREA)
 
@@ -46,9 +59,9 @@ def stage(hero):
         for frame in frames:
             frame[:, :4] *= np.linspace(0, 1, 4, dtype=np.float32)[None, :, None]
     if hero == 'morrow':
-        # She breathes a puff of mist in the first half. The second is clean and still at 108, so it plays there and back.
-        frames = [f.copy() for f in frames[:107:-1] + frames[108:]]
-    if hero in ('ysabel', 'sevra', 'ondine', 'morrow_man'):
+        # Drop any detached floating specks on the green plate while keeping the full 192-frame loop.
+        frames = [keep_main_body(f) for f in frames]
+    if hero in ('ysabel', 'sevra', 'ondine', 'morrow', 'morrow_man'):
         # Ease the small residual endpoint drift while still premultiplied.
         for i in range(1, 6):
             weight = (6 - i) / 6
