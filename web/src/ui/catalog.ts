@@ -5,6 +5,7 @@ import { type Journal, PLACES } from '../discoveries';
 import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
 import { ACTS } from '../engine';
 import type { IconName } from '../icons';
+import { actName } from '../numerals';
 import { CHARMS, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
 import { TECHNIQUES } from '../techniques';
@@ -51,15 +52,15 @@ export function catalog(journal: Journal) {
     const { id, name, leaderTrait } = unit;
     const entry = add(id, hero ? 'Heroes' : 'Enemies', name, group, source);
     entry.art.push({ path: unit.spritePath, name, owner: id },
-      { path: unit.portraitPath, name: `${name} — Portrait`, owner: id });
-    entry.details.push(['Base attributes', `${unit.maxHP} Health   —   ${unit.speed} Speed`]);
-    if (leaderTrait) entry.details.push([`Leader — ${leaderTrait.name}`, leaderTrait.description]);
+      { path: unit.portraitPath, name: `${name}, Portrait`, owner: id });
+    entry.details.push(['Base attributes', `${unit.maxHP} Health, ${unit.speed} Speed`]);
+    if (leaderTrait) entry.details.push([`Leader: ${leaderTrait.name}`, leaderTrait.description]);
     if (!hero) {
-      entry.details.push(['Record', `Encountered ${journal.encounters[id] ?? 0}   —   Defeated ${journal.defeats[id] ?? 0}`]);
+      entry.details.push(['Record', `Encountered ${journal.encounters[id] ?? 0}, defeated ${journal.defeats[id] ?? 0}`]);
       if (unit.targeting && HABIT[unit.targeting]) entry.details.push(['Habit', HABIT[unit.targeting]]);
     }
     for (const a of unit.abilities) {
-      const ability = add(a.id, 'Abilities', a.name, `${name} — ${cap(a.kind)}`, source, id);
+      const ability = add(a.id, 'Abilities', a.name, `${name}, ${cap(a.kind)}`, source, id);
       entry.links.push(a.id);
       ability.links.push(id);
       ability.details.push(['Effect', a.description]);
@@ -67,18 +68,18 @@ export function catalog(journal: Journal) {
       ability.icon = a.kind === 'basic' ? 'swords' : 'skull';
       if (a.cardArt) ability.art.push({ path: a.cardArt, name: a.name, owner: a.id });
       if (a.kind === 'ultimate' && unit.ultimateArtPath) {
-        ability.art.push({ path: unit.ultimateArtPath, name: `${a.name} — Cut-in`, owner: a.id, cutIn: true });
+        ability.art.push({ path: unit.ultimateArtPath, name: `${a.name}, Cut-in`, owner: a.id, cutIn: true });
       }
     }
     if (hero) {
-      const weapon = add(`weapon_${id}`, 'Equipment', SIGNATURE_WEAPONS[hero], `Signature weapon — ${name}`, source, id);
+      const weapon = add(`weapon_${id}`, 'Equipment', SIGNATURE_WEAPONS[hero], `${name}’s signature weapon`, source, id);
       weapon.art.push({ path: `assets/cards/${weapon.id}.webp`, name: weapon.name, owner: weapon.id });
       weapon.details.push(...weaponGrowth(hero).map((g): [string, string] => [`Tier ${g.at}`, g.detail]));
       weapon.links.push(id);
       entry.links.push(weapon.id);
       for (const { gate, kind, name: form, detail, description } of TECHNIQUES[hero]) {
-        entry.details.push([`${gate} — ${form}`, detail]);
-        entries.get(unit.abilities.find((a) => a.kind === kind)!.id)!.details.push([`${gate} — ${form}`, description]);
+        entry.details.push([`${gate}: ${form}`, detail]);
+        entries.get(unit.abilities.find((a) => a.kind === kind)!.id)!.details.push([`${gate}: ${form}`, description]);
       }
     } else {
       entry.links.push(...(journal.sightings[id] ?? []).filter(path => LANDSCAPES.includes(path)));
@@ -95,7 +96,7 @@ export function catalog(journal: Journal) {
       const { boss, attendants } = ACT_BOSSES[i];
       return [boss, ...attendants, ...PACKS[pool].flat()].some(k => k === key);
     }) + 1;
-    character(enemy, `Act ${act} — ${enemy.isBoss ? 'Boss' : enemy.title}`, `Encounter ${enemy.name} in Act ${act}`);
+    character(enemy, `${actName(act)}, ${enemy.isBoss ? 'Boss' : enemy.title}`, `Encounter ${enemy.name} in ${actName(act)}`);
   }
   for (const outcome of outcomes) {
     const id = `resolve_${outcome.id}`;

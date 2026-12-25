@@ -17,7 +17,7 @@ function corona(virtue: boolean) {
 
 export function resolveReveal(outcome: ResolveOutcome, hero?: string, subtitle = outcome.subtitle) {
   const virtue = outcome.kind === 'Virtue';
-  const label = hero ? `${hero} — ${outcome.kind}` : outcome.kind;
+  const label = hero ? `${hero}’s ${outcome.kind}` : outcome.kind;
   const reveal = el('div', `resolve pass${virtue ? '' : ' is-bad'}${hero ? '' : ' replay'}`, `
     <div class="resolve-vision">
       ${corona(virtue)}
