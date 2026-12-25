@@ -11,6 +11,7 @@ import { PLACES } from '../../discoveries';
 import { iconSvg } from '../../icons';
 import { heroMeasurements } from '../../heroScale';
 import { motionClips } from '../../motion';
+import { actName } from '../../numerals';
 import { persistSave, type RunRecord, type SaveState } from '../../progression';
 import { bindViewer, playIdle } from '../artwork';
 import { type Art, catalog, type Category, type Entry } from '../catalog';
@@ -47,7 +48,7 @@ function runHistory(runs: readonly RunRecord[], sections: string) {
   const full = wins.filter((r) => !r.daily);
   const best = full.length ? `, fastest in ${count(Math.min(...full.map((r) => r.minutes)), 'minute')}` : '';
   const rows = runs.map((r) => `<li class="${r.outcome}">
-    <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? 'Daily' : `Act ${['I', 'II', 'III'][r.act - 1]}`}</small></div>
+    <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? 'Daily' : actName(r.act)}</small></div>
     <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`; }).join('')}</div>
     <div class="run-curios">${r.curios.map((id) => `<img src="${curioArt(id)}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>

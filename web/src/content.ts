@@ -748,7 +748,7 @@ export const STARTER_ROSTER: readonly HeroId[] = [
 ];
 
 /** Party places: the leader takes the front, the first recruit the left flank and the second the right. */
-export const PARTY_SLOTS = [1, 0, 2] as const;
+const PARTY_SLOTS = [1, 0, 2] as const;
 
 /** A fresh copy of one hero, standing in the given formation slot. */
 export function makeHero(id: HeroId, slotIndex: number): Combatant {
@@ -756,6 +756,10 @@ export function makeHero(id: HeroId, slotIndex: number): Combatant {
   hero.slotIndex = slotIndex;
   return hero;
 }
+
+/** A party chosen in order, leader first, standing from left to right. */
+export const lineUp = (party: readonly HeroId[]): Combatant[] =>
+  party.map((id, i) => makeHero(id, PARTY_SLOTS[i])).sort((a, b) => a.slotIndex - b.slotIndex);
 
 export const HABIT: Record<EnemyTargeting, string> = {
   guarded: '',

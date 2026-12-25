@@ -1,9 +1,9 @@
 // A plain-text account of a finished run for playtesters to copy. Nothing is sent anywhere.
 import { afflictionById, virtueById } from './afflictions';
 import type { CombatEngine } from './engine';
+import { actName } from './numerals';
 import type { RunStats, RunStop, StopKind } from './types';
 
-const ROMAN = ['I', 'II', 'III'];
 const OUTCOMES = { victory: 'Victory', defeat: 'Defeat', retreat: 'Retreat' } as const;
 const STOPS: Record<StopKind, string> = {
   skirmish: 'Skirmish', battle: 'Battle', elite: 'Elite', event: 'Event', camp: 'Camp', boss: 'Boss'
@@ -42,10 +42,10 @@ export function runReport(engine: CombatEngine, build: string): string {
   });
   const acts = [1, 2, 3].flatMap((act) => {
     const stops = engine.path.filter((stop) => stop.act === act);
-    return stops.length ? ['', `Act ${ROMAN[act - 1]}`, ...stops.map(stopLine)] : [];
+    return stops.length ? ['', actName(act), ...stops.map(stopLine)] : [];
   });
   return [
-    `Opalescent: ${outcome} ${engine.daily ? `on Today’s Road (${engine.daily})` : `in Act ${ROMAN[engine.act - 1]}`}`,
+    `Opalescent: ${outcome} ${engine.daily ? `on Today’s Road (${engine.daily})` : `in ${actName(engine.act)}`}`,
     `Time: ${stats.playedMs === undefined ? 'unknown' : plural(playedMinutes(stats), 'minute')}`,
     `Build: ${build}`,
     '',

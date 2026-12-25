@@ -12,6 +12,7 @@ import {
 } from '../../engine';
 import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
+import { actName, NUMERALS } from '../../numerals';
 import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
@@ -120,7 +121,7 @@ const ROADS: Record<RouteKind, { title: string; detail: string }> = {
 const ROUTE: EventDefinition = {
   scene: 'road',
   backdrop: null,
-  heading: (engine) => engine.daily ? DAILY_NAME : `Act ${ROMAN[engine.act - 1]}`,
+  heading: (engine) => engine.daily ? DAILY_NAME : actName(engine.act),
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', ...ROADS[kind]
@@ -141,7 +142,7 @@ const BURDENED: EventDefinition = {
     const road = DEEPS[burden.opens];
     if (bearer) return [{
       id: 'rest', art: road.art, title: `Lay Down the ${burden.short}`, cta: 'Lay It Down',
-      detail: `${road.name} open to every later run\nA harder Act ${ROMAN[road.act - 1]} that pays more`
+      detail: `${road.name} open to every later run\nA harder ${actName(road.act)} that pays more`
     }];
     return [
       ...engine.heroes.filter((h) => h.currentHP > 0).map((h): EventOffer => ({
@@ -159,7 +160,7 @@ const BURDENED: EventDefinition = {
 const DESCENT: EventDefinition = {
   scene: 'road',
   backdrop: null,
-  heading: (engine) => `Act ${ROMAN[engine.act - 1]}`,
+  heading: (engine) => actName(engine.act),
   continueLabel: 'Go',
   offers: (engine) => {
     const roads = engine.deepRoads.map((id) => ({ id, ...DEEPS[id] }));
@@ -423,7 +424,6 @@ const STOP_MARKS: Record<StopKind, { icon: IconName; name: string }> = {
   camp: { icon: 'campfire', name: 'Camp' },
   boss: { icon: 'skull', name: 'Boss' }
 };
-const ROMAN = ['I', 'II', 'III', 'IV'];
 
 /**
  * The current act's map: stops passed are gold, the current one lit, and roads not yet chosen
@@ -447,7 +447,7 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): 
     marks.push(`<i class="${state} ${known ?? 'unknown'}" style="--i:${i}">${iconSvg(mark.icon, { size: known === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b></i>`);
   }
   const label = end === 'won' ? `Act ${act}, every stop passed` : `Act ${act}, stop ${Math.max(1, reached.length)} of ${total}`;
-  return `<div class="path-marks" role="img" aria-label="${label}">${engine.daily ? '' : `<span class="act-numeral" aria-hidden="true">${ROMAN[act - 1]}</span>`}${marks.join('')}</div>`;
+  return `<div class="path-marks" role="img" aria-label="${label}">${engine.daily ? '' : `<span class="act-numeral" aria-hidden="true">${NUMERALS[act - 1]}</span>`}${marks.join('')}</div>`;
 }
 
 function htmlToElement(html: string): Element {

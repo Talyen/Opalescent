@@ -1,7 +1,7 @@
 import { isStory, planStory, storyFor, type StoryId, storyIds } from './stories';
 import { sound } from './audio';
 import {
-  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
+  emptyStatus, fieldEnemies, type HeroId, lineUp, makeActBoss, makeEncounter, makeFoes, makeHero, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
 } from './content';
 import { type EnemyKey, PACKS } from './enemies';
 import { currentCurio, EVENT_CURIOS, REWARDS, rewardById } from './rewards';
@@ -10,13 +10,14 @@ import {
   addCrowdControl, CC_IMMUNITY_TURNS, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit,
   SEALED_IMMUNITY_TURNS, tickDot
 } from './keywordRules';
-import { type Rng, runRng, type SeededRng, seededRng } from './rng';
+import { type Rng, runRng, type SeededRng, seededRng, takeWeighted } from './rng';
 import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS } from './deeps';
 import { DAILY_NAME, type DailyPlan } from './daily';
 import type { Trial } from './trial';
 import { EMBER_ROADS, type RoadPlan } from './emberRoads';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
+import { actName } from './numerals';
 import { type Speech, Voices } from './voices';
 import { KEYWORDS } from './keywords';
 import { pixi } from './palette';
@@ -184,7 +185,6 @@ const ROUTE_CHOICES = 2;
 const EVENTS: readonly EventId[] = ['reliquary', 'font', 'hearth', 'bell', 'altar', 'cairn'];
 /** Elite roads an act may offer, so curios stay at about four to six a run. */
 export const ELITES_PER_ACT = [1, 2, 2];
-const ROMAN_ACTS = ['I', 'II', 'III'];
 /** How long an act boss's arrival banner holds before the first turn. */
 export const BOSS_ARRIVAL_MS = 1550;
 /** Health taken from the opening skirmish's lone minion, so the leader is not mauled before the first recruit. */
@@ -723,7 +723,7 @@ export class CombatEngine {
     this.resetRun();
     this.daily = plan.day;
     this.act = plan.act;
-    this.heroes = plan.party.map((id, i) => makeHero(id, PARTY_SLOTS[i])).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.heroes = lineUp(plan.party);
     this.leaderId = plan.party[0];
     this.curios = [...plan.curios];
     this.closed = plan.closed;
@@ -740,7 +740,7 @@ export class CombatEngine {
   startTrial(trial: Trial) {
     this.resetRun();
     this.trial = trial;
-    this.heroes = trial.party.map((id, i) => makeHero(id, PARTY_SLOTS[i])).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.heroes = lineUp(trial.party);
     this.leaderId = trial.hero;
     this.enterStop('battle');
   }
@@ -758,11 +758,8 @@ export class CombatEngine {
     this.resetRun();
     this.road = { ...road, party: [...road.party] };
     this.act = road.tier;
-    this.heroes = road.party.map((id, i) => {
-      const hero = makeHero(id, PARTY_SLOTS[i]);
-      this.heroModifier?.(hero);
-      return hero;
-    }).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.heroes = lineUp(road.party);
+    for (const hero of this.heroes) this.heroModifier?.(hero);
     this.leaderId = road.party[0];
     this.enterStop('battle');
   }
@@ -830,13 +827,12 @@ export class CombatEngine {
     const { stop, act, party } = setup;
     this.resetRun();
     // A recruit needs an empty place to stand in.
-    this.heroes = party.slice(0, stop === 'recruit' ? 2 : 3).map((id, i) => {
-      const hero = makeHero(id, PARTY_SLOTS[i]);
+    this.heroes = lineUp(party.slice(0, stop === 'recruit' ? 2 : 3));
+    for (const hero of this.heroes) {
       this.heroModifier?.(hero);
       if (setup.health !== undefined) hero.currentHP = Math.max(1, Math.round(hero.maxHP * setup.health / 100));
       if (setup.sanity !== undefined) hero.sanity = setup.sanity;
-      return hero;
-    }).sort((a, b) => a.slotIndex - b.slotIndex);
+    }
     this.leaderId = party[0];
     this.act = act;
     this.curios = [...(setup.curios ?? [])];
@@ -881,13 +877,7 @@ export class CombatEngine {
   /** Debug entry: ends the battle now, whoever is acting. What follows is what a real ending brings. */
   endBattle(won: boolean) {
     if (this.screen !== 'battle') return;
-    this.runGeneration += 1;
-    this.activeUltimateBanner = null;
-    this.activeResolveEvent = null;
-    this.activePhaseBanner = null;
-    this.activeActionActorId = null;
-    this.activeActionTargetIds = [];
-    this.isBusy = false;
+    this.cancelTurn();
     for (const u of won ? this.enemies : this.heroes) u.currentHP = 0;
     void this.advanceToNextTurn(this.runGeneration);
   }
@@ -1024,32 +1014,31 @@ export class CombatEngine {
 
   /** Leaves the run for the title. Cancels any turn still resolving, so it cannot move the run on. */
   returnToTitle() {
+    this.cancelTurn();
+    this.activeUnitId = null;
+    this.inspectedUnitId = null;
+    this.screen = 'title';
+    this.emit();
+  }
+
+  /** Stops any turn still resolving and takes down what it was showing. */
+  private cancelTurn() {
     this.runGeneration += 1;
     this.isBusy = false;
-    this.activeUnitId = null;
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
     this.activeUltimateBanner = null;
     this.activeResolveEvent = null;
     this.activePhaseBanner = null;
-    this.inspectedUnitId = null;
-    this.screen = 'title';
-    this.emit();
   }
 
   /** Clears the last screen's choice and any battle presentation before the next screen. */
   private clearScreen() {
     this.speech = null;
     this.reacted.clear();
-    this.runGeneration += 1;
-    this.activeUltimateBanner = null;
-    this.activeResolveEvent = null;
-    this.activePhaseBanner = null;
-    this.inspectedUnitId = null;
-    this.activeActionActorId = null;
-    this.activeActionTargetIds = [];
-    this.isBusy = false;
+    this.cancelTurn();
     this.activeUnitId = null;
+    this.inspectedUnitId = null;
     this.takenOffer = null;
     this.choiceResult = null;
   }
@@ -1105,7 +1094,7 @@ export class CombatEngine {
   private async announceBoss(gen: number) {
     const boss = this.enemies.find((e) => e.isBoss);
     if (boss?.bossPhase) {
-      this.activePhaseBanner = { bossName: this.daily ? DAILY_NAME.toUpperCase() : `ACT ${ROMAN_ACTS[this.act - 1]}`, title: boss.name.toUpperCase(), subtitle: boss.bossPhase.arrival };
+      this.activePhaseBanner = { bossName: this.daily ? DAILY_NAME.toUpperCase() : actName(this.act).toUpperCase(), title: boss.name.toUpperCase(), subtitle: boss.bossPhase.arrival };
       this.emit();
       if (!(await this.wait(BOSS_ARRIVAL_MS, gen))) return;
       this.activePhaseBanner = null;
@@ -1380,20 +1369,7 @@ export class CombatEngine {
     const varied = pool.filter((k) => k !== last || (k !== 'event' && k !== 'camp'));
     if (varied.length >= ROUTE_CHOICES) pool = varied;
     const picks: RouteKind[] = [];
-    while (picks.length < ROUTE_CHOICES && pool.length > 0) {
-      const total = pool.reduce((sum, k) => sum + weights[k], 0);
-      const roll = this.packRng() * total;
-      let reach = 0;
-      let index = pool.length - 1;
-      for (let i = 0; i < pool.length; i++) {
-        reach += weights[pool[i]];
-        if (roll < reach) {
-          index = i;
-          break;
-        }
-      }
-      picks.push(pool.splice(index, 1)[0]);
-    }
+    while (picks.length < ROUTE_CHOICES && pool.length > 0) picks.push(takeWeighted(pool, (k) => weights[k], this.packRng));
     // Fixed order keeps each road in the same place on every fork.
     return (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => picks.includes(k));
   }
@@ -1436,21 +1412,7 @@ export class CombatEngine {
     if (!curios) return pool;
     const favored = this.favoredCurios();
     const picks: RewardId[] = [];
-    while (picks.length < 3 + this.reach.curios && pool.length > 0) {
-      const weights = pool.map((id) => (favored.has(id) ? 2.5 : 1));
-      const total = weights.reduce((a, b) => a + b, 0);
-      const roll = this.rng() * total;
-      let reach = 0;
-      let idx = pool.length - 1;
-      for (let i = 0; i < pool.length; i++) {
-        reach += weights[i];
-        if (roll < reach) {
-          idx = i;
-          break;
-        }
-      }
-      picks.push(pool.splice(idx, 1)[0]);
-    }
+    while (picks.length < 3 + this.reach.curios && pool.length > 0) picks.push(takeWeighted(pool, (id) => (favored.has(id) ? 2.5 : 1), this.rng));
     return picks;
   }
 
@@ -1973,7 +1935,7 @@ export class CombatEngine {
       if (stacks <= 0 || unit.currentHP <= 0) continue;
       const tick = tickDot(dot, stacks);
       unit.status[dot] = tick.remaining;
-      this.dealDirect(ctx, unit, tick.damage, dot);
+      this.dealDirect(ctx, unit, tick.damage);
       hurt = true;
     }
     if (unit.isHero && unit.currentHP <= 0) {
@@ -2135,7 +2097,7 @@ export class CombatEngine {
     target.shield = res.blockLeft;
     target.status.armor = res.armorLeft;
     const hpBefore = target.currentHP;
-    const dealt = this.dealDirect(ctx, target, res.healthDamage, type);
+    const dealt = this.dealDirect(ctx, target, res.healthDamage);
     if (dealt > 0 && target.currentHP > 0) {
       if (isDot(type)) target.status[type] += dealt;
       else if (type === 'stun' || type === 'freeze') {
@@ -2152,7 +2114,7 @@ export class CombatEngine {
   }
 
   /** Health damage that ignores Block and Armor: damage over time and detonations. */
-  private dealDirect(ctx: Resolution, target: Combatant, amount: number, _type: DamageType): number {
+  private dealDirect(ctx: Resolution, target: Combatant, amount: number): number {
     let dealt = Math.min(target.currentHP, Math.max(0, amount));
     if (dealt <= 0) return 0;
     // Saint's Knucklebone revives the first hero to fall each battle with 1 Health. Never in a preview.
@@ -2250,7 +2212,7 @@ export class CombatEngine {
             const stacks = e.status[eff.status];
             if (stacks <= 0) continue;
             e.status[eff.status] = 0;
-            this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks), eff.status);
+            this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks));
           }
           break;
         case 'heal':

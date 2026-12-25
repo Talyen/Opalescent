@@ -6,6 +6,7 @@ import type { CombatEngine } from '../../engine';
 import { nextOpening, OPENINGS } from '../../achievements';
 import { heroDot, menuDots } from '../../attention';
 import { reducedMotion } from '../../settings';
+import { NUMERALS } from '../../numerals';
 import { heroArt, type HeroId, painting } from '../../content';
 import { copyText } from '../dom';
 import { playedMinutes } from '../../runReport';
@@ -21,7 +22,6 @@ import { TRIAL_OPALS, trialName } from '../../trial';
 import { openingFace } from '../openings';
 import { pathMarks } from './event';
 import type { HubTab } from './hub';
-import { TIERS } from './roads';
 
 /** Until 1.0 every player is a playtester, so each run offers its account to send. */
 const PLAYTEST = __VERSION__.startsWith('0.');
@@ -155,7 +155,7 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
     ${painting(paid ? art : battleBackdrop, 'key')}
     <div class="result-center z">
       <b>${paid ? 'Victory' : 'Defeat'}</b>
-      <div class="result-path"><span>${name}, Tier ${TIERS[road.tier - 1]}${paid ? `, won in ${engine.roundNumber} ${engine.roundNumber === 1 ? 'round' : 'rounds'}` : ''}</span></div>
+      <div class="result-path"><span>${name}, Tier ${NUMERALS[road.tier - 1]}${paid ? `, won in ${engine.roundNumber} ${engine.roundNumber === 1 ? 'round' : 'rounds'}` : ''}</span></div>
       ${paid && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml(engine, save, paid?.item === 'tomes' ? paid.amount : 0)}
       <div class="result-spoils">${paid ? earned(paid.item, paid.amount) : ''}<span class="spent">${embersIcon()}${paid ? `−${paid.embers} Embers` : 'No Embers used'}</span></div>

@@ -8,6 +8,7 @@ import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { curioArt } from '../rewards';
 import { enemySkillCooldown, FINAL_ACT } from '../engine';
+import { actName } from '../numerals';
 import { abilityText, cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
@@ -174,7 +175,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       },
       html: `<section class="pause z">
         <div class="pause-menu">
-          <h2>${trial ? trialName(trial) : road ? EMBER_ROADS[road.id].name : engine.daily ? DAILY_NAME : `Act ${['I', 'II', 'III'][Math.min(engine.act, FINAL_ACT) - 1]}`}</h2>
+          <h2>${trial ? trialName(trial) : road ? EMBER_ROADS[road.id].name : engine.daily ? DAILY_NAME : actName(Math.min(engine.act, FINAL_ACT))}</h2>
           ${engine.outing ? '' : pathMarks(engine)}
           <div class="menu-actions">
             <button type="button" id="m-resume" data-close data-autofocus>Resume</button>
