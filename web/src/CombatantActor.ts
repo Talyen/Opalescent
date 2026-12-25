@@ -195,7 +195,7 @@ export class CombatantActor {
     this.sanityHalo.visible = false;
     this.body.addChild(this.sanityHalo);
 
-    // Main Character Sprite — 100% grounded at y = 0, Retina 2.5D GI shader (NO glowing rim borders!)
+    // Main Character Sprite: 100% grounded at y = 0, Retina 2.5D GI shader (NO glowing rim borders!)
     this.sprite = new Sprite(tex);
     this.sprite.anchor.set(0.5, 1.0);
     this.sprite.position.set(0, 0);

@@ -1,5 +1,5 @@
 /* =====================================================================
-   OPALESCENT — DESIGN & STYLE SYSTEM
+   OPALESCENT: DESIGN & STYLE SYSTEM
    - Minimum font size: 18px (--fs-xs) everywhere across the UI.
    - Ink and opal: surfaces are frameless ink with cut corners, like a
      stone (--cut-*). Opal marks only what is chosen or the one thing to press.
@@ -2238,13 +2238,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   font-size: 20px;
   line-height: 1.24;
   transition: left .18s var(--ease);
-}
-
-.shrine-sub {
-  margin: 4px 0 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-shadow: 0 1px 4px var(--ink-deep);
 }
 
 .shrine-cap .btn {

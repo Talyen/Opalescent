@@ -35,29 +35,29 @@ export interface SanctumProgress {
 const ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[] = [
   [
     {
-      stage: 1, name: 'I — The Ashen Threshold', rule: 'A test of steel against the Ashwood vanguard',
+      stage: 1, name: 'I: The Ashen Threshold', rule: 'A test of steel against the Ashwood vanguard',
       art: 'assets/bg/bg_ash_toll.webp', foes: ['coalhorn', 'boar', 'aurochs'], health: 8, opals: 40, crests: 10
     },
     {
-      stage: 2, name: 'II — The Silent Vigil', rule: 'The Silent Court’s champion returns with his finest guard',
+      stage: 2, name: 'II: The Silent Vigil', rule: 'The Silent Court’s champion returns with his finest guard',
       art: 'assets/bg/bg_moonwake_pass.webp', foes: ['duelist', 'champion', 'bowman'], health: 10, opals: 40, crests: 15
     },
     {
-      stage: 3, name: 'III — Throne of the Choir', rule: 'Face the Weeping Seraph with your chosen company',
+      stage: 3, name: 'III: Throne of the Choir', rule: 'Face the Weeping Seraph with your chosen company',
       art: 'assets/bg/bg_hollow_choir.webp', foes: ['bearer', 'seraph', 'fallen'], health: 6, opals: 40, crests: 20
     }
   ],
   [
     {
-      stage: 1, name: 'I — The Frozen Hunt', rule: 'Winter predators that punish low Health and frayed nerve',
+      stage: 1, name: 'I: The Frozen Hunt', rule: 'Winter predators that punish low Health and frayed nerve',
       art: 'assets/bg/bg_drowned_kings.webp', foes: ['wolf', 'hart', 'wolf'], health: 10, opals: 40, crests: 10
     },
     {
-      stage: 2, name: 'II — The Watching Wood', rule: 'The Hollow Witness tests every hero’s resolve',
+      stage: 2, name: 'II: The Watching Wood', rule: 'The Hollow Witness tests every hero’s resolve',
       art: 'assets/bg/bg_last_orchard.webp', foes: ['reach', 'witness', 'witch'], health: 8, opals: 40, crests: 15
     },
     {
-      stage: 3, name: 'III — Eclipse of the Sun', rule: 'Two fallen seraphs guard the dead sun’s altar',
+      stage: 3, name: 'III: Eclipse of the Sun', rule: 'Two fallen seraphs guard the dead sun’s altar',
       art: 'assets/bg/bg_saffron_downs.webp', foes: ['fallen', 'seraph', 'shade'], health: 6, opals: 40, crests: 20
     }
   ]

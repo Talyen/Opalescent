@@ -200,7 +200,7 @@ export const PAIR_BANTER: readonly { pair: readonly [HeroId, HeroId]; speaker: H
   { pair: ['hero_duelist', 'hero_bodyguard'], speaker: 'hero_duelist', text: 'Rook, if you take one more blow meant for me, I’ll start charging you tuition.' },
   { pair: ['hero_crimson', 'hero_flora'], speaker: 'hero_crimson', text: 'You keep lighting candles for the dead, Flora. Save one for the living tonight.' },
   { pair: ['hero_melanthe', 'hero_ondine'], speaker: 'hero_ondine', text: 'Ice and tide answer the same moon, Melanthe. You just refuse to look up.' },
-  { pair: ['hero_ysabel', 'hero_sevra'], speaker: 'hero_ysabel', text: 'You give orders like a frost, Sevra — sharp enough to keep the weeds down.' },
+  { pair: ['hero_ysabel', 'hero_sevra'], speaker: 'hero_ysabel', text: 'You give orders like a frost, Sevra, sharp enough to keep the weeds down.' },
   { pair: ['hero_morrow', 'hero_duelist'], speaker: 'hero_duelist', text: 'Your blade’s mended crooked, Morrow, and somehow your parry is still cleaner than mine.' },
   { pair: ['hero_morrow', 'hero_crimson'], speaker: 'hero_crimson', text: 'A splinter of the opal in a borrowed hand. Do try not to break it twice, Morrow.' },
   { pair: ['hero_morrow', 'hero_bodyguard'], speaker: 'hero_bodyguard', text: 'You don’t remember where you started, Morrow. Stay behind my shoulder until you do.' },

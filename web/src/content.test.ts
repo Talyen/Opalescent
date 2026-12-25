@@ -325,6 +325,10 @@ describe('copy rules', () => {
     expect(Object.keys(sources)).toContain('./main.ts');
     for (const [file, text] of Object.entries(sources)) expect(text.includes('·'), file).toBe(false);
   });
+
+  it('uses no em dashes in source copy', () => {
+    for (const [file, text] of Object.entries(sources)) expect(text.includes('\u2014'), file).toBe(false);
+  });
 });
 
 describe('palette', () => {

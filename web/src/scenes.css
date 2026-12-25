@@ -26,11 +26,13 @@
 .shrine[data-scene="spoils"] .dark {
   background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 66%, transparent), color-mix(in srgb, var(--ink-deep) 34%, transparent) 40% 56%, color-mix(in srgb, var(--ink-deep) 92%, transparent) 82%);
 }
-.shrine[data-scene="spoils"] .shrine-cap { --detail-top: 518px; }
+.shrine[data-scene="spoils"] .shrine-cap { --spacing: 274px; --detail-top: 448px; }
+.shrine[data-scene="spoils"] .offer-row { align-items: flex-end; gap: 46px; }
+.shrine[data-scene="spoils"] :is(.offer, .offer-result) { width: auto; gap: 0; padding: 0; }
 .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) {
-  width: 184px;
-  height: 158px;
-  top: 12px;
+  width: 228px;
+  height: 220px;
+  top: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -38,37 +40,76 @@
   border-color: transparent;
   background: none;
   box-shadow: none;
+  perspective: 720px;
 }
 .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out)::before {
   content: '';
   position: absolute;
-  inset: auto 20% -4px;
-  height: 16px;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .64) 20%, transparent);
+  inset: auto 18% -6px;
+  height: 18px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .66) 20%, transparent);
   transition: opacity .22s var(--ease), transform .22s var(--ease);
 }
-.shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img {
+.shrine[data-scene="spoils"] .offer-curio {
   position: relative;
-  max-width: 148px;
-  max-height: 144px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(var(--px, 0px), var(--py, 0px), 0);
+  transition: transform .24s var(--ease), filter .22s var(--ease);
+  filter: brightness(.74) saturate(.92);
+}
+.shrine[data-scene="spoils"] .offer.tilting .offer-curio {
+  transition: transform 60ms linear, filter .18s var(--ease);
+}
+.shrine[data-scene="spoils"] .offer-curio > img {
+  position: relative;
+  max-width: 222px;
+  max-height: 214px;
   width: auto;
   height: auto;
+  display: block;
   object-fit: contain;
   object-position: 50% 100%;
-  filter: brightness(.74) saturate(.92);
-  transition: transform .24s var(--ease), filter .22s var(--ease);
 }
-.shrine[data-scene="spoils"] .offer:nth-child(1) img { rotate: -4deg; }
-.shrine[data-scene="spoils"] .offer:nth-child(3) img { rotate: 4deg; }
-.shrine[data-scene="spoils"] .offer:hover .offer-face > img { filter: brightness(.92); transform: translateY(-3px); }
-.shrine[data-scene="spoils"] .offer[data-unavailable="true"] .offer-face > img { filter: none; }
-.shrine[data-scene="spoils"] :is(.offer.sel:not([data-unavailable="true"]), .offer-result) .offer-face > img {
-  transform: translateY(-8px) scale(1.06);
-  filter: brightness(1.08) drop-shadow(0 12px 18px rgba(0, 0, 0, .72));
+.shrine[data-scene="spoils"] .offer-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle 110px at var(--gx, 50%) var(--gy, 40%), color-mix(in srgb, var(--opal) 85%, transparent), transparent 68%),
+    var(--opal-fire) center / 180% 180% no-repeat;
+  mix-blend-mode: screen;
+  -webkit-mask-image: var(--curio-mask);
+  mask-image: var(--curio-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center bottom;
+  mask-position: center bottom;
+  transition: opacity .22s var(--ease);
+}
+.shrine[data-scene="spoils"] .offer:nth-child(1) .offer-curio > img { rotate: -3deg; }
+.shrine[data-scene="spoils"] .offer:nth-child(3) .offer-curio > img { rotate: 3deg; }
+.shrine[data-scene="spoils"] .offer:hover .offer-curio {
+  filter: brightness(.95);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(var(--px, 0px), calc(var(--py, 0px) - 5px), 0) scale(1.03);
+}
+.shrine[data-scene="spoils"] .offer:hover .offer-glint { opacity: .42; }
+.shrine[data-scene="spoils"] .offer[data-unavailable="true"] .offer-curio { filter: grayscale(1) brightness(.54); }
+.shrine[data-scene="spoils"] :is(.offer.sel:not([data-unavailable="true"]), .offer-result) .offer-curio {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(var(--px, 0px), calc(var(--py, 0px) - 10px), 0) scale(1.07);
+  filter: brightness(1.08) drop-shadow(0 14px 20px rgba(0, 0, 0, .74));
+}
+.shrine[data-scene="spoils"] :is(.offer.sel:not([data-unavailable="true"]), .offer-result) .offer-glint {
+  opacity: .5;
 }
 .shrine[data-scene="spoils"] :is(.offer.sel, .offer-result) .offer-face::before {
-  opacity: .46;
-  transform: scale(.86);
+  opacity: .44;
+  transform: scale(.84);
 }
 
 /* ---------- Camp and the roads are pictures the player points into ---------- */

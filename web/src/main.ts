@@ -47,7 +47,7 @@ import { createTitleScreen } from './ui/screens/title';
 import { QA } from './qa/mode';
 
 /* =====================================================================
-   BATTLE HUD — Visual-First ("Show, Don't Tell")
+   BATTLE HUD: Visual-First ("Show, Don't Tell")
    - Zero overlays on ability artwork.
    - Zero redundant labels or pill badges ("3/5", "SINGLE FOE", "ACTING").
    - Action & reaction teach mechanics: hovering/selecting medallions previews

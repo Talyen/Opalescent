@@ -1,8 +1,8 @@
 # Opalescent Art Style Prompt Guide
 
-**Scope: Illustration & asset generation only (not UI/UX).** Opalescent’s **Studio Trigger × Hades** style fusion was established for **character designs** (the seven favorited character prompts in Flow) and extended to matching environment and object concept prompts. It does **not** define Opalescent’s UI/UX visual language—do not extrapolate comic-ink panels, skewed boxes, hard offset shadows, or Persona/pop-comic tropes into the game’s interface.
+**Scope: Illustration & asset generation only (not UI/UX).** Opalescent’s **Studio Trigger × Hades** style fusion was established for **character designs** (the seven favorited character prompts in Flow) and extended to matching environment and object concept prompts. It does **not** define Opalescent’s UI/UX visual language; do not extrapolate comic-ink panels, skewed boxes, hard offset shadows, or Persona/pop-comic tropes into the game’s interface.
 
-**Illustration art direction — Studio Trigger × Hades.** Opalescent’s dark-fantasy illustration style uses Studio Trigger’s sharp silhouette geometry and hard cel-shadow wedges with Hades’ dense black comic ink and concentrated jewel-tone color.
+**Illustration art direction: Studio Trigger × Hades.** Opalescent’s dark-fantasy illustration style uses Studio Trigger’s sharp silhouette geometry and hard cel-shadow wedges with Hades’ dense black comic ink and concentrated jewel-tone color.
 
 ## Generation model and limits
 

@@ -12,7 +12,7 @@
     "test:all": "vitest run && playwright test",
     "dev:lan": "vite --port 5173 --host",
     "qa": "vite --port 5174 --bypass-lock --host 127.0.0.1 --open \"/?qa\"",
-    "lint": "biome lint --error-on-warnings",
+    "lint": "biome lint --error-on-warnings && node scripts/check-no-emdash.mjs",
     "lint:fix": "biome lint --write",
     "perf": "tsx scripts/perf.ts",
     "sim": "tsx scripts/balance-sim.ts",

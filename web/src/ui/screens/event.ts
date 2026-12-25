@@ -46,7 +46,6 @@ interface EventDefinition {
   /** Backdrop art; null keeps the landscape of the battle just won. */
   backdrop: string | null;
   heading: (engine: CombatEngine) => string;
-  subheading?: (engine: CombatEngine) => string;
   continueLabel: string;
   offers: (engine: CombatEngine) => EventOffer[];
   choose: (engine: CombatEngine, id: string) => void;
@@ -70,7 +69,6 @@ const LEADER: EventDefinition = {
   scene: 'gate',
   backdrop: PLACES.gate,
   heading: () => 'Choose a Leader',
-  subheading: () => 'Your leader fights the opening battle alone',
   continueLabel: 'Set Out',
   offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Lead', true)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
@@ -81,7 +79,6 @@ const RECRUIT: EventDefinition = {
   scene: 'field',
   backdrop: null,
   heading: () => 'Recruit a Companion',
-  subheading: () => 'Choose one hero to join your party',
   continueLabel: 'Press On',
   // Every recruit rests the party. The party strip previews it.
   offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Recruit')),
@@ -125,7 +122,6 @@ const ROUTE: EventDefinition = {
   scene: 'road',
   backdrop: null,
   heading: (engine) => engine.daily ? DAILY_NAME : actName(engine.act),
-  subheading: () => 'Choose the next road',
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', title: ROADS[kind].title,
@@ -211,7 +207,6 @@ const CAMP: EventDefinition = {
   scene: 'camp',
   backdrop: PLACES.camp,
   heading: () => 'Make Camp',
-  subheading: () => 'Choose how to spend the night',
   continueLabel: 'Press On',
   summarize: true,
   offers: (engine) => {
@@ -410,7 +405,6 @@ const SPOILS: EventDefinition = {
   scene: 'spoils',
   backdrop: null,
   heading: () => 'Battle Spoils',
-  subheading: () => 'Choose one before pressing on',
   continueLabel: 'Press On',
   summarize: true,
   offers: rewardOffers,
@@ -420,10 +414,7 @@ const SPOILS: EventDefinition = {
 
 const CURIO: EventDefinition = {
   ...SPOILS,
-  heading: () => 'Claim a Curio',
-  subheading: (engine) => engine.currentStop.kind === 'boss'
-    ? 'Boss Spoils — Choose one to keep for the run'
-    : 'Elite Spoils — Choose one to keep for the run'
+  heading: () => 'Claim a Curio'
 };
 
 const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
@@ -519,6 +510,10 @@ function cardFace(offer: EventOffer, scene: Scene) {
     return `<span class="offer-face offer-words" aria-hidden="true">${bearer ? `<img src="${makeHero(bearer, 0).portraitPath}" alt=""/>` : ''}${offer.title}</span>`;
   }
   const painting = /^assets\/(cards|bg|items)\//.test(offer.art);
+  if (scene === 'spoils' && painting) {
+    const src = small(offer.art);
+    return `<span class="offer-face" aria-hidden="true"><span class="offer-curio"><img src="${src}" alt=""/><i class="offer-glint" style="--curio-mask:url('${src}')"></i></span></span>`;
+  }
   return `<span class="offer-face" aria-hidden="true">${painting
     ? offer.art.includes('/bg/') ? `<full-painting src="${offer.art}"></full-painting>` : `<img src="${small(offer.art)}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
@@ -686,7 +681,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${!result && event.subheading ? `<p class="shrine-sub">${event.subheading(engine)}</p>` : ''}${quote}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result
@@ -753,6 +748,28 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       });
       card.addEventListener('pointermove', (e) => {
         if (resting && (e.clientX !== mouse.x || e.clientY !== mouse.y)) hover();
+        if (event.scene === 'spoils' && e.pointerType === 'mouse' && !reducedMotion()) {
+          const rect = card.getBoundingClientRect();
+          const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2));
+          const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2));
+          card.classList.add('tilting');
+          card.style.setProperty('--rx', `${(-ny * 7).toFixed(2)}deg`);
+          card.style.setProperty('--ry', `${(nx * 8).toFixed(2)}deg`);
+          card.style.setProperty('--px', `${(nx * 5).toFixed(1)}px`);
+          card.style.setProperty('--py', `${(ny * 4).toFixed(1)}px`);
+          card.style.setProperty('--gx', `${(50 + nx * 38).toFixed(1)}%`);
+          card.style.setProperty('--gy', `${(45 + ny * 35).toFixed(1)}%`);
+        }
+      });
+      card.addEventListener('pointerleave', () => {
+        if (event.scene !== 'spoils') return;
+        card.classList.remove('tilting');
+        card.style.removeProperty('--rx');
+        card.style.removeProperty('--ry');
+        card.style.removeProperty('--px');
+        card.style.removeProperty('--py');
+        card.style.removeProperty('--gx');
+        card.style.removeProperty('--gy');
       });
       card.addEventListener('focus', () => { if (selected !== i) select(i); });
       card.addEventListener('click', () => {

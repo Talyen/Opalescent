@@ -116,11 +116,11 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   }
   function tools() {
     if (!import.meta.env.DEV) return '';
-    return `${button('dev', override ? `QA — ${override}` : 'QA', `aria-expanded="${dev}"`)}
+    return `${button('dev', override ? `QA: ${override}` : 'QA', `aria-expanded="${dev}"`)}
       ${dev ? `<aside class="qa panel">
         ${button('all', 'Unlock All')}${button('none', 'Lock All')}${button('actual', 'Use Actual Progress')}
-        ${button('motion', `Animations — ${animate ? 'On' : 'Off'}`)}
-        ${button('metadata', `Asset Details — ${metadata ? 'On' : 'Off'}`)}
+        ${button('motion', `Animations: ${animate ? 'On' : 'Off'}`)}
+        ${button('metadata', `Asset Details: ${metadata ? 'On' : 'Off'}`)}
         ${button('missing', missing ? 'Show All Entries' : 'Missing Artwork')}
         ${button('replay', 'Replay Unlocks')}
       </aside>` : ''}`;
@@ -212,7 +212,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         const details = el('code', 'asset-info');
         img.after(details);
         const update = () => {
-          details.textContent = `${img.getAttribute('src')} — ${img.naturalWidth}×${img.naturalHeight}`;
+          details.textContent = `${img.getAttribute('src')} (${img.naturalWidth}×${img.naturalHeight})`;
         };
         img.onload = update;
         update();

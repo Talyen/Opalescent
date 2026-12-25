@@ -221,7 +221,7 @@ export function createActionBar({ engine, gate }: UiContext) {
         );
         btn.type = 'button';
         btn.setAttribute('aria-label', `${h.name}: ${ult.name}`);
-        btn.title = `${h.name} — ${ult.name} (Interrupt)`;
+        btn.title = `${h.name}: ${ult.name} (Interrupt)`;
         btn.addEventListener('click', () => {
           sound.unlock();
           sound.playConfirm();
