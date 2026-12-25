@@ -1887,11 +1887,14 @@ export class CombatEngine {
         if (strained.length) {
           const ctx = this.liveResolution();
           for (const h of strained) this.strain(ctx, h, this.wardSanity(h, 1));
-          // No impact targets or camera shake for mental fatigue.
-          if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen))) return;
-          this.isBusy = true;
-          if (!(await this.processResolveQueue(strained, gen))) return;
-          this.isBusy = false;
+          // The Salt Ward can absorb all of it, which leaves nothing to show.
+          if (ctx.floats.length) {
+            // No impact targets or camera shake for mental fatigue.
+            if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen))) return;
+            this.isBusy = true;
+            if (!(await this.processResolveQueue(strained, gen))) return;
+            this.isBusy = false;
+          }
         }
       }
       this.rebuildTurnQueue();

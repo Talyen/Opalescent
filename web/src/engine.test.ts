@@ -1933,6 +1933,23 @@ describe('Salt Ward and Thorns edge cases', () => {
     expect(guard.sanity).toBe(5);
   });
 
+  it('starts a weary round at once when the Salt Ward absorbs all of it', async () => {
+    const engine = setup();
+    engine.curios.push(EVENT_CURIOS.bell);
+    freezeEnemies(engine);
+    for (const h of engine.heroes) Object.assign(h, { shield: 50, sanity: 5 });
+    engine.roundNumber = engine.fatigueRound - 1;
+    const quiet: number[] = [];
+    engine.subscribe(() => {
+      const ev = engine.latestAnimationEvent;
+      if (ev?.tick && !ev.floatingTexts.length && !quiet.includes(ev.id)) quiet.push(ev.id);
+    });
+    await castThen(engine);
+    expect(engine.roundNumber).toBe(engine.fatigueRound);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual([5, 5, 5]);
+    expect(quiet).toEqual([]);
+  });
+
   it('stops spending Thorns stacks and triggering Iron Rose once the attacker dies', async () => {
     const engine = setup();
     engine.curios.push(REWARDS.find((r) => r.id === 'iron_rose')!.curio!);
