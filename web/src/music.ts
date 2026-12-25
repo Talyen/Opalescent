@@ -29,6 +29,8 @@ export class MusicPlayer {
   play(track: Track) {
     if (this.wanted === track) return;
     this.wanted = track;
+    // Back before the other track loaded, so this one never stopped.
+    if (this.playing?.track === track) return;
     void this.swap(track);
   }
 
@@ -44,8 +46,8 @@ export class MusicPlayer {
       if (this.wanted === track) this.wanted = null;
       return;
     }
-    // Another screen may have asked for its own track while this one loaded.
-    if (this.wanted !== track) return;
+    // Another screen may have asked for its own track while this one loaded, or for this one twice.
+    if (this.wanted !== track || this.playing?.track === track) return;
     const now = this.ctx.currentTime;
     const old = this.playing;
     if (old) {
