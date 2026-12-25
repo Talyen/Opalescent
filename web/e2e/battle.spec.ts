@@ -291,3 +291,15 @@ test('an ability’s words leave the enemies it is aimed at in view', async ({ p
     return box.x + box.width;
   }).toBeLessThanOrEqual(page.viewportSize()!.width * 0.52);
 });
+
+test('a clicked button leaves the keys to the battle', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  await waitForPlayerTurn(page);
+  const auto = page.locator('.auto-btn[aria-label="Auto Battle"]');
+  await auto.click();
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  // Space during an enemy turn must not press Auto again.
+  await page.waitForFunction(() => !window.__OPALESCENT_ENGINE__.isPlayerTurn);
+  await page.keyboard.press('Space');
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+});

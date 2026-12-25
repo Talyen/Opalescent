@@ -763,8 +763,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
-      // The menu and filter buttons answer for themselves.
-      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu, .pick-filter button')) { e.target.click(); return; }
+      // The menu, the Embers purse and the filters answer for themselves.
+      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu, #s-embers, .pick-filter button')) { e.target.click(); return; }
       host.querySelector<HTMLButtonElement>('.shrine-cap .btn')?.click();
       return;
     }

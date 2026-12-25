@@ -43,6 +43,8 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   syncSpeed();
   onSettings(syncSpeed);
   util.append(speedBtn, autoBtn, menuBtn);
+  // A click leaves the keys to the battle: a button that kept focus would take the next Space for itself.
+  util.addEventListener('mousedown', (e) => e.preventDefault());
 
   const actionBar = createActionBar(ctx);
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);

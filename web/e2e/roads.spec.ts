@@ -48,6 +48,16 @@ test('an Ember Road takes a chosen party, pays a win at once and charges nothing
   await expect(page.locator('#s-embers')).toBeFocused();
 });
 
+test('Enter on the Embers purse opens Embers and sets out nowhere', async ({ page }) => {
+  await withSave(page, {});
+  await page.locator('#t-go').click();
+  await page.locator('#s-embers').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Embers' })).toBeVisible();
+  await expect(page.locator('#s-confirm')).toHaveCount(1);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.screen)).toBe('modes');
+});
+
 test('a hero short of Tomes leads to the road that pays them, and back', async ({ page }) => {
   await withSave(page, {});
   await page.locator('#t-heroes').click();
