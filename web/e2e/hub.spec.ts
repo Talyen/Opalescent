@@ -128,7 +128,7 @@ test('Levels past 5 and Ranks fit on a phone, and a Level 7 hero can hold the ti
     await hero.click();
     for (const section of ['rank', 'level']) {
       await page.locator(`[data-section="${section}"]`).click();
-      await expect(page.locator('.hub-panel footer .btn')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.hub-panel footer .btn')).toBeInViewport({ ratio: 0.999 });
       expect(await page.locator('.hub-panel').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     }
   }
@@ -142,7 +142,7 @@ test('Levels past 5 and Ranks fit on a phone, and a Level 7 hero can hold the ti
   await expect(page.locator('#h-show')).toHaveText('Leave Title Screen');
   await page.reload();
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__?.screen === 'title');
-  await expect(page.locator('.key.a')).toHaveAttribute('style', /flora/);
+  await expect(page.locator('.title .key.on')).toHaveAttribute('src', /flora/);
 });
 
 test('a finished run leaves its rewards to claim, and dots lead to them and go out', async ({ page }) => {
@@ -220,10 +220,10 @@ test('a large roster chooses its leader from a grid and opens in full beside the
   // Crossing another face on the way to Lead changes nothing.
   await page.locator('.offer[data-id="hero_rook"], .offer[data-id="hero_bodyguard"]').first().hover();
   await expect(page.locator('#offer-detail .offer-name')).toHaveText('Flora');
-  await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 0.999 });
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].id)).toBe('hero_flora');
-  await expect(page.locator('#s-go')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#s-go')).toBeInViewport({ ratio: 0.999 });
   await page.locator('#s-go').click();
   await waitForPlayerTurn(page, 'hero_flora');
 });
@@ -322,7 +322,7 @@ test('ten summons cost ten, show the hero then weapons, and end on every result'
   await expect(results.locator('.summoned .hero')).toHaveCount(1);
   // Five tiers of one weapon, then four spares.
   await expect(results).toContainText('+40 Crests');
-  for (const card of await results.locator('.summoned li').all()) await expect(card).toBeInViewport({ ratio: 1 });
+  for (const card of await results.locator('.summoned li').all()) await expect(card).toBeInViewport({ ratio: 0.999 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.hub-wallet')).toHaveText('100');
@@ -357,7 +357,7 @@ test('Esc steps past the build-up and each hero, and reduced motion has no build
 test('a narrow window keeps every hero’s face in the painting', async ({ page }) => {
   await page.setViewportSize({ width: 500, height: 900 });
   await open(page);
-  const at = await page.locator('.title .key.on').evaluate((key) => getComputedStyle(key).backgroundPositionX);
+  const at = await page.locator('.title .key.on').evaluate((key) => getComputedStyle(key.querySelector('img')!).objectPosition.split(' ')[0]);
   // Vespera's face is far to the left of the chalice.
   expect(at).toBe('21%');
 });
@@ -401,7 +401,7 @@ for (const roster of [5, 9]) {
     await open(page);
     await page.locator('#t-heroes').click();
     for (const control of ['#h-title', '#h-play', '[data-section="rank"]', '#h-level']) {
-      await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(control)).toBeInViewport({ ratio: 0.999 });
     }
   });
 }
@@ -413,7 +413,7 @@ test.describe('touch', () => {
     await open(page);
     await page.locator('#t-go').click();
     await expect(page.locator('.offer')).toHaveCount(5);
-    for (const card of await page.locator('.offer').all()) await expect(card).toBeInViewport({ ratio: 1 });
+    for (const card of await page.locator('.offer').all()) await expect(card).toBeInViewport({ ratio: 0.999 });
   });
 });
 

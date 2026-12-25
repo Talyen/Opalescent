@@ -5,7 +5,7 @@
 .shrine { --scene-z: var(--pick-scale); }
 
 /* ---------- The dawn gate and recruits: a company standing together ---------- */
-.shrine[data-scene="gate"] .key { background-position: center 62%; }
+.shrine[data-scene="gate"] .key { object-position: center 62%; }
 .shrine[data-scene="gate"] .dark {
   background:
     radial-gradient(ellipse 46% 40% at 50% 34%, transparent, color-mix(in srgb, var(--ink-deep) 34%, transparent)),
@@ -88,7 +88,7 @@
 
   /* Camp. The box keeps the painting's own proportions, so its fire, table and road stay under the pointer. */
   .shrine[data-scene="camp"] { --place-w: max(100vw, 177.78vh); }
-  .shrine[data-scene="camp"] .key { background-position: center bottom; }
+  .shrine[data-scene="camp"] .key { object-position: center bottom; }
   .shrine[data-scene="camp"] .dark { background: radial-gradient(ellipse 62% 78% at 0 12%, color-mix(in srgb, var(--ink-deep) 84%, transparent) 30%, transparent); }
   .shrine[data-scene="camp"] :is(.offer-row, .shrine-party) {
     position: absolute;
@@ -225,8 +225,8 @@
   }
   .shrine[data-scene="road"] .offer:hover .offer-face { filter: brightness(.72); }
   .shrine[data-scene="road"] .offer.sel .offer-face { filter: none; }
-  .shrine[data-scene="road"] .offer .offer-face > img { transition: scale .6s var(--ease); }
-  .shrine[data-scene="road"] .offer.sel .offer-face > img { scale: 1.05; }
+  .shrine[data-scene="road"] .offer .offer-face > full-painting { transition: scale .6s var(--ease); }
+  .shrine[data-scene="road"] .offer.sel .offer-face > full-painting { scale: 1.05; }
   .shrine[data-scene="road"] .shrine-cap .road-head { justify-self: center; margin-top: 116px; }
   .shrine[data-scene="road"] .shrine-cap :is(.detail, .btn) { position: absolute; left: calc(50% + var(--slot, 0) * (50vw + var(--cut) * .2) / var(--scene-z)); translate: -50% 0; transition: left .34s var(--ease); }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 104px; width: max-content; max-width: 440px; text-align: center; }
@@ -255,7 +255,7 @@
   position: absolute;
   inset: 0 0 0 auto;
   width: var(--art);
-  background: center 32% / cover;
+  object-position: center 32%;
   mask-image: linear-gradient(90deg, transparent, color-mix(in srgb, black 12%, transparent) 14%, color-mix(in srgb, black 60%, transparent) 34%, black 54%);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -314,7 +314,7 @@
 .shrine[data-scene="event"] .shrine-cap[data-many="five"] .detail { min-height: 84px; }
 @media (min-aspect-ratio: 1/1) and (min-height: 500px) { .shrine[data-scene="event"] .shrine-cap[data-many="five"] { top: calc(16vh / var(--scene-z)); } }
 /* A landscape is shown from its landmark, and its pale ground sinks into the page. */
-.event-art.wide { background-position: 6% 0; }
+.event-art.wide { object-position: 6% 0; }
 .event-art.wide::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--ink-page) 88%, transparent) 88%); }
 .offer-words::before { content: ''; position: absolute; inset: 6px auto 6px 0; width: 3px; background: var(--hairline); }
 .shrine[data-scene="event"] .offer.sel .offer-words::before { inset-block: 2px; background: url('/assets/opal_rim.webp') center / 600px; }
@@ -388,7 +388,7 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
-  .hub[data-page="roster"] .key { background-position: 14% 50%; }
+  .hub[data-page="roster"] .key { object-position: 14% 50%; }
 }
 
 /* ---------- Every choice is named where it stands ----------

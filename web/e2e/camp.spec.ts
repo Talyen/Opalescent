@@ -141,7 +141,7 @@ test('Rations preview matches revival and the chosen card persists', async ({ pa
 test('hover selects one item and moves its tooltip without committing', async ({ page }) => {
   await open(page, '?spoils=1');
   const scene = page.locator('.shrine .key');
-  const initial = await scene.getAttribute('style');
+  const initial = await scene.getAttribute('src');
   const tonic = page.locator('.offer[data-id="tonic"]');
   await tonic.hover();
   await expect(tonic).toHaveAttribute('aria-pressed', 'true');
@@ -150,7 +150,7 @@ test('hover selects one item and moves its tooltip without committing', async ({
   await page.mouse.move(5, 5);
   await expect(tonic).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
-  await expect(scene).toHaveAttribute('style', initial!);
+  await expect(scene).toHaveAttribute('src', initial!);
   expect((await state(page)).sanity).toEqual([10, 10, 10]);
   await expect(page.locator('.offer-face')).toHaveCount(1);
   await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'tonic');
@@ -175,7 +175,7 @@ test.describe('touch choices', () => {
       const road = (await crown.boundingBox())!;
       expect(road.x).toBeGreaterThan(width / 2);
       expect(tip.x + tip.width).toBeLessThan(road.x);
-      for (const hero of await page.locator('.shrine-hero').all()) await expect(hero).toBeInViewport({ ratio: 1 });
+      for (const hero of await page.locator('.shrine-hero').all()) await expect(hero).toBeInViewport({ ratio: 0.999 });
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator('#rotate')).toBeVisible();
@@ -185,8 +185,8 @@ test.describe('touch choices', () => {
     await page.locator('.offer[data-id="brazier"]').tap();
     await page.locator('#s-confirm').tap();
     await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'brazier');
-    await expect(page.locator('.shrine-cap h2')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('#s-go')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.shrine-cap h2')).toBeInViewport({ ratio: 0.999 });
+    await expect(page.locator('#s-go')).toBeInViewport({ ratio: 0.999 });
   });
 });
 

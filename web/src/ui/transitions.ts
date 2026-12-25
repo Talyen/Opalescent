@@ -59,7 +59,7 @@ function stillStyles(): CSSStyleSheet {
   return styles;
 }
 
-const pictures = (screen: Element) => [...screen.querySelectorAll<HTMLElement>('.key, .event-art, .shrine[data-scene="road"] .offer .offer-face > img')];
+const pictures = (screen: Element) => [...screen.querySelectorAll<HTMLElement>('.key, .event-art, .shrine[data-scene="road"] .offer .offer-face > full-painting')];
 const words = (screen: Element) => screen.getAttribute('data-scene') === 'road'
   ? [...screen.querySelectorAll<HTMLElement>('.road-head, .detail, .shrine-cap > .btn, .shrine-party, .screen-menu, .screen-back')]
   : [...screen.children].filter((part): part is HTMLElement => part instanceof HTMLElement && !part.matches(PICTURE));
@@ -69,7 +69,7 @@ const painting = (screen: Element | null) => {
   const key = screen?.querySelector<HTMLElement>('.key.on, .key');
   // A fork is made of its roads, not of what lies behind them.
   if (screen?.getAttribute('data-scene') === 'road') return null;
-  const path = key && /url\(["']?([^"')]+)/.exec(getComputedStyle(key).backgroundImage)?.[1];
+  const path = key?.getAttribute('src');
   return path ? new URL(path, document.baseURI).href : null;
 };
 

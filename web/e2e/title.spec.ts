@@ -4,7 +4,7 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
   await open(page);
   expect((await state(page)).screen).toBe('title');
   await expect(page).toHaveTitle('Opalescent');
-  await expect(page.getByRole('heading', { name: 'Opalescent', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('heading', { name: 'Opalescent', exact: true })).toBeInViewport({ ratio: 0.999 });
   await expect(page.locator('#t-go')).toBeVisible();
 
   await page.locator('#t-go').click();

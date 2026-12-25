@@ -4,7 +4,7 @@ import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
 import type { SaveState } from '../../progression';
-import { heroArt, type HeroId, paintingStyle } from '../../content';
+import { heroArt, type HeroId, painting } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 import { play, runLine } from '../modes';
@@ -33,8 +33,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
     keyIdx %= keys.length;
     const dots = pages.dots();
     host.innerHTML = `<div class="screen title">
-      <div class="key a on"></div>
-      <div class="key b"></div>
+      ${painting(keys[keyIdx], 'key on')}
       <div class="veil"></div>
       <div class="title-lockup z">
         <h1>Opalescent</h1>
@@ -49,20 +48,17 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       </div>
       <button type="button" class="ubtn screen-menu" id="t-settings" aria-label="Settings">${iconSvg('gear', { size: ICON_MD })}</button>
     </div>`;
-    const layers = [
-      host.querySelector<HTMLElement>('.key.a')!,
-      host.querySelector<HTMLElement>('.key.b')!
-    ];
-    let activeLayer = 0;
-    layers[0].style.cssText = paintingStyle(keys[keyIdx]);
     clearInterval(keyTimer);
-    if (keys.length > 1) keyTimer = window.setInterval(() => {
+    if (keys.length > 1) keyTimer = window.setInterval(async () => {
       keyIdx = (keyIdx + 1) % keys.length;
-      const nextLayer = 1 - activeLayer;
-      layers[nextLayer].style.cssText = paintingStyle(keys[keyIdx]);
-      layers[nextLayer].classList.add('on');
-      layers[activeLayer].classList.remove('on');
-      activeLayer = nextLayer;
+      const before = host.querySelector('.title .key.on');
+      if (!before) return;
+      before.insertAdjacentHTML('afterend', painting(keys[keyIdx], 'key'));
+      const next = before.nextElementSibling as HTMLElementTagNameMap['full-painting'];
+      await next.shown;
+      next.classList.add('on');
+      before.classList.remove('on');
+      window.setTimeout(() => before.remove(), 1200);
     }, 5200);
     host.querySelector('#t-go')!.addEventListener('click', () => {
       enterLandscape();

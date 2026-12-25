@@ -71,19 +71,41 @@ for (const [key, idle] of Object.entries(enemyIdles)) {
   motionClips.set(`assets/sprites/enemy_${key}.webp`, { idle });
 }
 
+/** Decodes under way at once, for everyone. More would leave the page no thread to draw itself with. */
+const MOST_DECODES = 4;
+let decoding = 0;
+const waiting: (() => void)[] = [];
+
+async function decode(strip: Blob) {
+  if (decoding >= MOST_DECODES) await new Promise<void>((go) => waiting.push(go));
+  else decoding++;
+  try {
+    return await createImageBitmap(strip);
+  } finally {
+    // Its place passes straight to the next in line.
+    const next = waiting.shift();
+    if (next) next();
+    else decoding--;
+  }
+}
+
 // Keep compressed WebPs shared across instances. Pixi Assets would retain
 // every decoded image, even after the last frame left the stage.
 export async function loadMotion(clips: MotionSet['clips']): Promise<MotionSet> {
   if (!window.createImageBitmap) throw new Error('Bitmap decoding unavailable');
   const strips = new Map<string, Blob>();
   const paths = Object.values(clips).flatMap(clip => clip.paths);
-  await Promise.all(paths.map(async path => {
-    const response = await fetch(path);
-    if (!response.ok) throw new Error(path);
-    strips.set(path, await response.blob());
-  }));
+  const fetchNext = async () => {
+    for (let path = paths.shift(); path; path = paths.shift()) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error(path);
+      strips.set(path, await response.blob());
+    }
+  };
+  // A battle asks for hundreds at once, and starting them all together takes a whole frame.
+  await Promise.all(Array.from({ length: 4 }, fetchNext));
   // Transfer ownership to the first actor, so its normal eviction frees it.
-  const opening = decodeStrip(await createImageBitmap(strips.get(clips.idle.paths[0])!), clips.idle);
+  const opening = decodeStrip(await decode(strips.get(clips.idle.paths[0])!), clips.idle);
   return { clips, strips, opening };
 }
 
@@ -152,7 +174,7 @@ export class MotionWindow {
       if (this.pages.has(path) || this.pending.has(path)) continue;
       const clip = this.clipOf(path)!;
       this.pending.add(path);
-      void createImageBitmap(this.set.strips.get(path)!).then(bitmap => {
+      void decode(this.set.strips.get(path)!).then(bitmap => {
         if (!this.wants(path)) {
           bitmap.close();
           return;

@@ -2,7 +2,7 @@
 // The opening plays before the first run, where the player chooses how Morrow, their own hero, looks. The ending plays
 // after the first full win and walks back through the same paintings to Morrow. Settings can play both again.
 import { sound } from '../audio';
-import { heroArt, type HeroId, MAIN_HERO, makeHero, paintingStyle } from '../content';
+import { heroArt, type HeroId, MAIN_HERO, makeHero, painting } from '../content';
 import { type Look, LOOKS, morrowArt, setLook } from '../look';
 import type { SaveState } from '../progression';
 import { reducedMotion } from '../settings';
@@ -122,7 +122,7 @@ function tell({ label, scenes: paintings, choose: chooses, cut: cutWords, hero: 
   }
 
   function cut() {
-    reveal.innerHTML = `<div class="reveal-art" style="${paintingStyle(heroArt(shows))}"></div>
+    reveal.innerHTML = `${painting(heroArt(shows), 'reveal-art')}
       <div class="reveal-words z"><h2>${hero.name}</h2><p>${hero.title}</p>${last}</div>`;
     if (!reducedMotion()) {
       rift = openRift(part<HTMLCanvasElement>('canvas'), {
@@ -168,9 +168,7 @@ function tell({ label, scenes: paintings, choose: chooses, cut: cutWords, hero: 
     if (at > paintings.length) { finish(); return; }
     if (at) sound.playTab();
     if (at === paintings.length) { cut(); return; }
-    const scene = document.createElement('div');
-    scene.style.cssText = paintingStyle(paintings[at].art);
-    scenes.append(scene);
+    scenes.insertAdjacentHTML('beforeend', painting(paintings[at].art, 'story-scene'));
     // The last painting stays beneath until the new one has covered it.
     while (scenes.children.length > 2) scenes.firstChild!.remove();
     say(paintings[at].words);

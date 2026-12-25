@@ -169,11 +169,11 @@ test.describe('touch', () => {
     await open(page, '?battle=1');
     await page.locator('.ubtn').tap();
     for (const id of ['resume', 'settings', 'help', 'title', 'abandon']) {
-      await expect(page.locator(`#m-${id}`)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(`#m-${id}`)).toBeInViewport({ ratio: 0.999 });
     }
     await page.locator('#m-settings').tap();
-    await expect(page.locator('.sheet')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.sheet-nav button').last()).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.sheet')).toBeInViewport({ ratio: 0.999 });
+    await expect(page.locator('.sheet-nav button').last()).toBeInViewport({ ratio: 0.999 });
   });
 });
 

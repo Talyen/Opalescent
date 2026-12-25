@@ -6,13 +6,11 @@ import { loadMotion, motionClips, MotionWindow } from '../motion';
 export function playIdle(image: HTMLImageElement, path: string) {
   const closeup = closeupOf(path);
   if (!closeup) return playStrips(image, path);
-  const canvas = document.createElement('canvas');
-  canvas.style.cssText = figureStyle(path, closeup.bounds);
-  let stop: (() => void) | undefined = playCloseup(closeup, canvas, () => {
+  let stop: (() => void) | undefined = playCloseup(closeup, (canvas) => {
+    canvas.style.cssText = figureStyle(path, closeup.bounds);
     image.hidden = true;
     image.after(canvas);
   }, () => {
-    canvas.remove();
     image.hidden = false;
     stop = playStrips(image, path);
   });

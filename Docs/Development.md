@@ -13,6 +13,7 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm run dev:lan` | Phone testing on the local network |
 | `npm run dev:desktop` | Opens [QA mode](#qa-mode) in its own macOS or Windows window, with live reload |
 | `npm run desktop` | Builds the game and plays that build in its own window |
+| `npm run perf` | Measures frame rate and late frames in the desktop window, out of sight. See [Performance](#performance) |
 | `npm run lint:fix` | Apply safe Biome fixes. Formatting is off, so match nearby code. |
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
 | `npm run e2e` | Builds the app, then runs Playwright tests in installed Google Chrome against that build on port 4317. Runs alongside `npm run dev`. |
@@ -129,6 +130,24 @@ In `npm run dev`, open **Collections → QA**. Unlock All and Lock All override 
 The [catalog](../web/src/ui/catalog.ts) reads game definitions. Add illustrations there for new asset types. [Discovery tracking](../web/src/discoveries.ts) updates the journal in the existing save. Keep QA overrides out of that path.
 
 Select an illustration to enlarge it. Use arrows or swipe to browse, zoom with the controls, wheel or +/- keys, and drag to pan when zoomed. Click the image or press Space to hide controls. Esc goes back one level. Check the gallery at short landscape heights and check that opening locked art never starts an idle or replay.
+
+## Performance
+
+`npm run perf` builds the game and plays the common ways through it in the real desktop window. The window is fully transparent, takes no clicks and never comes forward, so the Mac stays free to use. It still draws at full size and waits for the display, so the numbers are a player's. Add `-- --only heroes,battle-1` for some paths, `--trace` to save Chromium's own trace of each, or `--no-build` to reuse the last build. [The paths](../web/desktop/perfPaths.mjs) cover the title, menus, summons, a new run, three parties in battle, a boss, the HUD, the road and the results.
+
+**The target is 59 fps or better in the slowest 1% of frames, with no late frame, on every path.** A frame is late when it stays up for more than one refresh.
+
+Other programs cause late frames too, so the report shows the processor and graphics time they used. A path with late frames is played again, up to three times. One clean play shows the game can do it. A late frame counts against the game when it comes back at the same moment in every play. Run on a quiet computer to settle the rest.
+
+What has caused stutters here:
+
+- **A big picture put straight on the page.** The whole page waits until it is decoded, about 60 ms for a full-screen painting. Use `painting` or `<full-painting>` from [painting.ts](../web/src/ui/painting.ts), which adds it once it is ready.
+- **A new WebGL context or shader on a click.** Make it behind the opening screen and keep it, as `prepareCloseups` and `prepareRift` do.
+- **Asking the graphics chip a question.** `getParameter`, `getImageData` and reading a picture back all wait for it to catch up. Do it once, or in a worker.
+- **Everything at once.** Spread uploads over frames and limit decodes under way.
+- **A character the font lacks.** The system looks one up at the first use of each weight, which takes two frames. `main.ts` does this early for the arrow and star.
+
+The game draws once for each refresh of the display, at 60, 120, 144 or 240 Hz alike. **View › Unlimited Frame Rate** in the desktop window draws as fast as the computer can instead, and `npm run perf -- --uncapped` measures that. It has no smoothness target.
 
 ## Browser checks
 

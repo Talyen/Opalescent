@@ -1,7 +1,7 @@
 // Ember Roads: where to go, how hard, with whom and for how many rewards, all on one page. What it pays and costs is
 // always in sight of the button that sets out.
 import { sound } from '../../audio';
-import { type HeroId, makeHero } from '../../content';
+import { type HeroId, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { embersAt } from '../../embers';
 import {
@@ -27,7 +27,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     const short = roadCost(plan) - embersAt(save.embers, Date.now()).held;
     const ready = tierOpen(save, plan.tier) && short <= 0;
     host.innerHTML = `<div class="screen roads">
-      <div class="key" style="background-image:url(${road.art})"></div>
+      ${painting(road.art, 'key')}
       <div class="dark"></div>
       <button type="button" class="hub-tab screen-back" id="s-menu">‹ ${from === 'hub' ? 'Heroes' : 'Roads'}</button>
       ${embersPurse(save)}

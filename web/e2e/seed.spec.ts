@@ -30,7 +30,7 @@ test('scenery stays fixed through a turn and resize, then rolls again on a new r
   await page.locator('#s-go').click();
   // The fork keeps the battlefield; the next battle rolls a new one.
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen === 'route');
-  await expect(page.locator('.screen.shrine .key')).toHaveAttribute('style', /bg_last_orchard/);
+  await expect(page.locator('.screen.shrine .key')).toHaveAttribute('src', /bg_last_orchard/);
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('battle'));
   await waitForPlayerTurn(page);
   await expect.poll(backdrop).toBe('assets/bg/bg_glass_kilns.webp');

@@ -14,7 +14,7 @@
     "qa": "vite --port 5174 --bypass-lock --host 127.0.0.1 --open \"/?qa\"",
     "lint": "biome lint --error-on-warnings",
     "lint:fix": "biome lint --write",
-    "frames": "tsx scripts/frame-check.ts",
+    "perf": "tsx scripts/perf.ts",
     "sim": "tsx scripts/balance-sim.ts",
     "check": "npm run lint && npm test && npm run build",
     "desktop": "npm run build && electron .",

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { heroArt, MAIN_HERO, makeActBoss, makeAllHeroes, makeEnemy, makeEncounter, makeHero, paintingStyle } from './content';
+import { heroArt, MAIN_HERO, makeActBoss, makeAllHeroes, makeEnemy, makeEncounter, makeHero, painting } from './content';
 import basics from './basicMotion.json';
 import duelist from './duelistMotion.json';
 import enemyIdles from './enemyMotion.json';
@@ -201,7 +201,7 @@ describe('assets', () => {
         expect(FOOTING[spritePath], spritePath).toBeTruthy();
         expect(Object.keys(motionClips.get(spritePath) ?? {}).sort(), spritePath).toEqual(['basic', 'idle']);
         expect(makeHero(MAIN_HERO, 1)).toMatchObject({ spritePath, portraitPath, ultimateArtPath });
-        expect(paintingStyle(heroArt(MAIN_HERO))).toContain('--face:');
+        expect(painting(heroArt(MAIN_HERO), 'key')).toContain('--face:');
         expect(dress(saved)).toMatchObject({ slotIndex: 1, spritePath, portraitPath, ultimateArtPath });
       }
     } finally {

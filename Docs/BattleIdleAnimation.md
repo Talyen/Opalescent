@@ -158,4 +158,4 @@ Run `npm run check` and `npm run e2e` in `web/`. Verify a loop, target changes, 
 - **Never freeze the stage.** A pause that stops every idle reads as dropped frames. Hold only the attacker at contact.
 - **Refresh rate.** Nothing caps the frame rate. Drive movement by elapsed time with `approach`, never by a fixed share per frame, and never pick random offsets each frame.
 - **Fixed HUD.** Health bars, status icons and tap areas follow the still artwork in its resting slot. They never follow a drawing, a strike or the camera.
-- **Check it** with `npm run build`, then `npm run frames`. It plays a scripted battle and names every late frame. `--uncapped` turns off vsync. Expect no gap above 25 ms while fighting or idling at 60 Hz.
+- **Check it** with `npm run perf -- --only battle-1`, which names every late frame. See [Performance](Development.md#performance).

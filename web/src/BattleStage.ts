@@ -13,6 +13,7 @@ import { HitStop } from './hitStop';
 import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
 import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty } from './content';
 import { battleArt } from './heroScale';
+import { prepareMask } from './alphaMask';
 import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
 import type { Rng } from './rng';
 import type { CombatEngine } from './engine';
@@ -243,8 +244,14 @@ export class BattleStage {
       await Promise.allSettled(pending);
       return;
     }
-    const load = Assets.load(missing).then(() => {
-      for (const path of missing) this.prepareTexture(Assets.get<Texture>(path));
+    const load = Assets.load(missing).then(async () => {
+      // One to a frame, since each takes a part of one.
+      for (const path of missing) {
+        const texture = Assets.get<Texture>(path);
+        this.prepareTexture(texture);
+        await prepareMask(texture, path);
+        await new Promise((done) => setTimeout(done, 16));
+      }
     }).finally(() => {
       for (const path of missing) this.loadingSprites.delete(path);
     });
@@ -266,6 +273,15 @@ export class BattleStage {
       autoDensity: true
     });
 
+    // Pixi asks this of the graphics chip for every texture, and each answer waits for the chip to catch up.
+    const { gl } = this.app.renderer as unknown as { gl?: WebGL2RenderingContext };
+    const MOST_ANISOTROPY = 0x84ff;
+    if (gl?.getExtension('EXT_texture_filter_anisotropic')) {
+      const most = gl.getParameter(MOST_ANISOTROPY);
+      const ask = gl.getParameter.bind(gl);
+      gl.getParameter = (name: number) => name === MOST_ANISOTROPY ? most : ask(name);
+    }
+
     const canvas = this.app.canvas as HTMLCanvasElement;
     canvas.style.width = '100%';
     canvas.style.height = '100%';
@@ -286,6 +302,7 @@ export class BattleStage {
     // Enable trilinear mipmaps + anisotropic filtering on all sprites/backgrounds
     // to eliminate downscale aliasing and subpixel shimmering during movement.
     for (const p of assetPaths) this.prepareTexture(Assets.get<Texture>(p));
+    await Promise.all(assetPaths.slice(1).map((p) => prepareMask(Assets.get<Texture>(p), p)));
 
     MotionWindow.upload = (source) => this.app.renderer.texture.initSource(source);
     this.vfxTextures = buildStylisedVFXTextures();
@@ -338,9 +355,22 @@ export class BattleStage {
     scene.destroy({ children: true });
   }
 
+  private held = false;
+
   setPaused(paused: boolean) {
-    if (paused) this.app.stop();
-    else this.app.start();
+    this.held = paused;
+    this.rest();
+  }
+
+  /** Draws only while a battle is on show. Behind a menu it would redraw an empty screen every frame. */
+  private rest() {
+    const working = this.app.stage.visible && !this.held;
+    if (working === this.app.ticker.started) return;
+    if (working) this.app.start();
+    else {
+      this.app.stop();
+      this.app.render();
+    }
   }
 
   private buildBackdropAndLighting() {
@@ -428,6 +458,7 @@ export class BattleStage {
   sync() {
     const isBattle = this.engine.screen === 'battle';
     this.app.stage.visible = isBattle;
+    this.rest();
 
     // Load behind the Pick 3 or result screen. A menu restart skips those
     // screens, but a new battle still replaces the enemy roster.

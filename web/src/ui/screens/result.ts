@@ -6,7 +6,7 @@ import type { CombatEngine } from '../../engine';
 import { nextOpening, OPENINGS } from '../../achievements';
 import { heroDot, menuDots } from '../../attention';
 import { reducedMotion } from '../../settings';
-import { heroArt, type HeroId, paintingStyle } from '../../content';
+import { heroArt, type HeroId, painting } from '../../content';
 import { copyText } from '../dom';
 import { playedMinutes } from '../../runReport';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
@@ -101,7 +101,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   // What the run finished waits on Goals, and its dot is the way there.
   const dots = menuDots(save);
   host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
-    <div class="key" style="${paintingStyle(art)}"></div>
+    ${painting(art, 'key')}
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}<span>${summary}</span></div>
@@ -152,7 +152,7 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
   const dots = menuDots(save);
   const again = next.times ? `<button type="button" class="btn" id="r-go" data-go="again">${paid ? 'Fight Again' : 'Try Again'}${next.times > 1 ? ` ×${next.times}` : ''}</button>` : '';
   host.innerHTML = `<div class="screen result${paid ? ' win' : ''}">
-    <div class="key" style="${paintingStyle(paid ? art : battleBackdrop)}"></div>
+    ${painting(paid ? art : battleBackdrop, 'key')}
     <div class="result-center z">
       <b>${paid ? 'Victory' : 'Defeat'}</b>
       <div class="result-path"><span>${name}, Tier ${TIERS[road.tier - 1]}${paid ? `, won in ${engine.roundNumber} ${engine.roundNumber === 1 ? 'round' : 'rounds'}` : ''}</span></div>
@@ -185,7 +185,7 @@ export function renderTrial(engine: CombatEngine, host: HTMLElement, battleBackd
   const again = (id: string, cls: string) => `<button type="button" class="${cls}" id="${id}" data-go="again">Try Again</button>`;
   const summon = (id: string, cls: string) => `<button type="button" class="${cls}" id="${id}" data-go="summon">Summon</button>`;
   host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
-    <div class="key" style="${paintingStyle(win ? heroArt(trial.hero) : battleBackdrop)}"></div>
+    ${painting(win ? heroArt(trial.hero) : battleBackdrop, 'key')}
     <div class="result-center z">
       <b>${win ? 'Victory' : 'Defeat'}</b>
       <div class="result-path"><span>${win ? `${trialName(trial)} won in ${rounds} ${rounds === 1 ? 'round' : 'rounds'}` : trialName(trial)}</span></div>

@@ -10,7 +10,7 @@ import {
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
-import { HERO_ROLES, makeHero, type HeroId, ROSTER } from '../../content';
+import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { dialogOpen } from '../dialogs';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
@@ -497,7 +497,7 @@ function cardFace(offer: EventOffer, scene: Scene) {
   }
   const painting = /^assets\/(cards|bg|items)\//.test(offer.art);
   return `<span class="offer-face" aria-hidden="true">${painting
-    ? `<img src="${offer.art}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
+    ? offer.art.includes('/bg/') ? `<full-painting src="${offer.art}"></full-painting>` : `<img src="${offer.art}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
 
 /** Every choice says what it is where it stands, so none has to be opened to be known. A hero adds their level. */
@@ -653,9 +653,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
       : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${event.scene === 'event' || gathered ? '' : nameTag(o, save)}</button>`).join('');
     host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
-      <div class="key" style="background-image:url(${scene})"></div>
+      ${painting(scene, 'key')}
       <div class="dark"></div>
-      ${event.scene === 'event' ? `<div class="event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}" style="background-image:url(${offers[0].art})"></div>` : ''}
+      ${event.scene === 'event' ? painting(offers[0].art, `event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}`) : ''}
       ${beforeRun()
         ? `<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>${engine.screen === 'modes' ? embersPurse(save) : ''}`
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}

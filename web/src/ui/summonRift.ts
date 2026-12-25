@@ -181,21 +181,52 @@ export interface Rift {
   stop: () => void;
 }
 
-/** Nothing when this device cannot draw it. */
-export function openRift(canvas: HTMLCanvasElement, on: Hearing): Rift | undefined {
+/** Kept between summons. Making it stops the page while the graphics chip compiles the skin. */
+let kept: ReturnType<typeof makeSurface> = null;
+
+function makeSurface() {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
   const made = gl && program(gl);
-  if (!gl || !made) return undefined;
+  if (!gl || !made) return null;
   gl.useProgram(made);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, name, value);
   const at = Object.fromEntries(['R', 'T', 'S', 'C', 'O', 'E', 'H', 'K', 'Q', 'F', 'N', 'B', 'W'].map((name) => [name, gl.getUniformLocation(made, name)]));
+  const surface = {
+    canvas, gl, at,
+    /** Lets go of the last painting and of the full-screen picture. */
+    clear() {
+      canvas.width = canvas.height = 1;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+  };
+  surface.clear();
+  return surface;
+}
+
+/** Gets the rift ready to draw, so the first summon does not wait for it. */
+export function prepareRift() {
+  if (kept?.gl.isContextLost()) kept = null;
+  kept ??= makeSurface();
+  if (!kept) return;
+  // Drawn once, since the last of the work is done at the first use.
+  kept.gl.drawArrays(kept.gl.TRIANGLES, 0, 3);
+}
+
+/** Draws in place of the canvas given. Nothing when this device cannot draw it. */
+export function openRift(place: HTMLCanvasElement, on: Hearing): Rift | undefined {
+  prepareRift();
+  if (!kept) return undefined;
+  const { canvas, gl, at, clear } = kept;
+  clear();
+  place.replaceWith(canvas);
 
   let lots: readonly Lot[] = [];
   /** When each result's cut is made, in seconds from the first. */
@@ -365,6 +396,15 @@ export function openRift(canvas: HTMLCanvasElement, on: Hearing): Rift | undefin
     },
     draw: (s) => paint(Math.max(0, s), s < 0 ? Number.NEGATIVE_INFINITY : s),
     halt() { cancelAnimationFrame(frame); },
-    stop() { cancelAnimationFrame(frame); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+    stop() {
+      cancelAnimationFrame(frame);
+      // The page is still fading out around it. Another summon may have taken it by the time that ends.
+      const home = canvas.parentElement;
+      window.setTimeout(() => {
+        if (canvas.parentElement !== home) return;
+        canvas.remove();
+        clear();
+      }, 800);
+    }
   };
 }

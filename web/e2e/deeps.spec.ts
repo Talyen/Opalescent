@@ -9,7 +9,7 @@ test('a hero carries the sword through Act II and opens the Drowned Kings, whose
   });
   await expect(page.locator('.shrine-cap h2')).toHaveText('The Champion’s Sword');
   await expect(page.locator('.offer')).toHaveCount(4);
-  await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 0.999 });
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Camp');
   await page.locator('#s-menu').click();

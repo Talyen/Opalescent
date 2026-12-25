@@ -21,7 +21,12 @@ const FRAGMENT = `precision highp float;varying vec2 v;uniform sampler2D film;un
 void main(){float a=clamp((texture2D(film,vec2(v.x,v.y*rows.x+rows.y)).g-.02)/.96,0.,1.);
 gl_FragColor=vec4(min(texture2D(film,vec2(v.x,v.y*rows.x)).rgb,vec3(a)),a);}`;
 
-function painter(canvas: HTMLCanvasElement, clip: Closeup) {
+type Painter = NonNullable<ReturnType<typeof makePainter>>;
+/** Opening a graphics context stops the page for as long as the graphics chip is busy, so one is made ahead and kept. */
+let spare: Painter | null = null;
+
+function makePainter() {
+  const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl');
   if (!gl) return null;
   const program = gl.createProgram();
@@ -39,26 +44,45 @@ function painter(canvas: HTMLCanvasElement, clip: Closeup) {
   const corner = gl.getAttribLocation(program, 'p');
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const total = clip.height * 2 + clip.gap;
-  gl.uniform2f(gl.getUniformLocation(program, 'rows'), clip.height / total, (clip.height + clip.gap) / total);
+  const rows = gl.getUniformLocation(program, 'rows');
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
     [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, name, value);
   return {
+    canvas,
+    lost: () => gl.isContextLost(),
+    warm: () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4),
+    fit(clip: Closeup) {
+      canvas.width = clip.width;
+      canvas.height = clip.height;
+      gl.viewport(0, 0, clip.width, clip.height);
+      const total = clip.height * 2 + clip.gap;
+      gl.uniform2f(rows, clip.height / total, (clip.height + clip.gap) / total);
+    },
     draw(video: HTMLVideoElement) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    },
-    // Browsers allow few contexts, and browsing the roster opens one per hero.
-    destroy: () => gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
   };
 }
 
-/** Plays a close-up on a canvas. Calls `shown` with the first drawing up, or `failed` once if it cannot play. */
-export function playCloseup(clip: Closeup, canvas: HTMLCanvasElement, shown: () => void, failed: () => void) {
-  canvas.width = clip.width;
-  canvas.height = clip.height;
-  const paint = painter(canvas, clip);
+/** Gets the graphics context ready, so opening a hero never waits for one. */
+export function prepareCloseups() {
+  spare ??= makePainter();
+  // The last of the work is done at the first use.
+  spare?.warm();
+}
+
+function takePainter() {
+  const painter = spare && !spare.lost() ? spare : makePainter();
+  spare = null;
+  return painter;
+}
+
+/** Plays a close-up. Calls `shown` with the canvas once the first drawing is up, or `failed` once if it cannot play. */
+export function playCloseup(clip: Closeup, shown: (canvas: HTMLCanvasElement) => void, failed: () => void) {
+  const paint = takePainter();
+  paint?.fit(clip);
   const video = document.createElement('video');
   let stopped = false;
   let request = 0;
@@ -69,7 +93,10 @@ export function playCloseup(clip: Closeup, canvas: HTMLCanvasElement, shown: () 
     video.pause();
     video.removeAttribute('src');
     video.load();
-    paint?.destroy();
+    if (!paint) return;
+    paint.canvas.remove();
+    paint.canvas.removeAttribute('style');
+    spare = paint;
   }
   function fail() {
     if (stopped) return;
@@ -88,7 +115,7 @@ export function playCloseup(clip: Closeup, canvas: HTMLCanvasElement, shown: () 
   function draw() {
     if (stopped) return;
     paint!.draw(video);
-    if (first) shown();
+    if (first) shown(paint!.canvas);
     first = false;
     request = video.requestVideoFrameCallback(draw);
   }

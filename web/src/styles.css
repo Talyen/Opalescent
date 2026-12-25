@@ -1405,7 +1405,6 @@ button:focus-visible {
 .ult .art {
   position: absolute;
   inset: 0;
-  background: var(--face, 50%) center / cover;
   animation: ultArt calc(1.25s * var(--pace)) ease forwards;
 }
 
@@ -1615,11 +1614,12 @@ button:focus-visible {
   background: var(--ink-page);
 }
 
-/* A window narrower than the painting keeps the hero's face. */
+/* A window narrower than the painting keeps the hero's face. See ui/painting.ts. */
+full-painting { display: block;  object-position: var(--face, 50%) center; }
+full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: inherit; }
 .screen .key {
   position: absolute;
   inset: 0;
-  background: var(--face, 50%) center / cover;
 }
 
 .title .key {
@@ -2057,6 +2057,7 @@ button:focus-visible {
   transition: transform .22s var(--ease), box-shadow .22s;
 }
 
+.offer-face > full-painting { position: absolute; inset: 0; }
 .offer-face > img {
   width: 100%;
   height: 100%;
@@ -3028,10 +3029,10 @@ button:focus-visible {
 .hub-goals ul { margin: 0; padding: 0; list-style: none; }
 .hub-goals .goal-rows { min-height: 0; padding-bottom: 28px; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(black calc(100% - 28px), transparent); }
 .goal-rows > li { display: flex; align-items: center; gap: 20px; min-height: 92px; box-sizing: border-box; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-body); }
-.goal-rows > li > img { flex: none; width: 74px; height: 74px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
+.goal-rows > li > full-painting { flex: none; position: relative; width: 74px; height: 74px; overflow: hidden; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
 /* The middle of this landscape is bare salt, so a narrow crop keeps the fallen king on the left. */
 :is(.result-opened, .goal-rows, .offer) img[src*="bg_drowned_kings"] { object-position: 4% 50%; }
-.goal-rows.feats > li:not(.ready, .done) > img { filter: grayscale(1) brightness(.6); }
+.goal-rows.feats > li:not(.ready, .done) > full-painting { filter: grayscale(1) brightness(.6); }
 .goal-rows > li > div { flex: 1; min-width: 0; }
 .hub-goals li b { font: 600 var(--fs-lg)/1.15 var(--serif); color: var(--text-bright); }
 .goal-rows small { display: block; margin-top: 2px; font-size: var(--fs-body); line-height: 1.25; color: var(--text-muted); }
@@ -3365,11 +3366,10 @@ button:focus-visible {
 .summoning.gathering #summon-next { visibility: hidden; }
 .summoning [hidden] { display: none; }
 .reveal { position: absolute; inset: 0; overflow: hidden; }
-.reveal-haze { position: absolute; inset: -60px; background: center / cover; filter: blur(34px) brightness(.38) saturate(1.2); }
+.reveal-haze { position: absolute; inset: -60px; filter: blur(34px) brightness(.38) saturate(1.2); }
 .reveal-weapon { position: absolute; top: 9%; right: 13%; height: 82%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--cut-lg, 18px); corner-shape: bevel; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
 @media (max-aspect-ratio: 1/1) { .reveal-weapon { top: 7%; right: 13%; width: 74%; height: auto; } }
 .reveal-art { position: absolute; inset: 0; }
-.reveal-art { background: var(--face, 50%) center / cover; }
 .reveal-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 90%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--ink-page) 62%, transparent), transparent 52%); }
 .reveal-words { position: absolute; left: min(82px, calc(6vw / var(--ui))); bottom: 164px; text-shadow: 0 1px 3px var(--ink-deep), 0 0 16px var(--ink-deep); }
 .reveal h2 { margin: 0 0 0 -6px; font: italic 500 124px/1 var(--serif); color: var(--text-bright); text-shadow: 0 5px 30px var(--ink-deep); }
@@ -3397,7 +3397,7 @@ button:focus-visible {
 .opening-story canvas { visibility: hidden; }
 .opening-story.gathering canvas { visibility: visible; }
 .opening-story.gathering #story-next { opacity: 0; }
-.story-scenes > div { position: absolute; inset: 0; background: var(--face, 50%) center / cover; }
+.story-scenes > div { position: absolute; inset: 0; }
 .story-scenes > div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--ink-page) 94%, transparent) 8%, transparent 62%); }
 .story-words { position: absolute; left: min(82px, calc(6vw / var(--ui))); right: min(82px, calc(6vw / var(--ui))); bottom: 164px; margin: 0; max-width: 21em; font: 40px/1.25 var(--serif); color: var(--text-bright); text-wrap: balance; text-shadow: 0 1px 3px var(--ink-deep), 0 0 18px var(--ink-deep); pointer-events: none; }
 .story-words span { display: block; }
@@ -3462,7 +3462,7 @@ button:focus-visible {
   .goal-tabs button { min-height: 54px; }
   .goal-head { padding-bottom: 2px; }
   .goal-rows > li { min-height: 80px; padding-block: 8px; }
-  .goal-rows > li > img { width: 62px; height: 62px; }
+  .goal-rows > li > full-painting { width: 62px; height: 62px; }
   .goal-page[data-page="weekly"] .goal-rows > li > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .goal-page[data-page="weekly"] .goal-leaders { margin: 0; }
   .goal-bosses { padding-top: 12px !important; }

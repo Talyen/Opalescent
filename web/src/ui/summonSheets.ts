@@ -1,7 +1,7 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
 import { sound } from '../audio';
 import { featuredHero } from '../banners';
-import { heroArt, type HeroId, makeHero, paintingFace, paintingStyle, SUMMONABLE, weaponArt } from '../content';
+import { heroArt, type HeroId, makeHero, paintingFace, painting, SUMMONABLE, weaponArt } from '../content';
 import {
   averageHeroRate, type BannerKind, COPY_CRESTS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_CRESTS, pullChance, type PullResult,
   type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_CRESTS, SUMMON_HISTORY, weaponGrowth
@@ -187,7 +187,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     const now = order[i];
     if (now.hero) {
       stage.className = 'reveal of-hero';
-      stage.innerHTML = `<div class="reveal-art" style="${paintingStyle(heroArt(now.result.heroId!))}"></div>
+      stage.innerHTML = `${painting(heroArt(now.result.heroId!), 'reveal-art')}
         <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
           <p class="reveal-gain">${now.outcome}${gained(now.crests)}</p></div>`;
       return;
@@ -195,7 +195,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     const owner = now.result.weapon ?? SUMMONABLE[0];
     const step = weaponGrowth(owner).find((growth) => growth.at === now.result.tier);
     stage.className = 'reveal of-weapon';
-    stage.innerHTML = `<div class="reveal-haze" style="background-image:url(${now.image})"></div>
+    stage.innerHTML = `${painting(now.image, 'reveal-haze')}
       <img class="reveal-weapon" src="${now.image}" alt="" draggable="false"/>
       <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
         <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.crests)}</p></div>`;

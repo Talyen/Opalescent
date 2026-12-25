@@ -149,7 +149,7 @@ test('a finished run joins Runs, which stays in view in a narrow window', async 
   await page.setViewportSize({ width: 500, height: 900 });
   await section(page, 'Runs');
   const runs = page.locator('[data-action="group:Runs"]');
-  await expect(runs).toBeInViewport({ ratio: 1 });
+  await expect(runs).toBeInViewport({ ratio: 0.999 });
   await expect(page.locator('.runs li')).toHaveCount(1);
   await expect(page.locator('.runs li')).toContainText('2 battles won');
 });

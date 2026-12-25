@@ -119,6 +119,47 @@ const cache = new WeakMap<Texture, AlphaMask | null>();
 const STEP = 4; // one mask cell per 4×4 texture pixels
 const SOLID = 96; // alpha above which a pixel counts as "art" (ignores faint haze and glow)
 
+/** Mask cells across a picture this wide. */
+const cells = (size: number) => Math.max(1, Math.round(size / STEP));
+
+export function maskOf(picture: CanvasImageSource, { x, y, width, height }: { x: number; y: number; width: number; height: number }, w: number, h: number) {
+  const mw = cells(w);
+  const mh = cells(h);
+  const ctx = new OffscreenCanvas(mw, mh).getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(picture, x, y, width, height, 0, 0, mw, mh);
+  const data = ctx.getImageData(0, 0, mw, mh).data;
+  const bits = new Uint8Array(mw * mh);
+  for (let i = 0; i < bits.length; i++) bits[i] = data[i * 4 + 3] > SOLID ? 1 : 0;
+  return new AlphaMask(w, h, mw, mh, bits);
+}
+
+let worker: Worker | undefined;
+const asked = new Map<string, (mask: AlphaMask | null) => void>();
+
+/** Makes a whole picture's mask ahead of its actor, away from the page. Reading a picture back takes up to 60 ms. */
+export async function prepareMask(tex: Texture, path: string) {
+  if (cache.has(tex)) return;
+  if (!worker) {
+    worker = new Worker(new URL('./maskWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<{ path: string; mask: AlphaMask | null }>) => {
+      asked.get(data.path)?.(data.mask);
+      asked.delete(data.path);
+    };
+    // Nobody waits on a worker that never started.
+    worker.onerror = () => {
+      for (const answer of asked.values()) answer(null);
+      asked.clear();
+    };
+  }
+  const made = await new Promise<AlphaMask | null>((answer) => {
+    const address = new URL(path, document.baseURI).href;
+    asked.set(address, answer);
+    worker!.postMessage({ path: address, w: tex.width, h: tex.height });
+  });
+  // Only its values cross from the worker.
+  if (made && !cache.has(tex)) cache.set(tex, Object.assign(Object.create(AlphaMask.prototype), made));
+}
+
 export function alphaMaskFor(tex: Texture): AlphaMask | null {
   // Atlas frames share a source, but each has its own silhouette.
   if (cache.has(tex)) return cache.get(tex)!;
@@ -127,19 +168,7 @@ export function alphaMaskFor(tex: Texture): AlphaMask | null {
     const res = tex.source.resource as CanvasImageSource | undefined;
     const w = tex.width;
     const h = tex.height;
-    if (res && w && h) {
-      const mw = Math.max(1, Math.round(w / STEP));
-      const mh = Math.max(1, Math.round(h / STEP));
-      const canvas = document.createElement('canvas');
-      canvas.width = mw;
-      canvas.height = mh;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-      ctx.drawImage(res, tex.frame.x, tex.frame.y, w, h, 0, 0, mw, mh);
-      const data = ctx.getImageData(0, 0, mw, mh).data;
-      const bits = new Uint8Array(mw * mh);
-      for (let i = 0; i < bits.length; i++) bits[i] = data[i * 4 + 3] > SOLID ? 1 : 0;
-      mask = new AlphaMask(w, h, mw, mh, bits);
-    }
+    if (res && w && h) mask = maskOf(res, tex.frame, w, h);
   } catch {
     mask = null; // fall back to rectangular hit areas
   }

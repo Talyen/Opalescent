@@ -5,7 +5,7 @@ import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { featuredHero } from '../../banners';
-import { heroArt, HERO_ROLES, type HeroId, MAIN_HERO, makeHero, paintingStyle, ROSTER, SUMMONABLE } from '../../content';
+import { heroArt, HERO_ROLES, type HeroId, MAIN_HERO, makeHero, painting, ROSTER, SUMMONABLE } from '../../content';
 import { PLACES } from '../../discoveries';
 import { heroDot, type HeroSection as Section, lookAtHero, lookAtSummon, menuDots, sectionDot } from '../../attention';
 import { type Claim, takeClaims } from '../../claims';
@@ -544,7 +544,7 @@ export function createHubScreen(
     stopIdle = undefined;
     if (tab === 'roster' && !order.length) order = crowded(inOrder(save, ROSTER));
     host.innerHTML = `<div class="screen hub" data-page="${tab}">
-      <div class="key" style="${paintingStyle(tab === 'banner' ? heroArt(bannerHero()) : tab === 'goals' ? PLACES.hall : PLACES.loft)}"></div>
+      ${painting(tab === 'banner' ? heroArt(bannerHero()) : tab === 'goals' ? PLACES.hall : PLACES.loft, 'key')}
       <div class="dark"></div>
       <div class="hub-shell z" data-tab="${tab}">
         <header class="hub-top">

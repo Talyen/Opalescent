@@ -4,7 +4,7 @@ import { outcomes, resolveArt } from '../afflictions';
 import { resolveReveal } from './resolveReveal';
 import type { BattleStage } from '../BattleStage';
 import { type CombatEngine, SANITY_LUCID } from '../engine';
-import { paintingStyle } from '../content';
+import { painting } from '../content';
 import { cap, el } from './dom';
 
 const MINOR_WORDS = new Set(['of', 'the', 'a', 'an', 'and', 'in']);
@@ -119,5 +119,5 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
 
 export function ultimateBanner(path: string, name: string) {
   return el('div', 'ult',
-    `<div class="art" style="${paintingStyle(path)}"></div><div class="bt"></div><div class="bb"></div><div class="nm">${name}</div>`);
+    `${painting(path, 'art')}<div class="bt"></div><div class="bb"></div><div class="nm">${name}</div>`);
 }

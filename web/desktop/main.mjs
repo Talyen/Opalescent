@@ -1,15 +1,13 @@
 // Desktop window for Opalescent on macOS and Windows.
 // `npm run dev:desktop` plays the source with live reload. `npm run desktop` plays the production build.
-import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { applyFrameRate, rememberUnlimited, wantsUnlimited } from './frameRate.mjs';
+import { registerOrigin, root, serveBuild } from './serve.mjs';
 
 const NAME = 'Opalescent';
-const ORIGIN = 'opalescent://game';
 // Fixed, because saves belong to the address. Differs from the browser's ports so both can run at once.
 const DEV_PORT = 5175;
-const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = path.join(root, 'dist');
 const icon = path.join(root, 'public/icons/icon-512.png');
 const dev = !app.isPackaged && process.argv.includes('--dev');
 
@@ -17,21 +15,9 @@ let win;
 
 app.setName(NAME);
 app.setPath('userData', path.join(app.getPath('appData'), dev ? `${NAME} Dev` : NAME));
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'opalescent', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
-]);
-
-/** Serves the production build, and nothing outside it. */
-function serveBuild() {
-  protocol.handle('opalescent', (request) => {
-    const file = path.join(dist, decodeURIComponent(new URL(request.url).pathname));
-    const missing = () => new Response('Not found', { status: 404 });
-    if (!file.startsWith(dist + path.sep)) return missing();
-    const page = file === dist + path.sep ? path.join(dist, 'index.html') : file;
-    return net.fetch(pathToFileURL(page).href).catch(missing);
-  });
-  return `${ORIGIN}/`;
-}
+registerOrigin();
+const unlimited = wantsUnlimited(app);
+applyFrameRate(app, unlimited);
 
 async function serveSource() {
   const { createServer } = await import('vite');
@@ -64,13 +50,24 @@ function openWindow(url) {
   return win.loadURL(url);
 }
 
+/** The display's own rate is the default. Changing it needs a new window, and a run in progress is already saved. */
+async function setUnlimited(item) {
+  rememberUnlimited(app, item.checked);
+  const { response } = await dialog.showMessageBox(win, {
+    message: 'Restart Opalescent to change the frame rate', detail: 'A battle in progress starts over.', buttons: ['Restart', 'Later'], defaultId: 0, cancelId: 1
+  });
+  if (response === 1) return;
+  app.relaunch();
+  app.quit();
+}
+
 function buildMenu() {
   const mac = process.platform === 'darwin';
   return Menu.buildFromTemplate([
     ...(mac ? [{ role: 'appMenu' }, { role: 'editMenu' }] : []),
     {
       label: 'View',
-      submenu: [...(dev ? [{ role: 'reload' }, { role: 'toggleDevTools' }] : []), { role: 'togglefullscreen' }]
+      submenu: [...(dev ? [{ role: 'reload' }, { role: 'toggleDevTools' }] : []), { label: 'Unlimited Frame Rate', type: 'checkbox', checked: unlimited, click: setUnlimited }, { role: 'togglefullscreen' }]
     },
     ...(mac ? [{ role: 'windowMenu' }] : [])
   ]);

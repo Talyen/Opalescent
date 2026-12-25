@@ -805,10 +805,10 @@ const faceOf = (id: HeroId) => (id === MAIN_HERO && look() === 'man' ? 52 : FACE
 /** The same place as a part of the painting's width, from 0 to 1. */
 export const paintingFace = (id: HeroId) => faceOf(id) / 100;
 
-/** The inline style for a full-screen painting. Any other scenery stays centered. */
-export function paintingStyle(path: string): string {
+/** A painting that fills its box, keeping a hero's face in view. Any other scenery stays centered. */
+export function painting(path: string, cls: string): string {
   const hero = ROSTER.find((id) => heroArt(id) === path);
-  return `background-image:url(${path})${hero ? `;--face:${faceOf(hero)}%` : ''}`;
+  return `<full-painting class="${cls}" src="${path}"${hero ? ` style="--face:${faceOf(hero)}%"` : ''}></full-painting>`;
 }
 
 export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {

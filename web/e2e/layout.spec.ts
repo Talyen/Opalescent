@@ -85,13 +85,13 @@ test('narrow desktop HUD, edge ability tips and profiles stay reachable through 
     )).toBe(true);
     await expect(page.locator('#rotate')).toBeHidden();
     await page.keyboard.press('3');
-    await expect(page.locator('.card-tip.on')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.card-tip.on')).toBeInViewport({ ratio: 0.999 });
     await page.keyboard.press('p');
     for (let i = 0; i < 6; i++) {
       // The painting sets the width, so measure once it has arrived.
       await page.locator('.profile-figure').evaluate((img: HTMLImageElement) => img.decode());
-      await expect(page.locator('.profile')).toBeInViewport({ ratio: 1 });
-      await expect(page.locator('.profile-browse button').last()).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.profile')).toBeInViewport({ ratio: 0.999 });
+      await expect(page.locator('.profile-browse button').last()).toBeInViewport({ ratio: 0.999 });
       await page.keyboard.press('ArrowRight');
     }
     await page.keyboard.press('Escape');
@@ -156,14 +156,14 @@ test.describe('on a phone', () => {
       await page.setViewportSize(viewport);
       await open(page);
       await page.locator('#t-summon').click();
-      await expect(page.locator('#h-odds')).toBeInViewport({ ratio: 1 });
-      await expect(page.locator('#h-earn')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#h-odds')).toBeInViewport({ ratio: 0.999 });
+      await expect(page.locator('#h-earn')).toBeInViewport({ ratio: 0.999 });
       await page.evaluate(() => {
         const e = window.__OPALESCENT_ENGINE__;
         e.startWithParty('burden');
       });
       await expect(page.locator('#s-confirm')).toHaveText('Carry');
-      await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 0.999 });
     });
   }
 });

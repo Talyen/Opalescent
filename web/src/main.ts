@@ -16,6 +16,7 @@ import { duelistActionMs } from './motion';
 import { KEYWORDS } from './keywords';
 import { runRng, seededRng, seedFromQuery } from './rng';
 import { createBattleHud } from './ui/battleHud';
+import { prepareCloseups } from './ui/closeup';
 import { bindDialogs, dialogOpen } from './ui/dialogs';
 import { bindDisplay } from './ui/display';
 import { bindGamepad } from './ui/gamepad';
@@ -25,6 +26,7 @@ import { el } from './ui/dom';
 import { battleDelay, bindOrientation } from './ui/orientation';
 import { bindKeyboard } from './ui/keyboard';
 import { bindLight } from './ui/light';
+import './ui/painting';
 import { isPaused, onPause } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
 import { playEnding } from './ui/opening';
@@ -37,6 +39,7 @@ import { bankTrial } from './trial';
 import { bankRoad } from './emberRoads';
 import { createRoadsScreen } from './ui/screens/roads';
 import { renderResult, renderRoad, renderTrial } from './ui/screens/result';
+import { prepareRift } from './ui/summonRift';
 import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
 import { QA } from './qa/mode';
@@ -327,6 +330,15 @@ async function bootstrap() {
     stage.sync();
   }
 
+  // Behind the opening screen, where waiting for the graphics chip cannot be felt.
+  prepareCloseups();
+  prepareRift();
+  // The font has no arrow or star. The system's are looked up at the first use of each weight, which takes two frames.
+  const glyphs = el('span', '', [400, 500, 600, 700].map((weight) => `<span style="font-weight:${weight}">→ ✦ <i>→ ✦</i></span>`).join(''));
+  glyphs.style.cssText = 'position:absolute;visibility:hidden';
+  ui.append(glyphs);
+  glyphs.getBoundingClientRect();
+  glyphs.remove();
   document.getElementById('preparing')?.remove();
   // Debug and e2e hooks.
   Object.assign(window, { __OPALESCENT_ENGINE__: engine, __OPALESCENT_STAGE__: stage });
