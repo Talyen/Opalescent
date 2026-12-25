@@ -61,14 +61,14 @@
   },
   "morrow": {
     "path": "assets/animations/morrow_closeup.mp4",
-    "width": 618,
-    "height": 936,
+    "width": 660,
+    "height": 948,
     "gap": 16,
     "bounds": {
-      "left": 9.04,
+      "left": 5.71,
       "bottom": 1.66,
-      "width": 513.23,
-      "height": 777.32
+      "width": 548.11,
+      "height": 787.28
     }
   },
   "morrow_man": {
