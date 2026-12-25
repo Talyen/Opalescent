@@ -20,7 +20,7 @@
 .shrine:is([data-scene="gate"], [data-scene="field"]) :is(.offer.sel, .offer:focus-visible, .offer-result) .offer-figure { transform: scale(1.05); filter: none; }
 .shrine:is([data-scene="gate"], [data-scene="field"]) .offer:hover:not(.sel) .offer-figure { filter: brightness(.7); }
 
-/* ---------- Spoils & Relics: grounded showcase + dedicated lower selection dock ---------- */
+/* ---------- Spoils & Curios: grounded showcase + dedicated lower selection dock ---------- */
 .shrine[data-scene="spoils"] .dark {
   background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 78%, transparent), color-mix(in srgb, var(--ink-deep) 30%, transparent) 32% 54%, color-mix(in srgb, var(--ink-deep) 94%, transparent) 84%);
 }

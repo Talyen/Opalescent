@@ -58,7 +58,7 @@ test('an event offers its risk beside leaving it be', async ({ page }) => {
 test('claiming a curio keeps it for the run', async ({ page }) => {
   await open(page, '?battle=1');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('curio'));
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Claim a Relic');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Claim a Curio');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   // The road belongs to forks alone.
   await expect(page.locator('.path-marks')).toHaveCount(0);

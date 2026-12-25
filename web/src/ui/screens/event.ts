@@ -427,7 +427,7 @@ const SPOILS: EventDefinition = {
 
 const CURIO: EventDefinition = {
   ...SPOILS,
-  heading: () => 'Claim a Relic'
+  heading: () => 'Claim a Curio'
 };
 
 const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
