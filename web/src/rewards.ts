@@ -41,14 +41,14 @@ export const REWARDS: readonly RewardDef[] = [
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Enemies can be Stunned or Frozen again after 1 turn, not 3'),
   curioReward('iron_rose', 'Iron Rose', 'iron_rose', 'When a hero’s Thorns strike, they gain 1 Forge'),
   curioReward('vigil_bell', 'Vigil Bell', 'vigil_bell', 'When a hero becomes Afflicted, other heroes gain 3 Block'),
-  curioReward('echo_bell', 'Echo Bell', 'echo_bell', 'When a hero detonates a status, another hero deals 2 Physical damage', 'vigil_bell'),
-  curioReward('quickstep', 'Quickstep Ribbon', 'quickstep', 'When a hero parries or stuns an enemy, they act 1 step sooner', 'whetstone'),
-  curioReward('ashen_seal', 'Ashen Seal', 'ashen_seal', 'First Skill each battle also deals 1 Burn damage to all enemies', 'cinder_lens'),
-  curioReward('thurible', 'Gilded Thurible', 'thurible', 'When a hero heals another hero, both gain 1 Block', 'bulwark'),
+  curioReward('echo_bell', 'Echo Bell', 'echo_bell', 'When a hero detonates a status, another hero deals 2 Physical damage'),
+  curioReward('quickstep', 'Quickstep Ribbon', 'quickstep', 'When a hero parries or stuns an enemy, they act 1 step sooner'),
+  curioReward('ashen_seal', 'Ashen Seal', 'ashen_seal', 'First Skill each battle also deals 1 Burn damage to all enemies'),
+  curioReward('thurible', 'Gilded Thurible', 'thurible', 'When a hero heals another hero, both gain 1 Block'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Heroes restore 4 Sanity\nCure Afflictions' },
   { id: 'dressing', title: 'Field Dressing', detail: 'Heroes restore 3 Health\nFallen heroes revive at 5' },
   { id: 'tonic', title: 'Restorative Tonic', detail: 'Heroes restore 2 Health and 2 Sanity' },
-  { id: 'boon', title: 'Opal Draught', detail: 'Next battle: Leader gains 2 Block', artId: 'whetstone' }
+  { id: 'boon', title: 'Opal Draught', detail: 'Next battle: Leader gains 2 Block' }
 ];
 
 export interface Resonance {

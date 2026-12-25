@@ -112,8 +112,8 @@ export function catalog(journal: Journal) {
     entry.details.push(['Effect', charm.detail]);
   }
   const opening = (id: string) => OPENINGS.find(({ opens }) => !('deep' in opens) && ('curio' in opens ? opens.curio : opens.event) === id);
-  for (const { curio, id, artId } of REWARDS) {
-    if (!curio || artId) continue;
+  for (const { curio, id } of REWARDS) {
+    if (!curio) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', opening(id) ? `${opening(id)!.how}, then claim from a curio offer` : 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
     entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });

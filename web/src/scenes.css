@@ -407,12 +407,16 @@
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 158px; }
+  .shrine-hero img { width: 62px; height: 78px; }
+  .shrine[data-scene="spoils"] .offer-row { gap: 18px; }
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 158px; height: 158px; }
+  .shrine[data-scene="spoils"] .offer-curio > img { max-width: 150px; max-height: 148px; }
 }
 
 /* ---------- Held sideways ---------- */
 @media (pointer: coarse) and (hover: none) and (orientation: landscape) {
   .shrine { --scene-z: 1; }
+  .shrine-hero img { width: 48px; height: 60px; }
   .shrine:is([data-scene="camp"], [data-scene="road"]) .shrine-cap .offer-name { font-size: clamp(20px, 6dvh, 28px); }
   .shrine:is([data-scene="camp"], [data-scene="road"], [data-scene="event"]) .shrine-cap .detail { background: none; box-shadow: none; font-size: 17px; }
   .shrine[data-scene="camp"] .shrine-cap { padding: 12px 0 0 max(20px, env(safe-area-inset-left)); }
@@ -423,12 +427,12 @@
   .shrine[data-scene="road"] .shrine-cap .road-head { margin-top: 66px; }
   .shrine[data-scene="road"] .shrine-cap .detail { bottom: 60px; max-width: 46vw; }
   .shrine[data-scene="road"] .shrine-cap .btn { bottom: max(8px, env(safe-area-inset-bottom)); }
-  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { top: 0; width: min(100%, 35dvh); }
+  .shrine[data-scene="spoils"] .offer-row { gap: 22px; }
+  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { top: 0; width: min(100%, 35dvh); height: min(35dvh, 140px); }
   /* A tall curio beside the chosen one stays behind its words, and four stand a little smaller. */
-  .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img { max-height: 42dvh; object-fit: contain; }
-  .shrine[data-scene="spoils"] .shrine-cap .detail { z-index: 3; }
-  .shrine[data-scene="spoils"] [data-many="five"] :is(.offer-face, .offer-face-out) { width: min(100%, 28dvh); }
-  .shrine[data-scene="spoils"] .shrine-cap .detail { background: none; box-shadow: none; bottom: 48px; }
+  .shrine[data-scene="spoils"] .offer-curio > img { max-width: 34dvh; max-height: 34dvh; object-fit: contain; }
+  .shrine[data-scene="spoils"] .shrine-cap .detail { z-index: 3; padding: 8px 14px; font-size: 16px; top: auto; bottom: 52px; }
+  .shrine[data-scene="spoils"] [data-many="five"] :is(.offer-face, .offer-face-out) { width: min(100%, 28dvh); height: min(28dvh, 118px); }
   .shrine[data-scene="event"] .shrine-party { left: max(24px, env(safe-area-inset-left)); margin-left: 0; }
   .shrine[data-scene="event"] .shrine-cap { left: max(24px, env(safe-area-inset-left)); top: 66px; bottom: 8px; translate: none; width: 48vw; padding: 0; }
   .shrine[data-scene="event"] .shrine-cap h2 { margin: 0; }

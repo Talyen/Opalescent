@@ -112,6 +112,11 @@ PORTRAITS = {
     "offer_dressing": "Medicine_satchel_with_linen_bandage_9209bcf1_2K.jpg",
     "offer_tonic": "Potion_flask_on_moonlit_windowsill_f5acf240_2K.jpg",
     "offer_brazier": "Golden_flames_in_bronze_brazier_a48a61fc_2K.jpg",
+    "offer_echo_bell": "Echo_Bell_resting_on_stone_0ca17a83.jpg",
+    "offer_quickstep": "Painting_of_Quickstep_Ribbon_29367c16.jpg",
+    "offer_ashen_seal": "Glowing_iron_signet_stamp_rests_3edea77b.jpg",
+    "offer_thurible": "Gilded_thurible_emitting_jade_smoke_e630797f.jpg",
+    "offer_boon": "Glass_phial_on_stone_8a894342.jpg",
 }
 
 
