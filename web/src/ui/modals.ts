@@ -20,6 +20,7 @@ import { EMBER_ROADS } from '../emberRoads';
 import { SANCTUM_NAME, sanctumStages } from '../sanctum';
 import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
 import { setPaused } from './pause';
+import { openKeywords } from './guide';
 import { openSettings } from './settingsSheet';
 
 export interface ModalHooks {
@@ -165,6 +166,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     hooks.onLayoutChange();
   }
 
+  const vital = (now: number, most: number, name: 'Health' | 'Sanity') =>
+    `<i class="pause-bar" style="--now:${100 * now / most}%;--tone:var(--${name === 'Health' ? 'ally-mid' : 'kw-sanity'})"></i>${formatLines(`${now}/${most} ${name}`)}`;
+
   /** The pause menu, the same from every stop of a run. Opening it holds the battle still. */
   function openMenu() {
     if (menu) {
@@ -198,14 +202,14 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           <div class="menu-actions">
             <button type="button" id="m-resume" data-close data-autofocus>Resume</button>
             <button type="button" id="m-settings">Settings</button>
-            <button type="button" id="m-help">How to Play</button>
+            <button type="button" id="m-words">Keywords</button>
             ${engine.outing ? `<button type="button" id="m-leave">Leave ${trial ? 'Trial' : 'Battle'}</button>` : '<button type="button" id="m-title">Main Menu</button>'}
             ${started ? '<button type="button" class="danger" id="m-abandon">Abandon Run</button>' : ''}
           </div>
         </div>
         <div class="pause-side">
           <ul class="pause-party" aria-label="Party">${engine.heroes.map((h) =>
-            `<li${h.currentHP <= 0 ? ' class="fallen"' : ''}><img src="${h.portraitPath}" alt="" draggable="false"/><b>${h.name}</b><span>${h.currentHP <= 0 ? 'Fallen' : formatLines(`${h.currentHP}/${h.maxHP} Health\n${h.sanity}/${SANITY_MAX} Sanity`)}</span></li>`).join('')}</ul>
+            `<li${h.currentHP <= 0 ? ' class="fallen"' : ''}><img src="${h.portraitPath}" alt="" draggable="false"/><b>${h.name}</b><span>${h.currentHP <= 0 ? 'Fallen' : `${vital(h.currentHP, h.maxHP, 'Health')}${vital(h.sanity, SANITY_MAX, 'Sanity')}`}</span></li>`).join('')}</ul>
           ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
           `<li><img src="${small(c.art)}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
         </div>
@@ -218,7 +222,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       button?.addEventListener('click', () => act(button));
     };
     press('#m-settings', () => { sound.playModal(); openSettings(save); });
-    press('#m-help', () => { sound.playModal(); openSettings(save, 'guide'); });
+    press('#m-words', () => { sound.playModal(); openKeywords(); });
     // The run is saved, so leaving for the menu needs no question.
     press('#m-title', () => {
       sound.playTab();

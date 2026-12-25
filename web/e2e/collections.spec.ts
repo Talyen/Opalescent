@@ -45,6 +45,19 @@ test('Collections respects locks, cross-links, animation, replay and gallery nav
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Oriel');
 });
 
+test('Keywords are explained in Collections, and leave the filters room on a narrow phone', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-collections').click();
+  await page.setViewportSize({ width: 667, height: 375 });
+  await section(page, 'World', 'Keywords');
+  await expect(page.locator('.glossary')).toContainText('Resolve brings a Virtue or an Affliction');
+  await expect(page.locator('[data-action="tab:Keywords"]')).toBeFocused();
+  for (const [tab, name] of [['World', 'Events'], ['Heroes', 'Abilities']]) {
+    await section(page, tab, name);
+    await expect(page.getByLabel('Sort')).toBeInViewport({ ratio: 0.999 });
+  }
+});
+
 test('discoveries persist through reload, with scrollable artwork on short screens', async ({ page }) => {
   await open(page, '?battle=1&seed=42');
   // Let this encounter finish loading its idles before navigating away.

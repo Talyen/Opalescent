@@ -74,7 +74,7 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Profile, pause menu and combatant details | `ui/modals.ts`, `ui/combatantInfo.ts` |
 | Ultimate cut-in, the Resolve verdict and the phase banner | `ui/overlays.ts`, `ui/resolveReveal.ts` |
 | Settings, their storage and what they change on the page | `settings.ts`, `ui/settingsSheet.ts`, `ui/display.ts` |
-| Stacked dialogs, the pause clock and How to Play | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
+| Stacked dialogs, the pause clock and Keywords | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
 | Summon details, history, the reveal and ten results | `ui/summonSheets.ts` |
 | The rift a summon is cut out of | `ui/summonRift.ts` |
 | The story opening and ending | `ui/opening.ts` |

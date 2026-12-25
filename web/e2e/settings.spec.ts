@@ -73,8 +73,8 @@ test('every stop of a run can be paused, and Esc steps back everywhere else', as
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.shrine-cap h2')).toHaveText('Make Camp');
   await page.keyboard.press('Escape');
-  await page.locator('#m-help').click();
-  await expect(page.locator('.sheet-body')).toContainText('What it will do next is never shown');
+  await page.locator('#m-words').click();
+  await expect(page.getByRole('dialog', { name: 'Keywords' })).toContainText('Halves each turn');
   await page.keyboard.press('Escape');
   await page.locator('#m-title').click();
   for (const id of ['heroes', 'summon', 'goals', 'collections', 'go']) {
@@ -168,7 +168,7 @@ test.describe('touch', () => {
   test('Settings and the pause menu fit a phone', async ({ page }) => {
     await open(page, '?battle=1');
     await page.locator('.ubtn').tap();
-    for (const id of ['resume', 'settings', 'help', 'title', 'abandon']) {
+    for (const id of ['resume', 'settings', 'words', 'title', 'abandon']) {
       await expect(page.locator(`#m-${id}`)).toBeInViewport({ ratio: 0.999 });
     }
     await page.locator('#m-settings').tap();

@@ -295,6 +295,10 @@
 
 /* Finished runs: how each ended, who went and what they carried. */
 .runs { flex: 1; min-height: 0; margin: 0; padding: 0 6px 36px 0; list-style: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.collections .run-report { margin-left: auto; border-color: var(--hairline); border-radius: var(--r-pill); }
+.collections .run-report:hover { border-color: var(--gold-base); }
+.glossary { flex: 1; min-height: 0; padding: 0 6px 36px 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.glossary .tip-line { font: var(--fs-body)/1.35 var(--serif); }
 .runs > p { margin: 12vh 0; text-align: center; color: var(--text-muted); }
 .runs li { display: grid; grid-template-columns: 150px 206px minmax(0, 1fr) auto; align-items: center; gap: 24px; min-height: 92px; border-bottom: 1px solid var(--hairline); }
 .runs b { display: block; font: italic 500 32px/1.1 var(--serif); color: var(--text-muted); }

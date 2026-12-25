@@ -187,6 +187,26 @@ test('a finished run leaves its rewards to claim, and dots lead to them and go o
   await expect(page.locator('[data-section="charm"] .hub-dot')).toHaveCSS('opacity', '0');
 });
 
+test('First Recruit says what each hero does, and Weekly shows who holds each chest', async ({ page }) => {
+  await open(page);
+  await page.locator('#t-go').click();
+  await page.locator('#s-companion').click();
+  const tiles = page.locator('.pick:not(.pick-random)');
+  await expect(tiles).not.toHaveCount(0);
+  for (const words of await tiles.locator('p').all()) await expect(words).not.toBeEmpty();
+  await tiles.first().click();
+  await expect(page.locator('#s-companion')).not.toContainText('Random');
+  await open(page);
+  await page.locator('#t-goals').click();
+  await page.locator('[data-goals="weekly"]').click();
+  // Nothing covers a boss's face, and every reward stays inside its tile.
+  expect(await page.locator('.goal-boss').evaluateAll((tiles) => tiles.every((tile) => {
+    const face = tile.querySelector('img')!.getBoundingClientRect();
+    const words = tile.querySelector('.goal-pay')!.getBoundingClientRect();
+    return face.width > 50 && words.left >= face.right - 12 && words.right <= tile.getBoundingClientRect().right;
+  }))).toBe(true);
+});
+
 test('achievements stand on Goals and take their color once earned', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1], heroLevels: { hero_duelist: 5 } }));

@@ -35,6 +35,12 @@ export function heroTile(save: SaveState, id: HeroId, dot = false) {
   return `<img src="${portraitPath}" alt="" draggable="false" loading="lazy"/><small>${owned ? `Lv ${heroLevel(save, id)}` : iconSvg('lock', { size: 18 })}</small><span>${name}</span>${dot ? '<i class="hub-dot"></i>' : ''}`;
 }
 
+/** A hero to be chosen by what they do. */
+const heroCard = (save: SaveState, id: HeroId) => {
+  const { name, portraitPath } = makeHero(id, 0);
+  return `<img src="${portraitPath}" alt="" draggable="false" loading="lazy"/><div><b>${name}</b> <small>Lv ${heroLevel(save, id)}</small><p>${highlightKeywords(HERO_ROLES[id])}</p></div>`;
+};
+
 /** Words to narrow a long list by. Nothing while the list is short enough to read. */
 export function filterChips(save: SaveState, ids: readonly HeroId[], ready = false) {
   if (ids.length <= NARROWED) return '';
@@ -76,10 +82,12 @@ export function openRoster(
   options: RosterPickerOptions = {}
 ) {
   const title = options.title ?? 'Heroes';
+  // Heroes already tells of whoever is chosen. Anywhere else this is where the choice is made, so each says what they do.
+  const told = !!options.title;
   const randomTile = options.allowRandom
     ? `<button type="button" class="pick pick-random${selected === null ? ' sel' : ''}" data-pick=""${selected === null ? ' data-autofocus' : ''}>
         <span class="pick-random-icon">${iconSvg('sparkles', { size: 36, color: 'var(--opal)' })}</span>
-        <span>Random</span>
+        <div><b>Random</b><p>Leave it to the road</p></div>
       </button>`
     : '';
   const dialog = openDialog({
@@ -89,7 +97,7 @@ export function openRoster(
         <div><h2>${title}</h2>${options.subtitle ? `<p class="sheet-note">${options.subtitle}</p>` : ''}</div>
         ${filterChips(save, ids, !options.allowRandom)}
       </header>
-      <div class="sheet-body"><div class="picks">${randomTile}${ids.map((id) => `<button type="button" class="pick${id === selected ? ' sel' : ''}${save.ownedHeroes.includes(id) ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-pick="${id}"${id === selected ? ' data-autofocus' : ''}>${heroTile(save, id, !options.allowRandom && heroDot(save, id))}</button>`).join('')}</div></div>
+      <div class="sheet-body"><div class="picks${told ? ' told' : ''}">${randomTile}${ids.map((id) => `<button type="button" class="pick${id === selected ? ' sel' : ''}${save.ownedHeroes.includes(id) ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-pick="${id}"${id === selected ? ' data-autofocus' : ''}>${told ? heroCard(save, id) : heroTile(save, id, heroDot(save, id))}</button>`).join('')}</div></div>
       <button type="button" class="sheet-close" data-close aria-label="Close">×</button>
     </section>`
   });

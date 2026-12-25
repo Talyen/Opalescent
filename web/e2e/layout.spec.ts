@@ -176,10 +176,10 @@ test('a finished run copies its report', async ({ page, context }) => {
   await open(page, '?camp=1');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.chooseCamp('retreat'));
   await page.locator('#r-title').click();
-  await page.locator('#t-settings').click();
-  await page.locator('.sheet-nav [data-tab="progress"]').click();
-  await page.locator('[data-do="report"]').click();
-  await expect(page.locator('[data-do="report"]')).toHaveText('Copied');
+  await page.locator('#t-collections').click();
+  await page.locator('[data-action="group:Runs"]').click();
+  await page.locator('[data-action="report"]').click();
+  await expect(page.locator('[data-action="report"]')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Opalescent: Retreat in Act I');
 });
 

@@ -1,4 +1,4 @@
-// Settings: game, sound, controls, How to Play, saved progress and credits, over any screen.
+// Settings: game, sound, controls, saved progress and credits, over any screen.
 import { sound } from '../audio';
 import { dateKey } from '../goals';
 import { QA } from '../qa/mode';
@@ -7,19 +7,16 @@ import {
   actionFor, bindKey, canBind, changeSettings, defaultKeys, KEY_ACTIONS, type KeyAction, reducedMotion, settings, type Settings, SPEEDS
 } from '../settings';
 import { captureKey, openDialog } from './dialogs';
-import { copyText } from './dom';
-import { guideHtml } from './guide';
 import { playEnding, playOpening } from './opening';
 
 const TABS = [
   { id: 'game', name: 'Game' },
   { id: 'sound', name: 'Sound' },
   { id: 'controls', name: 'Controls' },
-  { id: 'guide', name: 'How to Play' },
   { id: 'progress', name: 'Progress' },
   { id: 'credits', name: 'Credits' }
 ] as const;
-export type SettingsTab = (typeof TABS)[number]['id'];
+type SettingsTab = (typeof TABS)[number]['id'];
 
 const KEY_NAMES: Record<string, string> = { ',': 'Comma', '.': 'Period', ';': 'Semicolon', "'": 'Quote', '`': 'Backtick' };
 const keyName = (key: string) => KEY_NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key.charAt(0).toUpperCase() + key.slice(1));
@@ -45,8 +42,8 @@ const PAD = [
 ] as const;
 const pairs = (list: readonly (readonly [string, string])[]) => list.map(([name, key]) => row(name, `<kbd>${key}</kbd>`)).join('');
 
-export function openSettings(save: SaveState, first: SettingsTab = 'game') {
-  let tab: SettingsTab = first;
+export function openSettings(save: SaveState) {
+  let tab: SettingsTab = 'game';
   /** An import waiting for the player to confirm it. */
   let incoming: SaveState | null = null;
   let listening: KeyAction | null = null;
@@ -86,19 +83,17 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
       <h3 class="sheet-group">Controller</h3>
       ${pairs(PAD)}
       ${toggle('vibration', 'Vibration', settings.vibration)}`,
-    guide: guideHtml,
     progress: () => `
       <p class="sheet-note">Progress is stored only on this device. Clearing the game’s data erases it, so keep an exported copy somewhere safe.</p>
       ${row('Back Up', '<button type="button" class="sheet-btn" data-do="export">Export</button>', 'Saves a file with everything you have earned')}
       ${row('Restore', `<button type="button" class="sheet-btn${incoming ? ' danger' : ''}" data-do="import">${incoming ? 'Replace Progress' : 'Import'}</button>`,
         incoming ? `This file has ${incoming.ownedHeroes.length} heroes and ${incoming.runsCompleted} finished ${incoming.runsCompleted === 1 ? 'run' : 'runs'}` : 'Replaces what is here with an exported file')}
-      ${row('Last Run', `<button type="button" class="sheet-btn" data-do="report" ${save.lastReport ? '' : 'disabled'}>Copy Report</button>`, save.lastReport ? 'A written account to share' : 'Finish a run to have one')}
-      ${row('Opening', '<button type="button" class="sheet-btn" data-do="opening">Watch</button>', 'How the story begins')}
-      ${save.ending ? row('Ending', '<button type="button" class="sheet-btn" data-do="ending">Watch</button>', 'What the first full win brought') : ''}
       ${row('Start Over', '<button type="button" class="sheet-btn" data-do="reset">Reset Progress</button>', 'Erases every hero, upgrade and discovery')}
       <p class="sheet-status" role="status">${message}</p>
       <input type="file" accept=".json,application/json" hidden/>`,
     credits: () => `
+      ${row('Opening', '<button type="button" class="sheet-btn" data-do="opening">Watch</button>', 'How the story begins')}
+      ${save.ending ? row('Ending', '<button type="button" class="sheet-btn" data-do="ending">Watch</button>', 'What the first full win brought') : ''}
       <div class="credits">
         <h3>Opalescent</h3>
         <p>Version ${__VERSION__}, build ${__BUILD__}</p>
@@ -193,9 +188,6 @@ export function openSettings(save: SaveState, first: SettingsTab = 'game') {
     import: () => {
       if (incoming) { replace(incoming); return; }
       body.querySelector<HTMLInputElement>('input[type=file]')!.click();
-    },
-    report: async (button) => {
-      button.textContent = (await copyText(save.lastReport)) ? 'Copied' : 'Copy Failed';
     },
     opening: () => playOpening(save, () => {
       persistSave(save);

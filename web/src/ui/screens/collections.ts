@@ -16,16 +16,18 @@ import { actName } from '../../numerals';
 import { persistSave, type RunRecord, type SaveState } from '../../progression';
 import { bindViewer, playIdle } from '../artwork';
 import { type Art, catalog, type Category, type Entry } from '../catalog';
-import { el, formatLines } from '../dom';
+import { copyText, el, formatLines } from '../dom';
+import { glossaryHtml } from '../guide';
 import { ultimateBanner } from '../overlays';
 
 const gallery = 'All Artwork';
 const past = 'Runs';
-type Tab = Category | typeof gallery | typeof past;
+const glossary = 'Keywords';
+type Tab = Category | typeof gallery | typeof past | typeof glossary;
 /** Five places to look, each holding the sections that belong together. */
 const groups: Record<string, readonly Tab[]> = {
   Heroes: ['Heroes', 'Abilities', 'Equipment', 'Resolve'],
-  World: ['Enemies', 'Events', 'Locations'],
+  World: ['Enemies', 'Events', 'Locations', glossary],
   Curios: ['Curios'],
   Artwork: [gallery],
   Runs: [past]
@@ -41,7 +43,7 @@ const OUTCOMES = { victory: 'Victory', defeat: 'Defeat', retreat: 'Retreat' } as
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Finished runs, newest first: how each ended, who went and what they carried. */
-function runHistory(runs: readonly RunRecord[], sections: string) {
+function runHistory(runs: readonly RunRecord[], sections: string, report: boolean) {
   if (!runs.length) return `<div class="filters">${sections}</div><div class="runs"><p>Finished runs are kept here</p></div>`;
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
   const wins = runs.filter((r) => r.outcome === 'victory');
@@ -54,7 +56,7 @@ function runHistory(runs: readonly RunRecord[], sections: string) {
     <div class="run-curios">${r.curios.map((id) => `<img src="${small(curioArt(id))}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>
   </li>`).join('');
-  return `<div class="filters">${sections}<span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span></div>
+  return `<div class="filters">${sections}<span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span>${report ? button('report', 'Copy Last Report', 'class="run-report"') : ''}</div>
     <ul class="runs" data-scroll tabindex="0">${rows}</ul>`;
 }
 
@@ -140,7 +142,8 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         `class="tile ${kind} ${fresh(entry) ? 'discovered' : ''}"`);
     }).join('');
     const top = `<header>${button('back', '‹ Menu')}<h1>Collections</h1><div>${tools()}</div></header><nav>${tabs}</nav>`;
-    if (tab === past) return top + runHistory(save.runs, sections);
+    if (tab === past) return top + runHistory(save.runs, sections, !!save.lastReport);
+    if (tab === glossary) return `${top}<div class="filters">${sections}</div><div class="glossary" data-scroll tabindex="0">${glossaryHtml()}</div>`;
     return `${top}
       <div class="filters">${sections}${missing ? '<strong>Missing artwork</strong>' : ''}
         <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>
@@ -280,6 +283,10 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       return inspect(linked);
     }
     if (key === 'hub') return showHero(entry!.id as HeroId);
+    if (key === 'report') {
+      const copy = root.querySelector('.run-report')!;
+      return void copyText(save.lastReport).then((ok) => { copy.textContent = ok ? 'Copied' : 'Copy Failed'; });
+    }
     if (key === 'resolve') {
       const art = viewer ? viewer.list[viewer.index] : entry!.art[0];
       if (!art.outcome || !unlocked(owner(art))) return;

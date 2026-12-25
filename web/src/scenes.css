@@ -261,7 +261,7 @@
     h2 { margin: 0; }
     .pick-filter { min-width: 0; }
     .offer-row { display: flex; justify-content: safe center; gap: 10px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    .offer { flex: none; width: 104px; }
+    .offer { flex: 0 1 104px; min-width: 62px; }
     .run-actions { position: static; flex-wrap: wrap; }
   }
   .leader-kit { display: none; }
