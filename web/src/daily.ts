@@ -8,7 +8,7 @@ import { REWARDS } from './rewards';
 import { type Rng, seededRng } from './rng';
 import type { Curio, DeepId, EventId, RewardId } from './types';
 
-export const DAILY_NAME = 'Today’s Road';
+export const DAILY_NAME = 'Daily Challenge';
 
 export interface DailyPlan {
   day: string;

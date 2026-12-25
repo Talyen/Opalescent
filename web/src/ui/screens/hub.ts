@@ -103,7 +103,7 @@ export function createHubScreen(
   const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['tomes', 'ingots', 'crests'], banner: ['opals'], goals: ['tomes', 'ingots', 'crests', 'opals'] };
   const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}" data-held="${key}" data-amount="${save[key]}">${resourceIcon(key)}<b>${amount(save[key])}</b></span>`).join('');
 
-  const PAGES: readonly (readonly [HubTab, string])[] = [['roster', 'Heroes'], ['banner', 'Summon'], ['goals', 'Goals']];
+  const PAGES: readonly (readonly [HubTab, string])[] = [['roster', 'Heroes'], ['banner', 'Summon'], ['goals', 'Missions']];
   function nav(): string {
     const dots = menuDots(save);
     return PAGES.map(([id, name]) => `<button type="button" class="hub-tab${tab === id ? ' on' : ''}" data-tab="${id}"${dots[id] ? ` aria-label="${name}, something new"` : ''}>${name}${dots[id] ? '<i class="hub-dot"></i>' : ''}</button>`).join('');
@@ -176,20 +176,20 @@ export function createHubScreen(
   function charmPanel(): string {
     const ready = owns(selectedHero) && heroLevel(save, selectedHero) >= CHARM_LEVEL;
     const worn = ready ? save.equippedCharms[selectedHero] : undefined;
-    const rows = CHARMS.map((charm) => {
+    const sorted = [...CHARMS].sort((a, b) => Number(save.ownedCharms.includes(b.id)) - Number(save.ownedCharms.includes(a.id)));
+    const rows = sorted.map((charm) => {
       const { id, name, detail } = charm;
       const owned = save.ownedCharms.includes(id);
       const holder = ROSTER.find((h) => h !== selectedHero && save.equippedCharms[h] === id);
       const wearer = holder && makeHero(holder, 0);
-      return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && ready ? '' : 'disabled'}>
+      return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}${owned ? '' : ' locked'}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && ready ? '' : 'disabled'}>
         <img class="${owned ? '' : 'grayscale'}" src="${small(charmArt(charm))}" alt="" draggable="false"/>
-        <span><strong>${name}</strong>${owned ? formatLines(detail) : ''}</span>
+        <span><strong>${name}${owned ? '' : ` ${iconSvg('lock', { size: 14 })}`}</strong>${owned ? formatLines(detail) : '<small>Found on runs</small>'}</span>
         ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
       </button>`;
     }).join('');
-    return `<div class="hub-charms">${rows}</div>
-      ${!owns(selectedHero) ? '' : !ready ? `<p class="hub-note">A hero can wear a charm from Level ${CHARM_LEVEL}</p>`
-        : CHARMS.every(({ id }) => save.ownedCharms.includes(id)) ? '' : '<p class="hub-note">More are found on runs</p>'}
+    return `${owns(selectedHero) && !ready ? `<p class="hub-note">Unlocks at Level ${CHARM_LEVEL}</p>` : ''}
+      <div class="hub-charms">${rows}</div>
       ${owns(selectedHero) ? '' : action('', '', 0, 'tomes', false)}`;
   }
 
@@ -213,7 +213,8 @@ export function createHubScreen(
 
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
-    return `${track(rankGrowth(selectedHero), rank, 'Rank')}
+    return `${owns(selectedHero) ? `<p class="hub-note">Current Rank: <strong>${rank}</strong> / ${MAX_HERO_RANK}</p>` : ''}
+      ${track(rankGrowth(selectedHero), rank, 'Rank')}
       ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again also raises Rank by 1</p>`}
       ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'crests', rank >= MAX_HERO_RANK)}`;
   }
@@ -509,7 +510,7 @@ export function createHubScreen(
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
         }).join('')}${missing().length > MISSING_SHOWN ? `<span>+${missing().length - MISSING_SHOWN}</span>` : ''}</div>`}
         <div class="hub-pity">
-          <div><p><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${rate}% each</span></p>
+          <div><p><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${activePity}/${PITY_LIMIT}, ${rate}%</span></p>
             <i style="--done:${100 * activePity / PITY_LIMIT}%"></i>
             <p>${isLimited
               ? save.limitedGuaranteed ? `It will be ${featured.name}` : `50% chance it is ${featured.name}`
@@ -582,7 +583,7 @@ export function createHubScreen(
     host.querySelector('#h-play')?.addEventListener('click', setOut);
     bindRoster();
     if (tab === 'goals') bindGoals();
-    host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), chooseHero); });
+    host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), (id) => { if (id) chooseHero(id); }); });
     host.querySelector('#h-look')?.addEventListener('click', () => {
       sound.playToggle();
       save.look = look() === 'woman' ? 'man' : 'woman';

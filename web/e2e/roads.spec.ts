@@ -39,7 +39,7 @@ test('an Ember Road takes a chosen party, pays a win at once and charges nothing
   expect(await kept(page)).toMatchObject({ tomes: 20, run: null, embers: { held: 10 } });
 
   // With too few left, the page says when they return.
-  await expect(page.locator('#r-go')).toHaveText('Ember Roads');
+  await expect(page.locator('#r-go')).toHaveText('Resource Stages');
   await page.locator('#r-go').click();
   await expect(page.locator('#s-embers')).toHaveText(/^10\s*40 in 3 hours$/);
   await page.locator('#s-embers').click();

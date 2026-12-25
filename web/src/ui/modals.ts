@@ -8,7 +8,7 @@ import { heroMeasurements } from '../heroScale';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { curioArt } from '../rewards';
-import { enemySkillCooldown, FINAL_ACT } from '../engine';
+import { enemySkillCooldown, FINAL_ACT, SANITY_MAX } from '../engine';
 import { abilityText, cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
@@ -92,6 +92,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           <div class="profile-health">
             <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
             <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
+            ${u.isHero ? `<div class="profile-sanity" aria-label="Sanity">${iconSvg('brain', { size: ICON_SM, color: 'var(--kw-sanity)' })}<span>${u.sanity} / ${SANITY_MAX}</span></div>` : ''}
           </div>
           ${habit ? `<div class="habit">${highlightKeywords(habit)}</div>` : ''}
           ${u.familyTrait ? `<div class="habit">${highlightKeywords(`${u.familyTrait.name}: ${u.familyTrait.description}`)}</div>` : ''}
@@ -108,7 +109,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
             : ''
         }
         ${abilitiesHtml}
-      </div>`;
+      </div>
+      <button type="button" class="sheet-close profile-close" aria-label="Close">×</button>`;
 
     const reused = profileWrap !== null;
     // Preserve keyboard focus on the browse arrows when cycling combatants.
@@ -140,6 +142,10 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     }
 
     if (!u.isHero) bindEnemyKeywords(profileWrap, engine.fatigueRound);
+    profileWrap.querySelector('.profile-close')?.addEventListener('click', () => {
+      sound.playModalClose();
+      closeProfile();
+    });
     const browseButtons = profileWrap.querySelectorAll<HTMLButtonElement>('.profile-browse button');
     browseButtons.forEach((button, i) => {
       button.addEventListener('click', () => {

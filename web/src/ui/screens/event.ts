@@ -18,7 +18,7 @@ import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { actName, NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
-import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
+import { bindFilter, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
 import { begin, type Mode, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
@@ -68,9 +68,9 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string, showTrait = fa
 const LEADER: EventDefinition = {
   scene: 'gate',
   backdrop: PLACES.gate,
-  heading: () => 'Choose a Leader',
-  continueLabel: 'Set Out',
-  offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Lead', true)),
+  heading: () => 'Starting Hero',
+  continueLabel: 'Start Run',
+  offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Start Run', true)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };
@@ -414,7 +414,7 @@ const SPOILS: EventDefinition = {
 
 const CURIO: EventDefinition = {
   ...SPOILS,
-  heading: () => 'Claim a Curio'
+  heading: () => 'Claim a Relic'
 };
 
 const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
@@ -488,10 +488,12 @@ function partyStrip(engine: CombatEngine, standing = false): string {
     ${engine.heroes
       .map((h) => {
         const dead = h.currentHP <= 0;
+        const hurt = !dead && h.currentHP < h.maxHP;
         const injured = !dead && h.currentHP / Math.max(1, h.maxHP) < 0.5;
+        const strained = !dead && h.sanity < SANITY_MAX;
         const tier = getEffectiveSanityTier(h);
         const condition = conditionText(h);
-        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}${injured ? ' injured' : ''}${h.gilded ? ' gilded' : ''}">
+        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}${hurt ? ' hurt' : ''}${injured ? ' injured' : ''}${strained ? ' strained' : ''}${h.gilded ? ' gilded' : ''}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           ${standing ? `<span class="stander" aria-hidden="true">${heroFigure(h.spritePath)}</span>` : ''}
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
@@ -540,9 +542,11 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
     const el = heroes[i];
     if (!el) return;
     const dead = h.currentHP <= 0;
+    const hurt = !dead && h.currentHP < h.maxHP;
     const injured = !dead && h.currentHP / Math.max(1, h.maxHP) < 0.5;
+    const strained = !dead && h.sanity < SANITY_MAX;
     const tier = getEffectiveSanityTier(h);
-    el.className = `shrine-hero ${dead ? 'fallen' : tier}${injured ? ' injured' : ''}${h.gilded ? ' gilded' : ''}`;
+    el.className = `shrine-hero ${dead ? 'fallen' : tier}${hurt ? ' hurt' : ''}${injured ? ' injured' : ''}${strained ? ' strained' : ''}${h.gilded ? ' gilded' : ''}`;
     const fill = el.querySelector<HTMLElement>('.bar i:first-child');
     const rec = el.querySelector<HTMLElement>('.recovery');
     if (fill) fill.style.width = `${pct(h)}%`;
@@ -560,7 +564,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   const MODES: EventDefinition = {
     scene: 'road',
     backdrop: PLACES.gate,
-    heading: () => 'Choose a Road',
+    heading: () => 'Game Modes',
     continueLabel: 'Set Out',
     offers: () => modeOffers(save),
     choose: (_, id) => (id === 'roads' ? openRoads() : id === 'sanctum' ? openSanctum() : begin(engine, save, id as 'descent' | 'daily')),
@@ -614,8 +618,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       const { health } = after;
       portrait.classList.toggle('changing-hp', health !== h.currentHP);
       const steps = [
-        health !== h.currentHP ? `<i class="health ${health < h.currentHP ? 'loss' : ''}">${h.currentHP} → ${health}</i>` : '',
-        after.sanity !== h.sanity ? `<i class="sanity">${iconSvg('brain', { size: 13 })}${h.sanity} → ${after.sanity}</i>` : ''
+        health !== h.currentHP ? `<i class="health ${health < h.currentHP ? 'loss' : ''}">${h.currentHP}/${h.maxHP} → ${health}</i>` : '',
+        after.sanity !== h.sanity ? `<i class="sanity">${iconSvg('brain', { size: 13 })}${h.sanity}/${SANITY_MAX} → ${after.sanity}</i>` : ''
       ];
       portrait.querySelector('.after')!.innerHTML = steps.join('');
       bar.style.width = `${100 * Math.max(0, health - h.currentHP) / h.maxHP}%`;
@@ -696,7 +700,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
           ? `${summary}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
           : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
-             <button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>${engine.canRerollCurio ? '<button type="button" class="btn-quiet shrine-reroll" id="s-reroll">Reroll</button>' : ''}${showCompanion ? `<button type="button" class="btn-quiet shrine-reroll" id="s-companion">Companion: ${companionLabel}</button>` : ''}`}
+             ${gathered
+               ? `<div class="leader-actions">${showCompanion ? `<button type="button" class="hub-chip" id="s-companion">First Recruit: ${companionLabel}</button>` : ''}<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button></div>`
+               : `<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>${engine.canRerollCurio ? '<button type="button" class="btn-quiet shrine-reroll" id="s-reroll">Reroll</button>' : ''}`}`}
       </div>
     </div>`;
 
@@ -709,7 +715,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       sound.playModal();
       openEmbers(save);
     });
-    host.querySelector('.shrine-cap .btn')!.addEventListener('click', () => {
+    host.querySelector<HTMLButtonElement>('#s-confirm, #s-go')!.addEventListener('click', () => {
       commit();
       if (result || offers[selected].unavailable) event.finish(engine);
       else event.choose(engine, offers[selected].id);
@@ -723,11 +729,18 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       sound.playModal();
       const selectedLeader = offers[selected]?.id as HeroId | undefined;
       const choices = engine.ownedRoster.filter((id) => id !== selectedLeader);
-      openRoster(save, crowded(inOrder(save, choices, true)), engine.swornCompanionId ?? choices[0], () => sound.playTab(), (id) => {
-        sound.playCardSelect();
-        engine.setSwornCompanion(engine.swornCompanionId === id ? null : id);
-        btn.textContent = `Companion: ${engine.swornCompanionId ? makeHero(engine.swornCompanionId, 0).name : 'Random'}`;
-      });
+      openRoster(
+        save,
+        crowded(inOrder(save, choices, true)),
+        engine.swornCompanionId ?? null,
+        () => sound.playTab(),
+        (id) => {
+          sound.playCardSelect();
+          engine.setSwornCompanion(id);
+          btn.textContent = `First Recruit: ${engine.swornCompanionId ? makeHero(engine.swornCompanionId, 0).name : 'Random'}`;
+        },
+        { title: 'First Recruit', subtitle: 'Guaranteed to appear in your first recruit offer', allowRandom: true }
+      );
     });
     if (result) return;
 
@@ -830,7 +843,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
       // The menu, the Embers purse and the filters answer for themselves.
       if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu, #s-embers, .pick-filter button')) { e.target.click(); return; }
-      host.querySelector<HTMLButtonElement>('.shrine-cap .btn')?.click();
+      host.querySelector<HTMLButtonElement>('#s-confirm, #s-go')?.click();
       return;
     }
     if (engine.choiceResult) return;
@@ -855,7 +868,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         // Preserve the won battlefield and the original offers as the next battle loads.
         scene = event.backdrop ?? battleBackdrop();
         offers = event.offers(engine);
-        gathered = event === LEADER && crowded(engine.heroOffers).length > COMPANY;
+        gathered = event === LEADER;
         if (gathered) offers = crowded(inOrder(save, engine.heroOffers, true)).map((id) => offers.find((o) => o.id === id)!);
         selected = 0;
       }

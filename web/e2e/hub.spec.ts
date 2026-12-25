@@ -44,7 +44,7 @@ test('hub lets the player inspect roster, level up, pull on banner, and descend 
 
   // Play from Heroes and choose Flora as leader.
   await page.locator('#h-play').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await page.locator('.offer[data-id="hero_flora"]').click();
   await expect(page.locator('#offer-detail')).toContainText('Guiding Flame');
   await page.locator('#s-confirm').click();
@@ -155,7 +155,7 @@ test('a finished run leaves its rewards to claim, and dots lead to them and go o
     engine.screen = 'camp';
     engine.abandonRun();
   });
-  await expect(page.locator('.result-spoils')).toContainText('to claim on Goals');
+  await expect(page.locator('.result-spoils')).toContainText('to claim on Missions');
   await expect(page.locator('.result-opened strong')).toContainText(['Iron Rose', 'The Mirror Altar']);
   await expect(page.locator('#r-goals .hub-dot')).toBeVisible();
   await page.locator('#r-goals').click();
@@ -515,7 +515,7 @@ test('the featured hero can be tried first, and the first win leaves Opals to cl
   await page.locator('#h-trial').click();
   await waitForPlayerTurn(page);
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.endBattle(true));
-  await expect(page.locator('.result')).toContainText('40 Opals to claim on Goals');
+  await expect(page.locator('.result')).toContainText('40 Opals to claim on Missions');
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('opalescent_save_v1')!));
   expect([kept.run, kept.runs, kept.opals]).toEqual([null, [], 160]);
   await page.locator('#r-goals').click();

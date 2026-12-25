@@ -23,7 +23,8 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
     host.innerHTML = `<div class="screen roads">
       ${painting(current.art, 'key')}
       <div class="dark"></div>
-      <button type="button" class="hub-tab screen-back" id="s-menu">‹ Roads</button>
+      <button type="button" class="hub-tab screen-back" id="s-menu">‹ Modes</button>
+      <h1 class="roads-title z">${SANCTUM_NAME}</h1>
       <div class="roads-page z">
         <nav class="roads-places" aria-label="${SANCTUM_NAME}">${stages.map((s) => {
           const done = progress.cleared.includes(s.stage);
@@ -36,10 +37,10 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         <div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
-            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small><span class="roads-swap">Swap</span></button>`;
         }).join('')}</div>
         <section class="roads-plan">
-          <p class="hub-note">${current.rule}</p>
+          <p class="roads-rule">${current.rule}</p>
           <p class="roads-pay" aria-live="polite">${
             cleared
               ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'} (Gold in ${GOLD_ROUNDS}, Silver in ${SILVER_ROUNDS})`
@@ -67,6 +68,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
       const seat = Number(dataset.seat);
       sound.playModal();
       openRoster(save, crowded(inOrder(save, save.ownedHeroes, true)), party[seat], () => sound.playTab(), (id) => {
+        if (!id) return;
         sound.playCardSelect();
         const at = party.indexOf(id);
         if (at >= 0) party[at] = party[seat];
@@ -77,7 +79,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         persist();
         render();
         host.querySelector<HTMLButtonElement>(`[data-seat="${seat}"]`)?.focus({ preventScroll: true });
-      });
+      }, { title: 'Swap Hero' });
     });
     press('#r-out', () => {
       sound.playDepart();

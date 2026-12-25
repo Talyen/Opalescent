@@ -107,6 +107,7 @@ export function catalog(journal: Journal) {
     entry.details.push(['Effect', outcome.desc], ['Resolve', outcome.subtitle]);
   }
   for (const charm of CHARMS) {
+    if (charm.artId) continue;
     const entry = add(charm.id, 'Equipment', charm.name, 'Shared charm', 'Earn from a run or boss chest');
     entry.art.push({ path: charmArt(charm), name: charm.name, owner: charm.id });
     entry.details.push(['Effect', charm.detail]);

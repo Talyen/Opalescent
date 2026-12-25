@@ -29,7 +29,7 @@ test('a new player’s first Play tells the story and ends on their first cut', 
   await expect(page.locator('#story-next')).toBeFocused();
   await page.waitForTimeout(400);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   expect(await page.evaluate(seen)).toBe(true);
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_morrow');
   await expect(page.locator('.offer.sel img').first()).toHaveAttribute('src', /hero_morrow_man/);
@@ -37,7 +37,7 @@ test('a new player’s first Play tells the story and ends on their first cut', 
   // Only once.
   await open(page, '', { opening: true });
   await page.locator('#t-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
 });
 
 test('the opening can be skipped, and watched again from Settings without starting a run', async ({ page }) => {
@@ -46,7 +46,7 @@ test('the opening can be skipped, and watched again from Settings without starti
   await page.locator('#t-go').click();
   await expect(page.locator('.opening-story')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await open(page);
   await page.locator('#t-settings').click();
   await page.locator('[data-tab="progress"]').click();
@@ -79,7 +79,7 @@ test('Go on Goals opens a new game with its story, and leads to a run while Toda
   await page.locator('[data-way="battle"]').click();
   await expect(page.locator('.opening-story')).toBeVisible();
   await page.locator('#story-skip').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
 
   await page.evaluate(() => {
     const taken = ['battle', 'level', 'weapon', 'summon', 'charm', 'form'].map((id) => `step:${id}`);
@@ -88,7 +88,7 @@ test('Go on Goals opens a new game with its story, and leads to a run while Toda
   await open(page, '', { opening: true });
   await page.locator('#t-goals').click();
   await page.locator('[data-way="road"]').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
 });
 
 test('the first full win tells the ending once, then shows its result', async ({ page }) => {

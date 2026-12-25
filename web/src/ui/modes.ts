@@ -38,8 +38,8 @@ export function modeOffers(save: SaveState) {
   const best = save.daily.day === plan.day ? save.daily.rounds : null;
   const cards: { id: Mode; title: string; art: string; cta: string; detail: string }[] = [
     {
-      id: 'descent', title: 'The Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Set Out',
-      detail: save.run ? runLine(save.run) : 'Three acts with a party you gather\nEach boss guards a weekly chest'
+      id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run',
+      detail: save.run ? runLine(save.run) : 'Three-act roguelike run with a recruited party\nEach boss guards a weekly chest'
     },
     {
       id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Set Out',
@@ -47,8 +47,8 @@ export function modeOffers(save: SaveState) {
         ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : `First win today: ${DAILY_PRIZE.tomes} Tomes and ${DAILY_PRIZE.crests} Crests`}`
     },
     {
-      id: 'roads', title: 'Ember Roads', art: EMBER_ROADS.stacks.art, cta: 'Choose',
-      detail: 'One battle with heroes you choose\nSpend Embers for Tomes, Ingots or Crests'
+      id: 'roads', title: 'Resource Stages', art: EMBER_ROADS.stacks.art, cta: 'Choose',
+      detail: 'One battle with your chosen squad\nSpend Embers for Tomes, Ingots or Crests'
     }
   ];
   if (sanctumOpen(save)) {

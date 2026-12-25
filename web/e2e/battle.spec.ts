@@ -146,7 +146,7 @@ test('Escape opens the pause menu, and Abandon Run asks once, then ends the run'
   await expect(page.locator('.result-center > b')).toHaveText('Defeat');
   expect((await state(page)).busy).toBe(false);
   await page.locator('#r-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   expect((await state(page)).enemies).toEqual([]);
   await expect(page.locator('#m-abandon')).toBeHidden();
 });

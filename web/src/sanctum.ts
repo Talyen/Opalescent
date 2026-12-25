@@ -113,7 +113,7 @@ const ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[
   ]
 ];
 
-export const SANCTUM_NAME = 'The Sanctum';
+export const SANCTUM_NAME = 'Weekly Trials';
 
 export const sanctumOpen = (save: SaveState) => save.clearedActs.includes(3);
 

@@ -8,7 +8,7 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
   await expect(page.locator('#t-go')).toBeVisible();
 
   await page.locator('#t-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await expect(page.locator('.screen.shrine .offer')).toHaveCount(5);
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_morrow');
   await expect(page.locator('#s-confirm')).toHaveText('Lead');
@@ -29,7 +29,7 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
 test('Enter plays, leads and sets out from the title without casting in the first battle', async ({ page }) => {
   await open(page);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.keyboard.press('Enter');

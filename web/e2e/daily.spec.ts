@@ -6,10 +6,10 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   });
   await open(page);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Road');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Game Modes');
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'descent');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
@@ -19,7 +19,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#offer-detail')).toContainText('First win today: 5 Tomes and 10 Crests');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Today’s Road');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Daily Challenge');
   await page.locator('.offer').first().click();
   await page.locator('#s-confirm').click();
   const party = await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id));
@@ -45,7 +45,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   // Its prize waits on Goals.
   await page.locator('#r-goals').click();
   await page.locator('[data-goals="daily"]').click();
-  const prize = page.locator('.goal-rows li', { hasText: 'Win Today’s Road' });
+  const prize = page.locator('.goal-rows li', { hasText: 'Win Daily Challenge' });
   await expect(prize).toContainText('10');
   await prize.locator('.goal-claim').click();
   await expect(prize.locator('.goal-check')).toBeVisible();

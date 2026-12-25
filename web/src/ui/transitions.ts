@@ -6,7 +6,7 @@ import { reducedMotion } from '../settings';
 /** Deeper, back out, on the same ground, or the end of a run. */
 export type Passage = 'forward' | 'back' | 'same' | 'end';
 
-const LENGTH: Record<Passage, number> = { forward: 760, back: 520, same: 420, end: 1150 };
+const LENGTH: Record<Passage, number> = { forward: 560, back: 380, same: 320, end: 900 };
 /** The most a leaving screen waits for the next painting. */
 const PATIENCE = 500;
 const SETTLE = 'cubic-bezier(.16, .84, .3, 1)';
@@ -175,11 +175,16 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
     // The words go first, so the picture is alone by the time it moves.
     for (const part of oldWords) move(part, [{ opacity: getComputedStyle(part).opacity }, { opacity: 0 }], { duration: kind === 'end' ? 320 : 150, easing: 'ease-out' });
     const place = next ? painting(next) : null;
-    const arrival = [ready];
+    const arrival: Promise<unknown>[] = [ready];
     if (place) {
       const image = new Image();
       image.src = place;
       arrival.push(image.decode().catch(() => undefined));
+    }
+    if (next) {
+      for (const fp of next.querySelectorAll<HTMLElementTagNameMap['full-painting']>('full-painting')) {
+        if (fp.shown) arrival.push(fp.shown);
+      }
     }
     const nextWords = next ? words(next) : battleLayers;
     const hush = nextWords.map((part) => move(part, [{ opacity: 0 }, { opacity: 0 }], { duration: 10_000 }));
@@ -218,9 +223,9 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
     // A cancelled animation never finishes, so the clean-up below must not wait for one.
     for (const still of hush) still.cancel();
     running = running.filter((animation) => !hush.includes(animation));
-    const pause = { forward: 0.62, back: 0.3, same: 0.35, end: 0.72 }[kind] * duration;
+    const pause = { forward: 0.56, back: 0.28, same: 0.3, end: 0.68 }[kind] * duration;
     for (const part of nextWords) {
-      move(part, [{ opacity: 0, offset: 0 }], { duration: 300, delay: pause, easing: 'ease-out', fill: 'backwards' });
+      move(part, [{ opacity: 0, translate: '0 8px', offset: 0 }, { opacity: 1, translate: '0 0' }], { duration: 280, delay: pause, easing: SETTLE, fill: 'backwards' });
       // Its own entrance waits until it can be seen.
       for (const entrance of part.getAnimations({ subtree: true })) {
         if (entrance instanceof CSSAnimation && entrance.timeline instanceof DocumentTimeline && entrance.effect?.getComputedTiming().iterations !== Infinity) entrance.currentTime = -pause;

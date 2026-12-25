@@ -29,10 +29,11 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     host.innerHTML = `<div class="screen roads">
       ${painting(road.art, 'key')}
       <div class="dark"></div>
-      <button type="button" class="hub-tab screen-back" id="s-menu">‹ ${from === 'hub' ? 'Heroes' : 'Roads'}</button>
+      <button type="button" class="hub-tab screen-back" id="s-menu">‹ ${from === 'hub' ? 'Heroes' : 'Modes'}</button>
+      <h1 class="roads-title z">Resource Stages</h1>
       ${embersPurse(save)}
       <div class="roads-page z">
-        <nav class="roads-places" aria-label="Ember Roads">${ROAD_IDS.map((id) => {
+        <nav class="roads-places" aria-label="Resource Stages">${ROAD_IDS.map((id) => {
           const { name: place, item } = EMBER_ROADS[id];
           return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
             ${resourceIcon(item, 30)}<span>${place}<small>${amount(save[item])} ${RESOURCES[item].name} held</small></span></button>`;
@@ -40,17 +41,25 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
         <div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
-            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small><span class="roads-swap">Swap</span></button>`;
         }).join('')}</div>
         <section class="roads-plan">
-          <div class="roads-choice" role="group" aria-label="Tier">${NUMERALS.map((numeral, i) => {
-            const open = tierOpen(save, i + 1);
-            return `<button type="button" class="hub-chip${plan.tier === i + 1 ? ' sel' : ''}" data-tier="${i + 1}" aria-pressed="${plan.tier === i + 1}"${open ? '' : ` disabled aria-label="Tier ${numeral}, opens after Act ${numeral}"`}>
-              Tier ${numeral}<small>${open ? `${TIER_PAY[i]} ${name}` : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;
-          }).join('')}</div>
-          <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
-            `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
+          <div class="roads-group">
+            <span class="roads-label">Difficulty</span>
+            <div class="roads-choice" role="group" aria-label="Tier">${NUMERALS.map((numeral, i) => {
+              const open = tierOpen(save, i + 1);
+              const active = open && plan.tier === i + 1;
+              return `<button type="button" class="hub-chip${active ? ' sel' : ''}" data-tier="${i + 1}" aria-pressed="${active}"${open ? '' : ` disabled aria-label="Tier ${numeral}, opens after Act ${numeral}"`}>
+                Tier ${numeral}<small>${open ? `${TIER_PAY[i]} ${name}` : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;
+            }).join('')}</div>
+          </div>
+          <div class="roads-group">
+            <span class="roads-label">Reward Multiplier</span>
+            <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
+              `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
+          </div>
           <p class="roads-pay" aria-live="polite">${resourceIcon(road.item, 34)}<strong>+${roadPay(plan)}</strong> ${name}</p>
+          ${tierOpen(save, plan.tier) ? '' : `<p class="roads-lock">${iconSvg('lock', { size: 16 })} Clear Act ${NUMERALS[plan.tier - 1]} in Descent to unlock Tier ${NUMERALS[plan.tier - 1]}</p>`}
           <footer>
             <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers<small>${short > 0 ? `${amount(short)} more needed` : 'Only if you win'}</small></span></span>
             <button type="button" class="btn" id="r-out"${ready ? '' : ' disabled'}>Set Out</button>
@@ -70,7 +79,11 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     press('[data-seat]', ({ dataset }) => {
       const seat = Number(dataset.seat);
       sound.playModal();
-      openRoster(save, crowded(inOrder(save, save.ownedHeroes, true)), plan.party[seat], () => sound.playTab(), (id) => { sound.playCardSelect(); seatHero(seat, id); });
+      openRoster(save, crowded(inOrder(save, save.ownedHeroes, true)), plan.party[seat], () => sound.playTab(), (id) => {
+        if (!id) return;
+        sound.playCardSelect();
+        seatHero(seat, id);
+      }, { title: 'Swap Hero' });
     });
     press('#r-out', () => {
       if (!tierOpen(save, plan.tier) || !roadAfforded(save, plan)) return;

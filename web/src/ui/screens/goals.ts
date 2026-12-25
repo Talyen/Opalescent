@@ -22,7 +22,7 @@ export type GoalTab = 'steps' | 'daily' | 'weekly' | 'feats';
 /** Where an unfinished goal sends the player. */
 export type Way = StepId | 'play' | 'trial';
 
-const TABS: Record<GoalTab, string> = { steps: 'First Steps', daily: 'Today', weekly: 'This Week', feats: 'Achievements' };
+const TABS: Record<GoalTab, string> = { steps: 'Beginner', daily: 'Daily', weekly: 'Weekly', feats: 'Achievements' };
 /** First Steps shows what can be claimed and only the next few to do. */
 const STEPS_AHEAD = 3;
 
@@ -64,7 +64,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
   const { ready } = save.claims;
   const act = (row: Pick<Row, 'claim' | 'done' | 'way'>) =>
     row.claim ? `<button type="button" class="btn goal-claim" data-claim="${ready.indexOf(row.claim)}">Claim</button>`
-      : row.done ? DONE : row.way ? `<button type="button" class="hub-chip goal-go" data-way="${row.way}">Go</button>` : '';
+      : row.done ? DONE : row.way ? `<button type="button" class="hub-chip goal-go" data-way="${row.way}">Go ›</button>` : '';
   const line = (row: Row) => `<li class="${row.claim ? 'ready' : row.done ? 'done' : ''}">
     ${row.art ? `<full-painting src="${small(row.art)}"></full-painting>` : ''}
     <div><b>${row.title}</b>${row.note ? `<small>${row.note}</small>` : ''}${row.face ?? ''}${
@@ -95,8 +95,10 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
         return { title, art: goalArt(save, id, now), pay, claim, way: id };
       });
       const due = rows.filter((row) => row.claim);
-      return head(`${STEPS.filter(({ id }) => claimed(save, `step:${id}`)).length} of ${STEPS.length} claimed`)
-        + list([...due, ...rows.filter((row) => !row.claim).slice(0, STEPS_AHEAD)]);
+      const shown = [...due, ...rows.filter((row) => !row.claim).slice(0, STEPS_AHEAD)];
+      const doneCount = STEPS.filter(({ id }) => claimed(save, `step:${id}`)).length;
+      const more = rows.length - shown.length;
+      return head(`${doneCount} of ${STEPS.length} claimed${more > 0 ? `, ${more} more ahead` : ''}`) + list(shown);
     },
     daily: () => {
       const won = save.daily.day === today(now) && save.daily.rounds !== null;
@@ -125,7 +127,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
         return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${met ? '' : ' unmet'}">
           <img src="${portraitPath}" alt="${met ? name : ''}" draggable="false"/><div><b>${actName(i + 1)} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
       }).join('');
-      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, goal('boss'), leaders, trial, ...deeps])}<ul class="goal-bosses">${bosses}</ul>`;
+      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, goal('boss'), leaders, trial, ...deeps])}<h3 class="goal-subhead">Weekly Boss Chests</h3><ul class="goal-bosses">${bosses}</ul>`;
     },
     feats: () => {
       const rows = ACHIEVEMENTS.map(({ id, name, how, art, opens, steps }): Row & { rank: number } => {
@@ -139,7 +141,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
   };
 
   return `<div class="hub-goals">
-    <nav class="goal-tabs" aria-label="Goals">${goalTabs(save).map((id) => {
+    <nav class="goal-tabs" aria-label="Missions">${goalTabs(save).map((id) => {
       const due = ready.some((c) => tabOf(c) === id);
       return `<button type="button" class="${id === tab ? 'on' : ''}" data-goals="${id}" aria-pressed="${id === tab}"${due ? ` aria-label="${TABS[id]}, something to claim"` : ''}>${TABS[id]}${due ? '<i class="hub-dot"></i>' : ''}</button>`;
     }).join('')}</nav>

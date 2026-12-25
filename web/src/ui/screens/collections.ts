@@ -115,7 +115,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     return `<span class="piece-name">${name}${lock}${fresh(entry) ? '<i aria-label="New">✦</i>' : ''}</span>`;
   }
   function tools() {
-    if (!import.meta.env.DEV) return '';
+    if (!import.meta.env.DEV || new URLSearchParams(location.search).has('clean')) return '';
     return `${button('dev', override ? `QA: ${override}` : 'QA', `aria-expanded="${dev}"`)}
       ${dev ? `<aside class="qa panel">
         ${button('all', 'Unlock All')}${button('none', 'Lock All')}${button('actual', 'Use Actual Progress')}

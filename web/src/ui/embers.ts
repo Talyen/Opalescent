@@ -19,7 +19,7 @@ function wait(ms: number): string {
 export function embersPurse(save: SaveState, now = Date.now()): string {
   const { held } = embersAt(save.embers, now);
   const back = held >= ROAD_EMBERS ? '' : `<small>${ROAD_EMBERS} in ${wait(embersIn(save.embers, ROAD_EMBERS, now))}</small>`;
-  return `<button type="button" class="embers-purse" id="s-embers" aria-label="${amount(held)} Embers">${embersIcon()}<b>${amount(held)}</b>${back}</button>`;
+  return `<button type="button" class="embers-purse" id="s-embers" aria-label="${amount(held)} of ${amount(EMBERS_CAP)} Embers">${embersIcon()}<b>${amount(held)}</b><small>/ ${amount(EMBERS_CAP)}</small>${back}</button>`;
 }
 
 export function openEmbers(save: SaveState, now = Date.now()) {
@@ -31,9 +31,9 @@ export function openEmbers(save: SaveState, now = Date.now()) {
     ['Each reward', `${ROAD_EMBERS} Embers`]
   ];
   const rules = [
-    'Embers are spent on Ember Roads, for Tomes, Ingots or Crests.',
+    'Embers are spent on Resource Stages, for Tomes, Ingots or Crests.',
     'Only a win spends them.',
-    'The Descent, Today’s Road and trials never need them.'
+    'Descent, Daily Challenge and Weekly Trials never need them.'
   ];
   openDialog({
     label: 'Embers',

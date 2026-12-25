@@ -60,18 +60,46 @@ export function bindFilter(host: ParentNode, save: SaveState, tiles: () => Itera
   });
 }
 
-/** Every hero at once, for when they no longer fit down the side. */
-export function openRoster(save: SaveState, ids: readonly HeroId[], selected: HeroId, chose: () => void, pick: (id: HeroId) => void) {
+export interface RosterPickerOptions {
+  title?: string;
+  subtitle?: string;
+  allowRandom?: boolean;
+}
+
+/** Every hero at once, for when they no longer fit down the side, or picking a First Recruit / party seat. */
+export function openRoster(
+  save: SaveState,
+  ids: readonly HeroId[],
+  selected: HeroId | null,
+  chose: () => void,
+  pick: (id: HeroId | null) => void,
+  options: RosterPickerOptions = {}
+) {
+  const title = options.title ?? 'Heroes';
+  const randomTile = options.allowRandom
+    ? `<button type="button" class="pick pick-random${selected === null ? ' sel' : ''}" data-pick=""${selected === null ? ' data-autofocus' : ''}>
+        <span class="pick-random-icon">${iconSvg('sparkles', { size: 36, color: 'var(--opal)' })}</span>
+        <span>Random</span>
+      </button>`
+    : '';
   const dialog = openDialog({
-    label: 'All Heroes',
+    label: title,
     html: `<section class="sheet solo roster-sheet z">
-      <header><h2>Heroes</h2>${filterChips(save, ids, true)}</header>
-      <div class="sheet-body"><div class="picks">${ids.map((id) => `<button type="button" class="pick${id === selected ? ' sel' : ''}${save.ownedHeroes.includes(id) ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-pick="${id}"${id === selected ? ' data-autofocus' : ''}>${heroTile(save, id, heroDot(save, id))}</button>`).join('')}</div></div>
+      <header>
+        <div><h2>${title}</h2>${options.subtitle ? `<p class="sheet-note">${options.subtitle}</p>` : ''}</div>
+        ${filterChips(save, ids, !options.allowRandom)}
+      </header>
+      <div class="sheet-body"><div class="picks">${randomTile}${ids.map((id) => `<button type="button" class="pick${id === selected ? ' sel' : ''}${save.ownedHeroes.includes(id) ? '' : ' locked'}${isGilded(save, id) ? ' gilded' : ''}" data-pick="${id}"${id === selected ? ' data-autofocus' : ''}>${heroTile(save, id, !options.allowRandom && heroDot(save, id))}</button>`).join('')}</div></div>
       <button type="button" class="sheet-close" data-close aria-label="Close">×</button>
     </section>`
   });
-  const tiles = () => dialog.wrap.querySelectorAll<HTMLElement>('.pick');
-  bindFilter(dialog.wrap, save, tiles, (tile) => tile.dataset.pick as HeroId, chose);
-  for (const tile of tiles()) tile.addEventListener('click', () => { dialog.close(); pick(tile.dataset.pick as HeroId); });
+  const heroTiles = () => dialog.wrap.querySelectorAll<HTMLElement>('.pick:not(.pick-random)');
+  bindFilter(dialog.wrap, save, heroTiles, (tile) => tile.dataset.pick as HeroId, chose);
+  for (const tile of dialog.wrap.querySelectorAll<HTMLElement>('.pick')) {
+    tile.addEventListener('click', () => {
+      dialog.close();
+      pick((tile.dataset.pick || null) as HeroId | null);
+    });
+  }
   dialog.wrap.querySelector('.pick.sel')?.scrollIntoView({ block: 'center' });
 }

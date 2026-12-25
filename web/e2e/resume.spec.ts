@@ -5,7 +5,7 @@ test('a run survives a reload, and can be continued from the title or abandoned 
   await expect(page.locator('.title-run')).toHaveCount(0);
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Enter');
-    if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Morrow Leads' : 'Choose a Leader');
+    if (i < 2) await expect(page.locator('.shrine-cap h2')).toHaveText(i ? 'Morrow Leads' : 'Starting Hero');
   }
   await waitForPlayerTurn(page, 'hero_morrow');
   const opening = await state(page);

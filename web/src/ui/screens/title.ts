@@ -3,7 +3,7 @@ import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
-import type { SaveState } from '../../progression';
+import { dailyOpen, type SaveState } from '../../progression';
 import { heroArt, type HeroId, painting } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
@@ -39,9 +39,10 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
         <h1>Opalescent</h1>
         <div class="actions">
           <button type="button" class="btn" id="t-go"${run ? ' aria-describedby="t-run"' : ''}>${run ? 'Continue' : 'Play'}</button>
+          ${run && dailyOpen(save) ? '<button type="button" class="btn btn-quiet" id="t-modes">Modes</button>' : ''}
           <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${dots.roster ? READY : ''}</button>
           <button type="button" class="btn btn-quiet" id="t-summon">Summon${dots.banner ? READY : ''}</button>
-          <button type="button" class="btn btn-quiet" id="t-goals">Goals${dots.goals ? READY : ''}</button>
+          <button type="button" class="btn btn-quiet" id="t-goals">Missions${dots.goals ? READY : ''}</button>
           <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
         </div>
         ${run ? `<p class="title-run" id="t-run">${runLine(run)}</p>` : ''}
@@ -70,6 +71,12 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
         persist();
         play(engine, save);
       });
+    });
+    host.querySelector('#t-modes')?.addEventListener('click', () => {
+      enterLandscape();
+      sound.unlock();
+      sound.playTab();
+      engine.openModes();
     });
     host.querySelector('#t-settings')!.addEventListener('click', () => {
       sound.unlock();
