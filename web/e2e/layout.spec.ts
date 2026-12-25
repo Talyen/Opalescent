@@ -128,6 +128,33 @@ test('every choice keeps its words clear of the action button and the party', as
   }
 });
 
+test('a tall window shows every choice whole, with its words, above the party and the action', async ({ page }) => {
+  for (const query of ['?route=1&seed=1', '?event=1', '?camp=1', '?spoils=1']) {
+    await open(page, query);
+    for (const [width, height] of [[500, 900], [844, 700], [900, 1200]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => {
+        const floor = Math.min(...['#s-confirm', '.shrine-hero img'].map((below) => document.querySelector(below)!.getBoundingClientRect().top));
+        return [...document.querySelectorAll('.offer')].flatMap((offer) => {
+          const card = offer.getBoundingClientRect();
+          const words = offer.querySelector('.offer-text')!.getBoundingClientRect();
+          const whole = card.left >= 0 && card.right <= innerWidth && card.bottom <= floor;
+          return whole && words.height > 0 && words.top >= card.top && words.bottom <= card.bottom && words.right <= card.right ? [] : [offer.getAttribute('aria-label')];
+        });
+      }), `${query} ${width}x${height}`).toEqual([]);
+    }
+  }
+});
+
+test('Pause shows how the party stands', async ({ page }) => {
+  await open(page, '?battle=1&seed=42');
+  await page.evaluate(() => { window.__OPALESCENT_ENGINE__.heroes[0].currentHP = 5; });
+  await page.keyboard.press('Escape');
+  const { name, max } = await page.evaluate(() => { const [h] = window.__OPALESCENT_ENGINE__.heroes; return { name: h.name, max: h.maxHP }; });
+  await expect(page.locator('.pause-party li').first()).toContainText(name);
+  await expect(page.locator('.pause-party li').first()).toContainText(`5/${max} Health`);
+});
+
 test('what spoils would change stays clear of everything else', async ({ page }) => {
   await open(page, '?spoils=1');
   await page.evaluate(() => { for (const h of window.__OPALESCENT_ENGINE__.heroes) { h.currentHP -= 4; h.sanity = 4; } });

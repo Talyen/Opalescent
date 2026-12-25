@@ -72,7 +72,7 @@ function leaderOffer(engine: CombatEngine, id: HeroId): EventOffer {
   const { leaderTrait: trait } = hero;
   return {
     ...heroOffer(engine, id, 'Start Run'),
-    page: `<strong class="offer-name">${hero.name}</strong>${formatLines(`${HERO_ROLES[id]}\n${hero.maxHP} Health, ${hero.speed} Speed`)}
+    page: `<strong class="offer-name">${hero.name}</strong>${formatLines(HERO_ROLES[id])}<div class="leader-stats">${formatLines(`${hero.maxHP} Health, ${hero.speed} Speed`)}</div>
       <ul class="leader-kit">${hero.abilities.map((ability) => `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>
       ${trait ? `<div class="leader-trait"><strong>Leader: ${trait.name}</strong>${formatLines(trait.description)}</div>` : ''}`
   };

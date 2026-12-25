@@ -198,6 +198,8 @@
 }
 .collections .enlarge { width: 100%; flex: 1; min-height: 0; cursor: zoom-in; }
 .collections .enlarge { border: none; }
+/* The one figure on the page stands as tall as the page allows. */
+.collections .exhibit .hero-frame > :is(img, canvas) { --body: min(84cqh, 116cqw); top: calc(97% + var(--body) * var(--dy)); }
 .collections .exhibit div { display: flex; gap: 12px; }
 .collections article {
   overflow: auto;

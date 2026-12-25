@@ -147,7 +147,7 @@ export function catalog(journal: Journal) {
   }
   const visits: Record<string, string> = {
     [PLACES.gate]: 'Choose a leader', [PLACES.camp]: 'Rest at a Camp', [PLACES.loft]: 'Visit Heroes',
-    [PLACES.hall]: 'Visit Goals', [PLACES.archive]: 'Open Collections', [STACKS]: 'Fight in The Whispering Stacks'
+    [PLACES.hall]: 'Visit Missions', [PLACES.archive]: 'Open Collections', [STACKS]: 'Fight in The Whispering Stacks'
   };
   for (const path of [...Object.values(PLACES), ...LANDSCAPES]) {
     const entry = add(path, 'Locations', locationName(path), path in visits && path !== STACKS ? 'Haven' : 'Battlefield',

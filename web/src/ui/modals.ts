@@ -203,8 +203,12 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
             ${started ? '<button type="button" class="danger" id="m-abandon">Abandon Run</button>' : ''}
           </div>
         </div>
-        ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
+        <div class="pause-side">
+          <ul class="pause-party" aria-label="Party">${engine.heroes.map((h) =>
+            `<li${h.currentHP <= 0 ? ' class="fallen"' : ''}><img src="${h.portraitPath}" alt="" draggable="false"/><b>${h.name}</b><span>${h.currentHP <= 0 ? 'Fallen' : formatLines(`${h.currentHP}/${h.maxHP} Health\n${h.sanity}/${SANITY_MAX} Sanity`)}</span></li>`).join('')}</ul>
+          ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
           `<li><img src="${small(c.art)}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
+        </div>
       </section>`
     });
     const { wrap } = menu;

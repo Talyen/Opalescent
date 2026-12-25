@@ -1,66 +1,95 @@
-/* The one layout of a run's choices in a wide window: where you are at top left, the choices in the middle with their
-   effects beside them, the party at bottom left and the action at bottom right. Each place only changes how the choices
-   stand. Taller windows keep the cards in styles.css and scenes.css. */
+/* The one layout of a run's choices: where you are at top left, the choices in the middle with their effects beside
+   them, the party at bottom left and the action at bottom right. Each place only changes how the choices stand.
+   A wide window sets them side by side. A taller one stacks them, and gives the action a row of its own. */
+.screen.shrine {
+  /* Words never shrink below what a hand-held screen can carry. */
+  --z: max(var(--pick-scale), .72);
+  --dock: 122px;
+  --side: max(40px, env(safe-area-inset-left) / var(--z), env(safe-area-inset-right) / var(--z));
+}
+.screen.shrine .z { zoom: var(--z); }
+
+/* ---------- The party, in one place for the whole run ---------- */
+.screen.shrine .shrine-party {
+  inset: auto 0 0;
+  translate: none;
+  height: var(--dock);
+  padding: 0 var(--side) 8px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 26px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 88%, transparent) 40%, var(--ink-deep));
+}
+.screen.shrine .shrine-party:not(:has(button)) { display: none; }
+.screen.shrine .shrine-hero { display: grid; grid-template: 1fr auto auto 1fr / 66px; gap: 5px 12px; align-items: center; justify-items: start; text-align: left; }
+.screen.shrine .shrine-hero.told { grid-template-columns: 66px 118px; }
+.screen.shrine .shrine-hero img { grid-row: 1 / -1; width: 66px; height: 80px; }
+.screen.shrine .shrine-hero :is(.bar, .after) { display: none; }
+.screen.shrine .shrine-hero.told .bar { display: flex; grid-area: 2 / 2; width: 100%; }
+.screen.shrine .shrine-hero.told .after { display: flex; grid-area: 3 / 2; width: auto; height: auto; margin: 0; transform: none; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; font-size: 17px; line-height: 1.2; }
+.screen.shrine .shrine-hero .after:empty { display: none; }
+.screen.shrine .shrine-hero .after i:not(.changed) { opacity: .82; }
+.screen.shrine .shrine-hero .condition { inset: auto auto calc(100% + 10px) 0; transform-origin: 0 100%; transform: translate(0, 4px) scale(.97); }
+.screen.shrine .shrine-hero:is(:hover, :focus) .condition { transform: none; }
+
+/* ---------- Heading, choices, action ---------- */
+.screen.shrine .shrine-cap {
+  inset: 0;
+  translate: none;
+  width: auto;
+  height: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 24px var(--side) calc(var(--dock) + 10px);
+  text-align: left;
+}
+.screen.shrine .shrine-cap > :is(h2, .road-head, .party-quote) { align-self: flex-start; position: relative; z-index: 2; margin: 0 76px 0 0; }
+.screen.shrine .shrine-cap h2 { margin: 0; font-size: 46px; line-height: 50px; }
+.screen.shrine .shrine-cap .party-quote { height: auto; max-width: 700px; margin-top: 4px; text-align: left; font-size: var(--fs-md); }
+.screen.shrine .run-actions { z-index: 3; inset: auto var(--side) 0 auto; height: calc(var(--dock) - 8px); justify-content: flex-end; }
+.screen.shrine .offer-row { flex: 1; min-height: 0; }
+.screen.shrine .offer-text { display: block; min-width: 0; text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep), 0 0 4px var(--ink-deep); }
+.screen.shrine .offer-tag { display: block; font: 600 27px/1.15 var(--serif); color: var(--text-bright); }
+.screen.shrine .offer-tag > svg { display: inline-block; margin-right: 10px; vertical-align: -4px; }
+.screen.shrine .offer-tag small { margin-left: 4px; font-size: .72em; color: var(--gold-pale); }
+.screen.shrine .offer-effect { display: block; margin-top: 4px; font-size: var(--fs-md); line-height: 1.26; color: var(--text); text-wrap: pretty; }
+.screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
+/* Every choice already shows what it does, so these words are only for a screen reader. */
+.screen.shrine:is([data-scene="field"], [data-scene="spoils"], [data-scene="camp"], [data-scene="road"]) #offer-detail,
+.screen.shrine[data-scene="event"] .shrine-cap:not([data-many="five"]) #offer-detail { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.screen.shrine .detail-result { position: relative; inset: auto; translate: none; max-width: 640px; padding: 0; background: none; box-shadow: none; font-size: var(--fs-md); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
+
+/* ---------- Events and Burdens: one painting, and the answers beside it ---------- */
+.screen.shrine[data-scene="event"] {
+  .run-actions { position: absolute; inset: auto var(--side) 0 auto; margin: 0; }
+  .offer-row { display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(520px, 42vw / var(--z)); margin: 12px 0; }
+  .offer {
+    width: 100%;
+    max-width: none;
+    min-height: 68px;
+    padding: 14px 22px;
+    box-sizing: border-box;
+    gap: 0;
+    justify-content: center;
+    border: 3px solid transparent;
+    background: linear-gradient(color-mix(in srgb, var(--ink-2) 88%, var(--ink-deep)), var(--ink-2)) padding-box, linear-gradient(var(--hairline), var(--hairline)) border-box;
+    transition: filter .18s;
+  }
+  .offer:hover:not(.sel) { filter: brightness(1.18); }
+  .offer.sel { background: linear-gradient(var(--ink-3), var(--ink-3)) padding-box, var(--opal-rim) border-box; }
+  .offer .offer-words, .offer.sel .offer-words { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; white-space: normal; }
+  .offer .offer-tag { display: none; }
+  .shrine-cap { max-width: none; }
+  .offer-text { width: 100%; text-align: left; }
+  .offer-effect { margin-top: 2px; }
+  [data-many="five"] .offer { padding-block: 7px; }
+  [data-many="five"] .detail { position: static; width: auto; min-height: 84px; max-width: 520px; margin: 0; padding: 0; }
+  &.resolved .offer-row { display: none; }
+  .detail-result { margin: 20px 0 0; }
+}
+
 @media (min-aspect-ratio: 5/4) {
-  .screen.shrine {
-    /* Words never shrink below what a hand-held screen can carry. */
-    --z: max(var(--pick-scale), .72);
-    --dock: 122px;
-    --side: max(40px, env(safe-area-inset-left) / var(--z), env(safe-area-inset-right) / var(--z));
-  }
-  .screen.shrine .z { zoom: var(--z); }
-
-  /* ---------- The party, in one place for the whole run ---------- */
-  .screen.shrine .shrine-party {
-    inset: auto 0 0;
-    translate: none;
-    height: var(--dock);
-    padding: 0 var(--side) 8px;
-    box-sizing: border-box;
-    align-items: center;
-    gap: 26px;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 88%, transparent) 40%, var(--ink-deep));
-  }
-  .screen.shrine .shrine-party:not(:has(button)) { display: none; }
-  .screen.shrine .shrine-hero { display: grid; grid-template: 1fr auto auto 1fr / 66px; gap: 5px 12px; align-items: center; justify-items: start; text-align: left; }
-  .screen.shrine .shrine-hero.told { grid-template-columns: 66px 118px; }
-  .screen.shrine .shrine-hero img { grid-row: 1 / -1; width: 66px; height: 80px; }
-  .screen.shrine .shrine-hero :is(.bar, .after) { display: none; }
-  .screen.shrine .shrine-hero.told .bar { display: flex; grid-area: 2 / 2; width: 100%; }
-  .screen.shrine .shrine-hero.told .after { display: flex; grid-area: 3 / 2; width: auto; height: auto; margin: 0; transform: none; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; font-size: 17px; line-height: 1.2; }
-  .screen.shrine .shrine-hero .after:empty { display: none; }
-  .screen.shrine .shrine-hero .after i:not(.changed) { opacity: .82; }
-  .screen.shrine .shrine-hero .condition { inset: auto auto calc(100% + 10px) 0; transform-origin: 0 100%; transform: translate(0, 4px) scale(.97); }
-  .screen.shrine .shrine-hero:is(:hover, :focus) .condition { transform: none; }
-
-  /* ---------- Heading, choices, action ---------- */
-  .screen.shrine .shrine-cap {
-    inset: 0;
-    translate: none;
-    width: auto;
-    height: auto;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    padding: 24px var(--side) calc(var(--dock) + 10px);
-    text-align: left;
-  }
-  .screen.shrine .shrine-cap > :is(h2, .road-head, .party-quote) { align-self: flex-start; position: relative; z-index: 2; margin: 0 76px 0 0; }
-  .screen.shrine .shrine-cap h2 { margin: 0; font-size: 46px; line-height: 50px; }
-  .screen.shrine .shrine-cap .party-quote { height: auto; max-width: 700px; margin-top: 4px; text-align: left; font-size: var(--fs-md); }
-  .screen.shrine .run-actions { z-index: 3; inset: auto var(--side) 0 auto; height: calc(var(--dock) - 8px); justify-content: flex-end; }
-  .screen.shrine .offer-row { flex: 1; min-height: 0; }
-  .screen.shrine .offer-text { display: block; min-width: 0; text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep), 0 0 4px var(--ink-deep); }
-  .screen.shrine .offer-tag { display: block; font: 600 27px/1.15 var(--serif); color: var(--text-bright); }
-  .screen.shrine .offer-tag > svg { display: inline-block; margin-right: 10px; vertical-align: -4px; }
-  .screen.shrine .offer-tag small { margin-left: 4px; font-size: .72em; color: var(--gold-pale); }
-  .screen.shrine .offer-effect { display: block; margin-top: 4px; font-size: var(--fs-md); line-height: 1.26; color: var(--text); text-wrap: pretty; }
-  .screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
-  /* Every choice already shows what it does, so these words are only for a screen reader. */
-  .screen.shrine:is([data-scene="field"], [data-scene="spoils"], [data-scene="camp"], [data-scene="road"]) #offer-detail,
-  .screen.shrine[data-scene="event"] .shrine-cap:not([data-many="five"]) #offer-detail { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .screen.shrine .detail-result { position: relative; inset: auto; translate: none; max-width: 640px; padding: 0; background: none; box-shadow: none; font-size: var(--fs-md); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
-
   /* ---------- Things and recruits: columns that share one line of names ---------- */
   .screen.shrine:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"]) {
     .offer-row { display: grid; grid: minmax(0, 1fr) auto / repeat(var(--n), minmax(0, 1fr)); gap: 0 22px; margin: 14px 0 0; }
@@ -157,35 +186,6 @@
   .stander .hero-frame { overflow: visible; }
   .stander .hero-frame > img { --body: 96cqh; top: calc(100% + var(--body) * var(--dy)); }
 
-  /* ---------- Events and Burdens: one painting, and the answers beside it ---------- */
-  .screen.shrine[data-scene="event"] {
-    .run-actions { position: absolute; inset: auto var(--side) 0 auto; margin: 0; }
-    .offer-row { display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(520px, 42vw / var(--z)); margin: 12px 0; }
-    .offer {
-      width: 100%;
-      max-width: none;
-      min-height: 68px;
-      padding: 14px 22px;
-      box-sizing: border-box;
-      gap: 0;
-      justify-content: center;
-      border: 3px solid transparent;
-      background: linear-gradient(color-mix(in srgb, var(--ink-2) 88%, var(--ink-deep)), var(--ink-2)) padding-box, linear-gradient(var(--hairline), var(--hairline)) border-box;
-      transition: filter .18s;
-    }
-    .offer:hover:not(.sel) { filter: brightness(1.18); }
-    .offer.sel { background: linear-gradient(var(--ink-3), var(--ink-3)) padding-box, var(--opal-rim) border-box; }
-    .offer .offer-words, .offer.sel .offer-words { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; white-space: normal; }
-    .offer .offer-tag { display: none; }
-    .shrine-cap { max-width: none; }
-    .offer-text { width: 100%; text-align: left; }
-    .offer-effect { margin-top: 2px; }
-    [data-many="five"] .offer { padding-block: 7px; }
-    [data-many="five"] .detail { position: static; width: auto; min-height: 84px; max-width: 520px; margin: 0; padding: 0; }
-    &.resolved .offer-row { display: none; }
-    .detail-result { margin: 20px 0 0; }
-  }
-
   /* ---------- Starting Hero ---------- */
   .screen.shrine .shrine-cap[data-gathered] {
     display: grid;
@@ -239,6 +239,11 @@
     .run-actions > * { min-height: calc(46px / var(--z)); }
     .offer-tag { font-size: 24px; }
     .offer-effect, .party-quote { font-size: 20px; }
+    /* No height to spare, so numbers stand beside the name and each effect starts on its ability's line. */
+    #offer-detail .detail-inner { position: relative; }
+    .leader-stats { position: absolute; top: 18px; right: 0; }
+    .leader-kit div > :is(strong, .tip-line):nth-child(-n+2) { display: inline; }
+    .leader-kit li > div > strong::after { content: ': '; }
     .leader-kit { gap: 5px; margin: 6px 0; }
     .leader-kit img { width: 46px; height: 46px; }
     .leader-trait { padding-top: 6px; }
@@ -263,6 +268,112 @@
     .offer-row { margin: 6px 0; }
     [data-many="five"] .offer-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; }
   }
+}
+/* ---------- Taller windows: the same page, with its choices stacked ---------- */
+@media not (min-aspect-ratio: 5/4) {
+  .screen.shrine {
+    --act: 100px;
+    --dock: 206px;
+    --side: 28px;
+    .shrine-party { bottom: calc(var(--act) - 8px); height: 104px; padding-bottom: 0; background: none; }
+    .shrine-party { gap: 14px; }
+    .shrine-hero { grid-template-columns: 54px; }
+    .shrine-hero.told { grid-template-columns: 54px 108px; column-gap: 10px; }
+    .shrine-hero img { width: 54px; }
+    .shrine-hero.told .after { font-size: 19px; }
+    .shrine-cap { background: linear-gradient(transparent calc(100% - var(--dock) - 60px), color-mix(in srgb, var(--ink-deep) 88%, transparent) calc(100% - var(--dock) + 20px)); }
+    .run-actions { height: var(--act); }
+    .run-actions .btn { height: 64px; padding: 0 40px; font-size: 25px; }
+    .road-head { flex-wrap: wrap; justify-content: flex-start; gap: 6px 24px; }
+    .offer-tag { font-size: 28px; }
+  }
+  /* Its picture on the left and its words beside it, each choice as wide as the page. */
+  .screen.shrine:is([data-scene="field"], [data-scene="spoils"], [data-scene="camp"]) {
+    .offer-row { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 14px; margin: 16px 0 0; }
+    .offer {
+      position: relative;
+      flex: 0 1 230px;
+      min-height: 0;
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 38%) minmax(0, 1fr);
+      align-items: center;
+      gap: 24px;
+      width: auto;
+      max-width: none;
+      padding: 0 24px 0 0;
+      overflow: hidden;
+      border: 3px solid transparent;
+      border-radius: var(--cut-md);
+      background: linear-gradient(color-mix(in srgb, var(--ink-2) 84%, var(--ink-deep)), var(--ink-2)) padding-box, linear-gradient(var(--hairline), var(--hairline)) border-box;
+      box-shadow: none;
+      text-align: left;
+    }
+    .offer.sel { background: linear-gradient(var(--ink-3), var(--ink-3)) padding-box, var(--opal-rim) border-box; }
+    :is(.offer-face, .offer-face-out) { width: auto; height: 100%; min-height: 0; aspect-ratio: auto; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; }
+    .offer .offer-face { overflow: hidden; filter: brightness(.72); transition: filter .24s var(--ease); }
+    .offer:is(.sel, :hover) .offer-face { filter: none; }
+    .offer[data-unavailable="true"] .offer-face { filter: grayscale(1) brightness(.54); }
+    .offer-out { display: none; }
+  }
+  .screen.shrine[data-scene="field"] {
+    .offer .offer-figure, .offer:nth-child(even) .offer-figure, .offer.sel .offer-figure { transform: none; filter: none; }
+    /* Near enough to see who it is. */
+    .offer .hero-frame > img { --body: 250cqh; top: calc(12cqh + var(--body) * (1 + var(--dy))); }
+  }
+  .screen.shrine[data-scene="spoils"] {
+    .key { filter: brightness(.6); }
+    .offer-curio { position: absolute; inset: 14px; }
+    .offer-curio > img { max-width: 100%; max-height: 100%; }
+  }
+  .screen.shrine[data-scene="camp"] .party-quote { margin-right: 0; }
+  /* A broad row would show the whole clearing three times, so each looks closer at its own part. */
+  @media (min-width: 660px) {
+    .screen.shrine[data-scene="camp"] .offer-face > full-painting { scale: 2; transform-origin: 12% 88%; }
+    .screen.shrine[data-scene="camp"] [data-id="rations"] .offer-face > full-painting { transform-origin: 50% 92%; }
+    .screen.shrine[data-scene="camp"] [data-id="retreat"] .offer-face > full-painting { transform-origin: 96% 34%; }
+  }
+  /* What was taken stands alone, with what it did under it. */
+  .screen.shrine.resolved:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"], [data-scene="camp"]) {
+    .offer-row { flex: 0 1 380px; margin-top: auto; }
+    .offer-result { flex: 1; min-height: 0; width: min(100%, 420px); margin-inline: auto; padding: 14px; box-sizing: border-box; }
+    .offer-face { flex: 1; width: 100%; border-radius: var(--cut-sm); }
+    .detail-result { margin: 22px auto auto; text-align: center; }
+  }
+
+  /* Roads and their stakes, one above another. */
+  .screen.shrine[data-scene="road"] {
+    .key { filter: brightness(.3); }
+    .offer-row { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+    .offer { position: relative; flex: 1 1 0; min-height: 0; width: auto; overflow: hidden; border: 3px solid transparent; background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, linear-gradient(var(--hairline), var(--hairline)) border-box; transition: flex-grow .42s var(--ease); }
+    .offer.sel { flex-grow: 1.35; background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, var(--opal-rim) border-box; }
+    .offer .offer-face { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; filter: brightness(.6) saturate(.8); transition: filter .3s var(--ease); }
+    .offer:hover .offer-face { filter: brightness(.8); }
+    .offer.sel .offer-face { filter: none; }
+    .offer::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 28%, color-mix(in srgb, var(--ink-deep) 92%, transparent) 86%); }
+    .offer-text { position: absolute; z-index: 1; inset: auto 24px 16px; text-align: left; }
+  }
+
+  /* The painting above, and the answers under it. */
+  .screen.shrine[data-scene="event"] {
+    .event-art { inset: 0 0 auto; width: 100%; height: 46vh; mask-image: linear-gradient(black 62%, transparent); }
+    .dark { background: linear-gradient(transparent 20%, var(--ink-page) 48%); }
+    .shrine-cap { padding-top: calc(38vh / var(--z)); }
+    .shrine-cap > :is(h2, .party-quote) { margin-right: 0; }
+    .offer-row { width: 100%; justify-content: flex-start; }
+    [data-many="five"] .offer-row { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-many="five"] .detail { max-width: none; }
+  }
+
+  /* Before a run there is no party to stand under the choices. */
+  .screen.shrine .shrine-cap[data-gathered] { display: grid; padding: 70px 24px 24px; background: none; text-align: center; }
+  .screen.shrine .shrine-cap[data-gathered] h2 { margin: 0; font-size: 40px; }
+  .screen.shrine .shrine-cap[data-gathered] .run-actions { position: static; height: auto; justify-content: center; }
+  @media (min-width: 660px) and (min-height: 900px) {
+    .screen.shrine .leader-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 18px 0; }
+    .screen.shrine .leader-kit li { flex-direction: column; gap: 8px; text-align: center; }
+  }
+  .screen.shrine[data-scene="modes"] .shrine-cap { padding: 0; background: none; }
+  .screen.shrine[data-scene="modes"] .shrine-cap h2 { position: absolute; margin: 0; font-size: 40px; }
 }
 @property --x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
 @property --y { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
