@@ -284,6 +284,29 @@ describe('run flow', () => {
     expect(engine.activeHero).toBeNull();
   });
 
+  it('declares Defeat when the last hero and the last enemy fall together', async () => {
+    const engine = setup();
+    const wolf = unit(engine, 'enemy_wolf');
+    for (const other of engine.allUnits) if (other !== engine.activeHero && other !== wolf) other.currentHP = 0;
+    const duelist = engine.activeHero!;
+    Object.assign(duelist, { currentHP: 1, shield: 0 });
+    duelist.status.thorns = 5;
+    Object.assign(wolf, { currentHP: 3, maxHP: 9999 });
+    forceBasic(wolf, 20);
+    engine.selectAbility('skill');
+
+    engine.turnQueue = [wolf.id];
+    const cast = engine.confirmSelectedAbility();
+    duelist.riposte = false;
+    duelist.shield = 0;
+    await vi.runAllTimersAsync();
+    await cast;
+
+    expect([duelist.currentHP, wolf.currentHP]).toEqual([0, 0]);
+    expect(engine.screen).toBe('defeat');
+    expect(engine.stats.battlesWon).toBe(0);
+  });
+
   it('cancels the previous run when restarted mid enemy turn', async () => {
     const engine = setup();
     const wolf = unit(engine, 'enemy_wolf');

@@ -31,7 +31,7 @@ Each boss stands at the front, larger than an elite. The phase banner names it a
 
 Before Resolve, a hero is Lucid at 6–10 Sanity and Frayed below 6. Frayed heroes deal 1 more damage with Tithe and restore 1 Sanity on a successful Riposte. Interpose and Kindle restore 1 extra Sanity to Frayed recipients. Rally steadies Frayed heroes by 1, extending to everyone with Iron Banner. Hex, Inquest and Lull drain more from Frayed heroes.
 
-When a hero falls, each survivor loses 1 Sanity, or restores 3 with the Mourning Veil. A prevented death costs nothing. When a boss falls, each living hero restores 2 Sanity, even if attendants remain. Finish the exchange including counters before checking anyone still at 0.
+When a hero falls, each survivor loses 1 Sanity, or restores 3 with the Mourning Veil. A prevented death costs nothing. When a boss falls, each living hero restores 2 Sanity, even if attendants remain. If the last hero and the last enemy fall together, it is a defeat. Finish the exchange including counters before checking anyone still at 0.
 
 At 0 Sanity, roll Resolve once per living hero without an Affliction. Success (3 in 10, or 1 in 2 with Medal of Valor) restores 6 Sanity from zero and grants a random Virtue. A Virtue lasts until another check replaces it. Failure leaves Sanity at 0 and grants a random Affliction. Either outcome replaces the Frayed or Lucid state. Spotlight the hero during the 1.95-second verdict. A gold sunburst opens around the animal painting for a Virtue. Red fractures close in for an Affliction. Reduced motion keeps the illustration and caption still. Profile pairs the same painting with the rule and remaining Sanity.
 

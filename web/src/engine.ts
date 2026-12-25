@@ -1852,17 +1852,7 @@ export class CombatEngine {
     // Asked first, so a quiet turn starts at once.
     if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
 
-    if (this.enemies.every((e) => e.currentHP <= 0)) {
-      this.isBusy = true;
-      this.emit();
-      if (!(await this.wait(1000, gen))) return;
-      this.isBusy = false;
-      this.stats.battlesWon += 1;
-      this.recordBattle();
-      this.afterBattle();
-      return;
-    }
-
+    // Asked before the win, since a last blow can fell both sides and nobody is left to go on.
     if (this.heroes.every((h) => h.currentHP <= 0)) {
       this.isBusy = true;
       this.emit();
@@ -1872,6 +1862,17 @@ export class CombatEngine {
       this.recordBattle();
       this.screen = 'defeat';
       this.emit();
+      return;
+    }
+
+    if (this.enemies.every((e) => e.currentHP <= 0)) {
+      this.isBusy = true;
+      this.emit();
+      if (!(await this.wait(1000, gen))) return;
+      this.isBusy = false;
+      this.stats.battlesWon += 1;
+      this.recordBattle();
+      this.afterBattle();
       return;
     }
 
