@@ -2063,7 +2063,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 }
 
 /* No party yet, so the first choice of all takes the room its strip would need. */
-.shrine-party:not(:has(button)) + .shrine-cap:is([data-many="five"], [data-many="wide"]) { --stand: 330px; --detail-top: 452px; }
+.shrine-party:not(:has(button)) + .shrine-cap:is([data-many="five"], [data-many="wide"]) { --stand: 308px; --detail-top: 452px; }
 .shrine-party:not(:has(button)) + .shrine-cap { padding-top: 44px; }
 
 /* Smaller cards end higher, so their longer details can too. */

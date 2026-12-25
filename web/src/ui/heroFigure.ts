@@ -7,7 +7,8 @@ export function figureStyle(path: string, bounds?: FrameBounds | null) {
   const size = heroMeasurements.get(path);
   if (!size) return '';
   const { width, height, left, bottom } = bounds ?? { ...size, left: 0, bottom: 0 };
-  return `--height:${height / size.body};--dx:${(left + (width - size.width) / 2) / size.body};--dy:${bottom / size.body}`;
+  const unit = size.body / size.optical;
+  return `--height:${height / unit};--dx:${(left + (width - size.width) / 2) / unit};--dy:${bottom / unit}`;
 }
 
 export function heroFigure(path: string, alt = '', lazy = false) {

@@ -161,7 +161,10 @@ export class CombatantActor {
     this.idleOffset = !unit.isHero && unit.slotIndex === 2 ? 2.75 : 0;
     this.motionTime = this.idleOffset;
     this.baseHeight = unit.baseHeight;
-    this.baseSpriteScale = unit.baseHeight / (heroMeasurements.get(unit.spritePath)?.body ?? Math.max(1, tex.height));
+    const measured = heroMeasurements.get(unit.spritePath);
+    this.baseSpriteScale = measured
+      ? (unit.baseHeight * measured.optical) / measured.body
+      : unit.baseHeight / Math.max(1, tex.height);
 
     // Spill light onto the floor beneath the cast and contact shadows.
     this.turnLight = new Sprite(vfxTex.contactShadow);

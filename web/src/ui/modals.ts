@@ -4,6 +4,7 @@ import { BURDENS, DEEP_REWARD, DEEPS } from '../deeps';
 import { pathMarks } from './screens/event';
 import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
 import { HABIT, small } from '../content';
+import { heroMeasurements } from '../heroScale';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { curioArt } from '../rewards';
@@ -74,10 +75,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           .join('')}`
       : '';
 
+    const measured = u.isHero ? heroMeasurements.get(u.spritePath) : undefined;
+    const figureBoost = measured ? Math.min(1.12, (measured.height / measured.body) * measured.optical) : 1;
+    const figureStyleAttr = figureBoost !== 1 ? ` style="transform:scale(${figureBoost.toFixed(3)});transform-origin:50% 90%"` : '';
     const innerHtml = `<div class="profile-left">
         <div class="profile-browse">
           <button type="button" aria-label="Previous combatant">‹</button>
-          <img class="profile-figure" src="${u.spritePath}" alt="" draggable="false"/>
+          <img class="profile-figure" src="${u.spritePath}"${figureStyleAttr} alt="" draggable="false"/>
           <button type="button" aria-label="Next combatant">›</button>
         </div>
       </div>
