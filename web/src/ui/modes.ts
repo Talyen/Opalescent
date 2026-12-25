@@ -6,6 +6,7 @@ import type { CombatEngine } from '../engine';
 import { actName } from '../numerals';
 import { dailyOpen, DAILY_PRIZE, type SaveState } from '../progression';
 import type { RunSnapshot } from '../runSave';
+import { type Resource, resourceIcon } from './resources';
 import { SANCTUM_NAME, sanctumOpen, sanctumProgress, sanctumStages } from '../sanctum';
 
 export type Mode = 'descent' | 'daily' | 'roads' | 'sanctum';
@@ -31,33 +32,53 @@ export function play(engine: CombatEngine, save: SaveState) {
   else begin(engine, save, 'descent');
 }
 
-/** One card for each way to play, the last one played first. */
-export function modeOffers(save: SaveState) {
+export interface ModeOffer {
+  id: Mode;
+  title: string;
+  art: string;
+  cta: string;
+  /** All of it, for the Descent's own words and for a screen reader. */
+  detail: string;
+  /** One line for the smaller panels. */
+  line: string;
+  /** What it pays now, as icons and amounts. */
+  pays?: string;
+}
+
+const pay = (amounts: readonly (readonly [Resource, number])[]) => amounts.map(([key, n]) => `<span>${resourceIcon(key)}${n}</span>`).join('');
+
+/** One card for each way to play. The Descent leads, and the rest keep their places. */
+export function modeOffers(save: SaveState): ModeOffer[] {
   const plan = dailyPlan(today());
   const names = plan.party.map((id) => makeHero(id, 0).name);
   const best = save.daily.day === plan.day ? save.daily.rounds : null;
-  const cards: { id: Mode; title: string; art: string; cta: string; detail: string }[] = [
-    {
-      id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run',
-      detail: save.run ? runLine(save.run) : 'Three-act roguelike run with a recruited party\nEach boss guards a weekly chest'
-    },
+  const party = `${names[0]}, ${names[1]} and ${names[2]}`;
+  const won = best ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : '';
+  const run = save.run ? runLine(save.run) : 'Three-act roguelike run with a recruited party\nEach boss guards a weekly chest';
+  const cards: ModeOffer[] = [
+    { id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run', detail: run, line: run },
     {
       id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Set Out',
-      detail: `One act with ${names[0]}, ${names[1]} and ${names[2]}, the same for everyone\n${best
-        ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : `First win today: ${DAILY_PRIZE.tomes} Tomes and ${DAILY_PRIZE.crests} Crests`}`
+      detail: `One act with ${party}, the same for everyone\n${won || `First win today: ${DAILY_PRIZE.tomes} Tomes and ${DAILY_PRIZE.crests} Crests`}`,
+      line: savedDaily(save) ? 'Continue today’s run' : won || party,
+      ...(!best && { pays: pay([['tomes', DAILY_PRIZE.tomes], ['crests', DAILY_PRIZE.crests]]) })
     },
     {
       id: 'roads', title: 'Resource Stages', art: EMBER_ROADS.stacks.art, cta: 'Choose',
-      detail: 'One battle with your chosen squad\nSpend Embers for Tomes, Ingots or Crests'
+      detail: 'One battle with your chosen squad\nSpend Embers for Tomes, Ingots or Crests',
+      line: 'Tomes, Ingots or Crests'
     }
   ];
   if (sanctumOpen(save)) {
-    const progress = sanctumProgress(save);
+    const { cleared } = sanctumProgress(save);
     const stages = sanctumStages();
+    const left = stages.filter(({ stage }) => !cleared.includes(stage)).reduce((sum, { opals }) => sum + opals, 0);
     cards.push({
       id: 'sanctum', title: SANCTUM_NAME, art: stages[0].art, cta: 'Challenge',
-      detail: `Hand-pick three heroes at full strength\n${progress.cleared.length} of 3 stages cleared this week`
+      detail: `Hand-pick three heroes at full strength\n${cleared.length} of 3 stages cleared this week`,
+      line: `${cleared.length} of 3 cleared this week`,
+      ...(left && { pays: pay([['opals', left]]) })
     });
   }
-  return cards.sort((a, b) => Number(b.id === save.lastMode) - Number(a.id === save.lastMode));
+  return cards;
 }

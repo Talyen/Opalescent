@@ -59,16 +59,19 @@ function stillStyles(): CSSStyleSheet {
   return styles;
 }
 
-const pictures = (screen: Element) => [...screen.querySelectorAll<HTMLElement>('.key, .event-art, .shrine[data-scene="road"] .offer .offer-face > full-painting')];
-const words = (screen: Element) => screen.getAttribute('data-scene') === 'road'
-  ? [...screen.querySelectorAll<HTMLElement>('.road-head, .detail, .shrine-cap > .btn, .shrine-party, .screen-menu, .screen-back')]
+/** A fork and the ways to play are pictures side by side, with nothing behind them. */
+const madeOfRoads = (screen: Element) => ['road', 'modes'].includes(screen.getAttribute('data-scene') ?? '');
+
+const pictures = (screen: Element) => [...screen.querySelectorAll<HTMLElement>('.key, .event-art, .shrine:is([data-scene="road"], [data-scene="modes"]) .offer full-painting')];
+const words = (screen: Element) => madeOfRoads(screen)
+  ? [...screen.querySelectorAll<HTMLElement>('.road-head, .shrine-cap > h2, .detail, .offer-text, .mode-pays, .mode .btn, .embers-purse, .run-actions, .shrine-party, .screen-menu, .screen-back')]
   : [...screen.children].filter((part): part is HTMLElement => part instanceof HTMLElement && !part.matches(PICTURE));
 
 /** Where a screen's painting comes from. A title keeps several and shows one. */
 const painting = (screen: Element | null) => {
   const key = screen?.querySelector<HTMLElement>('.key.on, .key');
   // A fork is made of its roads, not of what lies behind them.
-  if (screen?.getAttribute('data-scene') === 'road') return null;
+  if (screen && madeOfRoads(screen)) return null;
   const path = key?.getAttribute('src');
   return path ? new URL(path, document.baseURI).href : null;
 };
@@ -128,7 +131,7 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
     if (chosen) {
       const box = chosen.getBoundingClientRect();
       // Roads are entered at the vanishing point, a little above their middle.
-      aim(box.left + box.width / 2, live!.dataset.scene === 'road' ? innerHeight * 0.42 : box.top + box.height / 2);
+      aim(box.left + box.width / 2, madeOfRoads(live!) ? innerHeight * 0.42 : box.top + box.height / 2);
     } else origin = { x: 50, y: 46 };
     const sheet = document.createElement('div');
     sheet.id = 'ui-layer';

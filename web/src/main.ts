@@ -3,6 +3,7 @@ import '@fontsource-variable/eb-garamond/wght-italic.css';
 import './styles.css';
 import './collections.css';
 import './scenes.css';
+import './choices.css';
 import { closedOffers } from './achievements';
 import { syncClaims } from './claims';
 import { trackDiscoveries } from './discoveries';

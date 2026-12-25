@@ -4,7 +4,8 @@ test('choosing an offering at a Camp and pressing on reaches the next fork', asy
   await open(page, '?camp=1');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await expect(page.locator('.shrine .offer.sel')).toHaveAttribute('data-id', 'brazier');
-  await expect(page.locator('.shrine-cap .tip-line')).toHaveText(['Heroes restore 3 Health and 3 Sanity']);
+  // Every choice says what it does before any is chosen.
+  await expect(page.locator('.offer .tip-line')).toHaveText(['Heroes restore 3 Health and 3 Sanity', 'Heroes restore 40% Health', 'End the run and keep what you have found']);
 
   const rations = page.locator('.shrine .offer[data-id="rations"]');
   await rations.click();
@@ -166,15 +167,19 @@ test.describe('touch choices', () => {
     for (const [width, height] of [[844, 390], [568, 320], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await crown.tap();
-      const tip = (await page.getByRole('tooltip').boundingBox())!;
+      const words = (await crown.locator('.offer-text').boundingBox())!;
       const action = (await page.locator('#s-confirm').boundingBox())!;
-      expect(tip.x).toBeGreaterThanOrEqual(0);
-      expect(tip.y + tip.height).toBeLessThanOrEqual(action.y);
+      expect(words.x).toBeGreaterThanOrEqual(0);
+      expect(words.x + words.width).toBeLessThanOrEqual(width);
+      expect(words.y + words.height).toBeLessThanOrEqual(action.y);
       expect(action.y + action.height).toBeLessThanOrEqual(height);
-      // The way out lies on the right of the painting, clear of the words and of the party.
+      // The way out lies on the right of the painting, clear of the other choices and of the party.
       const road = (await crown.boundingBox())!;
       expect(road.x).toBeGreaterThan(width / 2);
-      expect(tip.x + tip.width).toBeLessThan(road.x);
+      for (const id of ['brazier', 'rations']) {
+        const other = (await page.locator(`.offer[data-id="${id}"] .offer-text`).boundingBox())!;
+        expect(other.x + other.width).toBeLessThanOrEqual(words.x);
+      }
       for (const hero of await page.locator('.shrine-hero').all()) await expect(hero).toBeInViewport({ ratio: 0.999 });
     }
     await page.setViewportSize({ width: 390, height: 844 });
@@ -244,5 +249,6 @@ test('a fully recovered party still has Opal Draught when recovery spoils cannot
   await page.locator('#s-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
   expect((await state(page)).screen).toBe('route');
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBe('boon');
+  // The draught waits for the next battle.
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.actBoon)).toBeTruthy();
 });

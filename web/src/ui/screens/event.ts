@@ -18,8 +18,8 @@ import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { actName, NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
-import { bindFilter, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
-import { begin, type Mode, modeOffers } from '../modes';
+import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
+import { begin, type Mode, type ModeOffer, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
@@ -36,10 +36,14 @@ interface EventOffer {
   unavailable?: boolean;
   /** What the offer does, in keyword wording: one effect per line, no periods. */
   detail: string;
+  /** The mark its stop carries on the path. */
+  icon?: IconName;
+  /** More about the one chosen than its card has room for, in place of `detail`. */
+  page?: string;
 }
 
 /** Where the choice is made. It sets how the offers stand in the picture. */
-type Scene = 'gate' | 'field' | 'road' | 'spoils' | 'event' | 'camp';
+type Scene = 'gate' | 'modes' | 'field' | 'road' | 'spoils' | 'event' | 'camp';
 
 interface EventDefinition {
   scene: Scene;
@@ -54,14 +58,23 @@ interface EventDefinition {
   summarize?: boolean;
 }
 
-/** A hero offered as leader or recruit: their full figure, what they do, their Health and leader trait at a glance. */
-function heroOffer(engine: CombatEngine, id: HeroId, cta: string, showTrait = false): EventOffer {
+/** A hero offered as a recruit: their full figure, what they do and their Health at a glance. */
+function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   const hero = makeHero(id, 1);
   engine.heroModifier?.(hero);
-  const trait = showTrait && hero.leaderTrait ? `\n${hero.leaderTrait.name}: ${hero.leaderTrait.description}` : '';
+  return { id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health` };
+}
+
+/** A leader is the largest choice of a run, so the page beside them holds all they bring to it. */
+function leaderOffer(engine: CombatEngine, id: HeroId): EventOffer {
+  const hero = makeHero(id, 1);
+  engine.heroModifier?.(hero);
+  const { leaderTrait: trait } = hero;
   return {
-    id, title: hero.name, cta, art: hero.spritePath,
-    detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health${trait}`
+    ...heroOffer(engine, id, 'Start Run'),
+    page: `<strong class="offer-name">${hero.name}</strong>${formatLines(`${HERO_ROLES[id]}\n${hero.maxHP} Health, ${hero.speed} Speed`)}
+      <ul class="leader-kit">${hero.abilities.map((ability) => `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>
+      ${trait ? `<div class="leader-trait"><strong>Leader: ${trait.name}</strong>${formatLines(trait.description)}</div>` : ''}`
   };
 }
 
@@ -70,7 +83,7 @@ const LEADER: EventDefinition = {
   backdrop: PLACES.gate,
   heading: () => 'Starting Hero',
   continueLabel: 'Start Run',
-  offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Start Run', true)),
+  offers: (engine) => engine.heroOffers.map((id) => leaderOffer(engine, id)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };
@@ -125,7 +138,7 @@ const ROUTE: EventDefinition = {
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', title: ROADS[kind].title,
-    detail: `${ROADS[kind].detail}\n${engine.forkLookahead}`
+    icon: STOP_MARKS[kind].icon, detail: ROADS[kind].detail
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
   finish: () => undefined
@@ -268,7 +281,7 @@ function storyEncounter(id: StoryId): Encounter {
       const changes = engine && planStory(id, engine.heroes, SANITY_MAX);
       return {
         id, title, cta, changes, unavailable: changes?.length === 0,
-        detail: changes ? changes.map(storyDetail).join('\n') : rule
+        detail: changes ? changes.map(storyDetail).join('\n') || 'Nothing changes' : rule
       };
     }
   };
@@ -482,8 +495,26 @@ function mindText(h: Combatant) {
   return stats;
 }
 
-/** The party and what the shown choice would do to them. At Camp they stand by the fire. */
-function partyStrip(engine: CombatEngine, standing = false): string {
+/** Health and Sanity in numbers, for whoever is short of either, and where the shown choice would leave them. */
+function vitals(h: Combatant, after: { health: number; sanity: number } = { health: h.currentHP, sanity: h.sanity }) {
+  const line = (kind: string, now: number, max: number, next: number, icon = '') =>
+    now === next && (now >= max || h.currentHP <= 0) ? ''
+      : `<i class="${kind}${now === next ? '' : ' changed'}${next < now ? ' loss' : ''}">${icon}${now}/${max}${now === next ? '' : ` → ${next}`}</i>`;
+  return line('health', Math.max(0, h.currentHP), h.maxHP, after.health) + line('sanity', h.sanity, SANITY_MAX, after.sanity, iconSvg('brain', { size: 15 }));
+}
+
+/** Where an offer would leave a hero. */
+function afterOffer(engine: CombatEngine, h: Combatant, offer: EventOffer) {
+  if (offer.unavailable) return { health: h.currentHP, sanity: h.sanity };
+  return offer.changes?.find((c) => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id as Offering);
+}
+
+/** The party at Camp, standing by the fire. */
+const standers = (engine: CombatEngine) => `<div class="camp-party" aria-hidden="true">${engine.heroes.map((h) =>
+  `<span class="stander${h.currentHP <= 0 ? ' fallen' : ''}">${heroFigure(h.spritePath)}</span>`).join('')}</div>`;
+
+/** The party and what the shown choice would do to them. It keeps one place through the whole run. */
+function partyStrip(engine: CombatEngine, offers: EventOffer[] = []): string {
   return `<div class="shrine-party obj z">
     ${engine.heroes
       .map((h) => {
@@ -493,11 +524,15 @@ function partyStrip(engine: CombatEngine, standing = false): string {
         const strained = !dead && h.sanity < SANITY_MAX;
         const tier = getEffectiveSanityTier(h);
         const condition = conditionText(h);
-        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}${hurt ? ' hurt' : ''}${injured ? ' injured' : ''}${strained ? ' strained' : ''}${h.gilded ? ' gilded' : ''}">
+        // Room for numbers is kept from the start when any choice would change them, so nothing moves as choices change.
+        const told = h.currentHP < h.maxHP || strained || offers.some((offer) => {
+          const { health, sanity } = afterOffer(engine, h, offer);
+          return health !== h.currentHP || sanity !== h.sanity;
+        });
+        return `<button type="button" class="shrine-hero${told ? ' told' : ''} ${dead ? 'fallen' : tier}${hurt ? ' hurt' : ''}${injured ? ' injured' : ''}${strained ? ' strained' : ''}${h.gilded ? ' gilded' : ''}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
-          ${standing ? `<span class="stander" aria-hidden="true">${heroFigure(h.spritePath)}</span>` : ''}
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
-          <span class="after" aria-hidden="true"></span>
+          <span class="after" aria-hidden="true">${vitals(h)}</span>
           <span class="condition"><strong>${h.name}</strong>${highlightKeywords(condition)}</span>
         </button>`;
       })
@@ -520,15 +555,15 @@ function cardFace(offer: EventOffer, scene: Scene) {
     ? offer.art.includes('/bg/') ? `<full-painting src="${offer.art}"></full-painting>` : `<img src="${small(offer.art)}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
 
-/** Every choice says what it is where it stands, so none has to be opened to be known. A hero adds their level. */
-function nameTag(offer: EventOffer, save: SaveState) {
+/** Every choice says what it is and what it does where it stands, so all of them can be compared at once. A hero adds their level. */
+function offerWords(offer: EventOffer, save: SaveState) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-tag" aria-hidden="true">${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span>`;
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span><span class="offer-effect">${formatLines(offer.detail)}</span></span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
   const text = outcome ? offer.outcome ?? offer.detail : offer.detail;
-  return `<div class="detail-inner"><strong class="offer-name">${offer.title}</strong>${formatLines(text)}</div>`;
+  return `<div class="detail-inner">${!outcome && offer.page ? offer.page : `<strong class="offer-name">${offer.title}</strong>${formatLines(text)}`}</div>`;
 }
 
 function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
@@ -546,12 +581,14 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
     const injured = !dead && h.currentHP / Math.max(1, h.maxHP) < 0.5;
     const strained = !dead && h.sanity < SANITY_MAX;
     const tier = getEffectiveSanityTier(h);
-    el.className = `shrine-hero ${dead ? 'fallen' : tier}${hurt ? ' hurt' : ''}${injured ? ' injured' : ''}${strained ? ' strained' : ''}${h.gilded ? ' gilded' : ''}`;
+    el.className = `shrine-hero${el.classList.contains('told') ? ' told' : ''} ${dead ? 'fallen' : tier}${hurt ? ' hurt' : ''}${injured ? ' injured' : ''}${strained ? ' strained' : ''}${h.gilded ? ' gilded' : ''}`;
     const fill = el.querySelector<HTMLElement>('.bar i:first-child');
     const rec = el.querySelector<HTMLElement>('.recovery');
     if (fill) fill.style.width = `${pct(h)}%`;
     if (rec) rec.style.width = '0%';
-    el.querySelector('.after')?.replaceChildren();
+    const after = el.querySelector('.after');
+    if (after) after.innerHTML = vitals(h);
+    host.querySelectorAll('.stander')[i]?.classList.toggle('fallen', dead);
     const cond = el.querySelector<HTMLElement>('.condition');
     if (cond) {
       const text = conditionText(h);
@@ -562,19 +599,20 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
 
 export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void, save: SaveState, openRoads: () => void, openSanctum: () => void) {
   const MODES: EventDefinition = {
-    scene: 'road',
+    scene: 'modes',
     backdrop: PLACES.gate,
     heading: () => 'Game Modes',
     continueLabel: 'Set Out',
-    offers: () => modeOffers(save),
+    offers: () => (modes = modeOffers(save)),
     choose: (_, id) => (id === 'roads' ? openRoads() : id === 'sanctum' ? openSanctum() : begin(engine, save, id as 'descent' | 'daily')),
     finish: () => undefined
   };
+  let modes: ModeOffer[] = [];
   let event = CAMP;
   let offers: EventOffer[] = [];
   let selected = 0;
   let skip = false;
-  /** Too many leaders to stand together: they are chosen from a grid, and the chosen one stands at the gate. */
+  /** Leaders are chosen by face, and the chosen one stands at the gate. */
   let gathered = false;
   let scene = '';
   const mouse = { x: -1, y: -1 };
@@ -606,24 +644,52 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       const inner = detail.firstElementChild;
       inner?.classList.add('swap');
     }
+    // The way into the Descent stays the Descent's. The other modes open as they are pressed.
+    if (event === MODES) return;
     const confirm = host.querySelector<HTMLButtonElement>('#s-confirm')!;
     confirm.textContent = offer.unavailable && skip ? event.continueLabel : offer.cta;
     confirm.disabled = !skip && !!offer.unavailable;
     host.querySelectorAll<HTMLElement>('.shrine-hero').forEach((portrait, i) => {
       const h = engine.heroes[i];
       const bar = portrait.querySelector<HTMLElement>('.recovery')!;
-      const after = offer.unavailable
-        ? { health: h.currentHP, sanity: h.sanity }
-        : offer.changes?.find(c => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id as Offering);
+      const after = afterOffer(engine, h, offer);
       const { health } = after;
       portrait.classList.toggle('changing-hp', health !== h.currentHP);
-      const steps = [
-        health !== h.currentHP ? `<i class="health ${health < h.currentHP ? 'loss' : ''}">${h.currentHP}/${h.maxHP} → ${health}</i>` : '',
-        after.sanity !== h.sanity ? `<i class="sanity">${iconSvg('brain', { size: 13 })}${h.sanity}/${SANITY_MAX} → ${after.sanity}</i>` : ''
-      ];
-      portrait.querySelector('.after')!.innerHTML = steps.join('');
+      portrait.querySelector('.after')!.innerHTML = vitals(h, after);
       bar.style.width = `${100 * Math.max(0, health - h.currentHP) / h.maxHP}%`;
     });
+  }
+
+  /** The seat beside the leader: who the first recruit offer is sure to hold. */
+  function companion() {
+    const hero = engine.swornCompanionId && makeHero(engine.swornCompanionId, 0);
+    return `${hero ? `<img src="${hero.portraitPath}" alt=""/>` : '<i class="seat" aria-hidden="true">+</i>'}<span>First Recruit<small>${hero ? hero.name : 'Random'}</small></span>`;
+  }
+
+  /** The Descent fills the page and carries its action. Each other mode says what it pays today and opens in one press. */
+  function renderModes() {
+    host.innerHTML = `<div class="screen shrine" data-scene="modes" data-at="0">
+      <button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>
+      <div class="shrine-cap obj z">
+        <h2>${event.heading(engine)}</h2>
+        <div class="offer-row" style="--others:${modes.length - 1}">${modes.map((mode, i) => `<div class="mode${i ? '' : ' main'}"${i ? ` style="--from:${(i - 1) / (modes.length - 1)};--to:${i / (modes.length - 1)}"` : ''}>
+          <button type="button" class="offer" data-id="${mode.id}" aria-label="${mode.title}"><full-painting src="${mode.art}"></full-painting>
+            <span class="offer-text" aria-hidden="true"><span class="offer-tag">${mode.title}</span><span class="offer-effect">${formatLines(i ? mode.line : mode.detail)}</span></span>${mode.pays ? `<span class="mode-pays" aria-hidden="true">${mode.pays}</span>` : ''}</button>
+          ${i ? '' : `<button type="button" class="btn" id="s-confirm">${mode.cta}</button>`}${mode.id === 'roads' ? embersPurse(save) : ''}
+        </div>`).join('')}</div>
+        <div class="detail" id="offer-detail" role="tooltip" aria-live="polite"></div>
+      </div>
+    </div>`;
+    const enter = (index: number) => { commit(); event.choose(engine, modes[index].id); };
+    host.querySelector('#s-menu')!.addEventListener('click', () => { sound.unlock(); sound.playTab(); engine.returnToTitle(); });
+    host.querySelector('#s-embers')?.addEventListener('click', () => { sound.playModal(); openEmbers(save); });
+    host.querySelector('#s-confirm')!.addEventListener('click', () => enter(0));
+    host.querySelectorAll<HTMLButtonElement>('.offer').forEach((card, i) => {
+      card.addEventListener('click', () => enter(i));
+      card.addEventListener('focus', () => { if (selected !== i) select(i); });
+    });
+    // The one played last is ready to press.
+    select(Math.max(0, modes.findIndex((mode) => mode.id === save.lastMode)));
   }
 
   function render() {
@@ -641,7 +707,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       existingCap.closest('.shrine')!.classList.add('resolved');
       if (gathered) {
         existingCap.removeAttribute('data-gathered');
-        existingCap.setAttribute('data-many', 'wide');
+        existingCap.setAttribute('data-many', '');
       }
       const reduced = reducedMotion();
       const ghosts = reduced || !chosen || gathered
@@ -660,13 +726,13 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         <h2 class="heading-swap">${result}</h2>${quote}
         <div class="offer-row">${ghosts}${chosenCard}</div>
         ${summary}
-        <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`;
+        <div class="run-actions"><button type="button" class="btn" id="s-go">${event.continueLabel}</button></div>`;
       if (ghosts) {
         window.setTimeout(() => {
           for (const g of existingCap.querySelectorAll('.offer-out')) g.remove();
         }, 200);
       }
-      existingCap.querySelector('.btn')!.addEventListener('click', () => {
+      existingCap.querySelector('#s-go')!.addEventListener('click', () => {
         commit();
         event.finish(engine);
       });
@@ -677,32 +743,34 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       ? storyFor(engine.eventId, true)
       : null;
     if (revisitedStory && offers[0]) offers[0] = { ...offers[0], title: revisitedStory.title };
-    const companionLabel = engine.swornCompanionId ? makeHero(engine.swornCompanionId, 0).name : 'Random';
     const showCompanion = engine.screen === 'leader' && engine.ownedRoster.length > 1;
     const headingText = revisitedStory ? revisitedStory.heading : event.heading(engine);
 
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
-      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${event.scene === 'event' || gathered ? '' : nameTag(o, save)}</button>`).join('');
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || (event.scene === 'event' && offers.length > 3) ? '' : offerWords(o, save)}</button>`).join('');
+    if (event === MODES) {
+      renderModes();
+      return;
+    }
     host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
       ${painting(scene, 'key')}
       <div class="dark"></div>
       ${event.scene === 'event' ? painting(offers[0].art, `event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}`) : ''}
+      ${event.scene === 'camp' ? standers(engine) : ''}
       ${beforeRun()
-        ? `<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>${engine.screen === 'modes' ? embersPurse(save) : ''}`
+        ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
-      ${partyStrip(engine, event.scene === 'camp')}
-      <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${quote}
+      ${partyStrip(engine, chosen ? [] : offers)}
+      <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${quote}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}
-             <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
+             <div class="run-actions"><button type="button" class="btn" id="s-go">${event.continueLabel}</button></div>`
           : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
-             ${gathered
-               ? `<div class="leader-actions">${showCompanion ? `<button type="button" class="hub-chip" id="s-companion">First Recruit: ${companionLabel}</button>` : ''}<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button></div>`
-               : `<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>${engine.canRerollCurio ? '<button type="button" class="btn-quiet shrine-reroll" id="s-reroll">Reroll</button>' : ''}`}`}
+             <div class="run-actions">${showCompanion ? `<button type="button" class="hub-chip" id="s-companion">${companion()}</button>` : ''}${engine.canRerollCurio ? '<button type="button" class="btn btn-quiet" id="s-reroll">Reroll</button>' : ''}<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button></div>`}
       </div>
     </div>`;
 
@@ -710,10 +778,6 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       sound.unlock();
       if (beforeRun()) { sound.playTab(); engine.returnToTitle(); }
       else { sound.playModal(); openMenu(); }
-    });
-    host.querySelector('#s-embers')?.addEventListener('click', () => {
-      sound.playModal();
-      openEmbers(save);
     });
     host.querySelector<HTMLButtonElement>('#s-confirm, #s-go')!.addEventListener('click', () => {
       commit();
@@ -737,7 +801,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         (id) => {
           sound.playCardSelect();
           engine.setSwornCompanion(id);
-          btn.textContent = `First Recruit: ${engine.swornCompanionId ? makeHero(engine.swornCompanionId, 0).name : 'Random'}`;
+          btn.innerHTML = companion();
         },
         { title: 'First Recruit', subtitle: 'Guaranteed to appear in your first recruit offer', allowRandom: true }
       );
@@ -843,17 +907,23 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
       // The menu, the Embers purse and the filters answer for themselves.
       if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu, #s-embers, .pick-filter button')) { e.target.click(); return; }
-      host.querySelector<HTMLButtonElement>('#s-confirm, #s-go')?.click();
+      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-companion, #s-reroll')) { e.target.click(); return; }
+      host.querySelector<HTMLButtonElement>(event === MODES && !(e.target instanceof Element && e.target.closest('#s-confirm')) ? '.offer.sel' : '#s-confirm, #s-go')?.click();
       return;
     }
     if (engine.choiceResult) return;
     const action = actionFor(e.key);
-    const step = e.key === 'ArrowRight' || action === 'next' ? 1 : e.key === 'ArrowLeft' || action === 'previous' ? -1 : 0;
+    // Faces, words and ways to play also stand one above another. In a grid of faces a row is as wide as it is drawn.
+    const stacked = gathered || event === MODES || event.scene === 'event';
+    const tops = stacked && (e.key === 'ArrowDown' || e.key === 'ArrowUp') ? [...host.querySelectorAll<HTMLElement>('.offer:not([hidden])')].map((card) => card.offsetTop) : [];
+    const row = gathered ? tops.filter((top) => top === tops[0]).length : 1;
+    const step = e.key === 'ArrowRight' || action === 'next' ? 1 : e.key === 'ArrowLeft' || action === 'previous' ? -1
+      : tops.length ? (e.key === 'ArrowDown' ? row : -row) : 0;
     if (step) {
       e.preventDefault();
       const cards = [...host.querySelectorAll<HTMLElement>('.offer')];
       let next = selected;
-      do next = (next + step + offers.length) % offers.length; while (cards[next].hidden && next !== selected);
+      do next = (((next + step) % offers.length) + offers.length) % offers.length; while (cards[next].hidden && next !== selected);
       sound.playCardSelect();
       select(next);
       host.querySelector<HTMLButtonElement>('.offer.sel')!.focus({ preventScroll: true });

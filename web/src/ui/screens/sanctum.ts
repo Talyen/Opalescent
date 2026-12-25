@@ -44,7 +44,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           <p class="roads-pay" aria-live="polite">${
             cleared
               ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'} (Gold in ${GOLD_ROUNDS}, Silver in ${SILVER_ROUNDS})`
-              : `${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals &nbsp; ${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests`
+              : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests</span>`
           }</p>
           <footer>
             <span class="hub-cost"><span>Free to challenge<small>Full upgrades active</small></span></span>

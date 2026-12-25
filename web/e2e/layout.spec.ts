@@ -116,19 +116,19 @@ test('muting with M cancels a pending abandon', async ({ page }) => {
   await expect(page.locator('#m-abandon')).toHaveText('Abandon Run');
 });
 
-test('every choice keeps its tooltip clear of the action button', async ({ page }) => {
+test('every choice keeps its words clear of the action button and the party', async ({ page }) => {
   for (const query of ['?route=1&seed=1', '?route=1&seed=2', '?route=1&seed=3', '?event=1', '?camp=1', '?spoils=1']) {
     await open(page, query);
     for (const card of await page.locator('.offer').all()) {
       await card.hover();
-      const gap = () => page.evaluate(() => document.querySelector('#s-confirm')!.getBoundingClientRect().top -
-        document.querySelector('#offer-detail')!.getBoundingClientRect().bottom);
+      const gap = () => page.evaluate(() => Math.min(...['#s-confirm', '.shrine-hero img'].map((below) => document.querySelector(below)!.getBoundingClientRect().top)) -
+        document.querySelector('.offer.sel .offer-text')!.getBoundingClientRect().bottom);
       await expect.poll(gap, query).toBeGreaterThanOrEqual(0);
     }
   }
 });
 
-test('what spoils would change stays clear of the heading', async ({ page }) => {
+test('what spoils would change stays clear of everything else', async ({ page }) => {
   await open(page, '?spoils=1');
   await page.evaluate(() => { for (const h of window.__OPALESCENT_ENGINE__.heroes) { h.currentHP -= 4; h.sanity = 4; } });
   await page.locator('.offer[data-id="tonic"]').click();
@@ -137,8 +137,9 @@ test('what spoils would change stays clear of the heading', async ({ page }) => 
     await expect.poll(() => page.evaluate(() => {
       const box = (selector: string) => [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
       const changes = box('.shrine-hero .after i');
-      // Neither the heading below nor the next hero's numbers may be touched.
-      return changes.length === 6 && changes.every((c, i) => c.bottom <= box('.shrine-cap h2')[0].top && (!i || c.left >= changes[i - 1].right));
+      const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+      const others = [...changes, ...box('.shrine-cap h2, .offer, #s-confirm, .shrine-hero img')];
+      return changes.length === 6 && changes.every((c) => c.right <= innerWidth && c.bottom <= innerHeight && others.every((o) => o === c || apart(c, o)));
     }), `${width}x${height}`).toBe(true);
   }
 });

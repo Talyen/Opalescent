@@ -52,6 +52,6 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await page.locator('#h-title').click();
   await page.locator('#t-go').click();
   await expect(page.locator('#offer-detail')).toContainText('Won in 21 rounds today');
-  await page.locator('.offer[data-id="descent"]').click();
+  // The Descent keeps its own action, whichever was played last.
   await expect(page.locator('#s-confirm')).toHaveText('Continue');
 });

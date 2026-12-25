@@ -113,7 +113,7 @@ test('an idle plays when its first frame is stamped before the art finished load
   await expect(page.locator('.exhibit canvas')).toBeVisible();
 });
 
-test('full figures use the same body height even with overhead gear', async ({ page }) => {
+test('full figures stand at their tuned height even with overhead gear', async ({ page }) => {
   await open(page);
   await page.locator('#t-collections').click();
   // Morrow is measured in both looks and shown in one.
@@ -130,7 +130,8 @@ test('full figures use the same body height even with overhead gear', async ({ p
   const heights = sizes.map(({ path, width, height, displayed }) => {
     const size = heroMeasurements.get(path)!;
     expect([width, height], path).toEqual([size.width, size.height]);
-    return displayed * size.body / height;
+    // Each hero is tuned by eye around one body height.
+    return displayed * size.body / (height * size.optical);
   });
   expect(Math.min(...heights)).toBeGreaterThan(0);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);

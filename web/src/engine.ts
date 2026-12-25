@@ -490,18 +490,6 @@ export class CombatEngine {
     return this.activeResonances.some((r) => r.id === id);
   }
 
-  /** Short lookahead for the current fork: names what lies beyond this stop without rolling the next fork early. */
-  get forkLookahead(): string {
-    const actForks = this.daily ? DAILY_FORKS : ACTS[this.act - 1].forks;
-    if (this.forksTaken + 1 >= actForks) return 'Next stop: Act Boss';
-    const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length;
-    const notes: string[] = [];
-    if (inAct('camp') === 0) notes.push('Camp');
-    if (inAct('elite') < ELITES_PER_ACT[this.act - 1]) notes.push('Elite');
-    const left = actForks - this.forksTaken - 1;
-    return notes.length ? `${left} more ${left === 1 ? 'fork' : 'forks'} before Boss (${notes.join(' and ')} still open)` : `${left} more ${left === 1 ? 'fork' : 'forks'} before Boss`;
-  }
-
   get canRerollCurio(): boolean {
     return this.screen === 'curio' && this.choiceResult === null && this.leaderId === 'hero_duelist' && this.rerolledAct !== this.act;
   }

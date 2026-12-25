@@ -589,15 +589,6 @@ button:focus-visible {
   color: var(--text-muted);
   font-style: italic;
 }
-.shrine-reroll {
-  position: absolute;
-  left: calc(50% + 140px);
-  bottom: 34px;
-  z-index: 4;
-  pointer-events: auto;
-  min-height: 54px;
-  padding-inline: 18px;
-}
 .hub-chronicles {
   list-style: none;
   margin: 12px 0 0;
@@ -2256,33 +2247,23 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   transition: left .18s var(--ease);
 }
 
-.shrine-cap .btn {
+.run-actions {
   position: absolute;
-  bottom: 28px;
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-  pointer-events: auto;
+  inset: auto 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  pointer-events: none;
 }
+.run-actions > * { white-space: nowrap; pointer-events: auto; }
+#s-companion { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 5px 22px 5px 7px; text-align: left; font-size: var(--fs-body); line-height: 1.15; }
+#s-companion :is(img, .seat) { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; object-position: 50% 14%; box-sizing: border-box; }
+#s-companion .seat { display: grid; place-items: center; border: 2px dashed var(--gold-deep); font: 500 26px/1 var(--serif); color: var(--text-muted); }
+#s-companion small { display: block; font-size: var(--fs-sm); color: var(--text-muted); }
 
 /* Outer cards in a long row stand near the edge, so their words keep to a narrower column. */
 .shrine-cap[data-many="wide"] .detail { --reach: max(0px, 50vw / var(--pick-scale) - 240px); max-width: 470px; }
-
-/* Without an effect to read, center the heading, card and action as one group. */
-.shrine-cap:not(:has(.detail)) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 80px;
-}
-.shrine-cap:not(:has(.detail)) .btn {
-  /* Placed by the column, and still the box its light is drawn in. */
-  position: relative;
-  inset: auto;
-  translate: none;
-  margin-top: 32px;
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .offer { animation: offer-in .32s var(--ease) calc(var(--i, 0) * 55ms) both; }
@@ -2334,7 +2315,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .shrine-cap { width: 610px; --spacing: 196px; }
   .offer-face, .offer-face-out { width: 162px; }
   .shrine-cap .detail { left: 50%; top: 430px; max-width: 550px; font-size: 23px; }
-  .shrine-cap .btn { height: 68px; font-size: var(--fs-lg); white-space: nowrap; }
+  .shrine-cap .btn { height: 68px; font-size: var(--fs-lg); }
   .shrine-party { gap: 12px; }
   .shrine-hero:first-child .condition { left: 0; transform-origin: 0% 0%; transform: translate(0, -4px) scale(0.97); }
   .shrine-hero:first-child:is(:hover, :focus) .condition { transform: translate(0, 0) scale(1); }
@@ -2499,7 +2480,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .shrine-cap[data-many="wide"] .detail { top: 640px; max-width: 580px; }
   .shrine-cap .tip-line { font-size: 23px; line-height: 1.24; text-wrap: balance; }
   .offer-name { font-size: 32px; }
-  .shrine-cap .btn { bottom: 36px; height: 72px; font-size: 26px; padding: 0 52px; }
+  .run-actions { bottom: 36px; }
+  .run-actions .btn { height: 72px; font-size: 26px; padding: 0 44px; }
 }
 
 #rotate { display: none; }
@@ -2571,104 +2553,12 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .profile-right > header { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; margin-bottom: 4px; }
   .profile-right > header > :is(.profile-health, .habit) { grid-column: 1 / -1; margin-top: 4px; }
   .profile-ab .ab-head { flex-wrap: wrap; }
-
-  /* Fit the card row between the party and the action. Let long effects
-     overlap the lower edge of the artwork without moving either control. */
-  .shrine {
-    --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
-    --usable: calc(100vw - 2 * var(--edge));
-  }
-  .shrine .z { zoom: 1; }
-  /* The faces stay centered. Their changes reach out to the right. */
-  .shrine-party { top: 8px; gap: 10px; margin-left: 34px; }
-  /* The heading sits close below the strip, so the change stands beside the face it belongs to, never over it. */
-  .shrine-hero { position: static; display: grid; grid-template-columns: 56px 62px; gap: 4px 6px; justify-items: center; }
-  .shrine-hero .after { grid-area: 1 / 2 / 3 / 3; place-self: center start; width: auto; height: auto; margin: 0; transform: none; align-items: flex-start; justify-content: center; gap: 2px; line-height: 1.15; }
-  .shrine-hero img { width: 42px; height: 42px; }
-  .shrine-hero .bar { width: 56px; height: 7px; }
-  .road-head { margin: 0 0 12px; gap: 14px; }
-  .road-head .path-marks { gap: 2px; }
-  .road-head .path-marks i { height: 28px; }
-  .shrine-party .condition { font-size: 16px; }
-  .shrine-party:has(button:is(:hover, :focus)) + .shrine-cap h2 { visibility: hidden; }
-  .shrine-party .shrine-hero .condition {
-    left: 50%;
-    top: calc(100% + 6px);
-    padding: 5px 10px;
-    white-space: nowrap;
-    transform: translateX(-50%);
-  }
-  .shrine-party .shrine-hero .condition > strong:first-child { display: inline; margin-right: 10px; }
-  .shrine-party .condition > strong:first-child { font-size: 21px; }
-  .shrine-cap {
-    --spacing: min(calc(var(--usable) * .29), 54dvh);
-    --action-inset: max(8px, env(safe-area-inset-bottom));
-    top: 64px;
-    bottom: var(--action-inset);
-    width: var(--usable);
-    height: auto;
-    translate: -50% 0;
-    padding: 0;
-  }
-  .shrine-cap h2 {
-    margin: 0 0 12px;
-    font-size: clamp(23px, 7.5dvh, 38px);
-    line-height: 1.1;
-  }
-  .road-head h2 { margin: 0; }
-  .offer-row { gap: 12px; }
-  .shrine-party + .shrine-cap[data-many] { --stand: 46dvh; padding: 0; }
-  .shrine-party:not(:has(button)) + .shrine-cap[data-many] { --stand: 56dvh; top: 16px; }
-  /* Every leader stays on screen, whatever the size of the roster. */
-  .shrine-cap[data-many="five"] { --spacing: calc(var(--usable) / 5); }
-  .shrine-cap[data-many="wide"] { --spacing: calc(var(--usable) / 8); }
-  .shrine-cap:is([data-many="five"], [data-many="wide"]) :is(.offer-face, .offer-face-out) { width: min(100%, 31dvh); }
-  .offer, .offer-out, .offer-result { width: calc(var(--spacing) - 12px); }
-  .offer-face, .offer-face-out { width: min(100%, 31dvh); }
-  .offer.sel .offer-face, .offer-result .offer-face { transform: translateY(-5px); }
-  .shrine-cap .detail {
-    --tip-width: min(390px, 60vw);
-    top: auto;
-    bottom: 52px;
-    left: clamp(calc(var(--tip-width) / 2), 50% + var(--slot) * var(--spacing), 100% - var(--tip-width) / 2);
-    max-width: var(--tip-width);
-    padding: 6px 12px;
-    text-wrap: balance;
-    /* Here it can lie over the cards, so it needs a ground of its own. */
-    background: linear-gradient(180deg, var(--ink-3), var(--ink));
-    border-radius: var(--cut-md);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, .75);
-  }
-  .shrine-cap[data-many="wide"] .detail { max-width: var(--tip-width); }
-  .shrine-cap .detail::before { content: none; }
-  .shrine-cap .tip-line { font-size: clamp(14px, 4dvh, 18px); line-height: 1.2; text-wrap: balance; }
-  .offer-name { font-size: clamp(19px, 5.5dvh, 26px); line-height: 1.1; margin-bottom: 2px; }
-  .shrine-cap .btn {
-    bottom: 0;
-    height: 44px;
-    padding-inline: 26px;
-    font-size: 18px;
-  }
-  .shrine-cap:not(:has(.detail)) { padding: 0; }
-  .shrine-cap:not(:has(.detail)) .btn { margin-top: 12px; }
-}
-
-@media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 350px) {
-  .shrine-party { top: 4px; }
-  .shrine-hero img { width: 36px; height: 36px; }
-  .shrine-cap { top: 54px; }
-  .shrine-cap h2 { margin-bottom: 10px; }
-  .shrine-cap .detail { padding: 4px 10px; bottom: 49px; }
-  .offer-face, .offer-face-out { width: min(100%, 28dvh); }
 }
 
 @media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-width: 680px) {
   .action-bar { zoom: .51; bottom: max(14px, calc(env(safe-area-inset-bottom) / .51)); }
   .card-tip .tip-line { font-size: 26px; }
   .card-tip h4 { font-size: 30px; }
-  .shrine-party { gap: 8px; }
-  .shrine-party .shrine-hero .condition { font-size: 14px; }
-  .shrine-party .shrine-hero .condition > strong:first-child { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2777,6 +2667,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 }
 .result-spoils span { display: flex; align-items: center; gap: 6px; }
 /* The more a run brought home, the lower the words start, so the outcome never leaves the screen. */
+/* For testers, so it stands apart from the ways on. */
+#r-report { position: absolute; z-index: 3; top: 16px; right: max(24px, env(safe-area-inset-right) / var(--menu)); zoom: var(--menu); }
 .result-center:has(.result-opened) { bottom: 56px; }
 .result-center:has(.result-opened) > b { font-size: 96px; }
 .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 20px; }
@@ -2827,10 +2719,10 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   padding: 14px max(24px, env(safe-area-inset-right) / var(--ui)) 14px max(24px, env(safe-area-inset-left) / var(--ui));
 }
 
-.hub-nav, .hub-banner-switch { display: flex; gap: 18px; align-items: center; }
+.hub-nav, .hub-banner-switch { display: flex; gap: 30px; align-items: center; }
 .hub-tab {
+  position: relative;
   min-height: 44px;
-  padding: 0 6px;
   border-bottom: 2px solid transparent;
   color: var(--text-muted);
   font: 500 var(--fs-md) var(--serif);
@@ -2877,7 +2769,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   cursor: default;
 }
 
-.hub-back { margin-right: 12px; }
+.hub-back { margin-inline: 6px 18px; }
 .hub-wallet { display: flex; gap: 22px; margin-left: auto; font: 500 var(--fs-md) var(--serif); font-variant-numeric: tabular-nums; color: var(--text-bright); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
 .hub-wallet span { display: flex; align-items: center; gap: 7px; }
 .hub-top .btn { height: 44px; padding: 0 22px; font-size: var(--fs-md); }
@@ -3038,7 +2930,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   color: var(--text-muted);
   cursor: pointer;
 }
-.hub-sections button::before { content: ''; position: absolute; inset: 0 -12px; }
+:is(.hub-sections button, .hub-tab)::before { content: ''; position: absolute; inset: 0 -12px; }
 .hub-sections button:hover { color: var(--text-bright); }
 .hub-sections .on { border-image: var(--opal-line); color: var(--text-bright); }
 
@@ -3290,10 +3182,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .shrine-cap h2:has(+ .party-quote) { font-size: 40px; line-height: 44px; margin-bottom: 0; }
 .shrine-cap .party-quote { height: 48px; }
 .shrine-party:has(button:is(:hover, :focus)) + .shrine-cap .party-quote { visibility: hidden; }
-@media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 560px) {
-  .shrine-cap h2:has(+ .party-quote) { font-size: 21px; line-height: 22px; }
-  .shrine-cap .party-quote { height: 27px; font-size: 18px; }
-}
 
 /* ---------- Pause, Settings and other sheets ---------- */
 .screen-menu {
@@ -3770,9 +3658,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .summoning footer .btn-quiet::after { bottom: 18px; }
   .status-icon { padding: 20px 6px 12px; margin: -20px -6px -12px; }
   .profile-browse > button { min-width: 72px; }
-  .shrine-cap:not([data-gathered]) > .btn { min-height: calc(45px / var(--scene-z, var(--pick-scale))); }
-  .shrine[data-scene="event"] .offer { min-height: calc(45px / var(--scene-z, var(--pick-scale))); align-items: center; }
-  .shrine-hero .after { font-size: 15px; }
 }
 @media (max-width: 659px) and (orientation: portrait) {
   .hub-top { gap: 10px; padding-inline: 14px; }

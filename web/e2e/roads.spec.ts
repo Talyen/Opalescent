@@ -17,7 +17,6 @@ test('an Ember Road takes a chosen party, pays a win at once and charges nothing
   await withSave(page, { ownedHeroes: ['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora'] });
   await page.locator('#t-go').click();
   await page.locator('.offer[data-id="roads"]').click();
-  await page.locator('#s-confirm').click();
   await expect(page.locator('[data-tier="2"]')).toBeDisabled();
   await page.locator('[data-times="2"]').click();
   await expect(page.locator('.roads-pay')).toContainText('+20');
@@ -41,7 +40,7 @@ test('an Ember Road takes a chosen party, pays a win at once and charges nothing
   // With too few left, the page says when they return.
   await expect(page.locator('#r-go')).toHaveText('Resource Stages');
   await page.locator('#r-go').click();
-  await expect(page.locator('#s-embers')).toHaveText(/^10\s*40 in 3 hours$/);
+  await expect(page.locator('#s-embers')).toHaveText(/^10\s*\/ 720\s*40 in 3 hours$/);
   await page.locator('#s-embers').click();
   await expect(page.getByRole('dialog', { name: 'Embers' })).toContainText('10 of 720');
   await page.keyboard.press('Escape');

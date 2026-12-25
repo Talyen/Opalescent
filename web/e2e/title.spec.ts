@@ -11,7 +11,7 @@ test('title screen begins a run with a leader alone in the skirmish', async ({ p
   await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await expect(page.locator('.screen.shrine .offer')).toHaveCount(5);
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_morrow');
-  await expect(page.locator('#s-confirm')).toHaveText('Lead');
+  await expect(page.locator('#s-confirm')).toHaveText('Start Run');
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.locator('#s-go').click();

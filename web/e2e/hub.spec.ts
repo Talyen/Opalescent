@@ -261,9 +261,10 @@ test('an offer previews the change on each hero it touches, and on no one else',
     engine.jumpTo('camp');
   });
   const steps = page.locator('.shrine-hero .after');
-  await expect(steps).toHaveText(['5 → 8', '', '']);
+  await expect(steps).toHaveText(['5/10 → 8', '', '']);
   await page.locator('.offer[data-id="retreat"]').click();
-  await expect(steps).toHaveText(['', '', '']);
+  // What a hero is short of stays in view, and nothing is said of the rest.
+  await expect(steps).toHaveText(['5/10', '', '']);
 });
 
 test('a summon lands in its own place, moves nothing, keeps focus and joins the history', async ({ page }) => {

@@ -115,9 +115,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
         <button type="button" class="btn btn-quiet" id="r-goals">Missions${dots.goals ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-heroes">Heroes${dots.roster ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-title">Main Menu</button>
-        ${PLAYTEST ? '<button type="button" class="btn btn-quiet" id="r-report">Copy Report</button>' : ''}
       </div>
     </div>
+    ${PLAYTEST ? '<button type="button" class="hub-chip" id="r-report">Copy Report</button>' : ''}
   </div>`;
   host.querySelector('#r-go')!.addEventListener('click', () => {
     sound.playDepart();

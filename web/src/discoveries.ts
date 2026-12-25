@@ -54,7 +54,8 @@ export function trackDiscoveries(save: SaveState, persist: () => void) {
     ownership(true);
     const place = PLACE_OF[engine.screen];
     if (place) discover(place);
-    if (engine.screen === 'event') discover(engine.eventId);
+    // Known only once answered, so a first meeting never tells its sequel.
+    if (engine.screen === 'event' && engine.choiceResult) discover(engine.eventId);
     for (const item of engine.curios) discover(item.id);
     if (engine.screen === 'battle') {
       if (engine.activeResolveEvent) discover(`resolve_${engine.activeResolveEvent.outcomeId}`);
