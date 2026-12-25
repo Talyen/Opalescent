@@ -10,6 +10,7 @@ export type AppScreen =
   | 'collections'
   | 'modes'
   | 'roads'
+  | 'sanctum'
   | 'leader'
   | 'battle'
   | 'recruit'
@@ -91,7 +92,10 @@ export type AbilityEffect =
   | { type: 'sanity'; amount: number; target: EffectTarget; frayedBonus?: number; frayedOnly?: boolean }
   | { type: 'armor'; amount: number; target: EffectTarget }
   | { type: 'forge'; amount: number; target: EffectTarget }
-  | { type: 'thorns'; amount: number; target: EffectTarget };
+  | { type: 'thorns'; amount: number; target: EffectTarget }
+  | { type: 'haste'; steps: number; target: EffectTarget }
+  | { type: 'delay'; steps: number }
+  | { type: 'assist'; amount: number; damageType: DamageType };
 
 export interface Ability {
   id: string;
@@ -141,8 +145,12 @@ export interface Combatant {
   portraitPath: string;
   ultimateArtPath?: string;
   leaderTrait?: LeaderTrait;
+  /** What charges this hero's Ultimate 1 turn faster during battle. */
+  ultTrigger?: string;
   /** Flat permanent bonuses from hero level, signature weapon and equipped charm. */
   battleStartBonus?: BattleStartBonus;
+  /** Equipped charm id for conditional battle triggers. */
+  charmId?: string;
   /** Shown with a gilded portrait. */
   gilded?: boolean;
   /** Carries an act boss's burden. See `deeps.ts`. */
@@ -305,9 +313,14 @@ export type RewardId =
   | 'iron_rose'
   | 'vigil_bell'
   | 'warden_seal'
+  | 'echo_bell'
+  | 'quickstep'
+  | 'ashen_seal'
+  | 'thurible'
   | 'salts'
   | 'dressing'
-  | 'tonic';
+  | 'tonic'
+  | 'boon';
 
 export interface RunStats {
   totalRounds: number;

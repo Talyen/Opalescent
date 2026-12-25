@@ -243,9 +243,9 @@ describe('progression', () => {
     const summary = bankRunRewards(save, engine, () => 0);
     expect(summary.outcome).toBe('retreat');
     expect(summary.chests).toEqual([1]);
-    // Both daily goals, then the chest with its first clear. They wait to be claimed, and the same run again adds none.
+    // The daily battle goal, then the chest with its first clear. They wait to be claimed, and the same run again adds none.
     const opals = (id: string) => summary.claims.find((c) => c.id === id)?.pay.opals;
-    expect(['goal:battles', 'goal:boss', 'chest:1'].map(opals)).toEqual([40, 40, 80]);
+    expect(['goal:battles', 'chest:1'].map(opals)).toEqual([40, 80]);
     expect(summary.claims.find((c) => c.id === 'chest:1')?.pay).toMatchObject({ tomes: 10, ingots: 10, crests: 10 });
     expect(summary.charmFound).toBeTruthy();
     expect(save).toMatchObject(held);

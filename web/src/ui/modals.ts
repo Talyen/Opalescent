@@ -16,6 +16,7 @@ import { PALETTE } from '../palette';
 import type { SaveState } from '../progression';
 import { trialName } from '../trial';
 import { EMBER_ROADS } from '../emberRoads';
+import { SANCTUM_NAME } from '../sanctum';
 import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
 import { setPaused } from './pause';
 import { openSettings } from './settingsSheet';
@@ -60,11 +61,13 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
                 ? `<span class="cd-tag">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
                 : '';
             const orb = a.cardArt ? `<img class="ab-orb" src="${small(a.cardArt)}" alt=""/>` : '';
+            const trigger = a.kind === 'ultimate' && u.ultTrigger ? `<div class="ult-trigger">${highlightKeywords(u.ultTrigger)}</div>` : '';
             return `<div class="profile-ab ${a.cardArt ? '' : 'no-art'}">
               ${orb}
               <div>
                 <div class="ab-head"><b>${a.name}</b>${role ? `<span class="cd-tag">${role}</span>` : ''}${cdTag}</div>
                 <div class="ab-lines">${formatLines(abilityText(u, a))}</div>
+                ${trigger}
               </div>
             </div>`;
           })
@@ -165,6 +168,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     const carried = [
       ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
       ...(bearer?.burden ? [{ ...BURDENS[bearer.burden], description: `${bearer.name} carries it\n${BURDENS[bearer.burden].weight}` }] : []),
+      ...engine.activeResonances.map((r) => ({ name: `Resonance: ${r.name}`, description: r.description, art: curioArt(r.curios.find((id) => engine.hasCurio(id)) ?? r.curios[0]) })),
       ...engine.curios.map((c) => ({ name: c.name, description: c.description, art: curioArt(c.id) }))
     ];
     menu = openDialog({
@@ -175,7 +179,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       },
       html: `<section class="pause z">
         <div class="pause-menu">
-          <h2>${trial ? trialName(trial) : road ? EMBER_ROADS[road.id].name : engine.daily ? DAILY_NAME : actName(Math.min(engine.act, FINAL_ACT))}</h2>
+          <h2>${trial ? trialName(trial) : road ? EMBER_ROADS[road.id].name : engine.sanctum ? SANCTUM_NAME : engine.daily ? DAILY_NAME : actName(Math.min(engine.act, FINAL_ACT))}</h2>
           ${engine.outing ? '' : pathMarks(engine)}
           <div class="menu-actions">
             <button type="button" id="m-resume" data-close data-autofocus>Resume</button>

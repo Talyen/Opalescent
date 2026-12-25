@@ -4,7 +4,7 @@ import {
   emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
 } from './content';
 import { type EnemyKey, PACKS } from './enemies';
-import { currentCurio, EVENT_CURIOS, REWARDS, rewardById } from './rewards';
+import { activeResonances, currentCurio, EVENT_CURIOS, REWARDS, rewardById, type Resonance } from './rewards';
 import { AFFLICTIONS, COWER_CHANCE, RESOLVE_MS, VIRTUES } from './afflictions';
 import {
   addCrowdControl, CC_IMMUNITY_TURNS, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit,
@@ -15,6 +15,7 @@ import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS }
 import { DAILY_NAME, type DailyPlan } from './daily';
 import type { Trial } from './trial';
 import { EMBER_ROADS, type RoadPlan } from './emberRoads';
+import { sanctumStages, type SanctumPlan } from './sanctum';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
 import { type Speech, Voices } from './voices';
@@ -369,6 +370,7 @@ export class CombatEngine {
   trial: Trial | null = null;
   /** The Ember Road being fought. One battle, outside any run. */
   road: RoadPlan | null = null;
+  sanctum: SanctumPlan | null = null;
   /** Where the dice stood before a daily run borrowed them. */
   private ownDice: [number, number] | null = null;
   /** The Drowned Kings: whether an enemy has risen this battle. */
@@ -441,6 +443,73 @@ export class CombatEngine {
   speech: Speech | null = null;
   private lastSpeaker = '';
   private reacted = new Set<string>();
+  private ultCharged = new Set<string>();
+  private locketUsed = new Set<string>();
+  /** Acts where Oriel's leader reroll has been spent. */
+  private rerolledAct = 0;
+  /** Temporary boon for the next battle (Opal Draught). */
+  actBoon = false;
+  private ashenUsed = false;
+
+  get activeResonances(): Resonance[] {
+    return activeResonances(this.curios);
+  }
+
+  hasResonance(id: Resonance['id']): boolean {
+    return this.activeResonances.some((r) => r.id === id);
+  }
+
+  /** Short lookahead for the current fork: names what lies beyond this stop without rolling the next fork early. */
+  get forkLookahead(): string {
+    const actForks = this.daily ? DAILY_FORKS : ACTS[this.act - 1].forks;
+    if (this.forksTaken + 1 >= actForks) return 'Next stop: Act Boss';
+    const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length;
+    const notes: string[] = [];
+    if (inAct('camp') === 0) notes.push('Camp');
+    if (inAct('elite') < ELITES_PER_ACT[this.act - 1]) notes.push('Elite');
+    const left = actForks - this.forksTaken - 1;
+    return notes.length ? `${left} more ${left === 1 ? 'fork' : 'forks'} before Boss (${notes.join(' and ')} still open)` : `${left} more ${left === 1 ? 'fork' : 'forks'} before Boss`;
+  }
+
+  get canRerollCurio(): boolean {
+    return this.screen === 'curio' && this.choiceResult === null && this.leaderId === 'hero_duelist' && this.rerolledAct !== this.act;
+  }
+
+  rerollCurios() {
+    if (!this.canRerollCurio) return;
+    this.rerolledAct = this.act;
+    this.rewardOffers = this.drawRewardOffers(true);
+    this.emit();
+  }
+
+  private chargeUltimate(hero: Combatant, turns = 1, oncePerBattle = true) {
+    if (hero.currentHP <= 0 || hero.ultimateCooldown <= 0 || hasAffliction(hero, 'despairing')) return;
+    if (oncePerBattle && this.ultCharged.has(hero.id)) return;
+    if (oncePerBattle) this.ultCharged.add(hero.id);
+    hero.ultimateCooldown = Math.max(0, hero.ultimateCooldown - turns);
+  }
+
+  /** Moves a combatant forward (negative delta) or backward (positive delta) in this round's queue. */
+  private shiftTurn(unitId: string, delta: number) {
+    const idx = this.turnQueue.indexOf(unitId);
+    if (idx < 0 || delta === 0) return;
+    const next = Math.max(0, Math.min(this.turnQueue.length - 1, idx + delta));
+    if (next === idx) return;
+    this.turnQueue.splice(idx, 1);
+    this.turnQueue.splice(next, 0, unitId);
+  }
+
+  /** Whether a non-active hero can unleash their Ultimate right now without spending the active hero's turn. */
+  canInterruptUltimate(heroId: string): boolean {
+    if (this.screen !== 'battle' || !this.isPlayerTurn || this.isBusy || heroId === this.activeUnitId) return false;
+    const hero = this.heroes.find((h) => h.id === heroId);
+    if (!hero || hero.currentHP <= 0 || hero.ultimateCooldown > 0 || hero.status.skipTurns > 0) return false;
+    return hero.abilities.some((a) => a.kind === 'ultimate');
+  }
+
+  get interruptReadyHeroes(): Combatant[] {
+    return this.heroes.filter((h) => this.canInterruptUltimate(h.id));
+  }
 
   private react(cue: 'fallen' | 'frayed' | 'boss' | 'cured' | 'story', candidates: Combatant[]) {
     if (this.reacted.has(cue)) return;
@@ -663,6 +732,15 @@ export class CombatEngine {
 
   private resetBattleCooldowns(boss: boolean) {
     this.risen = false;
+    this.ultCharged.clear();
+    this.locketUsed.clear();
+    this.ashenUsed = false;
+    const boon = this.actBoon;
+    this.actBoon = false;
+    const briarPact = this.hasResonance('briar_pact');
+    const unbrokenVigil = this.hasResonance('unbroken_vigil');
+    const lucidEdge = this.hasResonance('lucid_edge');
+    const swiftBlade = this.hasResonance('swift_blade');
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
     this.knuckleboneSpent = false;
@@ -677,23 +755,38 @@ export class CombatEngine {
       // Statuses never carry between battles. Curios and permanent equipment apply Battle Start stacks here.
       h.status = {
         ...emptyStatus(),
-        forge: start('forge'),
-        armor: start('armor'),
-        thorns: (crown ? 2 : 0) + start('thorns')
+        forge: start('forge') + (swiftBlade && h.id === this.leaderId ? 1 : 0),
+        armor: start('armor') + (unbrokenVigil ? 1 : 0),
+        thorns: (crown ? 2 : 0) + start('thorns') + (briarPact ? 1 : 0)
       };
       // A boss's opening Block is a floor for what a hero always brings. What they bring only for a boss goes on top.
-      const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0);
+      const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0) + (boon && h.id === this.leaderId ? 2 : 0);
       h.shield = h.currentHP <= 0 ? 0 : boss ? Math.max(block, BOSS_OPENING_BLOCK) + (bonus?.boss?.block ?? 0) : block;
       if (h.currentHP > 0) {
         const given = hasAffliction(h, 'paranoid') ? 0 : this.heroes
           .filter((ally) => ally !== h && ally.currentHP > 0)
           .reduce((sum, ally) => sum + start('othersSanity', ally), 0);
         h.currentHP = Math.min(h.maxHP, h.currentHP + start('heal'));
-        h.sanity = Math.min(SANITY_MAX, h.sanity + start('sanity') + given);
+        h.sanity = Math.min(SANITY_MAX, h.sanity + start('sanity') + given + (lucidEdge ? 1 : 0));
       }
       h.skillCooldown = skill?.initialCooldown ?? 0;
       // Never usable immediately on turn 1
       h.ultimateCooldown = Math.max(1, ult?.initialCooldown ?? 2);
+    }
+    // Felt leader signatures applied at Battle Start.
+    const leader = this.heroes.find((h) => h.id === this.leaderId && h.currentHP > 0);
+    if (leader) {
+      if (this.leaderId === 'hero_bodyguard') {
+        for (const h of this.heroes) if (h.currentHP > 0) h.shield += 1;
+      } else if (this.leaderId === 'hero_ysabel') {
+        for (const h of this.heroes) if (h.currentHP > 0) h.status.thorns += 1;
+      } else if (this.leaderId === 'hero_melanthe') {
+        const front = this.enemies.find((e) => e.slotIndex === 1 && e.currentHP > 0) ?? this.enemies.find((e) => e.currentHP > 0);
+        if (front) front.status.freezeBuildup += 1;
+      } else if (this.leaderId === 'hero_ondine') {
+        const weary = this.heroes.filter((h) => h.currentHP > 0 && h.sanity < SANITY_MAX).sort((a, b) => a.sanity - b.sanity)[0];
+        if (weary) weary.sanity = Math.min(SANITY_MAX, weary.sanity + 1);
+      }
     }
   }
 
@@ -767,8 +860,30 @@ export class CombatEngine {
     this.enterStop('battle');
   }
 
+  /** Opens The Sanctum fixed-party endgame gauntlet. */
+  openSanctum() {
+    this.clearScreen();
+    this.heroes = [];
+    this.screen = 'sanctum';
+    this.emit();
+  }
+
+  /** Begins a Sanctum stage with the chosen 3-hero squad at full strength. */
+  startSanctum(plan: SanctumPlan) {
+    this.resetRun();
+    this.sanctum = { ...plan, party: [...plan.party] };
+    this.act = plan.stage;
+    this.heroes = plan.party.map((id, i) => {
+      const hero = makeHero(id, PARTY_SLOTS[i]);
+      this.heroModifier?.(hero);
+      return hero;
+    }).sort((a, b) => a.slotIndex - b.slotIndex);
+    this.leaderId = plan.party[0];
+    this.enterStop('battle');
+  }
+
   /** A single battle that belongs to no run. */
-  get outing() { return this.trial !== null || this.road !== null; }
+  get outing() { return this.trial !== null || this.road !== null || this.sanctum !== null; }
 
   /** Begins a run at the choice of a leader. */
   startNewRun() {
@@ -927,6 +1042,8 @@ export class CombatEngine {
       ways: this.ways,
       deep: this.deep,
       daily: this.daily,
+      actBoon: this.actBoon,
+      rerolledAct: this.rerolledAct,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -969,6 +1086,8 @@ export class CombatEngine {
     this.ways = saved.ways;
     this.deep = saved.deep;
     this.daily = saved.daily;
+    this.actBoon = saved.actBoon === true;
+    this.rerolledAct = saved.rerolledAct ?? 0;
     this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
     // A daily run resumed after a reload still borrows the dice, and a run of the player's own brings its own back.
@@ -995,8 +1114,11 @@ export class CombatEngine {
     this.ways = NO_WAYS;
     this.deep = null;
     this.daily = null;
+    this.actBoon = false;
+    this.rerolledAct = 0;
     this.trial = null;
     this.road = null;
+    this.sanctum = null;
     this.act = 1;
     this.path = [];
     this.forksTaken = 0;
@@ -1071,6 +1193,7 @@ export class CombatEngine {
       return;
     }
     if (kind === 'camp') {
+      this.speech = this.voices.speakPair(this.heroes);
       this.screen = 'camp';
       this.emit();
       return;
@@ -1079,9 +1202,10 @@ export class CombatEngine {
     const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health;
     const { foes } = this.fixed;
     const enemies =
-      this.road ? this.roadFoes(this.road)
+      this.sanctum ? this.sanctumFoes(this.sanctum)
+      : this.road ? this.roadFoes(this.road)
       : foes ? makeFoes(foes, health)
-      : kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng())
+      : kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng(), this.deep)
       : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
     // Never outnumbered: no more enemies than living heroes, and never more than three.
     this.enemies = foes ? enemies : fieldEnemies(enemies, this.heroes.filter((h) => h.currentHP > 0).length, MAX_ENEMIES);
@@ -1099,6 +1223,11 @@ export class CombatEngine {
     const { packs, health } = EMBER_ROADS[id];
     const pool = packs[tier - 1];
     return makeFoes(pool[Math.floor(this.packRng() * pool.length)], health[tier - 1]);
+  }
+
+  private sanctumFoes({ stage }: SanctumPlan) {
+    const def = sanctumStages()[stage - 1];
+    return makeFoes(def.foes, def.health);
   }
 
   /** An act boss names itself before the first turn, on the same banner as its second phase. */
@@ -1318,7 +1447,13 @@ export class CombatEngine {
       this.ways = this.openWays?.() ?? NO_WAYS;
     }
     // The recruit brings supplies: the party already here restores some Health.
-    if (this.screen === 'recruit') for (const h of this.heroes) h.currentHP = healthAfterOffer(h, id);
+    if (this.screen === 'recruit') {
+      const bonus = this.leaderId === 'hero_morrow' ? 1 : 0;
+      for (const h of this.heroes) {
+        h.currentHP = healthAfterOffer(h, id);
+        if (bonus && h.currentHP > 0) h.currentHP = Math.min(h.maxHP, h.currentHP + bonus);
+      }
+    }
     const hero = makeHero(id, slots[this.heroes.length]);
     this.heroModifier?.(hero);
     this.heroes = [...this.heroes, hero].sort((a, b) => a.slotIndex - b.slotIndex);
@@ -1453,6 +1588,9 @@ export class CombatEngine {
           h.sanity = sanityAfterOffer(h, id);
           h.currentHP = healthAfterOffer(h, id);
         }
+        break;
+      case 'boon':
+        this.actBoon = true;
         break;
       default:
         break;
@@ -1593,10 +1731,12 @@ export class CombatEngine {
       return;
     }
     if (choice === 'brazier') {
+      const floraBonus = this.leaderId === 'hero_flora' ? 1 : 0;
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
           h.currentHP = healthAfterOffer(h, choice);
           h.sanity = sanityAfterOffer(h, choice);
+          if (floraBonus && h.burden !== 'lantern') h.sanity = Math.min(SANITY_MAX, h.sanity + floraBonus);
           if (h.resolveState === 'afflicted' && h.sanity >= 5) this.recover(h);
         }
       }
@@ -1739,6 +1879,11 @@ export class CombatEngine {
       .filter((u) => u.currentHP > 0)
       .sort((a, b) => b.speed - a.speed);
     this.turnQueue = alive.map((u) => u.id);
+    if (this.roundNumber === 1 && this.leaderId === 'hero_sevra') {
+      this.shiftTurn('hero_sevra', -this.turnQueue.length);
+    } else if (this.roundNumber === 1 && this.leaderId && this.hasResonance('swift_blade')) {
+      this.shiftTurn(this.leaderId, -1);
+    }
   }
 
   /** A fall can coincide with an enemy drain. Resolve once after the entire exchange. */
@@ -1944,6 +2089,11 @@ export class CombatEngine {
       unit.status[dot] = tick.remaining;
       this.dealDirect(ctx, unit, tick.damage);
       hurt = true;
+      // Flora's Pyre charges faster when enemy Burn ticks.
+      if (!unit.isHero && dot === 'burn' && tick.damage > 0) {
+        const flora = this.heroes.find((h) => h.id === 'hero_flora' && h.currentHP > 0);
+        if (flora) this.chargeUltimate(flora, 1);
+      }
     }
     if (unit.isHero && unit.currentHP <= 0) {
       this.react('fallen', ctx.heroes);
@@ -2033,6 +2183,9 @@ export class CombatEngine {
       hero.skillCooldown = ability.cooldownTurns ?? 2;
     } else if (ability.kind === 'ultimate') {
       hero.ultimateCooldown = ability.cooldownTurns ?? 4;
+      // Morrow's Prism charges faster when another hero unleashes an Ultimate.
+      const morrow = this.heroes.find((h) => h.id === 'hero_morrow' && h.id !== hero.id && h.currentHP > 0);
+      if (morrow) this.chargeUltimate(morrow, 1);
     }
     this.emit();
 
@@ -2071,6 +2224,86 @@ export class CombatEngine {
     if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
     this.isBusy = false;
     await this.advanceToNextTurn(gen);
+  }
+
+  /**
+   * Unleashes another hero's ready Ultimate immediately during the player's turn
+   * without consuming the active hero's turn.
+   */
+  async castInterruptUltimate(heroId: string) {
+    if (!this.canInterruptUltimate(heroId)) return;
+    const hero = this.heroes.find((h) => h.id === heroId);
+    const ability = hero?.abilities.find((a) => a.kind === 'ultimate');
+    if (!hero || !ability) return;
+
+    const targetIds =
+      ability.targetScope === 'allEnemies'
+        ? this.enemies.filter((e) => e.currentHP > 0).map((e) => e.id)
+        : ability.targetScope === 'allAllies'
+          ? this.heroes.filter((h) => h.currentHP > 0).map((h) => h.id)
+          : ability.targetScope === 'self'
+            ? [hero.id]
+            : ability.targetScope === 'singleAlly'
+              ? [this.heroes.filter((h) => h.currentHP > 0).sort((a, b) => a.currentHP / a.maxHP - b.currentHP / b.maxHP)[0]?.id].filter((x): x is string => Boolean(x))
+              : [this.enemies.find((e) => e.currentHP > 0)?.id].filter((x): x is string => Boolean(x));
+    if (targetIds.length === 0) return;
+
+    const gen = this.runGeneration;
+    this.isBusy = true;
+    this.inspectedUnitId = null;
+    this.activeActionActorId = hero.id;
+    this.activeActionTargetIds = [...targetIds];
+    hero.ultimateCooldown = ability.cooldownTurns ?? 4;
+    const morrow = this.heroes.find((h) => h.id === 'hero_morrow' && h.id !== hero.id && h.currentHP > 0);
+    if (morrow) this.chargeUltimate(morrow, 1);
+    this.emit();
+
+    if (hero.ultimateArtPath) {
+      sound.playUltimateCutIn();
+      this.activeUltimateBanner = {
+        heroName: hero.name,
+        abilityName: ability.name,
+        artPath: hero.ultimateArtPath,
+        accentHex: ability.accentHex
+      };
+      this.emit();
+      if (!(await this.wait(1250, gen))) return;
+      this.activeUltimateBanner = null;
+      this.emit();
+    }
+
+    const ctx = this.liveResolution();
+    this.applyAbility(ctx, hero, ability, targetIds, targetIds[0] ?? null);
+    const event = this.commit(ctx, {
+      actorId: hero.id,
+      targetIds,
+      vfx: ability.vfx,
+      impact: impactOf(ability, true),
+      isUltimate: true,
+      screenShake: 14
+    });
+    this.latestAnimationEvent = event;
+    this.emit();
+
+    if (!(await this.wait(980, gen))) return;
+    if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
+
+    if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
+
+    if (this.enemies.every((e) => e.currentHP <= 0)) {
+      if (!(await this.wait(1000, gen))) return;
+      this.isBusy = false;
+      this.stats.battlesWon += 1;
+      this.recordBattle();
+      this.afterBattle();
+      return;
+    }
+
+    this.isBusy = false;
+    if (this.activeHero) {
+      this.autoSelectDefaultTarget(this.activeHero, this.selectedAbilityKind ?? 'basic');
+    }
+    this.emit();
   }
 
   private async finishAction(event: BattleAnimationEvent, gen: number) {
@@ -2114,6 +2347,14 @@ export class CombatEngine {
         if (cc.triggered) {
           target.skipCause = type;
           ctx.floats.push({ targetId: target.id, text: type === 'stun' ? 'Stunned' : 'Frozen', colorHex: pixi('floatHurt'), isLarge: false });
+          if (!target.isHero && ctx.heroes === this.heroes) {
+            const chargerId = type === 'freeze' ? 'hero_melanthe' : 'hero_sevra';
+            const charger = this.heroes.find((h) => h.id === chargerId && h.currentHP > 0);
+            if (charger) this.chargeUltimate(charger, 1);
+            if (type === 'stun' && this.hasCurio('quickstep') && this.activeHero) {
+              this.shiftTurn(this.activeHero.id, -1);
+            }
+          }
         }
       }
     }
@@ -2204,27 +2445,71 @@ export class CombatEngine {
           // The Whetstone: a Basic passes Block and Armor.
           const pierce = ability.kind === 'basic' && this.hasCurio('whetstone');
           for (const e of struck) {
+            const wasAlive = e.currentHP > 0;
             const d = this.hit(ctx, e, raw, eff.damageType, pierce);
             this.rollHookBleed(ctx, e, d, eff.damageType);
             totalDealt += d;
             if (e.id === primary || targetIds.length === 1) primaryDealt += d;
+            if (wasAlive && e.currentHP <= 0) {
+              if (hero.charmId === 'whet_pin') hero.status.forge += 1;
+              if (this.leaderId === 'hero_crimson') {
+                const vesp = ctx.heroes.find((h) => h.id === 'hero_crimson' && h.currentHP > 0);
+                if (vesp) this.heal(ctx, vesp, 1);
+              }
+            }
           }
           this.focusLens(ctx, struck);
           if (eff.leech) this.heal(ctx, hero, leechHeal(primaryDealt));
           if (eff.partyLeech) for (const h of living()) this.heal(ctx, h, leechHeal(totalDealt));
           break;
         }
-        case 'detonate':
+        case 'detonate': {
+          let detonated = false;
+          const bonus = this.hasResonance('blood_ash') ? 2 : 0;
+          let firstStruck: Combatant | undefined;
           for (const e of enemyTargets()) {
             const stacks = e.status[eff.status];
             if (stacks <= 0) continue;
+            detonated = true;
+            firstStruck ??= e;
             e.status[eff.status] = 0;
-            this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks));
+            this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks) + bonus);
+          }
+          if (detonated && this.hasCurio('echo_bell') && firstStruck && firstStruck.currentHP > 0) {
+            const helper = ctx.heroes.filter((h) => h.id !== hero.id && h.currentHP > 0).sort((a, b) => b.speed - a.speed)[0];
+            if (helper) this.hit(ctx, firstStruck, outgoingDamage(helper, 2, 'physical'), 'physical');
+          }
+          if (detonated && ctx.heroes === this.heroes && hero.id !== 'hero_morrow') {
+            const morrow = this.heroes.find((h) => h.id === 'hero_morrow' && h.currentHP > 0);
+            if (morrow) this.chargeUltimate(morrow, 1);
           }
           break;
-        case 'heal':
-          for (const ally of recipients(eff.target)) this.heal(ctx, ally, eff.amount);
+        }
+        case 'heal': {
+          let triggeredOndine = false;
+          let healedOther = false;
+          for (const ally of recipients(eff.target)) {
+            const urgent = ally.currentHP / Math.max(1, ally.maxHP) < 0.5 || isFrayed(ally);
+            const before = ally.currentHP;
+            this.heal(ctx, ally, eff.amount);
+            if (ally.currentHP > before) {
+              if (urgent) triggeredOndine = true;
+              if (ally.id !== hero.id) {
+                healedOther = true;
+                if (this.hasCurio('thurible')) ally.shield += 1;
+              }
+            }
+          }
+          if (healedOther && this.hasCurio('thurible')) hero.shield += 1;
+          if (triggeredOndine && ctx.heroes === this.heroes && hero.id === 'hero_ondine') {
+            this.chargeUltimate(hero, 1);
+          }
+          if (hero.charmId === 'silver_locket' && !this.locketUsed.has(hero.id)) {
+            if (ctx.heroes === this.heroes) this.locketUsed.add(hero.id);
+            this.restoreSanity(ctx, hero, 1);
+          }
           break;
+        }
         case 'riposte':
           hero.riposte = true;
           break;
@@ -2240,11 +2525,39 @@ export class CombatEngine {
         case 'thorns':
           for (const ally of recipients(eff.target)) ally.status.thorns += eff.amount;
           break;
+        case 'haste':
+          if (ctx.heroes === this.heroes) {
+            for (const ally of recipients(eff.target)) {
+              this.shiftTurn(ally.id, -eff.steps);
+              ctx.floats.push({ targetId: ally.id, text: 'Haste', colorHex: pixi('floatHeal'), isLarge: false });
+            }
+          }
+          break;
+        case 'delay':
+          if (ctx.enemies === this.enemies) {
+            for (const e of enemyTargets()) {
+              this.shiftTurn(e.id, eff.steps);
+              ctx.floats.push({ targetId: e.id, text: 'Delayed', colorHex: pixi('floatHurt'), isLarge: false });
+            }
+          }
+          break;
+        case 'assist': {
+          const helper = ctx.heroes
+            .filter((h) => h.id !== hero.id && h.currentHP > 0)
+            .sort((a, b) => b.speed - a.speed)[0];
+          const foe = ctx.enemies.find((e) => e.id === primary && e.currentHP > 0) ?? enemyTargets()[0];
+          if (helper && foe) {
+            const dmg = outgoingDamage(helper, eff.amount, eff.damageType);
+            this.hit(ctx, foe, dmg, eff.damageType);
+          }
+          break;
+        }
         case 'hpCost': {
           const cost = hpCostOf(hero, eff.amount);
           if (cost > 0) {
             hero.currentHP -= cost;
             ctx.floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: pixi('floatHurt'), isLarge: false });
+            if (ctx.heroes === this.heroes && hero.id === 'hero_crimson') this.chargeUltimate(hero, 1);
           }
           break;
         }
@@ -2255,6 +2568,13 @@ export class CombatEngine {
           }
           break;
       }
+    }
+    // Conditional charm & curio triggers on ability use.
+    if (hero.charmId === 'glass_bead' && ability.kind === 'skill') hero.shield += 1;
+    if (hero.charmId === 'iron_talisman' && ability.kind === 'basic' && isFrayed(hero)) hero.shield += 1;
+    if (ability.kind === 'skill' && this.hasCurio('ashen_seal') && !this.ashenUsed) {
+      if (ctx.heroes === this.heroes) this.ashenUsed = true;
+      for (const e of ctx.enemies.filter((x) => x.currentHP > 0)) this.hit(ctx, e, 1, 'burn');
     }
   }
 
@@ -2294,7 +2614,9 @@ export class CombatEngine {
     } else if (dmgEff?.type === 'damage') {
       // Finish the whole attack before applying grief, so party order cannot change the hit.
       for (const h of targets) {
+        const hadGuard = h.shield > 0 || h.status.armor > 0;
         this.hit(ctx, h, dmgEff.amount + afflictionHitPenalty(h), dmgEff.damageType);
+        if (h.id === 'hero_bodyguard' && hadGuard && h.currentHP > 0) this.chargeUltimate(h, 1);
         struck.push(h);
       }
       const fallen = struck.filter((h) => h.currentHP <= 0).length;
@@ -2337,6 +2659,8 @@ export class CombatEngine {
     if (parry && enemy.currentHP > 0) {
       // The parried blow returns as Bleed damage of the same size.
       parry.riposte = false;
+      this.chargeUltimate(parry, 1);
+      if (this.hasCurio('quickstep')) this.shiftTurn(parry.id, -1);
       const counter = this.liveResolution();
       if (isFrayed(parry)) this.restoreSanity(counter, parry, 1);
       this.hit(counter, enemy, counterDamage, 'bleed');
@@ -2370,8 +2694,10 @@ export class CombatEngine {
         h.status.thorns = this.hasCurio('thornwreath') ? spent - 1 : 0;
         this.hit(reaction, enemy, spent, 'nature');
         if (this.hasCurio('iron_rose')) h.status.forge += 1;
+        if (h.charmId === 'briar_ring') this.heal(reaction, h, 1);
         // The Crown hastens an Ultimate, but a Despairing hero's never charges.
-        if (this.hasCurio('crown_gilded_thorns') && h.ultimateCooldown > 0 && !hasAffliction(h, 'despairing')) h.ultimateCooldown -= 1;
+        if (this.hasCurio('crown_gilded_thorns')) this.chargeUltimate(h, 1, false);
+        if (h.id === 'hero_ysabel') this.chargeUltimate(h, 1);
       }
       this.hit(reaction, enemy, reflected, 'holy');
       this.activeActionTargetIds = [enemy.id];

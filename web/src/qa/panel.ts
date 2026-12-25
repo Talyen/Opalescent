@@ -34,7 +34,7 @@ interface Game {
 }
 
 type Option = readonly [value: string, name: string];
-const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'roads', 'leader', 'opening', 'ending', 'trial'] as const;
+const SCREENS = ['title', 'heroes', 'summon', 'goals', 'collections', 'modes', 'roads', 'sanctum', 'leader', 'opening', 'ending', 'trial'] as const;
 type Screen = (typeof SCREENS)[number];
 const FIGHTS: readonly TestStop[] = ['skirmish', 'battle', 'elite', 'boss'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
@@ -76,6 +76,7 @@ function go(screen: Screen) {
   else if (screen === 'collections') engine.openCollections();
   else if (screen === 'modes') engine.openModes();
   else if (screen === 'roads') engine.openRoads();
+  else if (screen === 'sanctum') engine.openSanctum();
   else if (screen === 'leader') engine.startNewRun();
   else if (screen === 'trial') engine.startTrial(trialPlan());
   else if (screen === 'opening') { engine.returnToTitle(); playOpening(game.save, () => persistSave(game.save)); }

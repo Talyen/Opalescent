@@ -14,7 +14,7 @@ const clear = (leader: HeroId = 'hero_duelist') => ({ battlesWon: 12, bossesDefe
 describe('Opal goals', () => {
   it('pays each chest and goal once, however many runs follow', () => {
     const first = recordRun(emptyGoals(), clear(), WEDNESDAY);
-    expect(first.opals).toBe(280 + 80);
+    expect(first.opals).toBe(280 + 40 + 280);
     expect(names(first)).toEqual(['battles', 'boss']);
 
     const second = recordRun(first.record, clear(), WEDNESDAY);
@@ -22,20 +22,19 @@ describe('Opal goals', () => {
     expect(second.completed).toEqual([]);
   });
 
-  it('restarts daily goals each day and chests each Monday', () => {
+  it('restarts daily goals each day and weekly goals and chests each Monday', () => {
     const first = recordRun(emptyGoals(), clear(), WEDNESDAY);
     const nextDay = recordRun(first.record, clear(), THURSDAY);
-    expect(nextDay.opals).toBe(80);
-    expect(recordRun(nextDay.record, clear(), SUNDAY).opals).toBe(80);
-    expect(recordRun(nextDay.record, clear(), MONDAY).opals).toBe(280 + 80);
+    expect(nextDay.opals).toBe(40);
+    expect(recordRun(nextDay.record, clear(), SUNDAY).opals).toBe(40);
+    expect(recordRun(nextDay.record, clear(), MONDAY).opals).toBe(280 + 40 + 280);
   });
 
-  it('adds battles across runs and counts a leader once a week', () => {
-    let record = recordRun(emptyGoals(), { battlesWon: 2, bossesDefeated: [], leader: 'hero_flora' }, WEDNESDAY).record;
-    const third = recordRun(record, { battlesWon: 1, bossesDefeated: [], leader: 'hero_flora' }, WEDNESDAY);
-    expect(names(third)).toEqual(['battles']);
+  it('counts a single battle for the daily goal and a leader once a week', () => {
+    const first = recordRun(emptyGoals(), { battlesWon: 1, bossesDefeated: [], leader: 'hero_flora' }, WEDNESDAY);
+    expect(names(first)).toEqual(['battles']);
 
-    record = third.record;
+    let record = first.record;
     for (const leader of ['hero_duelist', 'hero_duelist', 'hero_flora'] as const) record = recordRun(record, clear(leader), WEDNESDAY).record;
     expect(goalProgress(record, WEDNESDAY).find((g) => g.id === 'leaders')).toMatchObject({ progress: 2, target: 3 });
     expect(names(recordRun(record, clear('hero_crimson'), THURSDAY))).toContain('leaders');
@@ -57,7 +56,7 @@ describe('Opal goals', () => {
 
   it('shows a finished day as unstarted and drops damaged records', () => {
     const { record } = recordRun(emptyGoals(), clear(), WEDNESDAY);
-    expect(goalProgress(record, THURSDAY).map((g) => g.progress)).toEqual([0, 0, 1]);
+    expect(goalProgress(record, THURSDAY).map((g) => g.progress)).toEqual([0, 3, 1]);
     expect(readGoals('nonsense')).toEqual(emptyGoals());
     expect(readGoals({ ...record, battles: -4, leaders: ['hero_nobody', 'hero_flora'], chests: [1, 1, 9] }))
       .toMatchObject({ battles: 0, leaders: ['hero_flora'], chests: [1] });

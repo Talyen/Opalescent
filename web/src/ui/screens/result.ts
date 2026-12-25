@@ -17,6 +17,7 @@ import {
 import { begin } from '../modes';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
 import { type bankRoad, EMBER_ROADS, ROAD_EMBERS } from '../../emberRoads';
+import { type bankSanctum, SANCTUM_NAME, sanctumStages } from '../../sanctum';
 import { embersAt } from '../../embers';
 import { TRIAL_OPALS, trialName } from '../../trial';
 import { openingFace } from '../openings';
@@ -170,6 +171,39 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
   const ways: Record<string, () => void> = {
     again: () => { sound.playDepart(); engine.startRoad(next); },
     roads: () => { sound.playTab(); engine.openRoads(); },
+    heroes: () => { sound.playTab(); go.open('roster'); },
+    title: () => { sound.playTab(); engine.returnToTitle(); }
+  };
+  for (const button of host.querySelectorAll<HTMLButtonElement>('[data-go]')) button.addEventListener('click', () => ways[button.dataset.go!]());
+  bindParty(host, go.showHero);
+}
+
+/** How a Sanctum stage ended: first-clear weekly Opals and Crests, or fastest round count. */
+export function renderSanctum(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState, paid: ReturnType<typeof bankSanctum>,
+  go: { open: (page: HubTab) => void; showHero: (id: HeroId) => void }) {
+  const plan = engine.sanctum!;
+  const stageDef = sanctumStages()[plan.stage - 1];
+  const win = paid !== null;
+  const dots = menuDots(save);
+  host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
+    ${painting(win ? stageDef.art : battleBackdrop, 'key')}
+    <div class="result-center z">
+      <b>${win ? 'Victory' : 'Defeat'}</b>
+      <div class="result-path"><span>${SANCTUM_NAME}, ${stageDef.name}${win ? `, won in ${paid.rounds} ${paid.rounds === 1 ? 'round' : 'rounds'}` : ''}</span></div>
+      ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
+      ${partyHtml(engine, save, 0)}
+      <div class="result-spoils">${paid?.first ? `${earned('opals', stageDef.opals)}${earned('crests', stageDef.crests)}` : win ? `<span class="spent">Fastest this week: ${paid.best} ${paid.best === 1 ? 'round' : 'rounds'}</span>` : ''}</div>
+      <div class="actions">
+        <button type="button" class="btn" id="r-go" data-go="again">${win ? 'Fight Again' : 'Try Again'}</button>
+        <button type="button" class="btn btn-quiet" id="r-sanctum" data-go="sanctum">${SANCTUM_NAME}</button>
+        <button type="button" class="btn btn-quiet" id="r-heroes" data-go="heroes">Heroes${dots.roster ? DOT : ''}</button>
+        <button type="button" class="btn btn-quiet" id="r-title" data-go="title">Main Menu</button>
+      </div>
+    </div>
+  </div>`;
+  const ways: Record<string, () => void> = {
+    again: () => { sound.playDepart(); engine.startSanctum(plan); },
+    sanctum: () => { sound.playTab(); engine.openSanctum(); },
     heroes: () => { sound.playTab(); go.open('roster'); },
     title: () => { sound.playTab(); engine.returnToTitle(); }
   };

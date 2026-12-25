@@ -13,32 +13,39 @@ function remember(path: string, image: HTMLImageElement) {
 
 /** Decodes a painting that is likely to be shown next. */
 export async function preparePainting(path: string) {
-  if (recent.has(path)) return;
+  if (typeof Image === 'undefined' || recent.has(path)) return;
   const image = new Image();
   image.src = path;
   await image.decode().then(() => remember(path, image), () => undefined);
 }
 
-class FullPainting extends HTMLElement {
+interface FullPaintingElement extends HTMLElement {
   /** Resolves once the picture is on the page. */
-  shown = Promise.resolve();
-
-  connectedCallback() {
-    // A copy made for a transition already holds its picture.
-    if (this.firstElementChild) return;
-    const path = this.getAttribute('src')!;
-    const image = new Image();
-    image.alt = '';
-    image.draggable = false;
-    image.src = path;
-    const show = () => { if (!this.firstElementChild) this.append(image); };
-    if (recent.has(path)) { show(); remember(path, image); return; }
-    this.shown = image.decode().then(() => remember(path, image), () => undefined).then(show);
-  }
+  shown: Promise<void>;
 }
 
-customElements.define('full-painting', FullPainting);
+if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' && !customElements.get('full-painting')) {
+  class FullPainting extends HTMLElement {
+    /** Resolves once the picture is on the page. */
+    shown = Promise.resolve();
+
+    connectedCallback() {
+      // A copy made for a transition already holds its picture.
+      if (this.firstElementChild) return;
+      const path = this.getAttribute('src')!;
+      const image = new Image();
+      image.alt = '';
+      image.draggable = false;
+      image.src = path;
+      const show = () => { if (!this.firstElementChild) this.append(image); };
+      if (recent.has(path)) { show(); remember(path, image); return; }
+      this.shown = image.decode().then(() => remember(path, image), () => undefined).then(show);
+    }
+  }
+
+  customElements.define('full-painting', FullPainting);
+}
 
 declare global {
-  interface HTMLElementTagNameMap { 'full-painting': FullPainting }
+  interface HTMLElementTagNameMap { 'full-painting': FullPaintingElement }
 }

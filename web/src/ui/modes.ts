@@ -6,8 +6,9 @@ import type { CombatEngine } from '../engine';
 import { actName } from '../numerals';
 import { dailyOpen, DAILY_PRIZE, type SaveState } from '../progression';
 import type { RunSnapshot } from '../runSave';
+import { SANCTUM_NAME, sanctumOpen, sanctumProgress, sanctumStages } from '../sanctum';
 
-export type Mode = 'descent' | 'daily' | 'roads';
+export type Mode = 'descent' | 'daily' | 'roads' | 'sanctum';
 
 /** Where a saved run stands, such as Act II with Oriel. */
 export const runLine = ({ act, leaderId }: RunSnapshot) =>
@@ -50,5 +51,13 @@ export function modeOffers(save: SaveState) {
       detail: 'One battle with heroes you choose\nSpend Embers for Tomes, Ingots or Crests'
     }
   ];
+  if (sanctumOpen(save)) {
+    const progress = sanctumProgress(save);
+    const stages = sanctumStages();
+    cards.push({
+      id: 'sanctum', title: SANCTUM_NAME, art: stages[0].art, cta: 'Challenge',
+      detail: `Hand-pick three heroes at full strength\n${progress.cleared.length} of 3 stages cleared this week`
+    });
+  }
   return cards.sort((a, b) => Number(b.id === save.lastMode) - Number(a.id === save.lastMode));
 }

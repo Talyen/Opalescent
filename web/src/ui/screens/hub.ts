@@ -12,6 +12,7 @@ import { type Claim, takeClaims } from '../../claims';
 import type { CombatEngine } from '../../engine';
 import type { RoadItem } from '../../emberRoads';
 import { iconSvg } from '../../icons';
+import { CHRONICLES } from '../../chronicles';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
   applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
@@ -148,6 +149,10 @@ export function createHubScreen(
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
     if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
+    const chronicles = CHRONICLES[selectedHero]
+      .filter((c) => owns(selectedHero) && lv >= c.at)
+      .map((c) => `<li><strong>Lv ${c.at}: ${c.title}</strong><span>${c.text}</span></li>`)
+      .join('');
     // The honors appear once the choices are complete, in place of the first small step.
     return `<dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
@@ -155,6 +160,7 @@ export function createHubScreen(
         ${gains.length ? `<div><dt>Battle Start</dt><dd>${highlightKeywords(gains.join(', '))}</dd></div>` : ''}
       </dl>
       ${track(levelGrowth(selectedHero).filter(({ at }) => lv < PROVEN_LEVEL ? at <= PROVEN_LEVEL : at > CHARM_LEVEL), lv, 'Level')}
+      ${chronicles ? `<ul class="hub-chronicles" aria-label="Chronicles">${chronicles}</ul>` : ''}
       ${canHoldTitle(save, selectedHero)
         ? `<footer><button type="button" class="btn btn-quiet" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button></footer>`
         : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'tomes', maxed)}`;

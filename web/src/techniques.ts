@@ -83,10 +83,11 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'damage', amount: 1, damageType: 'freeze' },
       { type: 'shield', amount: 2, target: 'self' }
     ]],
-    ['Deep Frost', 'Stillness grants 1 Armor in place of 1 Block', 'Deal 2 Freeze damage to all enemies\nGain 1 Block and 1 Armor', [
+    ['Deep Frost', 'Stillness grants 1 Armor in place of 1 Block and delays enemies 1 step', 'Deal 2 Freeze damage to all enemies\nGain 1 Block and 1 Armor\nDelay enemies 1 step', [
       { type: 'damage', amount: 2, damageType: 'freeze' },
       { type: 'shield', amount: 1, target: 'self' },
-      { type: 'armor', amount: 1, target: 'self' }
+      { type: 'armor', amount: 1, target: 'self' },
+      { type: 'delay', steps: 1 }
     ]],
     ['Quiet Snowfall', 'Winterfall restores 1 Sanity to every hero instead of Block', 'Deal 3 Freeze damage to all enemies\nEvery hero restores 1 Sanity', [
       { type: 'damage', amount: 3, damageType: 'freeze' },
@@ -116,9 +117,10 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'shield', amount: 2, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets' }
     ]],
-    ['Commander’s Seal', 'Verdict grants 1 Forge to every hero instead of Armor', 'Deal 3 Stun damage to all enemies\nEvery hero gains 1 Forge', [
+    ['Commander’s Seal', 'Verdict grants 1 Forge to every hero instead of Armor and calls a follow-up', 'Deal 3 Stun damage to all enemies\nEvery hero gains 1 Forge\nAnother hero deals 2 Physical damage', [
       { type: 'damage', amount: 3, damageType: 'stun' },
-      { type: 'forge', amount: 1, target: 'side' }
+      { type: 'forge', amount: 1, target: 'side' },
+      { type: 'assist', amount: 2, damageType: 'physical' }
     ]]
   ),
   hero_ondine: forms(
@@ -140,10 +142,11 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
     ['Bright Splinter', 'Splinter deals Holy damage and nothing more when Frayed', 'Deal 3 Holy damage', [
       { type: 'damage', amount: 3, damageType: 'holy' }
     ]],
-    ['Gilded Seam', 'Mend grants 2 Block instead of Forge', 'A hero restores 3 Health and 1 Sanity, and gains 2 Block', [
+    ['Gilded Seam', 'Mend grants 2 Block instead of Forge and hastens the hero 1 step', 'A hero restores 3 Health and 1 Sanity\nGain 2 Block and act 1 step sooner', [
       { type: 'heal', amount: 3, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets' },
-      { type: 'shield', amount: 2, target: 'targets' }
+      { type: 'shield', amount: 2, target: 'targets' },
+      { type: 'haste', steps: 1, target: 'targets' }
     ]],
     ['White Light', 'Prism leaves Bleed, Burn and Poison to run and grants 1 Forge to every hero', 'Deal 3 Holy damage to all enemies\nEvery hero gains 1 Forge', [
       { type: 'damage', amount: 3, damageType: 'holy' },

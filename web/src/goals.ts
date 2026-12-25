@@ -38,8 +38,8 @@ export interface GoalRecord {
 }
 
 export const GOALS: readonly GoalDef[] = [
-  { id: 'battles', title: 'Win 3 battles', period: 'daily', opals: 40, target: 3, progress: (r) => r.battles },
-  { id: 'boss', title: 'Defeat an act boss', period: 'daily', opals: 40, target: 1, progress: (r) => r.bosses },
+  { id: 'battles', title: 'Win 1 battle', period: 'daily', opals: 40, target: 1, progress: (r) => r.battles },
+  { id: 'boss', title: 'Defeat 3 act bosses', period: 'weekly', opals: 280, target: 3, progress: (r) => r.bosses },
   { id: 'leaders', title: 'Defeat an act boss with 3 different leaders', period: 'weekly', opals: 160, target: 3, progress: (r) => r.leaders.length }
 ];
 
@@ -61,7 +61,7 @@ export function currentGoals(record: GoalRecord, now: Date): GoalRecord {
   return {
     day, week,
     battles: record.day === day ? record.battles : 0,
-    bosses: record.day === day ? record.bosses : 0,
+    bosses: record.week === week ? record.bosses : 0,
     leaders: record.week === week ? [...record.leaders] : [],
     chests: record.week === week ? [...record.chests] : [],
     deeps: record.week === week ? [...record.deeps] : []

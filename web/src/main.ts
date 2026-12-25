@@ -38,7 +38,9 @@ import { addPlayTime, runReport } from './runReport';
 import { bankTrial } from './trial';
 import { bankRoad } from './emberRoads';
 import { createRoadsScreen } from './ui/screens/roads';
-import { renderResult, renderRoad, renderTrial } from './ui/screens/result';
+import { bankSanctum } from './sanctum';
+import { createSanctumScreen } from './ui/screens/sanctum';
+import { renderResult, renderRoad, renderSanctum, renderTrial } from './ui/screens/result';
 import { prepareRift } from './ui/summonRift';
 import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
@@ -144,10 +146,11 @@ async function bootstrap() {
     () => debugEntry || save.lessons.includes('cast'));
   const onLayoutChange = () => { if (engine.screen === 'battle') battleHud.render(); };
   bindDialogs(modalL, [screens], onLayoutChange);
-  modals = createModals(ctx, modalL, save, { onLayoutChange, leaveOuting: () => (engine.road ? engine.openRoads() : hubScreen.openFeatured()) });
+  modals = createModals(ctx, modalL, save, { onLayoutChange, leaveOuting: () => (engine.road ? engine.openRoads() : engine.sanctum ? engine.openSanctum() : hubScreen.openFeatured()) });
   const renderOverlays = createOverlays(engine, stage, overlay);
   const hubScreen = createHubScreen(engine, screens, save, syncSaveToEngine, passages.turn, (item) => roadsScreen.openFor(item));
   const roadsScreen = createRoadsScreen(engine, screens, save, () => persistSave(save));
+  const sanctumScreen = createSanctumScreen(engine, screens, save, () => persistSave(save));
   const titleScreen = createTitleScreen(engine, screens, save, hubScreen, () => persistSave(save));
   const collections = createCollections(engine, screens, save, hubScreen.showHero);
   // The stage loads the next battlefield as soon as a battle ends. Screens after it keep the one just won.
@@ -158,7 +161,7 @@ async function bootstrap() {
     if (!engine.trial) track(engine, path);
   };
   let lastSpoils: RunSpoilsSummary | null = null;
-  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save, roadsScreen.open);
+  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save, roadsScreen.open, sanctumScreen.open);
 
   // Default to Play or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
@@ -175,7 +178,7 @@ async function bootstrap() {
   // ---------- Frame sync ----------
   let current: string | null = null;
   let lastScreen: string | null = null;
-  const isRunScreen = (screen: string) => !['title', 'hub', 'collections', 'modes', 'roads'].includes(screen);
+  const isRunScreen = (screen: string) => !['title', 'hub', 'collections', 'modes', 'roads', 'sanctum'].includes(screen);
   /** Keeps the saved run current. The title, Hub and Collections leave it waiting. */
   function saveRun() {
     if (debugEntry || engine.outing || !isRunScreen(engine.screen)) return;
@@ -251,10 +254,16 @@ async function bootstrap() {
         hubScreen.render();
       } else if (engine.screen === 'roads') {
         roadsScreen.enter();
+      } else if (engine.screen === 'sanctum') {
+        sanctumScreen.enter();
       } else if (atEvent) {
         // Any choice belongs to a run in progress, so the last result is over.
         lastSpoils = null;
         eventScreen.enter();
+      } else if (engine.sanctum) {
+        const paid = bankSanctum(save, engine);
+        if (paid) { syncSaveToEngine(); persistSave(save); }
+        renderSanctum(engine, screens, wonBackdrop, save, paid, hubScreen);
       } else if (engine.road) {
         const paid = bankRoad(save, engine);
         if (paid) syncSaveToEngine();

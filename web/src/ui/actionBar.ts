@@ -26,7 +26,9 @@ export function createActionBar({ engine, gate }: UiContext) {
   const cardTip = el('div', 'card-tip panel');
   cardTip.setAttribute('role', 'tooltip');
   const cardRow = el('div', 'card-row');
-  actionBar.append(cardTip, cardRow);
+  const interruptRow = el('div', 'interrupt-row');
+  interruptRow.setAttribute('aria-label', 'Ready Ultimates');
+  actionBar.append(cardTip, cardRow, interruptRow);
 
   let hoveredCardKind: AbilityKind | null = null;
   let tipCloseTimer = 0;
@@ -203,6 +205,32 @@ export function createActionBar({ engine, gate }: UiContext) {
       lastActive = engine.activeUnitId;
       showCardTip(null, true);
     }
+
+    const ready = player && !away ? engine.interruptReadyHeroes : [];
+    const sig = ready.map((h) => h.id).join(',');
+    if (interruptRow.dataset.sig !== sig) {
+      interruptRow.dataset.sig = sig;
+      interruptRow.innerHTML = '';
+      for (const h of ready) {
+        const ult = h.abilities.find((a) => a.kind === 'ultimate');
+        if (!ult) continue;
+        const btn = el(
+          'button',
+          'interrupt-btn',
+          `<div class="clip"><img class="art" src="${small(ult.cardArt)}" alt="" draggable="false"/></div>`
+        );
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `${h.name}: ${ult.name}`);
+        btn.title = `${h.name} — ${ult.name} (Interrupt)`;
+        btn.addEventListener('click', () => {
+          sound.unlock();
+          sound.playConfirm();
+          void engine.castInterruptUltimate(h.id);
+        });
+        interruptRow.append(btn);
+      }
+    }
+    interruptRow.hidden = ready.length === 0;
   }
 
   /** Keys 1-3: deny a cooling ability, otherwise select it (pressing again confirms). */
@@ -239,6 +267,9 @@ export function createActionBar({ engine, gate }: UiContext) {
     reset: () => {
       lastActive = null;
       cdMax.clear();
+      delete interruptRow.dataset.sig;
+      interruptRow.innerHTML = '';
+      interruptRow.hidden = true;
       for (const c of cards) c.heroId = null;
     }
   };

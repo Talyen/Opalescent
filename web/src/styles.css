@@ -550,6 +550,72 @@ button:focus-visible {
   gap: 12px;
 }
 
+.interrupt-row {
+  position: absolute;
+  left: calc(100% + 22px);
+  bottom: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.interrupt-row[hidden] { display: none; }
+.interrupt-btn {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--flame);
+  background: var(--ink-well);
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--flame) 45%, transparent), 0 8px 20px rgba(0, 0, 0, .65);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.interrupt-btn:hover, .interrupt-btn:focus-visible {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--flame-pale) 65%, transparent), 0 10px 24px rgba(0, 0, 0, .72);
+  outline: none;
+}
+.interrupt-btn .clip { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.interrupt-btn .art { width: 100%; height: 100%; object-fit: cover; display: block; }
+.skill-pip { opacity: .78; }
+.skill-pip:hover, .skill-pip:focus-visible { opacity: 1; }
+.ult-trigger {
+  margin-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-style: italic;
+}
+.shrine-reroll {
+  position: absolute;
+  left: calc(50% + 140px);
+  bottom: 34px;
+  z-index: 4;
+  pointer-events: auto;
+  min-height: 54px;
+  padding-inline: 18px;
+}
+.hub-chronicles {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hub-chronicles li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.hub-chronicles strong {
+  color: var(--gold-light);
+  font-weight: 600;
+}
+
 .card-slot {
   position: relative;
   display: flex;

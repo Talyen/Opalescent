@@ -1,0 +1,102 @@
+// The Sanctum: fixed-party weekly endgame gauntlet. Reuses the clean Ember Roads layout.
+import { sound } from '../../audio';
+import { type HeroId, makeHero, painting } from '../../content';
+import type { CombatEngine } from '../../engine';
+import { heroLevel, type SaveState } from '../../progression';
+import { SANCTUM_NAME, sanctumProgress, sanctumStages, type SanctumPlan } from '../../sanctum';
+import { heroFigure } from '../heroFigure';
+import { crowded, inOrder, openRoster } from '../heroPicker';
+import { resourceIcon } from '../resources';
+
+export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
+  let stage: 1 | 2 | 3 = 1;
+  let party: HeroId[] = [];
+
+  function render() {
+    const progress = sanctumProgress(save);
+    if (party.length < 3) party = [...progress.party];
+    const stages = sanctumStages();
+    const current = stages[stage - 1];
+    const cleared = progress.cleared.includes(stage);
+    const best = progress.best[stage];
+
+    host.innerHTML = `<div class="screen roads">
+      ${painting(current.art, 'key')}
+      <div class="dark"></div>
+      <button type="button" class="hub-tab screen-back" id="s-menu">‹ Roads</button>
+      <div class="roads-page z">
+        <nav class="roads-places" aria-label="${SANCTUM_NAME}">${stages.map((s) => {
+          const done = progress.cleared.includes(s.stage);
+          const b = progress.best[s.stage];
+          const label = s.name;
+          return `<button type="button" class="${s.stage === stage ? 'on' : ''}" data-stage="${s.stage}" aria-pressed="${s.stage === stage}">
+            ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `Cleared${b ? `, best ${b} ${b === 1 ? 'round' : 'rounds'}` : ''}` : `${s.opals} Opals, ${s.crests} Crests`}</small></span></button>`;
+        }).join('')}</nav>
+        <div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
+          const hero = makeHero(id, 0);
+          return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
+        }).join('')}</div>
+        <section class="roads-plan">
+          <p class="hub-note">${current.rule}</p>
+          <p class="roads-pay" aria-live="polite">${
+            cleared
+              ? `Cleared this week${best ? `, fastest ${best} ${best === 1 ? 'round' : 'rounds'}` : ''}`
+              : `${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals &nbsp; ${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests`
+          }</p>
+          <footer>
+            <span class="hub-cost"><span>Free to challenge<small>Full upgrades active</small></span></span>
+            <button type="button" class="btn" id="r-out">Set Out</button>
+          </footer>
+        </section>
+      </div>
+    </div>`;
+
+    const press = (selector: string, act: (button: HTMLButtonElement) => void) => {
+      for (const button of host.querySelectorAll<HTMLButtonElement>(selector)) button.addEventListener('click', () => act(button));
+    };
+    press('#s-menu', () => { sound.playTab(); engine.openModes(); });
+    press('[data-stage]', ({ dataset }) => {
+      sound.playTab();
+      stage = Number(dataset.stage) as 1 | 2 | 3;
+      render();
+      host.querySelector<HTMLButtonElement>(`[data-stage="${stage}"]`)?.focus({ preventScroll: true });
+    });
+    press('[data-seat]', ({ dataset }) => {
+      const seat = Number(dataset.seat);
+      sound.playModal();
+      openRoster(save, crowded(inOrder(save, save.ownedHeroes, true)), party[seat], () => sound.playTab(), (id) => {
+        sound.playCardSelect();
+        const at = party.indexOf(id);
+        if (at >= 0) party[at] = party[seat];
+        party[seat] = id;
+        const p = sanctumProgress(save);
+        p.party = [...party];
+        save.sanctum = p;
+        persist();
+        render();
+        host.querySelector<HTMLButtonElement>(`[data-seat="${seat}"]`)?.focus({ preventScroll: true });
+      });
+    });
+    press('#r-out', () => {
+      sound.playDepart();
+      const plan: SanctumPlan = { week: progress.week, stage, party: [...party] };
+      const p = sanctumProgress(save);
+      p.party = [...party];
+      save.sanctum = p;
+      persist();
+      engine.startSanctum(plan);
+    });
+  }
+
+  return {
+    enter() {
+      const p = sanctumProgress(save);
+      party = [...p.party];
+      stage = ([1, 2, 3] as const).find((s) => !p.cleared.includes(s)) ?? 3;
+      render();
+    },
+    back: () => { sound.playTab(); engine.openModes(); },
+    open() { save.lastMode = 'sanctum'; engine.openSanctum(); }
+  };
+}

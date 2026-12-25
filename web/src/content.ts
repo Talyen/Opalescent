@@ -40,8 +40,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'sharp_eye',
       name: 'Sharp Eye',
-      description: 'Elites offer offensive curios more often'
+      description: 'Elites offer offensive curios more often\nReroll a curio offer once per act'
     },
+    ultTrigger: 'Parrying with Riposte charges Sever 1 turn faster',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -113,8 +114,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'blood_price',
       name: 'Blood Price',
-      description: 'Events appear more often on forks'
+      description: 'Events appear more often on forks\nOn Kill: Leader restores 1 Health'
     },
+    ultTrigger: 'Paying Health charges Communion 1 turn faster',
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 11,
@@ -183,8 +185,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'watchmans_pace',
       name: 'Night Watch',
-      description: 'Camps appear more often on forks'
+      description: 'Camps appear more often on forks\nBattle Start: Every hero gains 1 Block'
     },
+    ultTrigger: 'Absorbing a blow with Block or Armor charges Aegis 1 turn faster',
     slotIndex: 2,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 16,
@@ -260,8 +263,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'last_vigil',
       name: 'Guiding Flame',
-      description: 'Events and Camps appear more often on forks'
+      description: 'Events and Camps appear more often\nCamp Fire restores 1 more Sanity'
     },
+    ultTrigger: 'Enemy Burn ticks charge Pyre 1 turn faster once per round',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
@@ -333,8 +337,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'cold_trail',
       name: 'Winter Stores',
-      description: 'Elites offer defensive curios more often'
+      description: 'Elites offer defensive curios more often\nBattle Start: Front enemy takes 1 Freeze'
     },
+    ultTrigger: 'Freezing an enemy charges Winterfall 1 turn faster',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -406,8 +411,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'bitter_harvest',
       name: 'Bitter Harvest',
-      description: 'Elites offer Thorns curios more often'
+      description: 'Elites offer Thorns curios more often\nBattle Start: Every hero gains 1 Thorns'
     },
+    ultTrigger: 'Thorns striking an enemy charges Blight 1 turn faster',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -479,8 +485,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'marching_orders',
       name: 'Marching Orders',
-      description: 'Elite roads appear more often on forks'
+      description: 'Elite roads appear more often on forks\nBattle Start: Leader acts first'
     },
+    ultTrigger: 'Stunning an enemy charges Verdict 1 turn faster',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
@@ -556,8 +563,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'moonlit_road',
       name: 'Moonlit Mind',
-      description: 'Elites offer Sanity and Resolve curios more often'
+      description: 'Elites offer Sanity and Resolve curios more often\nBattle Start: Least steady hero restores 1 Sanity'
     },
+    ultTrigger: 'Healing a wounded or Frayed hero charges Eclipse 1 turn faster',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 12,
@@ -630,8 +638,9 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'open_road',
       name: 'Open Road',
-      description: 'Battles appear less often on forks'
+      description: 'Battles appear less often on forks\nRecruits restore 1 more Health'
     },
+    ultTrigger: 'Another hero detonating a status or casting an Ultimate charges Prism 1 turn faster',
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 14,
@@ -876,11 +885,67 @@ export function makeEncounter(id: EncounterId, roll: number, elite = false, part
 
 /**
  * An act boss at the front with its attendants. Two heroes meet one attendant and a full party two.
+ * Deeper roads transform their boss with a distinct kit and second phase.
  */
-export function makeActBoss(act: number, partySize = 3, roll = 0): Combatant[] {
+export function makeActBoss(act: number, partySize = 3, roll = 0, deep: import('./types').DeepId | null = null): Combatant[] {
   const { boss, attendants } = ACT_BOSSES[Math.min(act, ACT_BOSSES.length) - 1];
   const attendant = attendants[Math.floor(roll * attendants.length)];
+  const bossUnit = makeEnemy(boss, 1);
+  if (deep === 'drowned_kings' && act === 2) {
+    bossUnit.name = 'The Drowned Sovereign';
+    bossUnit.title = 'Sunken Road';
+    bossUnit.bossPhase = {
+      arrival: 'The tide closes behind you.',
+      title: 'Tide Rises',
+      subtitle: 'Salt and frost seal the sunken throne.',
+      status: 'Submerged',
+      armor: 2
+    };
+    bossUnit.abilities = [
+      {
+        id: 'enemy_drowned_basic', kind: 'basic', name: 'Undertow',
+        description: 'Deal 3 Freeze damage\nDrain 1 Sanity',
+        cardArt: '', accentHex: 0x7dd3fc, targetScope: 'singleEnemy', vfx: 'dreadMist',
+        effects: [{ type: 'damage', amount: 3, damageType: 'freeze', sanityDrain: 1 }]
+      },
+      {
+        id: 'enemy_drowned_skill', kind: 'skill', name: 'Deluge',
+        description: 'Deal 2 Freeze damage to every hero\nDrain 2 Sanity from every hero\nEvery enemy gains 2 Block',
+        cardArt: '', accentHex: 0x67e8f9, targetScope: 'allEnemies', vfx: 'dreadMist',
+        cooldownTurns: 3, initialCooldown: 1,
+        effects: [
+          { type: 'damage', amount: 2, damageType: 'freeze', sanityDrain: 2 },
+          { type: 'shield', amount: 2, target: 'side' }
+        ]
+      }
+    ];
+  } else if (deep === 'hollow_choir' && act === 3) {
+    bossUnit.name = 'The Unbound Choir';
+    bossUnit.title = 'The Last Verse';
+    bossUnit.bossPhase = {
+      arrival: 'Every voice in the choir turns to one chord.',
+      title: 'Final Chorus',
+      subtitle: 'Gold cracks and the hymn burns brighter.',
+      status: 'Resonant',
+      armor: 3
+    };
+    bossUnit.abilities = [
+      {
+        id: 'enemy_choir_basic', kind: 'basic', name: 'Chime',
+        description: 'Deal 4 Holy damage\nDrain 2 Sanity',
+        cardArt: '', accentHex: 0xfde68a, targetScope: 'singleEnemy', vfx: 'dreadMist',
+        effects: [{ type: 'damage', amount: 4, damageType: 'holy', sanityDrain: 2 }]
+      },
+      {
+        id: 'enemy_choir_skill', kind: 'skill', name: 'Requiem',
+        description: 'Deal 3 Holy damage to every hero\nDrain 2 Sanity from every hero',
+        cardArt: '', accentHex: 0xffd166, targetScope: 'allEnemies', vfx: 'seraphJudgement',
+        cooldownTurns: 3, initialCooldown: 1,
+        effects: [{ type: 'damage', amount: 3, damageType: 'holy', sanityDrain: 2 }]
+      }
+    ];
+  }
   return partySize <= 2
-    ? [makeEnemy(attendant, 0), makeEnemy(boss, 1)]
-    : [makeEnemy(attendant, 0), makeEnemy(boss, 1), makeEnemy(attendant, 2)];
+    ? [makeEnemy(attendant, 0), bossUnit]
+    : [makeEnemy(attendant, 0), bossUnit, makeEnemy(attendant, 2)];
 }

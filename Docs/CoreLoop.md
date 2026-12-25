@@ -240,11 +240,12 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 
 | Source | Opals | How often |
 | --- | --- | --- |
-| Win 3 battles | 40 | Daily |
-| Defeat an act boss | 40 | Daily |
+| Win 1 battle | 40 | Daily |
+| Defeat 3 act bosses | 280 | Weekly |
 | Defeat an act boss with 3 different leaders | 160 | Weekly |
 | Act boss chests | 40, 80 and 160 by act | Once each per week |
 | Featured hero's trial | 40 | First win per week |
+| The Sanctum (3 fixed-party stages) | 40 each (120 total) | First clear per week |
 | First clear of an act | 40 | Once |
 
 Act boss chests also hold 10, 20 and 30 each of Tomes, Ingots and Crests by act. The boss of a deeper road guards a second chest with the same three, and no more Opals.
@@ -300,6 +301,14 @@ The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **
 - Each mode keeps its own saved run. A card with one waiting says Continue.
 - A mode that has not opened yet stays off the row. No locked or empty cards.
 - Heroes, resources and goals are shared across every mode.
+
+### The Sanctum
+
+A fixed-party weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each week rotates through three handcrafted stages where the player chooses all three heroes at full permanent strength, with no Ember cost. First clears each week pay 40 Opals and 10–20 Crests per stage and record the fastest round count.
+
+### Hero Chronicles
+
+Each hero unlocks three short personal chronicles at Levels 3, 5 and 7 (`chronicles.ts`), readable on the Level tab in Heroes and in Collections, giving players a character reward alongside honor levels. Specific hero pairs also share pair-specific banter when resting together at Camp (`PAIR_BANTER` in `voices.ts`).
 
 ### Today’s Road
 

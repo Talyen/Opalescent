@@ -109,7 +109,12 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       }
 
       const target = targets.has(id);
-      const topRow = `${stHtml}${chips.join('')}`;
+      const skillReady = !u.isHero && u.skillCooldown === 0 && showBar;
+      const skillName = u.abilities[1]?.name ?? 'Skill';
+      const readyPip = skillReady
+        ? `<button type="button" class="status-icon skill-pip" aria-label="${skillName} off cooldown" style="color:${PALETTE.goldLight}">${iconSvg('zap', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${skillName}</strong><span>Off cooldown</span></span></button>`
+        : '';
+      const topRow = `${stHtml}${readyPip}${chips.join('')}`;
 
       let ref = bars.get(id);
       if (!ref) {
@@ -138,7 +143,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       ref.bar.classList.toggle('tgt', target);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.
-      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${chips.join('')}`;
+      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${skillReady ? '1' : '0'}|${chips.join('')}`;
       if (ref.lastTopHtml !== topSig) {
         ref.lastTopHtml = topSig;
         ref.top.innerHTML = topRow;

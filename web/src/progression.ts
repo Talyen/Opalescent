@@ -21,6 +21,7 @@ import type { Rng } from './rng';
 import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
 import { type Embers, fullEmbers, readEmbers } from './embers';
 import { type RoadPlan, readRoad } from './emberRoads';
+import { readSanctum, type SanctumProgress } from './sanctum';
 import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, StartKey, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
@@ -116,11 +117,11 @@ export interface CharmDef {
 }
 
 export const CHARMS: readonly CharmDef[] = [
-  { id: 'glass_bead', name: 'Warding Bead', detail: 'Battle Start: Gain 2 Block', block: 2 },
-  { id: 'iron_talisman', name: 'Iron Talisman', detail: 'Battle Start: Gain 1 Armor', armor: 1 },
-  { id: 'whet_pin', name: 'Whet Pin', detail: 'Battle Start: Gain 1 Forge', forge: 1 },
-  { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns', thorns: 2 },
-  { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity', sanity: 1 }
+  { id: 'glass_bead', name: 'Warding Bead', detail: 'Battle Start: Gain 2 Block\nOn Skill: Gain 1 Block', block: 2 },
+  { id: 'iron_talisman', name: 'Iron Talisman', detail: 'Battle Start: Gain 1 Armor\nFrayed: Basics grant 1 Block', armor: 1 },
+  { id: 'whet_pin', name: 'Whet Pin', detail: 'Battle Start: Gain 1 Forge\nOn Kill: Gain 1 Forge', forge: 1 },
+  { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns\nWhen Thorns strike: Restore 1 Health', thorns: 2 },
+  { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity\nFirst Heal each battle: Restore 1 Sanity', sanity: 1 }
 ];
 
 export const charmById = (id: CharmId) => CHARMS.find((c) => c.id === id);
@@ -159,6 +160,8 @@ export interface SaveState {
   embers: Embers;
   /** The Ember Road last set out on, to begin from next time. */
   road: RoadPlan | null;
+  /** The Sanctum weekly gauntlet progress. */
+  sanctum: SanctumProgress | null;
   ownedHeroes: HeroId[];
   heroLevels: Partial<Record<HeroId, number>>;
   weaponTiers: Partial<Record<HeroId, number>>;
@@ -195,7 +198,7 @@ export interface SaveState {
   /** The daily run in progress, kept apart, and the day's best win in rounds. */
   dailyRun: RunSnapshot | null;
   daily: { day: string; rounds: number | null };
-  lastMode: 'descent' | 'daily' | 'roads';
+  lastMode: 'descent' | 'daily' | 'roads' | 'sanctum';
   journal: Journal;
   /** First-run lessons already shown. */
   lessons: LessonId[];
@@ -274,6 +277,7 @@ export function defaultSave(): SaveState {
     opals: 160,
     embers: fullEmbers(),
     road: null,
+    sanctum: null,
     ownedHeroes: [...STARTER_ROSTER],
     heroLevels: {},
     weaponTiers: {},
@@ -365,6 +369,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     opals: amount(parsed.opals, base.opals),
     embers: readEmbers(parsed.embers),
     road: readRoad(parsed.road),
+    sanctum: readSanctum(parsed.sanctum),
     heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
     weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
     heroRanks: readSteps(parsed.heroRanks, 1, MAX_HERO_RANK),
@@ -383,7 +388,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     run: readRun(parsed.run),
     dailyRun: readRun(parsed.dailyRun),
     daily: { day: typeof parsed.daily?.day === 'string' ? parsed.daily.day : '', rounds: amount(parsed.daily?.rounds, 0) || null },
-    lastMode: parsed.lastMode === 'daily' || parsed.lastMode === 'roads' ? parsed.lastMode : 'descent',
+    lastMode: parsed.lastMode === 'daily' || parsed.lastMode === 'roads' || parsed.lastMode === 'sanctum' ? parsed.lastMode : 'descent',
     goals: readGoals(parsed.goals),
     claims: readClaims(parsed.claims, readDeeps(parsed.deepsCleared)),
     seen: readSeen(parsed.seen, { ownedHeroes, ownedCharms }),
@@ -564,6 +569,7 @@ export function applyHeroProgression(save: SaveState, hero: Combatant) {
   hero.maxHP += maxHP;
   hero.currentHP += maxHP;
   hero.battleStartBonus = battleStart;
+  hero.charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   hero.gilded = isGilded(save, id) || undefined;
   for (const technique of TECHNIQUES[id]) {
     if (usesTechnique(save, id, technique)) applyTechnique(hero, technique);

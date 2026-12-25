@@ -101,7 +101,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
     daily: () => {
       const won = save.daily.day === today(now) && save.daily.rounds !== null;
       const road: Row[] = dailyOpen(save) ? [{ title: `Win ${DAILY_NAME}`, art: goalArt(save, 'road', now), pay: DAILY_PRIZE, claim: owed('road', current.day), done: won, way: 'road' }] : [];
-      return head(`Starts over in ${resetsIn('daily', now)}`) + list([...earlier, goal('battles'), goal('boss'), ...road]);
+      return head(`Starts over in ${resetsIn('daily', now)}`) + list([...earlier, goal('battles'), ...road]);
     },
     weekly: () => {
       const leaders = goal('leaders');
@@ -125,7 +125,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
         return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${met ? '' : ' unmet'}">
           <img src="${portraitPath}" alt="${met ? name : ''}" draggable="false"/><div><b>${actName(i + 1)} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
       }).join('');
-      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, leaders, trial, ...deeps])}<ul class="goal-bosses">${bosses}</ul>`;
+      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, goal('boss'), leaders, trial, ...deeps])}<ul class="goal-bosses">${bosses}</ul>`;
     },
     feats: () => {
       const rows = ACHIEVEMENTS.map(({ id, name, how, art, opens, steps }): Row & { rank: number } => {

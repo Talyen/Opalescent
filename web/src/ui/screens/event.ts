@@ -20,7 +20,7 @@ import { actName, NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
 import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder } from '../heroPicker';
 import { begin, type Mode, modeOffers } from '../modes';
-import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
+import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
 import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../types';
@@ -86,10 +86,10 @@ const RECRUIT: EventDefinition = {
   finish: (engine) => engine.continueFromHero()
 };
 
-export const offerArt = (id: RewardId) => `assets/cards/offer_${id}.webp`;
+export const offerArt = (id: RewardId) => `assets/cards/offer_${rewardById(id).artId ?? id}.webp`;
 export const roadArt = (kind: RouteKind) => `assets/bg/road_${kind}.webp`;
 /** The same reward as an object that can lie on the ground. */
-export const itemArt = (id: RewardId) => `assets/items/${id}.webp`;
+export const itemArt = (id: RewardId) => `assets/items/${rewardById(id).artId ?? id}.webp`;
 
 /** Held so the browser keeps them decoded. */
 const ready = new Map<string, HTMLImageElement>();
@@ -124,7 +124,8 @@ const ROUTE: EventDefinition = {
   heading: (engine) => engine.daily ? DAILY_NAME : actName(engine.act),
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
-    id: kind, art: roadArt(kind), cta: 'Go', ...ROADS[kind]
+    id: kind, art: roadArt(kind), cta: 'Go', title: ROADS[kind].title,
+    detail: `${ROADS[kind].detail}\n${engine.forkLookahead}`
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
   finish: () => undefined
@@ -353,9 +354,14 @@ export const REWARD_ICONS: Record<RewardId, IconName> = {
   cinder_lens: 'fire',
   mirror_shard: 'sparkles',
   warden_seal: 'shield',
+  echo_bell: 'bell',
+  quickstep: 'zap',
+  ashen_seal: 'fire',
+  thurible: 'shield',
   salts: 'brain',
   dressing: 'firstAid',
-  tonic: 'drop'
+  tonic: 'drop',
+  boon: 'sparkles'
 };
 
 function rewardOffers(engine: CombatEngine): EventOffer[] {
@@ -386,6 +392,10 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
         if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nCure Afflictions';
       }
       outcome = gains.join('\n') || detail;
+    }
+    if (r.curio) {
+      const res = resonanceCompletedBy(engine.curios, r.curio.id);
+      if (res) detail += `\nResonance (${res.name}): ${res.description}`;
     }
     return { id, art: itemArt(id), title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
   });
@@ -537,14 +547,14 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
   });
 }
 
-export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void, save: SaveState, openRoads: () => void) {
+export function createEventScreen(engine: CombatEngine, host: HTMLElement, battleBackdrop: () => string, openMenu: () => void, save: SaveState, openRoads: () => void, openSanctum: () => void) {
   const MODES: EventDefinition = {
     scene: 'road',
     backdrop: PLACES.gate,
     heading: () => 'Choose a Road',
     continueLabel: 'Set Out',
     offers: () => modeOffers(save),
-    choose: (_, id) => (id === 'roads' ? openRoads() : begin(engine, save, id as 'descent' | 'daily')),
+    choose: (_, id) => (id === 'roads' ? openRoads() : id === 'sanctum' ? openSanctum() : begin(engine, save, id as 'descent' | 'daily')),
     finish: () => undefined
   };
   let event = CAMP;
@@ -668,7 +678,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
           ? `${summary}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
           : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
-             <button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>`}
+             <button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>${engine.canRerollCurio ? '<button type="button" class="btn-quiet shrine-reroll" id="s-reroll">Reroll</button>' : ''}`}
       </div>
     </div>`;
 
@@ -685,6 +695,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       commit();
       if (result || offers[selected].unavailable) event.finish(engine);
       else event.choose(engine, offers[selected].id);
+    });
+    host.querySelector('#s-reroll')?.addEventListener('click', () => {
+      sound.playTab();
+      engine.rerollCurios();
     });
     if (result) return;
 
@@ -783,7 +797,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   });
 
   return {
-    signature: () => `event:${engine.screen}:${engine.stopNumber}:${engine.choiceResult ?? ''}`,
+    signature: () => `event:${engine.screen}:${engine.stopNumber}:${engine.choiceResult ?? ''}:${engine.rewardOffers.join(',')}`,
     enter() {
       event = engine.screen === 'modes' ? MODES : definitionFor(engine);
       if (!engine.choiceResult) {
