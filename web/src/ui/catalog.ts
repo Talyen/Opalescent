@@ -56,7 +56,7 @@ export function catalog(journal: Journal) {
       { path: unit.portraitPath, name: `${name}, Portrait`, owner: id });
     entry.details.push(['Base attributes', `${unit.maxHP} Health, ${unit.speed} Speed`]);
     if (leaderTrait) entry.details.push([`Leader: ${leaderTrait.name}`, leaderTrait.description]);
-    for (const c of CHRONICLES[id as HeroId]) entry.details.push([`Lv ${c.at}: ${c.title}`, c.text]);
+    if (hero) for (const c of CHRONICLES[id as HeroId]) entry.details.push([`Lv ${c.at}: ${c.title}`, c.text]);
     if (!hero) {
       entry.details.push(['Record', `Encountered ${journal.encounters[id] ?? 0}, defeated ${journal.defeats[id] ?? 0}`]);
       if (unit.targeting && HABIT[unit.targeting]) entry.details.push(['Habit', HABIT[unit.targeting]]);
@@ -112,8 +112,8 @@ export function catalog(journal: Journal) {
     entry.details.push(['Effect', charm.detail]);
   }
   const opening = (id: string) => OPENINGS.find(({ opens }) => !('deep' in opens) && ('curio' in opens ? opens.curio : opens.event) === id);
-  for (const { curio, id } of REWARDS) {
-    if (!curio) continue;
+  for (const { curio, id, artId } of REWARDS) {
+    if (!curio || artId) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', opening(id) ? `${opening(id)!.how}, then claim from a curio offer` : 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
     entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });
