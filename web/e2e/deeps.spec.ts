@@ -11,7 +11,7 @@ test('a hero carries the sword through Act II and opens the Drowned Kings, whose
   await expect(page.locator('.offer')).toHaveCount(4);
   await expect(page.locator('#s-confirm')).toBeInViewport({ ratio: 0.999 });
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Camp');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Make Camp');
   await page.locator('#s-menu').click();
   await expect(page.locator('.pause-curios')).toContainText('The Champion’s Sword');
   await page.keyboard.press('Escape');
@@ -48,7 +48,7 @@ test('the lantern keeps its bearer from resting at Camp and opens the way to the
   await expect(page.locator('.shrine-cap h2')).toHaveText('The Witness’s Lantern');
   await expect(page.locator('#offer-detail')).toContainText('restores no Sanity at Camp');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Camp');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Make Camp');
   await expect(page.locator('#offer-detail')).toContainText('restores no Sanity');
 
   await page.evaluate(() => { const e = window.__OPALESCENT_ENGINE__; e.act = 3; e.jumpTo('descent'); });

@@ -1,6 +1,6 @@
 import { HERO_BODY_HEIGHT } from './heroScale';
 import type { LandscapeLight } from './grounding';
-import { ACT_BOSSES, ENEMIES, PACKS, type EnemyKey } from './enemies';
+import { ACT_BOSSES, ENEMIES, ENEMY_FAMILIES, ENEMY_FAMILY_MAP, PACKS, type EnemyKey } from './enemies';
 import { KEYWORDS } from './keywords';
 import { look, morrowArt } from './look';
 import type { Ability, AbilityEffect, Combatant, CombatantStatus, EncounterId, EnemyTargeting } from './types';
@@ -43,6 +43,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer offensive curios more often\nReroll a curio offer once per act'
     },
     ultTrigger: 'Parrying with Riposte charges Sever 1 turn faster',
+    synergyHook: 'When an ally applies Bleed, Oriel gains 1 Block once per round',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -117,6 +118,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Events appear more often on forks\nOn Kill: Leader restores 1 Health'
     },
     ultTrigger: 'Paying Health charges Communion 1 turn faster',
+    synergyHook: 'When an ally detonates Bleed, Vespera restores 1 Health',
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 11,
@@ -188,6 +190,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Camps appear more often on forks\nBattle Start: Every hero gains 1 Block'
     },
     ultTrigger: 'Absorbing a blow with Block or Armor charges Aegis 1 turn faster',
+    synergyHook: 'When an ally parries or absorbs a full hit with Block, Rook gains 1 Forge once per round',
     slotIndex: 2,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 16,
@@ -266,6 +269,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Events and Camps appear more often\nCamp Fire restores 1 more Sanity'
     },
     ultTrigger: 'Enemy Burn ticks charge Pyre 1 turn faster once per round',
+    synergyHook: 'When an ally deals Burn or detonates a status, restore 1 Sanity to the least steady hero once per round',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
@@ -340,6 +344,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer defensive curios more often\nBattle Start: Front enemy takes 1 Freeze'
     },
     ultTrigger: 'Freezing an enemy charges Winterfall 1 turn faster',
+    synergyHook: 'When an ally Freezes or Stuns an enemy, Melanthe gains 1 Block and delays that enemy 1 step',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -414,6 +419,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer Thorns curios more often\nBattle Start: Every hero gains 1 Thorns'
     },
     ultTrigger: 'Thorns striking an enemy charges Blight 1 turn faster',
+    synergyHook: 'When an ally gains Thorns, Ysabel also gains 1 Thorns',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -488,6 +494,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elite roads appear more often on forks\nBattle Start: Leader acts first'
     },
     ultTrigger: 'Stunning an enemy charges Verdict 1 turn faster',
+    synergyHook: 'When an ally casts an Ultimate, Sevra calls a 2 Physical follow-up once per round',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
@@ -566,6 +573,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Elites offer Sanity and Resolve curios more often\nBattle Start: Least steady hero restores 1 Sanity'
     },
     ultTrigger: 'Healing a wounded or Frayed hero charges Eclipse 1 turn faster',
+    synergyHook: 'When an ally heals another hero, Ondine grants that target 1 Block',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 12,
@@ -641,6 +649,7 @@ export function makeAllHeroes(): Combatant[] {
       description: 'Battles appear less often on forks\nRecruits restore 1 more Health'
     },
     ultTrigger: 'Another hero detonating a status or casting an Ultimate charges Prism 1 turn faster',
+    synergyHook: 'When an ally casts an Ultimate, Morrow hastens them 1 step',
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 14,
@@ -830,6 +839,7 @@ export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
     spritePath: `assets/sprites/enemy_${key}.webp`,
     portraitPath: `assets/sprites/portrait_enemy_${key}.webp`,
     isHero: false, isBoss: !!def.phase, bossPhaseTwo: false, ...(def.phase ? { bossPhase: { ...def.phase } } : {}),
+    familyTrait: ENEMY_FAMILIES[ENEMY_FAMILY_MAP[key]],
     maxHP: def.hp, currentHP: def.hp, speed: def.speed, targeting: def.targeting,
     status: emptyStatus(), shield: 0, sanity: 10, resolveState: 'none',
     skillCooldown: def.skill.opening ?? 0, ultimateCooldown: 0,
@@ -899,7 +909,8 @@ export function makeActBoss(act: number, partySize = 3, roll = 0, deep: import('
       title: 'Tide Rises',
       subtitle: 'Salt and frost seal the sunken throne.',
       status: 'Submerged',
-      armor: 2
+      armor: 2,
+      shield: 3
     };
     bossUnit.abilities = [
       {
@@ -927,7 +938,8 @@ export function makeActBoss(act: number, partySize = 3, roll = 0, deep: import('
       title: 'Final Chorus',
       subtitle: 'Gold cracks and the hymn burns brighter.',
       status: 'Resonant',
-      armor: 3
+      armor: 3,
+      drain: 1
     };
     bossUnit.abilities = [
       {

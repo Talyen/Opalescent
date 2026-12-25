@@ -160,6 +160,55 @@ export const ACT_BOSSES = [
   { boss: 'seraph', attendants: ['bearer'] }
 ] as const;
 
+export type EnemyFamilyId =
+  | 'winter_hunt'
+  | 'ashwood'
+  | 'silent_court'
+  | 'gallows'
+  | 'moon_court'
+  | 'dead_sun';
+
+export interface EnemyFamilyTrait {
+  id: EnemyFamilyId;
+  name: string;
+  description: string;
+}
+
+/** Public family traits shown in Enemy Profile. Deterministic and exact in damage previews; never reveals intent. */
+export const ENEMY_FAMILIES: Record<EnemyFamilyId, EnemyFamilyTrait> = {
+  winter_hunt: { id: 'winter_hunt', name: 'Brittle Frost', description: 'Burn hits ignore Block' },
+  ashwood: { id: 'ashwood', name: 'Smoldering Hide', description: 'Freeze hits ignore Block and Armor' },
+  silent_court: { id: 'silent_court', name: 'Tempered Plate', description: 'Stun hits strip 1 extra Armor' },
+  gallows: { id: 'gallows', name: 'Hollow Husk', description: 'Bleed hits ignore Block' },
+  moon_court: { id: 'moon_court', name: 'Pale Veil', description: 'Poison hits ignore Block' },
+  dead_sun: { id: 'dead_sun', name: 'Gilded Shell', description: 'Holy hits ignore Block' }
+};
+
+export const ENEMY_FAMILY_MAP: Record<EnemyKey, EnemyFamilyId> = {
+  hart: 'winter_hunt',
+  wolf: 'winter_hunt',
+  boar: 'ashwood',
+  coalhorn: 'ashwood',
+  bearer: 'ashwood',
+  aurochs: 'silent_court',
+  champion: 'silent_court',
+  bowman: 'silent_court',
+  duelist: 'silent_court',
+  witch: 'gallows',
+  adder: 'gallows',
+  witness: 'gallows',
+  reach: 'gallows',
+  weaver: 'moon_court',
+  palace_moth: 'moon_court',
+  revenant: 'moon_court',
+  hollow_moon: 'moon_court',
+  veil_moth: 'moon_court',
+  fallen: 'dead_sun',
+  shade: 'dead_sun',
+  scarab: 'dead_sun',
+  seraph: 'dead_sun'
+};
+
 export type EnemyKey =
   | (typeof PACKS)[EncounterId][number][number]
   | (typeof ACT_BOSSES)[number]['boss']

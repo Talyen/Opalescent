@@ -97,22 +97,57 @@ const WEAPON_STEPS: Record<HeroId, readonly [StartKey, StartKey, StartKey, Start
   hero_morrow: ['sanity', 'forge', 'block', 'sanity', 'block']
 };
 
-export const weaponGrowth = (id: HeroId): Growth[] =>
-  WEAPON_STEPS[id].map((step, i, steps) => ({
-    at: i + 1,
-    detail: `${i < EVERY_BATTLE_TIERS ? '' : 'Boss '}Battle Start: ${STEP_TEXT[step](steps.indexOf(step) < i ? 'more ' : '')}`
-  }));
+/** Each hero's signature weapon unlocks a kit-specific passive at Tier 1. */
+export const WEAPON_PASSIVES: Record<HeroId, { name: string; detail: string }> = {
+  hero_duelist: { name: 'Fencer’s Edge', detail: 'On Parry: Gain 1 Forge' },
+  hero_crimson: { name: 'Blood Ward', detail: 'First Health cost each battle: Gain 2 Block' },
+  hero_bodyguard: { name: 'Vigil Plate', detail: 'First hit absorbed by Block each battle: Gain 1 Armor' },
+  hero_flora: { name: 'Tallow Grace', detail: 'When enemy Burn ticks: Restore 1 Sanity once per round' },
+  hero_melanthe: { name: 'Quiet Thaw', detail: 'On Freeze: Least steady hero restores 1 Sanity' },
+  hero_ysabel: { name: 'Nightshade Briar', detail: 'When Thorns strike: Deal 1 Poison to the attacker' },
+  hero_sevra: { name: 'Vanguard Call', detail: 'On Stun: Another hero deals 2 Physical damage' },
+  hero_ondine: { name: 'Tide’s Pull', detail: 'First Heal each battle: Target acts 1 step sooner' },
+  hero_morrow: { name: 'Opal Prism', detail: 'On Detonate: Every hero gains 1 Block' }
+};
 
-export type CharmId = 'iron_talisman' | 'glass_bead' | 'whet_pin' | 'briar_ring' | 'silver_locket';
+export const weaponGrowth = (id: HeroId): Growth[] =>
+  WEAPON_STEPS[id].map((step, i, steps) => {
+    const base = `${i < EVERY_BATTLE_TIERS ? '' : 'Boss '}Battle Start: ${STEP_TEXT[step](steps.indexOf(step) < i ? 'more ' : '')}`;
+    if (i === 0) {
+      const passive = WEAPON_PASSIVES[id];
+      return { at: 1, name: passive.name, detail: `${base}\n${passive.detail}` };
+    }
+    return { at: i + 1, detail: base };
+  });
+
+export type CharmId =
+  | 'iron_talisman'
+  | 'glass_bead'
+  | 'whet_pin'
+  | 'briar_ring'
+  | 'silver_locket'
+  | 'spur_clasp'
+  | 'ember_brooch'
+  | 'frost_signet'
+  | 'blood_cameo'
+  | 'bell_pendant'
+  | 'salt_charm'
+  | 'thorn_brooch'
+  | 'cinder_bead'
+  | 'vesper_seal'
+  | 'mirror_pin';
 
 export interface CharmDef {
   id: CharmId;
   name: string;
   detail: string;
+  /** Optional alternate painted card filename (without extension). */
+  artId?: string;
   block?: number;
   armor?: number;
   forge?: number;
   thorns?: number;
+  heal?: number;
   sanity?: number;
 }
 
@@ -121,10 +156,21 @@ export const CHARMS: readonly CharmDef[] = [
   { id: 'iron_talisman', name: 'Iron Talisman', detail: 'Battle Start: Gain 1 Armor\nFrayed: Basics grant 1 Block', armor: 1 },
   { id: 'whet_pin', name: 'Whet Pin', detail: 'Battle Start: Gain 1 Forge\nOn Kill: Gain 1 Forge', forge: 1 },
   { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns\nWhen Thorns strike: Restore 1 Health', thorns: 2 },
-  { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity\nFirst Heal each battle: Restore 1 Sanity', sanity: 1 }
+  { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity\nFirst Heal each battle: Restore 1 Sanity', sanity: 1 },
+  { id: 'spur_clasp', name: 'Spur Clasp', artId: 'offer_quickstep', detail: 'Battle Start: Act 1 step sooner\nOn Kill: Act 1 step sooner' },
+  { id: 'ember_brooch', name: 'Ember Brooch', artId: 'offer_ashen_seal', detail: 'Battle Start: Gain 1 Forge\nFirst Basic each battle also deals 1 Burn', forge: 1 },
+  { id: 'frost_signet', name: 'Frost Signet', artId: 'offer_hourglass', detail: 'Battle Start: Gain 1 Block\nOn Skill: Delay target 1 step', block: 1 },
+  { id: 'blood_cameo', name: 'Blood Cameo', artId: 'offer_hook', detail: 'Battle Start: Restore 1 Health\nFrayed: Deal 1 more damage', heal: 1 },
+  { id: 'bell_pendant', name: 'Bell Pendant', artId: 'offer_echo_bell', detail: 'Battle Start: Gain 1 Block\nOn Ultimate: Another hero deals 2 Physical damage', block: 1 },
+  { id: 'salt_charm', name: 'Salt Charm', artId: 'salt_ward', detail: 'Battle Start: Restore 1 Sanity\nBlock also absorbs Sanity drain', sanity: 1 },
+  { id: 'thorn_brooch', name: 'Thorn Brooch', artId: 'offer_thornwreath', detail: 'Battle Start: Gain 1 Thorns\nWhen Thorns strike: Gain 1 Block', thorns: 1 },
+  { id: 'cinder_bead', name: 'Cinder Bead', artId: 'offer_cinder_lens', detail: 'Battle Start: Gain 1 Forge\nOn Detonate: Restore 1 Sanity', forge: 1 },
+  { id: 'vesper_seal', name: 'Vesper Seal', artId: 'offer_thurible', detail: 'Battle Start: Restore 1 Sanity\nOn Heal: Target acts 1 step sooner', sanity: 1 },
+  { id: 'mirror_pin', name: 'Mirror Pin', artId: 'offer_mirror_shard', detail: 'Battle Start: Gain 1 Armor\nFirst hit taken each battle deals 2 Holy back', armor: 1 }
 ];
 
 export const charmById = (id: CharmId) => CHARMS.find((c) => c.id === id);
+export const charmArt = (charm: CharmDef) => `assets/cards/${charm.artId ?? charm.id}.webp`;
 
 export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
   hero_duelist: 'Gilded Estoc',
@@ -530,7 +576,7 @@ export function heroBonuses(save: SaveState, id: HeroId) {
     armor: weapon('armor') + (charm?.armor ?? 0),
     forge: weapon('forge') + (charm?.forge ?? 0),
     thorns: weapon('thorns') + (charm?.thorns ?? 0),
-    heal: weapon('heal'),
+    heal: weapon('heal') + (charm?.heal ?? 0),
     sanity: weapon('sanity') + (charm?.sanity ?? 0),
     othersSanity: weapon('othersSanity'),
     boss: Object.fromEntries([...new Set(boss)].map((key) => [key, count(boss, key)])) as BattleStartBonus['boss']
@@ -569,6 +615,7 @@ export function applyHeroProgression(save: SaveState, hero: Combatant) {
   hero.maxHP += maxHP;
   hero.currentHP += maxHP;
   hero.battleStartBonus = battleStart;
+  hero.weaponTier = weaponTier(save, id);
   hero.charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   hero.gilded = isGilded(save, id) || undefined;
   for (const technique of TECHNIQUES[id]) {

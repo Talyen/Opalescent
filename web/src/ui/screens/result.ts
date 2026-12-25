@@ -12,12 +12,12 @@ import { playedMinutes } from '../../runReport';
 import { NUMERALS } from '../../numerals';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
-  charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
+  charmArt, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
 } from '../../progression';
 import { begin } from '../modes';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
 import { type bankRoad, EMBER_ROADS, ROAD_EMBERS } from '../../emberRoads';
-import { type bankSanctum, SANCTUM_NAME, sanctumStages } from '../../sanctum';
+import { type bankSanctum, medalLabel, SANCTUM_NAME, sanctumStages } from '../../sanctum';
 import { embersAt } from '../../embers';
 import { TRIAL_OPALS, trialName } from '../../trial';
 import { openingFace } from '../openings';
@@ -81,7 +81,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     const { name, art: picture, kind } = openingFace(a);
     return found(`New ${kind}`, name, picture);
   });
-  if (charm) opened.unshift(found('New Charm', charm.name, `assets/cards/${charm.id}.webp`));
+  if (charm) opened.unshift(found('New Charm', charm.name, charmArt(charm)));
   if (spoils?.dailyOpened) opened.unshift(found('New Way to Play', DAILY_NAME, dailyPlan(today()).art));
   // Today's Road opens nothing, so it points nowhere.
   const next = engine.daily ? undefined : nextOpening(save);
@@ -189,10 +189,14 @@ export function renderSanctum(engine: CombatEngine, host: HTMLElement, battleBac
     ${painting(win ? stageDef.art : battleBackdrop, 'key')}
     <div class="result-center z">
       <b>${win ? 'Victory' : 'Defeat'}</b>
-      <div class="result-path"><span>${SANCTUM_NAME}, ${stageDef.name}${win ? `, won in ${paid.rounds} ${paid.rounds === 1 ? 'round' : 'rounds'}` : ''}</span></div>
+      <div class="result-path"><span>${SANCTUM_NAME}, ${stageDef.name}${win ? `, ${medalLabel(paid.medal)} in ${paid.rounds} ${paid.rounds === 1 ? 'round' : 'rounds'}` : ''}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml(engine, save, 0)}
-      <div class="result-spoils">${paid?.first ? `${earned('opals', stageDef.opals)}${earned('crests', stageDef.crests)}` : win ? `<span class="spent">Fastest this week: ${paid.best} ${paid.best === 1 ? 'round' : 'rounds'}</span>` : ''}</div>
+      <div class="result-spoils">${
+        paid?.first || (paid?.bonusCrests ?? 0) > 0
+          ? `${paid?.first ? earned('opals', stageDef.opals) : ''}${earned('crests', (paid?.first ? stageDef.crests : 0) + (paid?.bonusCrests ?? 0))}`
+          : win ? `<span class="spent">Fastest this week: ${paid.best} ${paid.best === 1 ? 'round' : 'rounds'}</span>` : ''
+      }</div>
       <div class="actions">
         <button type="button" class="btn" id="r-go" data-go="again">${win ? 'Fight Again' : 'Try Again'}</button>
         <button type="button" class="btn btn-quiet" id="r-sanctum" data-go="sanctum">${SANCTUM_NAME}</button>

@@ -18,7 +18,7 @@ Permanent progression makes a hero more flexible and a little stronger. Curios m
 
 ### Before the descent
 
-Choose one **leader** from the roster. This is the main decision before a run. The last run’s leader is already chosen. The leader fights alone at first and stays for the whole run. A leader may carry a small trait that shapes the run, such as tilting recruit offers toward a damage type.
+Choose one **leader** from the roster. This is the main decision before a run. The last run’s leader is already chosen. The leader fights alone at first and stays for the whole run. A leader may carry a small trait that shapes the run, such as tilting recruit offers toward a damage type. The player may also name an optional **Sworn Companion** before setting out, guaranteeing that owned hero appears in the first recruit offer after the opening skirmish.
 
 ### Three acts
 
@@ -149,8 +149,8 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 ### Equipment
 
-- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Each of its 5 tiers adds a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. **The first two hold in every battle and the last three only against a boss.** Given in every battle, three more tiers moved a finished roster to 95% wins. Edit them in `WEAPON_STEPS` in `progression.ts`.
-- **Shared slots**, such as a charm, drop from runs. A hero can wear one from Level 2.
+- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Tier 1 unlocks a unique kit-specific passive (`WEAPON_PASSIVES` in `progression.ts`), and each of its 5 tiers adds a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. **The first two hold in every battle and the last three only against a boss.** Given in every battle, three more tiers moved a finished roster to 95% wins. Edit them in `WEAPON_STEPS` in `progression.ts`.
+- **Shared slots**, such as a charm, drop from runs (15 handcrafted, non-RNG charms in `CHARMS`). A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
 A copy of a hero raises their rank, up to 6, which gives small variations rather than large stat gains. **Crests do the same** for 40, 60, 80, 100 and 120, so any hero can be finished by playing. Every rank gives something, and a copy past Rank 6 pays 40 Crests, enough for another hero's Rank 2. No duplicate is wasted.
@@ -304,7 +304,7 @@ The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **
 
 ### The Sanctum
 
-A fixed-party weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each week rotates through three handcrafted stages where the player chooses all three heroes at full permanent strength, with no Ember cost. First clears each week pay 40 Opals and 10–20 Crests per stage and record the fastest round count.
+A fixed-party weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each week rotates through three handcrafted stages (across three weekly rotations), each with its own mechanical stage rule enforced in combat. The player chooses all three heroes at full permanent strength, with no Ember cost. First clears each week pay 40 Opals and 10–20 Crests per stage, and clearing within round thresholds awards weekly Silver (≤ 8 rounds, +10 Crests) and Gold (≤ 5 rounds, +15 Crests) medals.
 
 ### Hero Chronicles
 

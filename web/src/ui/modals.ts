@@ -16,7 +16,7 @@ import { PALETTE } from '../palette';
 import type { SaveState } from '../progression';
 import { trialName } from '../trial';
 import { EMBER_ROADS } from '../emberRoads';
-import { SANCTUM_NAME } from '../sanctum';
+import { SANCTUM_NAME, sanctumStages } from '../sanctum';
 import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
 import { setPaused } from './pause';
 import { openSettings } from './settingsSheet';
@@ -90,6 +90,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
             <div class="profile-hp-n" aria-label="Health">${u.currentHP} / ${u.maxHP}</div>
           </div>
           ${habit ? `<div class="habit">${highlightKeywords(habit)}</div>` : ''}
+          ${u.familyTrait ? `<div class="habit">${highlightKeywords(`${u.familyTrait.name}: ${u.familyTrait.description}`)}</div>` : ''}
+          ${u.synergyHook ? `<div class="habit">${highlightKeywords(u.synergyHook)}</div>` : ''}
         </header>
         ${
           st.length
@@ -164,8 +166,10 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     const started = engine.checkpoint !== null && !engine.outing;
     setPaused('menu', true);
     const { bearer, deep } = engine;
+    const sanctumStage = engine.sanctum ? sanctumStages()[engine.sanctum.stage - 1] : null;
     // The rule of the place and the burden come first: they change how the curios below are used.
     const carried = [
+      ...(sanctumStage ? [{ name: sanctumStage.name, description: sanctumStage.rule, art: sanctumStage.art }] : []),
       ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
       ...(bearer?.burden ? [{ ...BURDENS[bearer.burden], description: `${bearer.name} carries it\n${BURDENS[bearer.burden].weight}` }] : []),
       ...engine.activeResonances.map((r) => ({ name: `Resonance: ${r.name}`, description: r.description, art: curioArt(r.curios.find((id) => engine.hasCurio(id)) ?? r.curios[0]) })),

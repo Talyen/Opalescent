@@ -57,7 +57,7 @@ test('an event offers its risk beside leaving it be', async ({ page }) => {
 test('claiming a curio keeps it for the run', async ({ page }) => {
   await open(page, '?battle=1');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('curio'));
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Curio');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Claim a Curio');
   await expect(page.locator('.shrine .offer')).toHaveCount(3);
   // The road belongs to forks alone.
   await expect(page.locator('.path-marks')).toHaveCount(0);
@@ -229,8 +229,8 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await expect(page.locator('.detail')).not.toContainText('Rook');
 });
 
-test('a fully recovered party can pass an entirely ineffective offer', async ({ page }) => {
-  // Smelling Salts, Field Dressing and Restorative Tonic cannot help a full party.
+test('a fully recovered party still has Opal Draught when recovery spoils cannot help', async ({ page }) => {
+  // Smelling Salts, Field Dressing and Restorative Tonic cannot help a full party; Opal Draught remains available.
   await open(page, '?battle=1');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
@@ -238,9 +238,11 @@ test('a fully recovered party can pass an entirely ineffective offer', async ({ 
     e.jumpTo('spoils');
   });
   await expect(page.locator('.offer[data-unavailable="true"]')).toHaveCount(3);
-  await expect(page.locator('#s-confirm')).toHaveText('Press On');
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'boon');
+  await expect(page.locator('#s-confirm')).toHaveText('Loot');
   await page.keyboard.press('Enter');
+  await page.locator('#s-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
   expect((await state(page)).screen).toBe('route');
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBeNull();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.takenOffer)).toBe('boon');
 });

@@ -16,12 +16,29 @@ export interface Trial {
   party: HeroId[];
 }
 
-/** Steady company that suits anyone: a guard and a healer. Both are starters, who are never on trial. */
-const COMPANY: readonly HeroId[] = ['hero_bodyguard', 'hero_flora'];
+/** Curated synergy companions that showcase each featured hero's archetype. */
+const SYNERGY_COMPANY: Partial<Record<HeroId, readonly [HeroId, HeroId]>> = {
+  hero_melanthe: ['hero_sevra', 'hero_ondine'],
+  hero_ysabel: ['hero_bodyguard', 'hero_morrow'],
+  hero_sevra: ['hero_duelist', 'hero_bodyguard'],
+  hero_ondine: ['hero_crimson', 'hero_morrow']
+};
+
+/** Steady fallback company that suits anyone. */
+const DEFAULT_COMPANY: readonly [HeroId, HeroId] = ['hero_bodyguard', 'hero_flora'];
+
+/** Short opening line spoken as the curated trial begins. */
+export const TRIAL_LINES: Partial<Record<HeroId, string>> = {
+  hero_melanthe: 'Keep your footing. I will hold the line still.',
+  hero_ysabel: 'Let them reach for us. The briars are already set.',
+  hero_sevra: 'Hold formation. When one breaks, we press together.',
+  hero_ondine: 'Pay what you must. The tide will bring it back.'
+};
 
 export function trialPlan(now = new Date()): Trial {
   const hero = featuredHero(now);
-  return { hero, week: weekKey(now), party: [hero, ...COMPANY] };
+  const company = SYNERGY_COMPANY[hero] ?? DEFAULT_COMPANY;
+  return { hero, week: weekKey(now), party: [hero, ...company] };
 }
 
 export const trialName = ({ hero }: Trial) => `${makeHero(hero, 0).name}’s Trial`;

@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHRONICLES } from './chronicles';
-import { makeActBoss, ROSTER } from './content';
-import { CombatEngine } from './engine';
-import { defaultSave } from './progression';
+import { makeActBoss, makeEnemy, makeHero, ROSTER } from './content';
+import { CombatEngine, outgoingDamage } from './engine';
+import { ENEMIES, ENEMY_FAMILIES, ENEMY_FAMILY_MAP, type EnemyKey } from './enemies';
+import { applyHeroProgression, CHARMS, charmArt, defaultSave, weaponGrowth, WEAPON_PASSIVES } from './progression';
 import { activeResonances, resonanceCompletedBy, rewardById } from './rewards';
 import { seededRng } from './rng';
-import { bankSanctum, sanctumOpen, sanctumStages } from './sanctum';
+import { bankSanctum, MEDAL_CRESTS, sanctumMedal, sanctumOpen, sanctumStages } from './sanctum';
+import { storyFor, storyIds } from './stories';
+import { TRIAL_LINES, trialPlan } from './trial';
 import { Voices } from './voices';
 
 afterEach(() => vi.useRealTimers());
@@ -39,16 +42,75 @@ describe('combat depth & timeline mechanics', () => {
     expect(activeResonances([c1, c2]).map((r) => r.id)).toEqual(['briar_pact']);
   });
 
-  it('gives deeper roads distinct boss names and kits', () => {
+  it('gives deeper roads distinct boss names, kits, and phase-two bonuses', () => {
     const drownedBoss = makeActBoss(2, 3, 0, 'drowned_kings').find((e) => e.isBoss)!;
     const choirBoss = makeActBoss(3, 3, 0, 'hollow_choir').find((e) => e.isBoss)!;
     expect(drownedBoss.name).toBe('The Drowned Sovereign');
+    expect(drownedBoss.bossPhase?.shield).toBe(3);
     expect(choirBoss.name).toBe('The Unbound Choir');
+    expect(choirBoss.bossPhase?.drain).toBe(1);
+  });
+
+  it('gives every enemy a public family trait that previews and resolves deterministically', async () => {
+    vi.useFakeTimers();
+    for (const key of Object.keys(ENEMIES) as EnemyKey[]) {
+      const trait = ENEMY_FAMILIES[ENEMY_FAMILY_MAP[key]];
+      expect(trait).toBeDefined();
+      expect(makeEnemy(key, 0).familyTrait).toEqual(trait);
+    }
+    const engine = new CombatEngine({ rng: seededRng(2) });
+    engine.startWithParty('battle', 1);
+    await vi.runAllTimersAsync();
+    const hart = makeEnemy('hart', 1); // winter_hunt: Burn hits ignore Block
+    hart.shield = 4;
+    engine.heroes = [makeHero('hero_flora', 1)];
+    engine.enemies = [hart];
+    engine.activeUnitId = engine.heroes[0].id;
+    engine.selectedAbilityKind = 'basic';
+    engine.selectedTargetId = hart.id;
+    const preview = engine.targetPreviews.get(hart.id);
+    expect(preview?.predictedDamage).toBe(2);
+    expect(preview?.blockSpent).toBe(0);
+  });
+
+  it('gives every hero a Tier-1 signature weapon passive and 15 handcrafted charms', () => {
+    expect(CHARMS.length).toBe(15);
+    for (const charm of CHARMS) expect(charmArt(charm)).toMatch(/^assets\/cards\/.+\.webp$/);
+    for (const id of ROSTER) {
+      expect(WEAPON_PASSIVES[id]).toBeDefined();
+      expect(weaponGrowth(id)[0].name).toBe(WEAPON_PASSIVES[id].name);
+      expect(makeHero(id, 0).synergyHook).toBeTruthy();
+    }
+    const save = defaultSave();
+    save.ownedHeroes = [...ROSTER];
+    save.heroLevels.hero_duelist = 2;
+    save.weaponTiers.hero_duelist = 1;
+    save.equippedCharms.hero_duelist = 'blood_cameo';
+    const oriel = makeHero('hero_duelist', 1);
+    applyHeroProgression(save, oriel);
+    expect(oriel.weaponTier).toBe(1);
+    oriel.sanity = 4; // Frayed
+    expect(outgoingDamage(oriel, 2, 'physical')).toBe(3);
+  });
+
+  it('guarantees the chosen Sworn Companion in the first recruit offer', async () => {
+    vi.useFakeTimers();
+    const engine = new CombatEngine({ rng: seededRng(9) });
+    engine.ownedRoster = [...ROSTER];
+    engine.startNewRun();
+    engine.setSwornCompanion('hero_ondine');
+    engine.chooseHero('hero_duelist');
+    engine.continueFromHero();
+    await vi.runAllTimersAsync();
+    engine.endBattle(true);
+    await vi.runAllTimersAsync();
+    expect(engine.screen).toBe('recruit');
+    expect(engine.heroOffers).toContain('hero_ondine');
   });
 });
 
 describe('The Sanctum fixed-party gauntlet', () => {
-  it('opens after Act III and banks weekly Opals and Crests once per stage', () => {
+  it('opens after Act III, enforces mechanical rules, and pays weekly clears plus round medals once', () => {
     const save = defaultSave();
     expect(sanctumOpen(save)).toBe(false);
     save.clearedActs = [1, 2, 3];
@@ -57,23 +119,29 @@ describe('The Sanctum fixed-party gauntlet', () => {
     const now = new Date(2026, 11, 24, 12);
     const engine = new CombatEngine({ rng: seededRng(3) });
     engine.startSanctum({ week: '2026-12-21', stage: 1, party: ['hero_duelist', 'hero_crimson', 'hero_bodyguard'] });
+    expect(engine.sanctumRule).toBe(sanctumStages(now)[0].ruleId);
     engine.screen = 'victory';
-    engine.roundNumber = 4;
+    engine.roundNumber = 4; // Gold medal (<= 5 rounds)
 
     const beforeOpals = save.opals;
     const beforeCrests = save.crests;
     const first = bankSanctum(save, engine, now);
     expect(first?.first).toBe(true);
+    expect(first?.medal).toBe('gold');
+    expect(sanctumMedal(4)).toBe('gold');
+    expect(sanctumMedal(7)).toBe('silver');
+    expect(sanctumMedal(10)).toBe('bronze');
     expect(save.opals).toBe(beforeOpals + sanctumStages(now)[0].opals);
-    expect(save.crests).toBe(beforeCrests + sanctumStages(now)[0].crests);
+    expect(save.crests).toBe(beforeCrests + sanctumStages(now)[0].crests + MEDAL_CRESTS.silver + MEDAL_CRESTS.gold);
 
     const second = bankSanctum(save, engine, now);
     expect(second?.first).toBe(false);
+    expect(second?.bonusCrests).toBe(0);
     expect(save.opals).toBe(beforeOpals + sanctumStages(now)[0].opals);
   });
 });
 
-describe('character bonding', () => {
+describe('character bonding, curated trials, and sequel stories', () => {
   it('gives every hero 3 chronicles at Levels 3, 5 and 7', () => {
     for (const id of ROSTER) {
       expect(CHRONICLES[id].map((c) => c.at)).toEqual([3, 5, 7]);
@@ -87,5 +155,21 @@ describe('character bonding', () => {
     const first = voices.speakPair(engine.heroes);
     expect(first?.cue).toBe('camp');
     expect(voices.speakPair(engine.heroes)).toBeNull();
+  });
+
+  it('curates synergy partners and an opening line for weekly Featured Trials', () => {
+    const plan = trialPlan(new Date(2026, 11, 24, 12));
+    expect(plan.party.length).toBe(3);
+    expect(plan.party[0]).toBe(plan.hero);
+    expect(TRIAL_LINES[plan.hero]).toBeTruthy();
+  });
+
+  it('provides Part II sequel headings and titles for revisited hero stories', () => {
+    const personal = storyIds.filter((id) => Boolean(storyFor(id).hero));
+    expect(personal.length).toBe(9);
+    for (const id of personal) {
+      expect(storyFor(id, true).heading).not.toBe(storyFor(id, false).heading);
+      expect(storyFor(id, true).title).not.toBe(storyFor(id, false).title);
+    }
   });
 });

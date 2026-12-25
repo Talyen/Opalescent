@@ -147,10 +147,16 @@ export interface Combatant {
   leaderTrait?: LeaderTrait;
   /** What charges this hero's Ultimate 1 turn faster during battle. */
   ultTrigger?: string;
+  /** Cross-hero synergy hook that responds to allies' actions during battle. */
+  synergyHook?: string;
   /** Flat permanent bonuses from hero level, signature weapon and equipped charm. */
   battleStartBonus?: BattleStartBonus;
   /** Equipped charm id for conditional battle triggers. */
   charmId?: string;
+  /** Signature weapon tier (0..5) for Tier 1 kit-specific passives. */
+  weaponTier?: number;
+  /** Enemies only: public family trait that rewards specific tactical answers (never reveals intent). */
+  familyTrait?: { id: string; name: string; description: string };
   /** Shown with a gilded portrait. */
   gilded?: boolean;
   /** Carries an act boss's burden. See `deeps.ts`. */
@@ -200,6 +206,10 @@ export interface BossPhase {
   /** The status the boss carries afterwards, such as Gilded. */
   status: string;
   armor: number;
+  /** Optional Block gained on phase shift (Deeper Road bosses). */
+  shield?: number;
+  /** Optional Sanity drained from every living hero on phase shift. */
+  drain?: number;
 }
 
 /** Keyword stacks a combatant carries. Block lives on `shield`. */

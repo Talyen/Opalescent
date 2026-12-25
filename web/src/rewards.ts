@@ -63,31 +63,31 @@ export const RESONANCES: readonly Resonance[] = [
   {
     id: 'briar_pact',
     name: 'Briar Pact',
-    description: 'Battle Start: Every hero gains 1 more Thorns',
+    description: 'When Thorns strike, they deal 1 more damage and grant 1 Block',
     curios: ['thornwreath', 'iron_rose', 'crown_gilded_thorns']
   },
   {
     id: 'blood_ash',
     name: 'Blood and Ash',
-    description: 'Detonating a status deals 2 more damage',
+    description: 'Detonating a status deals 2 more damage and hastens the caster 1 step',
     curios: ['bloodletters_hook', 'cinder_lens', 'ashen_seal', 'echo_bell']
   },
   {
     id: 'unbroken_vigil',
     name: 'Unbroken Vigil',
-    description: 'Battle Start: Every hero gains 1 Armor',
+    description: 'Absorbing a full hit with Block restores 1 Sanity',
     curios: ['bulwark_charm', 'salt_ward', 'vigil_bell', 'thurible']
   },
   {
     id: 'lucid_edge',
     name: 'Lucid Edge',
-    description: 'Battle Start: Every hero restores 1 Sanity',
+    description: 'Restoring Sanity in battle grants 1 Block once per round',
     curios: ['valor_medal', 'mourning_veil', 'still_hourglass', 'mirror_shard', 'saints_knucklebone']
   },
   {
     id: 'swift_blade',
     name: 'Swift Blade',
-    description: 'Battle Start: Leader gains 1 Forge and acts 1 step sooner',
+    description: 'Every 3rd hero attack calls an ally for 2 Physical damage',
     curios: ['whetstone', 'warden_seal', 'quickstep']
   }
 ];

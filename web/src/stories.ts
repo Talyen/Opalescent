@@ -9,53 +9,64 @@ interface Story {
   cta: string;
   result: string;
   rule: string;
+  /** Optional Part II title and result when revisiting this hero's story in a later run. */
+  sequel?: { heading: string; title: string; result: string };
 }
 
 export const STORIES = {
   challenge: {
     hero: 'hero_duelist', heading: 'The Apprentice’s Challenge', title: 'Let Her Apprentice Draw First Blood',
     cta: 'Yield', result: 'The Apprentice’s First Victory',
-    rule: 'Oriel loses 2 Health and restores 4 Sanity\nOther heroes restore 1 Sanity'
+    rule: 'Oriel loses 2 Health and restores 4 Sanity\nOther heroes restore 1 Sanity',
+    sequel: { heading: 'The Apprentice’s Return', title: 'Test Her Guard Without Holding Back', result: 'A Blade Worthy of the Road' }
   },
   ledger: {
     hero: 'hero_crimson', heading: 'The Red Ledger', title: 'Buy Back the Debtors’ Names',
     cta: 'Pay', result: 'The Pages Burn',
-    rule: 'Vespera loses 3 Health\nOther heroes restore 4 Health'
+    rule: 'Vespera loses 3 Health\nOther heroes restore 4 Health',
+    sequel: { heading: 'The Last Creditor', title: 'Close the Final Account in Ash', result: 'No Debt Remains' }
   },
   gate: {
     hero: 'hero_bodyguard', heading: 'The Barricaded Door', title: 'Hold the Door for the Children',
     cta: 'Hold', result: 'The Last Child Slips Through',
-    rule: 'Rook loses 3 Health\nOther heroes restore 4 Sanity'
+    rule: 'Rook loses 3 Health\nOther heroes restore 4 Sanity',
+    sequel: { heading: 'The Quiet Crossing', title: 'Stand Watch Until Dawn', result: 'The Road Holds' }
   },
   vigil: {
     hero: 'hero_flora', heading: 'The Unfinished Wake', title: 'Sing Until Her Voice Breaks',
     cta: 'Sing', result: 'The Last Voice Fades',
-    rule: 'Flora loses 2 Health\nAn Afflicted hero is cured and restores 3 Sanity'
+    rule: 'Flora loses 2 Health\nAn Afflicted hero is cured and restores 3 Sanity',
+    sequel: { heading: 'The Second Candle', title: 'Keep the Flame Through the Mist', result: 'The Wake Is Answered' }
   },
   crossing: {
     hero: 'hero_melanthe', heading: 'The Rope Above the Ice', title: 'Carry the Wounded Across to Shelter',
     cta: 'Cross', result: 'The Rope Holds',
-    rule: 'Every hero loses 1 Sanity\nThe most wounded hero restores 6 Health'
+    rule: 'Every hero loses 1 Sanity\nThe most wounded hero restores 6 Health',
+    sequel: { heading: 'The Frozen Cairn', title: 'Cut a Shorter Path Through the Drift', result: 'Safe Beyond the Ridge' }
   },
   orchard: {
     hero: 'hero_ysabel', heading: 'The Wedding Orchard', title: 'Harvest the Last Bitter Fruit',
     cta: 'Harvest', result: 'One Seed Saved',
-    rule: 'Ysabel loses 3 Sanity\nEvery hero restores 3 Health'
+    rule: 'Ysabel loses 3 Sanity\nEvery hero restores 3 Health',
+    sequel: { heading: 'The Grafted Bough', title: 'Prune the Dead Wood Before Frost', result: 'New Shoots Hold' }
   },
   roll: {
     hero: 'hero_sevra', heading: 'The Missing Company', title: 'Read Every Name Aloud',
     cta: 'Muster', result: 'None Forgotten',
-    rule: 'Sevra loses 2 Sanity\nOther heroes restore 3 Sanity'
+    rule: 'Sevra loses 2 Sanity\nOther heroes restore 3 Sanity',
+    sequel: { heading: 'The Broken Standard', title: 'Raise the Banner Over the Ridge', result: 'The Line Stands' }
   },
   ferryman: {
     hero: 'hero_ondine', heading: 'The Ferryman’s Toll', title: 'Trade a Memory of Home',
     cta: 'Trade', result: 'A Seat in the Boat',
-    rule: 'Ondine loses 3 Sanity\nA fallen hero revives at 5 Health\nIf none, the weakest restores 5 Health and 2 Sanity'
+    rule: 'Ondine loses 3 Sanity\nA fallen hero revives at 5 Health\nIf none, the weakest restores 5 Health and 2 Sanity',
+    sequel: { heading: 'The Return Oar', title: 'Chart the Current by Starlight', result: 'The Shore Draws Near' }
   },
   milestone: {
     hero: 'hero_morrow', heading: 'The Dark Milestone', title: 'Leave a Splinter to Light the Road',
     cta: 'Leave', result: 'The Road Is Lit',
-    rule: 'Morrow loses 3 Health\nOther heroes restore 2 Health and 2 Sanity'
+    rule: 'Morrow loses 3 Health\nOther heroes restore 2 Health and 2 Sanity',
+    sequel: { heading: 'The Mended Stone', title: 'Set the Fallen Marker Upright', result: 'A Way Back Home' }
   },
   locket: {
     heading: 'The Last Keepsake', title: 'Give the Fallen a Name to Follow',
@@ -72,7 +83,13 @@ export const STORIES = {
 export type StoryId = keyof typeof STORIES;
 export const storyIds = Object.keys(STORIES) as StoryId[];
 export const isStory = (id: string): id is StoryId => Object.hasOwn(STORIES, id);
-export const storyFor = (id: StoryId): Story => STORIES[id];
+export const storyFor = (id: StoryId, revisited = false): Story => {
+  const s = STORIES[id];
+  if (revisited && 'sequel' in s && s.sequel) {
+    return { ...s, heading: s.sequel.heading, title: s.sequel.title, result: s.sequel.result };
+  }
+  return s;
+};
 
 export interface Change {
   hero: Combatant;

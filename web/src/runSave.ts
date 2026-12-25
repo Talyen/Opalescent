@@ -33,6 +33,8 @@ export interface RunSnapshot {
   actBoon?: boolean;
   /** Act where Oriel's leader reroll was spent. */
   rerolledAct?: number;
+  /** Optional companion guaranteed in the first recruit offer. */
+  swornCompanionId?: HeroId | null;
   heroes: Combatant[];
   stats: RunStats;
   /** Stream positions, so a resumed stop rolls exactly what it would have. */
@@ -59,6 +61,7 @@ export function readRun(raw: unknown): RunSnapshot | null {
     daily: typeof run.daily === 'string' ? run.daily : null,
     actBoon: run.actBoon === true,
     rerolledAct: typeof run.rerolledAct === 'number' ? run.rerolledAct : 0,
+    swornCompanionId: (ROSTER as readonly string[]).includes(run.swornCompanionId as string) ? (run.swornCompanionId as HeroId) : null,
     reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }
   } as RunSnapshot;
 }

@@ -6,9 +6,34 @@ import type { EnemyKey } from './enemies';
 import { weekKey } from './goals';
 import type { SaveState } from './progression';
 
+export type SanctumRuleId =
+  | 'detonate_haste'
+  | 'block_counter'
+  | 'frayed_surge'
+  | 'cc_assist'
+  | 'thorns_mend'
+  | 'holy_steady';
+
+export type SanctumMedal = 'bronze' | 'silver' | 'gold';
+
+export const SILVER_ROUNDS = 8;
+export const GOLD_ROUNDS = 5;
+export const MEDAL_CRESTS: Record<SanctumMedal, number> = { bronze: 0, silver: 10, gold: 15 };
+
+export function sanctumMedal(rounds: number): SanctumMedal {
+  if (rounds <= GOLD_ROUNDS) return 'gold';
+  if (rounds <= SILVER_ROUNDS) return 'silver';
+  return 'bronze';
+}
+
+export function medalLabel(medal: SanctumMedal): string {
+  return medal === 'gold' ? 'Gold' : medal === 'silver' ? 'Silver' : 'Bronze';
+}
+
 export interface SanctumStage {
   stage: 1 | 2 | 3;
   name: string;
+  ruleId: SanctumRuleId;
   rule: string;
   art: string;
   foes: readonly [EnemyKey, EnemyKey, EnemyKey];
@@ -29,36 +54,61 @@ export interface SanctumProgress {
   week: string;
   cleared: number[];
   best: Partial<Record<number, number>>;
+  /** Highest round-count medal already paid out this week per stage. */
+  medals: Partial<Record<number, SanctumMedal>>;
   party: HeroId[];
 }
 
 const ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[] = [
   [
     {
-      stage: 1, name: 'I: The Ashen Threshold', rule: 'A test of steel against the Ashwood vanguard',
+      stage: 1, name: 'I: The Ashen Threshold', ruleId: 'detonate_haste',
+      rule: 'Detonating a status hastens the caster 1 step',
       art: 'assets/bg/bg_ash_toll.webp', foes: ['coalhorn', 'boar', 'aurochs'], health: 8, opals: 40, crests: 10
     },
     {
-      stage: 2, name: 'II: The Silent Vigil', rule: 'The Silent Court’s champion returns with his finest guard',
+      stage: 2, name: 'II: The Silent Vigil', ruleId: 'block_counter',
+      rule: 'Absorbing a full hit with Block deals 2 Holy damage back',
       art: 'assets/bg/bg_moonwake_pass.webp', foes: ['duelist', 'champion', 'bowman'], health: 10, opals: 40, crests: 15
     },
     {
-      stage: 3, name: 'III: Throne of the Choir', rule: 'Face the Weeping Seraph with your chosen company',
+      stage: 3, name: 'III: Throne of the Choir', ruleId: 'frayed_surge',
+      rule: 'Frayed heroes gain 1 Forge at turn start and charge Ultimates 1 turn faster',
       art: 'assets/bg/bg_hollow_choir.webp', foes: ['bearer', 'seraph', 'fallen'], health: 6, opals: 40, crests: 20
     }
   ],
   [
     {
-      stage: 1, name: 'I: The Frozen Hunt', rule: 'Winter predators that punish low Health and frayed nerve',
+      stage: 1, name: 'I: The Frozen Hunt', ruleId: 'cc_assist',
+      rule: 'Freezing or Stunning an enemy calls an ally for 2 Physical damage',
       art: 'assets/bg/bg_drowned_kings.webp', foes: ['wolf', 'hart', 'wolf'], health: 10, opals: 40, crests: 10
     },
     {
-      stage: 2, name: 'II: The Watching Wood', rule: 'The Hollow Witness tests every hero’s resolve',
+      stage: 2, name: 'II: The Watching Wood', ruleId: 'thorns_mend',
+      rule: 'When Thorns strike, their bearer restores 1 Health',
       art: 'assets/bg/bg_last_orchard.webp', foes: ['reach', 'witness', 'witch'], health: 8, opals: 40, crests: 15
     },
     {
-      stage: 3, name: 'III: Eclipse of the Sun', rule: 'Two fallen seraphs guard the dead sun’s altar',
+      stage: 3, name: 'III: Eclipse of the Sun', ruleId: 'holy_steady',
+      rule: 'Holy hits restore 1 Sanity to the least steady hero',
       art: 'assets/bg/bg_saffron_downs.webp', foes: ['fallen', 'seraph', 'shade'], health: 6, opals: 40, crests: 20
+    }
+  ],
+  [
+    {
+      stage: 1, name: 'I: The Briar Court', ruleId: 'thorns_mend',
+      rule: 'When Thorns strike, their bearer restores 1 Health',
+      art: 'assets/bg/bg_widows_haven.webp', foes: ['adder', 'weaver', 'palace_moth'], health: 9, opals: 40, crests: 10
+    },
+    {
+      stage: 2, name: 'II: The Moonless Gate', ruleId: 'detonate_haste',
+      rule: 'Detonating a status hastens the caster 1 step',
+      art: 'assets/bg/bg_glass_kilns.webp', foes: ['veil_moth', 'revenant', 'hollow_moon'], health: 9, opals: 40, crests: 15
+    },
+    {
+      stage: 3, name: 'III: The Last Reckoning', ruleId: 'block_counter',
+      rule: 'Absorbing a full hit with Block deals 2 Holy damage back',
+      art: 'assets/bg/bg_hollow_choir.webp', foes: ['duelist', 'seraph', 'bearer'], health: 6, opals: 40, crests: 20
     }
   ]
 ];
@@ -81,13 +131,13 @@ export function sanctumProgress(save: SaveState, now = new Date()): SanctumProgr
     ? prev.party.filter((id) => save.ownedHeroes.includes(id))
     : save.ownedHeroes.slice(0, 3);
   const fullParty = [...new Set([...party, ...save.ownedHeroes])].slice(0, 3);
-  if (prev && prev.week === week) return { ...prev, party: fullParty };
-  return { week, cleared: [], best: {}, party: fullParty };
+  if (prev && prev.week === week) return { ...prev, medals: { ...(prev.medals ?? {}) }, party: fullParty };
+  return { week, cleared: [], best: {}, medals: {}, party: fullParty };
 }
 
 export function readSanctum(raw: unknown): SanctumProgress | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { week, cleared, best, party } = raw as Record<string, unknown>;
+  const { week, cleared, best, medals, party } = raw as Record<string, unknown>;
   if (typeof week !== 'string' || !Array.isArray(cleared) || !Array.isArray(party)) return null;
   const validParty = ROSTER.filter((h) => party.includes(h)).sort((a, b) => party.indexOf(a) - party.indexOf(b)).slice(0, 3);
   const cleanBest: Partial<Record<number, number>> = {};
@@ -96,26 +146,47 @@ export function readSanctum(raw: unknown): SanctumProgress | null {
       if ([1, 2, 3].includes(Number(k)) && typeof v === 'number' && v > 0) cleanBest[Number(k)] = v;
     }
   }
+  const cleanMedals: Partial<Record<number, SanctumMedal>> = {};
+  if (medals && typeof medals === 'object') {
+    for (const [k, v] of Object.entries(medals as Record<string, unknown>)) {
+      if ([1, 2, 3].includes(Number(k)) && (v === 'bronze' || v === 'silver' || v === 'gold')) cleanMedals[Number(k)] = v;
+    }
+  }
   return {
     week,
     cleared: cleared.filter((n): n is number => typeof n === 'number' && [1, 2, 3].includes(n)),
     best: cleanBest,
+    medals: cleanMedals,
     party: validParty
   };
 }
 
-/** Records a Sanctum victory, banking weekly Opals and Crests on the first clear of each stage. */
+const MEDAL_RANK: Record<SanctumMedal, number> = { bronze: 1, silver: 2, gold: 3 };
+
+/** Records a Sanctum victory, banking weekly Opals, Crests and any newly earned round-count medal bonus. */
 export function bankSanctum(
   save: SaveState,
   engine: CombatEngine,
   now = new Date()
-): { stage: SanctumStage; rounds: number; best: number; first: boolean } | null {
+): { stage: SanctumStage; rounds: number; best: number; first: boolean; medal: SanctumMedal; bonusCrests: number } | null {
   const plan = engine.sanctum;
   if (!plan || engine.screen !== 'victory') return null;
   const progress = sanctumProgress(save, now);
   const stageDef = sanctumStages(now)[plan.stage - 1];
   const rounds = Math.max(1, engine.roundNumber);
   const first = !progress.cleared.includes(plan.stage);
+  const medal = sanctumMedal(rounds);
+  const prevMedal = progress.medals[plan.stage];
+  let bonusCrests = 0;
+  if (!prevMedal || MEDAL_RANK[medal] > MEDAL_RANK[prevMedal]) {
+    if (medal === 'gold') {
+      bonusCrests = (prevMedal === 'silver' ? MEDAL_CRESTS.gold : MEDAL_CRESTS.silver + MEDAL_CRESTS.gold);
+    } else if (medal === 'silver') {
+      bonusCrests = MEDAL_CRESTS.silver;
+    }
+    progress.medals[plan.stage] = medal;
+    save.crests += bonusCrests;
+  }
   if (first) {
     progress.cleared = [...progress.cleared, plan.stage].sort((a, b) => a - b);
     save.opals += stageDef.opals;
@@ -126,5 +197,5 @@ export function bankSanctum(
   progress.best[plan.stage] = best;
   progress.party = [...plan.party];
   save.sanctum = progress;
-  return { stage: stageDef, rounds, best, first };
+  return { stage: stageDef, rounds, best, first, medal, bonusCrests };
 }

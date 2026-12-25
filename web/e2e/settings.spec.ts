@@ -71,7 +71,7 @@ test('every stop of a run can be paused, and Esc steps back everywhere else', as
   // Enter answers the menu, not the Camp behind it.
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Camp');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Make Camp');
   await page.keyboard.press('Escape');
   await page.locator('#m-help').click();
   await expect(page.locator('.sheet-body')).toContainText('What it will do next is never shown');

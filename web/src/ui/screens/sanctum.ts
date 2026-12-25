@@ -3,7 +3,7 @@ import { sound } from '../../audio';
 import { type HeroId, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { heroLevel, type SaveState } from '../../progression';
-import { SANCTUM_NAME, sanctumProgress, sanctumStages, type SanctumPlan } from '../../sanctum';
+import { GOLD_ROUNDS, medalLabel, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan } from '../../sanctum';
 import { heroFigure } from '../heroFigure';
 import { crowded, inOrder, openRoster } from '../heroPicker';
 import { resourceIcon } from '../resources';
@@ -28,9 +28,10 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         <nav class="roads-places" aria-label="${SANCTUM_NAME}">${stages.map((s) => {
           const done = progress.cleared.includes(s.stage);
           const b = progress.best[s.stage];
+          const m = progress.medals[s.stage];
           const label = s.name;
           return `<button type="button" class="${s.stage === stage ? 'on' : ''}" data-stage="${s.stage}" aria-pressed="${s.stage === stage}">
-            ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `Cleared${b ? `, best ${b} ${b === 1 ? 'round' : 'rounds'}` : ''}` : `${s.opals} Opals, ${s.crests} Crests`}</small></span></button>`;
+            ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `${m ? `${medalLabel(m)}, ` : 'Cleared, '}best ${b ?? 1} ${b === 1 ? 'round' : 'rounds'}` : `${s.opals} Opals, ${s.crests} Crests`}</small></span></button>`;
         }).join('')}</nav>
         <div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
@@ -41,7 +42,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           <p class="hub-note">${current.rule}</p>
           <p class="roads-pay" aria-live="polite">${
             cleared
-              ? `Cleared this week${best ? `, fastest ${best} ${best === 1 ? 'round' : 'rounds'}` : ''}`
+              ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'} (Gold in ${GOLD_ROUNDS}, Silver in ${SILVER_ROUNDS})`
               : `${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals &nbsp; ${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests`
           }</p>
           <footer>

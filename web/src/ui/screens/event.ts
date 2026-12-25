@@ -3,7 +3,7 @@ import { embersPurse, openEmbers } from '../embers';
 import { actionFor, reducedMotion } from '../../settings';
 import { afflictionById, virtueById } from '../../afflictions';
 import { heroFigure } from '../heroFigure';
-import { type Change, planStory, storyFor, type StoryId, storyIds } from '../../stories';
+import { type Change, isStory, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
   type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
@@ -18,7 +18,7 @@ import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { actName, NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
-import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder } from '../heroPicker';
+import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
 import { begin, type Mode, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
@@ -669,6 +669,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       return;
     }
 
+    const revisitedStory = engine.screen === 'event' && isStory(engine.eventId) && save.journal.found.includes(engine.eventId)
+      ? storyFor(engine.eventId, true)
+      : null;
+    if (revisitedStory && offers[0]) offers[0] = { ...offers[0], title: revisitedStory.title };
+    const companionLabel = engine.swornCompanionId ? makeHero(engine.swornCompanionId, 0).name : 'Random';
+    const showCompanion = engine.screen === 'leader' && engine.ownedRoster.length > 1;
+    const headingText = revisitedStory ? revisitedStory.heading : event.heading(engine);
+
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
       : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${event.scene === 'event' || gathered ? '' : nameTag(o, save)}</button>`).join('');
@@ -681,14 +689,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${quote}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result
           ? `${summary}
              <button type="button" class="btn" id="s-go">${event.continueLabel}</button>`
           : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
-             <button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>${engine.canRerollCurio ? '<button type="button" class="btn-quiet shrine-reroll" id="s-reroll">Reroll</button>' : ''}`}
+             <button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button>${engine.canRerollCurio ? '<button type="button" class="btn-quiet shrine-reroll" id="s-reroll">Reroll</button>' : ''}${showCompanion ? `<button type="button" class="btn-quiet shrine-reroll" id="s-companion">Companion: ${companionLabel}</button>` : ''}`}
       </div>
     </div>`;
 
@@ -709,6 +717,17 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelector('#s-reroll')?.addEventListener('click', () => {
       sound.playTab();
       engine.rerollCurios();
+    });
+    host.querySelector('#s-companion')?.addEventListener('click', (ev) => {
+      const btn = ev.currentTarget as HTMLButtonElement;
+      sound.playModal();
+      const selectedLeader = offers[selected]?.id as HeroId | undefined;
+      const choices = engine.ownedRoster.filter((id) => id !== selectedLeader);
+      openRoster(save, crowded(inOrder(save, choices, true)), engine.swornCompanionId ?? choices[0], () => sound.playTab(), (id) => {
+        sound.playCardSelect();
+        engine.setSwornCompanion(engine.swornCompanionId === id ? null : id);
+        btn.textContent = `Companion: ${engine.swornCompanionId ? makeHero(engine.swornCompanionId, 0).name : 'Random'}`;
+      });
     });
     if (result) return;
 

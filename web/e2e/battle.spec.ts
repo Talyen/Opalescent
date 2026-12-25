@@ -161,7 +161,7 @@ test('clearing the first encounter leads to spoils', async ({ page }) => {
   await page.keyboard.press('2');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen === 'reward');
-  await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
+  await expect(page.locator('.screen.shrine .offer')).toHaveCount(4);
 });
 
 test('inspecting a cooling Ultimate and browsing profiles leaves the action intact', async ({ page }) => {

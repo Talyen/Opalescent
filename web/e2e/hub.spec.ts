@@ -169,9 +169,9 @@ test('a finished run leaves its rewards to claim, and dots lead to them and go o
   await expect(page.locator('.goal-leaders')).toHaveAttribute('aria-label', '1 of 3');
   await expect(page.locator('.goal-boss.ready')).toHaveCount(1);
 
-  // Claim All takes the rest: both daily goals, the act boss and two achievements.
+  // Claim All takes the rest: the daily goal, the act boss and two achievements.
   await page.locator('#g-all').click();
-  await expect(opals).toHaveText(String(320 + 80 + 80 + 40));
+  await expect(opals).toHaveText(String(320 + 40 + 80 + 40));
   await expect(page.locator('.flight')).toHaveCount(0);
   await expect(page.locator('.goal-claim, #g-all, .goal-tabs .hub-dot, .hub-nav [data-tab="goals"] .hub-dot')).toHaveCount(0);
 

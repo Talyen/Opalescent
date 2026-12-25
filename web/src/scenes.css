@@ -474,7 +474,7 @@
     .shrine-cap #offer-detail .offer-name { display: none; }
   }
   .shrine:is([data-scene="gate"], [data-scene="field"]) .shrine-cap { --detail-top: 528px; }
-  .shrine-party:not(:has(button)) + .shrine-cap:is([data-many="five"], [data-many="wide"]) { --detail-top: 510px; }
+  .shrine-party:not(:has(button)) + .shrine-cap:is([data-many="five"], [data-many="wide"]) { --detail-top: 492px; }
   /* Objects of any shape stand on one line, so their names do too. */
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 222px; }
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img { position: absolute; inset: 0; }

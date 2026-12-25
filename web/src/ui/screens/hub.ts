@@ -15,7 +15,7 @@ import { iconSvg } from '../../icons';
 import { CHRONICLES } from '../../chronicles';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
+  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
   MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
 } from '../../progression';
@@ -176,12 +176,13 @@ export function createHubScreen(
   function charmPanel(): string {
     const ready = owns(selectedHero) && heroLevel(save, selectedHero) >= CHARM_LEVEL;
     const worn = ready ? save.equippedCharms[selectedHero] : undefined;
-    const rows = CHARMS.map(({ id, name, detail }) => {
+    const rows = CHARMS.map((charm) => {
+      const { id, name, detail } = charm;
       const owned = save.ownedCharms.includes(id);
       const holder = ROSTER.find((h) => h !== selectedHero && save.equippedCharms[h] === id);
       const wearer = holder && makeHero(holder, 0);
       return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && ready ? '' : 'disabled'}>
-        <img class="${owned ? '' : 'grayscale'}" src="assets/cards/small/${id}.webp" alt="" draggable="false"/>
+        <img class="${owned ? '' : 'grayscale'}" src="${small(charmArt(charm))}" alt="" draggable="false"/>
         <span><strong>${name}</strong>${owned ? formatLines(detail) : ''}</span>
         ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
       </button>`;

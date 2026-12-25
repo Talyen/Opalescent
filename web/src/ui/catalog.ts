@@ -7,7 +7,7 @@ import { ACTS } from '../engine';
 import type { IconName } from '../icons';
 import { actName } from '../numerals';
 import { CHRONICLES } from '../chronicles';
-import { CHARMS, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
+import { charmArt, CHARMS, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
 import { EVENT_CURIOS, REWARDS } from '../rewards';
 import { TECHNIQUES } from '../techniques';
 import type { Combatant, EventId } from '../types';
@@ -108,7 +108,7 @@ export function catalog(journal: Journal) {
   }
   for (const charm of CHARMS) {
     const entry = add(charm.id, 'Equipment', charm.name, 'Shared charm', 'Earn from a run or boss chest');
-    entry.art.push({ path: `assets/cards/${charm.id}.webp`, name: charm.name, owner: charm.id });
+    entry.art.push({ path: charmArt(charm), name: charm.name, owner: charm.id });
     entry.details.push(['Effect', charm.detail]);
   }
   const opening = (id: string) => OPENINGS.find(({ opens }) => !('deep' in opens) && ('curio' in opens ? opens.curio : opens.event) === id);

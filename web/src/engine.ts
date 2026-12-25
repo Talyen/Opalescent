@@ -13,9 +13,9 @@ import {
 import { drawWeighted, type Rng, runRng, type SeededRng, seededRng } from './rng';
 import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS } from './deeps';
 import { DAILY_NAME, type DailyPlan } from './daily';
-import type { Trial } from './trial';
+import { type Trial, TRIAL_LINES } from './trial';
 import { EMBER_ROADS, type RoadPlan } from './emberRoads';
-import { sanctumStages, type SanctumPlan } from './sanctum';
+import { sanctumStages, type SanctumPlan, type SanctumRuleId } from './sanctum';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
 import { type Speech, Voices } from './voices';
@@ -230,7 +230,8 @@ export function calm(c: Combatant) {
 
 /** Damage a combatant's effect deals before the target's Block and Armor. */
 export function outgoingDamage(c: Combatant, amount: number, type: DamageType, frayedDamage = 0): number {
-  return amount + (isFrayed(c) ? frayedDamage : 0) + resolveBonus(c) + forgeBonus(type, c.status.forge);
+  const cameo = c.charmId === 'blood_cameo' && isFrayed(c) ? 1 : 0;
+  return amount + (isFrayed(c) ? frayedDamage : 0) + cameo + resolveBonus(c) + forgeBonus(type, c.status.forge);
 }
 
 
@@ -449,7 +450,37 @@ export class CombatEngine {
   private rerolledAct = 0;
   /** Temporary boon for the next battle (Opal Draught). */
   actBoon = false;
+  /** Optional companion guaranteed in the first recruit offer. */
+  swornCompanionId: HeroId | null = null;
   private ashenUsed = false;
+  private weaponUsed = new Set<string>();
+  private emberBroochUsed = new Set<string>();
+  private mirrorPinUsed = new Set<string>();
+  private roundFlags = new Set<string>();
+  private swiftAttacks = 0;
+
+  setSwornCompanion(id: HeroId | null) {
+    this.swornCompanionId = id && this.ownedRoster.includes(id) ? id : null;
+    this.emit();
+  }
+
+  get sanctumRule(): SanctumRuleId | null {
+    return this.sanctum ? sanctumStages()[this.sanctum.stage - 1].ruleId : null;
+  }
+
+  private leastSteadyHero(heroes: Combatant[]): Combatant | undefined {
+    return heroes
+      .filter((h) => h.currentHP > 0 && h.sanity < SANITY_MAX && !hasAffliction(h, 'paranoid'))
+      .sort((a, b) => a.sanity - b.sanity)[0];
+  }
+
+  private triggerAssist(ctx: Resolution, actor: Combatant, target: Combatant | undefined, amount = 2) {
+    if (!target || target.currentHP <= 0) return;
+    const helper = ctx.heroes
+      .filter((h) => h.id !== actor.id && h.currentHP > 0)
+      .sort((a, b) => b.speed - a.speed)[0];
+    if (helper) this.hit(ctx, target, outgoingDamage(helper, amount, 'physical'), 'physical');
+  }
 
   get activeResonances(): Resonance[] {
     return activeResonances(this.curios);
@@ -734,13 +765,14 @@ export class CombatEngine {
     this.risen = false;
     this.ultCharged.clear();
     this.locketUsed.clear();
+    this.weaponUsed.clear();
+    this.emberBroochUsed.clear();
+    this.mirrorPinUsed.clear();
+    this.roundFlags.clear();
+    this.swiftAttacks = 0;
     this.ashenUsed = false;
     const boon = this.actBoon;
     this.actBoon = false;
-    const briarPact = this.hasResonance('briar_pact');
-    const unbrokenVigil = this.hasResonance('unbroken_vigil');
-    const lucidEdge = this.hasResonance('lucid_edge');
-    const swiftBlade = this.hasResonance('swift_blade');
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
     this.knuckleboneSpent = false;
@@ -755,9 +787,9 @@ export class CombatEngine {
       // Statuses never carry between battles. Curios and permanent equipment apply Battle Start stacks here.
       h.status = {
         ...emptyStatus(),
-        forge: start('forge') + (swiftBlade && h.id === this.leaderId ? 1 : 0),
-        armor: start('armor') + (unbrokenVigil ? 1 : 0),
-        thorns: (crown ? 2 : 0) + start('thorns') + (briarPact ? 1 : 0)
+        forge: start('forge'),
+        armor: start('armor'),
+        thorns: (crown ? 2 : 0) + start('thorns')
       };
       // A boss's opening Block is a floor for what a hero always brings. What they bring only for a boss goes on top.
       const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0) + (boon && h.id === this.leaderId ? 2 : 0);
@@ -767,7 +799,7 @@ export class CombatEngine {
           .filter((ally) => ally !== h && ally.currentHP > 0)
           .reduce((sum, ally) => sum + start('othersSanity', ally), 0);
         h.currentHP = Math.min(h.maxHP, h.currentHP + start('heal'));
-        h.sanity = Math.min(SANITY_MAX, h.sanity + start('sanity') + given + (lucidEdge ? 1 : 0));
+        h.sanity = Math.min(SANITY_MAX, h.sanity + start('sanity') + given);
       }
       h.skillCooldown = skill?.initialCooldown ?? 0;
       // Never usable immediately on turn 1
@@ -836,6 +868,11 @@ export class CombatEngine {
     this.heroes = trial.party.map((id, i) => makeHero(id, PARTY_SLOTS[i])).sort((a, b) => a.slotIndex - b.slotIndex);
     this.leaderId = trial.hero;
     this.enterStop('battle');
+    const line = TRIAL_LINES[trial.hero];
+    if (line) {
+      this.speech = { hero: trial.hero, name: makeHero(trial.hero, 0).name, text: line, cue: 'story' };
+      this.emit();
+    }
   }
 
   /** Opens the choice of an Ember Road. */
@@ -1044,6 +1081,7 @@ export class CombatEngine {
       daily: this.daily,
       actBoon: this.actBoon,
       rerolledAct: this.rerolledAct,
+      swornCompanionId: this.swornCompanionId,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -1088,6 +1126,7 @@ export class CombatEngine {
     this.daily = saved.daily;
     this.actBoon = saved.actBoon === true;
     this.rerolledAct = saved.rerolledAct ?? 0;
+    this.swornCompanionId = saved.swornCompanionId ?? null;
     this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
     // A daily run resumed after a reload still borrows the dice, and a run of the player's own brings its own back.
@@ -1116,6 +1155,7 @@ export class CombatEngine {
     this.daily = null;
     this.actBoon = false;
     this.rerolledAct = 0;
+    this.swornCompanionId = null;
     this.trial = null;
     this.road = null;
     this.sanctum = null;
@@ -1420,6 +1460,10 @@ export class CombatEngine {
   private showRecruit() {
     const pool = this.ownedRoster.filter((id) => !this.heroes.some((h) => h.id === id));
     const offers: HeroId[] = [];
+    // Guarantee the player's chosen Sworn Companion in the first recruit offer.
+    if (this.swornCompanionId && pool.includes(this.swornCompanionId)) {
+      offers.push(pool.splice(pool.indexOf(this.swornCompanionId), 1)[0]);
+    }
     while (offers.length < 3 + this.reach.recruits && pool.length > 0) {
       offers.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
     }
@@ -1879,10 +1923,11 @@ export class CombatEngine {
       .filter((u) => u.currentHP > 0)
       .sort((a, b) => b.speed - a.speed);
     this.turnQueue = alive.map((u) => u.id);
-    if (this.roundNumber === 1 && this.leaderId === 'hero_sevra') {
-      this.shiftTurn('hero_sevra', -this.turnQueue.length);
-    } else if (this.roundNumber === 1 && this.leaderId && this.hasResonance('swift_blade')) {
-      this.shiftTurn(this.leaderId, -1);
+    if (this.roundNumber === 1) {
+      for (const h of this.heroes) {
+        if (h.currentHP > 0 && h.charmId === 'spur_clasp') this.shiftTurn(h.id, -1);
+      }
+      if (this.leaderId === 'hero_sevra') this.shiftTurn('hero_sevra', -this.turnQueue.length);
     }
   }
 
@@ -1896,9 +1941,9 @@ export class CombatEngine {
     ctx.floats.push({ targetId: h.id, text: `−${loss} Sanity`, sanity: true, colorHex: sanityColor, isLarge: false });
   }
 
-  /** The Salt Ward: Block absorbs Sanity drain. Returns what gets through. */
+  /** The Salt Ward / Salt Charm: Block absorbs Sanity drain. Returns what gets through. */
   private wardSanity(h: Combatant, drain: number, remaining = h.sanity): number {
-    if (h.currentHP <= 0 || !this.hasCurio('salt_ward') || drain <= 0 || remaining <= 0) return drain;
+    if (h.currentHP <= 0 || (!this.hasCurio('salt_ward') && h.charmId !== 'salt_charm') || drain <= 0 || remaining <= 0) return drain;
     const absorbed = Math.min(h.shield, drain, remaining);
     h.shield -= absorbed;
     return drain - absorbed;
@@ -1917,6 +1962,10 @@ export class CombatEngine {
     const gain = Math.min(SANITY_MAX - h.sanity, amount);
     if (gain <= 0) return;
     h.sanity += gain;
+    if (ctx.heroes === this.heroes && this.hasResonance('lucid_edge') && !this.roundFlags.has(`lucid_${h.id}`)) {
+      this.roundFlags.add(`lucid_${h.id}`);
+      h.shield += 1;
+    }
     ctx.floats.push({ targetId: h.id, text: `+${gain} Sanity`, sanity: true, colorHex: sanityColor, isLarge: false });
   }
 
@@ -1998,6 +2047,7 @@ export class CombatEngine {
 
     if (this.turnQueue.length === 0) {
       this.roundNumber += 1;
+      this.roundFlags.clear();
       this.stats.totalRounds += 1;
       if (this.roundNumber >= this.fatigueRound) {
         const strained = this.heroes.filter((h) => h.currentHP > 0 && h.sanity > 0);
@@ -2089,10 +2139,16 @@ export class CombatEngine {
       unit.status[dot] = tick.remaining;
       this.dealDirect(ctx, unit, tick.damage);
       hurt = true;
-      // Flora's Pyre charges faster when enemy Burn ticks.
+      // Flora's Pyre charges faster when enemy Burn ticks, and Tier 1 Candelabrum restores 1 Sanity once per round.
       if (!unit.isHero && dot === 'burn' && tick.damage > 0) {
         const flora = this.heroes.find((h) => h.id === 'hero_flora' && h.currentHP > 0);
-        if (flora) this.chargeUltimate(flora, 1);
+        if (flora) {
+          this.chargeUltimate(flora, 1);
+          if ((flora.weaponTier ?? 0) >= 1 && !this.roundFlags.has('flora_wpn')) {
+            this.roundFlags.add('flora_wpn');
+            this.restoreSanity(ctx, flora, 1);
+          }
+        }
       }
     }
     if (unit.isHero && unit.currentHP <= 0) {
@@ -2111,6 +2167,10 @@ export class CombatEngine {
         unit.currentHP -= 1;
         hurt = true;
         ctx.floats.push({ targetId: unit.id, text: '-1', colorHex: pixi('floatHurt'), isLarge: false });
+      }
+      if (this.sanctumRule === 'frayed_surge' && isFrayed(unit)) {
+        unit.status.forge += 1;
+        this.chargeUltimate(unit, 1, false);
       }
     }
     let skipped = false;
@@ -2333,9 +2393,20 @@ export class CombatEngine {
    */
   private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType, pierce = false): number {
     if (target.currentHP <= 0 || raw <= 0) return 0;
-    const res = resolveHit(raw, type, target.shield, target.status.armor, pierce);
+    // Public enemy family traits: deterministic counterplay, exact in both previews and live casts.
+    const family = !target.isHero ? target.familyTrait?.id : undefined;
+    const effectivePierce =
+      pierce ||
+      (family === 'winter_hunt' && type === 'burn') ||
+      (family === 'ashwood' && type === 'freeze') ||
+      (family === 'gallows' && type === 'bleed') ||
+      (family === 'moon_court' && type === 'poison') ||
+      (family === 'dead_sun' && type === 'holy');
+    const res = resolveHit(raw, type, target.shield, target.status.armor, effectivePierce);
     target.shield = res.blockLeft;
-    target.status.armor = res.armorLeft;
+    target.status.armor = family === 'silent_court' && type === 'stun' && res.healthDamage > 0
+      ? Math.max(0, res.armorLeft - 1)
+      : res.armorLeft;
     const hpBefore = target.currentHP;
     const dealt = this.dealDirect(ctx, target, res.healthDamage);
     if (dealt > 0 && target.currentHP > 0) {
@@ -2351,8 +2422,24 @@ export class CombatEngine {
             const chargerId = type === 'freeze' ? 'hero_melanthe' : 'hero_sevra';
             const charger = this.heroes.find((h) => h.id === chargerId && h.currentHP > 0);
             if (charger) this.chargeUltimate(charger, 1);
+            if (type === 'freeze' && charger && (charger.weaponTier ?? 0) >= 1) {
+              const weary = this.leastSteadyHero(ctx.heroes);
+              if (weary) this.restoreSanity(ctx, weary, 1);
+            }
+            if (type === 'stun' && charger && (charger.weaponTier ?? 0) >= 1) {
+              this.triggerAssist(ctx, charger, target, 2);
+            }
             if (type === 'stun' && this.hasCurio('quickstep') && this.activeHero) {
               this.shiftTurn(this.activeHero.id, -1);
+            }
+            if (this.sanctumRule === 'cc_assist' && this.activeHero) {
+              this.triggerAssist(ctx, this.activeHero, target, 2);
+            }
+            // Melanthe's Winter Echo synergy: when an ally Freezes or Stuns, gain 1 Block and delay the enemy.
+            const melanthe = this.heroes.find((h) => h.id === 'hero_melanthe' && h.id !== this.activeUnitId && h.currentHP > 0);
+            if (melanthe) {
+              melanthe.shield += 1;
+              this.shiftTurn(target.id, 1);
             }
           }
         }
@@ -2391,6 +2478,10 @@ export class CombatEngine {
         target.skillCooldown = 0;
         // The boss hardens and uses its Skill more often (see executeEnemyTurn).
         target.status.armor += target.bossPhase?.armor ?? 0;
+        if (target.bossPhase?.shield) target.shield += target.bossPhase.shield;
+        if (target.bossPhase?.drain && ctx.heroes === this.heroes) {
+          for (const h of ctx.heroes) this.strain(ctx, h, this.wardSanity(h, target.bossPhase.drain));
+        }
         ctx.bossPhaseShift = true;
       }
     }
@@ -2452,9 +2543,41 @@ export class CombatEngine {
             if (e.id === primary || targetIds.length === 1) primaryDealt += d;
             if (wasAlive && e.currentHP <= 0) {
               if (hero.charmId === 'whet_pin') hero.status.forge += 1;
+              if (hero.charmId === 'spur_clasp' && ctx.heroes === this.heroes) this.shiftTurn(hero.id, -1);
               if (this.leaderId === 'hero_crimson') {
                 const vesp = ctx.heroes.find((h) => h.id === 'hero_crimson' && h.currentHP > 0);
                 if (vesp) this.heal(ctx, vesp, 1);
+              }
+            }
+          }
+          if (ctx.heroes === this.heroes && totalDealt > 0) {
+            if (eff.damageType === 'holy' && this.sanctumRule === 'holy_steady') {
+              const weary = this.leastSteadyHero(ctx.heroes);
+              if (weary) this.restoreSanity(ctx, weary, 1);
+            }
+            // Oriel's Crimson Tempo: when an ally applies Bleed, gain 1 Block once per round.
+            if (eff.damageType === 'bleed' && !this.roundFlags.has('oriel_syn')) {
+              const oriel = ctx.heroes.find((h) => h.id === 'hero_duelist' && h.id !== hero.id && h.currentHP > 0);
+              if (oriel) {
+                this.roundFlags.add('oriel_syn');
+                oriel.shield += 1;
+              }
+            }
+            // Flora's Kindled Pact: when an ally deals Burn, restore 1 Sanity to least steady once per round.
+            if (eff.damageType === 'burn' && !this.roundFlags.has('flora_syn')) {
+              const flora = ctx.heroes.find((h) => h.id === 'hero_flora' && h.id !== hero.id && h.currentHP > 0);
+              const weary = flora ? this.leastSteadyHero(ctx.heroes) : undefined;
+              if (weary) {
+                this.roundFlags.add('flora_syn');
+                this.restoreSanity(ctx, weary, 1);
+              }
+            }
+            // Swift Blade resonance: every 3rd hero attack triggers an ally 2 Physical follow-up.
+            if (this.hasResonance('swift_blade')) {
+              this.swiftAttacks += 1;
+              if (this.swiftAttacks % 3 === 0) {
+                const target = struck.find((e) => e.currentHP > 0) ?? ctx.enemies.find((e) => e.currentHP > 0);
+                this.triggerAssist(ctx, hero, target, 2);
               }
             }
           }
@@ -2476,12 +2599,34 @@ export class CombatEngine {
             this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks) + bonus);
           }
           if (detonated && this.hasCurio('echo_bell') && firstStruck && firstStruck.currentHP > 0) {
-            const helper = ctx.heroes.filter((h) => h.id !== hero.id && h.currentHP > 0).sort((a, b) => b.speed - a.speed)[0];
-            if (helper) this.hit(ctx, firstStruck, outgoingDamage(helper, 2, 'physical'), 'physical');
+            this.triggerAssist(ctx, hero, firstStruck, 2);
           }
-          if (detonated && ctx.heroes === this.heroes && hero.id !== 'hero_morrow') {
-            const morrow = this.heroes.find((h) => h.id === 'hero_morrow' && h.currentHP > 0);
-            if (morrow) this.chargeUltimate(morrow, 1);
+          if (detonated && ctx.heroes === this.heroes) {
+            if (this.hasResonance('blood_ash') || this.sanctumRule === 'detonate_haste') {
+              this.shiftTurn(hero.id, -1);
+            }
+            if (hero.charmId === 'cinder_bead') this.restoreSanity(ctx, hero, 1);
+            if (hero.id === 'hero_morrow' && (hero.weaponTier ?? 0) >= 1) {
+              for (const ally of living()) ally.shield += 1;
+            }
+            if (hero.id !== 'hero_morrow') {
+              const morrow = this.heroes.find((h) => h.id === 'hero_morrow' && h.currentHP > 0);
+              if (morrow) this.chargeUltimate(morrow, 1);
+            }
+            // Vespera's Shared Tithe: when an ally detonates Bleed, Vespera restores 1 Health.
+            if (eff.status === 'bleed') {
+              const vesp = ctx.heroes.find((h) => h.id === 'hero_crimson' && h.id !== hero.id && h.currentHP > 0);
+              if (vesp) this.heal(ctx, vesp, 1);
+            }
+            // Flora's Kindled Pact: when an ally detonates a status, restore 1 Sanity once per round.
+            if (!this.roundFlags.has('flora_syn')) {
+              const flora = ctx.heroes.find((h) => h.id === 'hero_flora' && h.id !== hero.id && h.currentHP > 0);
+              const weary = flora ? this.leastSteadyHero(ctx.heroes) : undefined;
+              if (weary) {
+                this.roundFlags.add('flora_syn');
+                this.restoreSanity(ctx, weary, 1);
+              }
+            }
           }
           break;
         }
@@ -2494,9 +2639,21 @@ export class CombatEngine {
             this.heal(ctx, ally, eff.amount);
             if (ally.currentHP > before) {
               if (urgent) triggeredOndine = true;
+              if (ctx.heroes === this.heroes) {
+                if (hero.charmId === 'vesper_seal') this.shiftTurn(ally.id, -1);
+                if (hero.id === 'hero_ondine' && (hero.weaponTier ?? 0) >= 1 && !this.weaponUsed.has('ondine_wpn')) {
+                  this.weaponUsed.add('ondine_wpn');
+                  this.shiftTurn(ally.id, -1);
+                }
+              }
               if (ally.id !== hero.id) {
                 healedOther = true;
                 if (this.hasCurio('thurible')) ally.shield += 1;
+                // Ondine's Tidal Grace: when an ally heals another hero, Ondine grants that target 1 Block.
+                if (ctx.heroes === this.heroes && hero.id !== 'hero_ondine') {
+                  const ondine = ctx.heroes.find((h) => h.id === 'hero_ondine' && h.currentHP > 0);
+                  if (ondine) ally.shield += 1;
+                }
               }
             }
           }
@@ -2522,9 +2679,16 @@ export class CombatEngine {
         case 'forge':
           for (const ally of recipients(eff.target)) ally.status.forge += eff.amount;
           break;
-        case 'thorns':
-          for (const ally of recipients(eff.target)) ally.status.thorns += eff.amount;
+        case 'thorns': {
+          const gained = recipients(eff.target);
+          for (const ally of gained) ally.status.thorns += eff.amount;
+          // Ysabel's Briar Sympathy: when an ally gains Thorns, Ysabel also gains 1 Thorns.
+          if (ctx.heroes === this.heroes && gained.some((a) => a.id !== 'hero_ysabel')) {
+            const ysabel = ctx.heroes.find((h) => h.id === 'hero_ysabel' && h.id !== hero.id && h.currentHP > 0);
+            if (ysabel) ysabel.status.thorns += 1;
+          }
           break;
+        }
         case 'haste':
           if (ctx.heroes === this.heroes) {
             for (const ally of recipients(eff.target)) {
@@ -2557,7 +2721,13 @@ export class CombatEngine {
           if (cost > 0) {
             hero.currentHP -= cost;
             ctx.floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: pixi('floatHurt'), isLarge: false });
-            if (ctx.heroes === this.heroes && hero.id === 'hero_crimson') this.chargeUltimate(hero, 1);
+            if (ctx.heroes === this.heroes && hero.id === 'hero_crimson') {
+              this.chargeUltimate(hero, 1);
+              if ((hero.weaponTier ?? 0) >= 1 && !this.weaponUsed.has('crimson_wpn')) {
+                this.weaponUsed.add('crimson_wpn');
+                hero.shield += 2;
+              }
+            }
           }
           break;
         }
@@ -2569,9 +2739,35 @@ export class CombatEngine {
           break;
       }
     }
-    // Conditional charm & curio triggers on ability use.
+    // Conditional charm, curio & Ultimate synergy triggers on ability use.
     if (hero.charmId === 'glass_bead' && ability.kind === 'skill') hero.shield += 1;
     if (hero.charmId === 'iron_talisman' && ability.kind === 'basic' && isFrayed(hero)) hero.shield += 1;
+    if (hero.charmId === 'ember_brooch' && ability.kind === 'basic' && !this.emberBroochUsed.has(hero.id)) {
+      const target = enemyTargets()[0];
+      if (target && target.currentHP > 0) {
+        if (ctx.heroes === this.heroes) this.emberBroochUsed.add(hero.id);
+        this.hit(ctx, target, 1, 'burn');
+      }
+    }
+    if (hero.charmId === 'frost_signet' && ability.kind === 'skill' && ctx.enemies === this.enemies) {
+      const target = enemyTargets()[0];
+      if (target && target.currentHP > 0) this.shiftTurn(target.id, 1);
+    }
+    if (ability.kind === 'ultimate' && ctx.heroes === this.heroes) {
+      const front = ctx.enemies.find((e) => e.slotIndex === 1 && e.currentHP > 0) ?? ctx.enemies.find((e) => e.currentHP > 0);
+      if (hero.charmId === 'bell_pendant' && front) this.triggerAssist(ctx, hero, front, 2);
+      // Sevra's Flanking Order: when an ally casts an Ultimate, Sevra calls a 2 Physical follow-up once per round.
+      if (!this.roundFlags.has('sevra_syn') && front) {
+        const sevra = ctx.heroes.find((h) => h.id === 'hero_sevra' && h.id !== hero.id && h.currentHP > 0);
+        if (sevra) {
+          this.roundFlags.add('sevra_syn');
+          this.hit(ctx, front, outgoingDamage(sevra, 2, 'physical'), 'physical');
+        }
+      }
+      // Morrow's Mended Thread: when an ally casts an Ultimate, Morrow hastens them 1 step.
+      const morrow = ctx.heroes.find((h) => h.id === 'hero_morrow' && h.id !== hero.id && h.currentHP > 0);
+      if (morrow) this.shiftTurn(hero.id, -1);
+    }
     if (ability.kind === 'skill' && this.hasCurio('ashen_seal') && !this.ashenUsed) {
       if (ctx.heroes === this.heroes) this.ashenUsed = true;
       for (const e of ctx.enemies.filter((x) => x.currentHP > 0)) this.hit(ctx, e, 1, 'burn');
@@ -2607,16 +2803,47 @@ export class CombatEngine {
     const struck: Combatant[] = [];
     let counterDamage = 0;
     let drained = 0;
+    let blockCounterDamage = 0;
+    let mirrorPinDamage = 0;
     if (parry && dmgEff?.type === 'damage') {
       targets = [parry];
       counterDamage = dmgEff.amount;
       ctx.floats.push({ targetId: parry.id, text: 'Parry', colorHex: pixi('floatHeal'), isLarge: false });
+      // Rook's Sworn Bastion: when an ally parries, Rook gains 1 Forge once per round.
+      if (!this.roundFlags.has('rook_syn')) {
+        const rook = ctx.heroes.find((h) => h.id === 'hero_bodyguard' && h.id !== parry.id && h.currentHP > 0);
+        if (rook) {
+          this.roundFlags.add('rook_syn');
+          rook.status.forge += 1;
+        }
+      }
     } else if (dmgEff?.type === 'damage') {
       // Finish the whole attack before applying grief, so party order cannot change the hit.
       for (const h of targets) {
         const hadGuard = h.shield > 0 || h.status.armor > 0;
-        this.hit(ctx, h, dmgEff.amount + afflictionHitPenalty(h), dmgEff.damageType);
+        const blockBefore = h.shield;
+        const hpDealt = this.hit(ctx, h, dmgEff.amount + afflictionHitPenalty(h), dmgEff.damageType);
         if (h.id === 'hero_bodyguard' && hadGuard && h.currentHP > 0) this.chargeUltimate(h, 1);
+        // Absorbed a full hit with Block.
+        if (blockBefore > 0 && hpDealt === 0 && h.currentHP > 0) {
+          if (this.hasResonance('unbroken_vigil')) this.restoreSanity(ctx, h, 1);
+          if (this.sanctumRule === 'block_counter') blockCounterDamage += 2;
+          if (h.id === 'hero_bodyguard' && (h.weaponTier ?? 0) >= 1 && !this.weaponUsed.has('rook_wpn')) {
+            this.weaponUsed.add('rook_wpn');
+            h.status.armor += 1;
+          }
+          if (!this.roundFlags.has('rook_syn')) {
+            const rook = ctx.heroes.find((ally) => ally.id === 'hero_bodyguard' && ally.id !== h.id && ally.currentHP > 0);
+            if (rook) {
+              this.roundFlags.add('rook_syn');
+              rook.status.forge += 1;
+            }
+          }
+        }
+        if (h.charmId === 'mirror_pin' && !this.mirrorPinUsed.has(h.id) && h.currentHP > 0) {
+          this.mirrorPinUsed.add(h.id);
+          mirrorPinDamage += 2;
+        }
         struck.push(h);
       }
       const fallen = struck.filter((h) => h.currentHP <= 0).length;
@@ -2660,6 +2887,7 @@ export class CombatEngine {
       // The parried blow returns as Bleed damage of the same size.
       parry.riposte = false;
       this.chargeUltimate(parry, 1);
+      if (parry.id === 'hero_duelist' && (parry.weaponTier ?? 0) >= 1) parry.status.forge += 1;
       if (this.hasCurio('quickstep')) this.shiftTurn(parry.id, -1);
       const counter = this.liveResolution();
       if (isFrayed(parry)) this.restoreSanity(counter, parry, 1);
@@ -2683,18 +2911,23 @@ export class CombatEngine {
 
     // Thorns: each struck hero spends every stack on the attacker, even if Block absorbed the hit.
     const thorns = struck.filter((h) => h.status.thorns > 0);
-    // The Mirror Shard turns drained Sanity back on the enemy as Holy damage.
-    const reflected = this.hasCurio('mirror_shard') ? drained : 0;
+    // The Mirror Shard, Mirror Pin, and Sanctum Block Counter reflect Holy damage back on the attacker.
+    const reflected = (this.hasCurio('mirror_shard') ? drained : 0) + blockCounterDamage + mirrorPinDamage;
     if ((thorns.length > 0 || reflected > 0) && enemy.currentHP > 0) {
       const reaction = this.liveResolution();
+      const briarPact = this.hasResonance('briar_pact');
       for (const h of thorns) {
         if (enemy.currentHP <= 0) break;
         const spent = h.status.thorns;
         // The Thornwreath: Thorns strike in full but lose only 1 stack.
         h.status.thorns = this.hasCurio('thornwreath') ? spent - 1 : 0;
-        this.hit(reaction, enemy, spent, 'nature');
+        this.hit(reaction, enemy, spent + (briarPact ? 1 : 0), 'nature');
+        if (briarPact || h.charmId === 'thorn_brooch') h.shield += 1;
         if (this.hasCurio('iron_rose')) h.status.forge += 1;
-        if (h.charmId === 'briar_ring') this.heal(reaction, h, 1);
+        if (h.charmId === 'briar_ring' || this.sanctumRule === 'thorns_mend') this.heal(reaction, h, 1);
+        if (h.id === 'hero_ysabel' && (h.weaponTier ?? 0) >= 1 && enemy.currentHP > 0) {
+          this.hit(reaction, enemy, 1, 'poison');
+        }
         // The Crown hastens an Ultimate, but a Despairing hero's never charges.
         if (this.hasCurio('crown_gilded_thorns')) this.chargeUltimate(h, 1, false);
         if (h.id === 'hero_ysabel') this.chargeUltimate(h, 1);
