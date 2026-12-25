@@ -223,6 +223,8 @@ async function bootstrap() {
     root.classList.toggle('watching', engine.inEnemySequence);
     lastScreen = engine.screen;
     if (battle) {
+      // A resumed battle can follow a result directly, and pays for itself when it ends.
+      lastSpoils = null;
       wonBackdrop = stage.currentBackdrop;
       if (current !== 'battle') {
         titleScreen.stop();

@@ -1,4 +1,4 @@
-import { expect, open, test } from './fixtures';
+import { expect, open, test, waitForPlayerTurn } from './fixtures';
 
 test('Today’s Road waits beside the Descent, keeps its own run and pays its first win', async ({ page }) => {
   await page.addInitScript(() => {
@@ -54,4 +54,43 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await expect(page.locator('#offer-detail')).toContainText('Won in 21 rounds today');
   await page.locator('.offer[data-id="descent"]').click();
   await expect(page.locator('#s-confirm')).toHaveText('Continue');
+});
+
+test('a daily run resumed from Goals after a result pays its own reward', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', JSON.stringify({ opening: true, ending: true, clearedActs: [1], achievements: ['first_run', 'act_1'] }));
+  });
+  await open(page);
+
+  // Today's Road waits in a battle.
+  await page.keyboard.press('Enter');
+  await page.locator('.offer[data-id="daily"]').click();
+  await page.locator('#s-confirm').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Today’s Road');
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('boss'));
+  await waitForPlayerTurn(page);
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
+
+  // Another run ends first, and Goals leads straight back into that battle.
+  await page.locator('#t-go').click();
+  await page.locator('.offer[data-id="descent"]').click();
+  await page.locator('#s-confirm').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await page.evaluate(() => {
+    const e = window.__OPALESCENT_ENGINE__;
+    e.startWithParty('battle');
+    e.endBattle(false);
+  });
+  await expect(page.locator('.result-center > b')).toHaveText('Defeat');
+  await page.locator('#r-goals').click();
+  await page.locator('[data-goals="daily"]').click();
+  await page.locator('[data-way="road"]').click();
+  await waitForPlayerTurn(page);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.daily)).not.toBeNull();
+
+  await page.evaluate(() => window.__OPALESCENT_ENGINE__.endBattle(true));
+  await expect(page.locator('.result-path')).toContainText('Won in');
+  const save = await page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1));
+  expect(save.runs.map((r: { outcome: string }) => r.outcome)).toEqual(['victory', 'defeat']);
+  expect(save.claims.ready.map((c: { id: string }) => c.id)).toContain('road');
 });
