@@ -371,9 +371,9 @@ button:focus-visible {
 .coin {
   position: relative;
   flex: none;
-  width: 54px;
-  height: 54px;
-  margin-top: 8px;
+  width: 58px;
+  height: 72px;
+  margin-top: 10px;
   border-radius: var(--cut-sm); corner-shape: bevel;
   cursor: pointer;
   touch-action: none;
@@ -419,8 +419,8 @@ button:focus-visible {
 }
 
 .coin.now {
-  width: 70px;
-  height: 70px;
+  width: 74px;
+  height: 92px;
   margin-top: 0;
   margin-right: 4px;
   border-radius: var(--cut-md); corner-shape: bevel;
@@ -1782,11 +1782,11 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .shrine-party {
   z-index: 1;
   left: 50%;
-  top: max(18px, 50% - 342px);
+  top: max(12px, 50% - 348px);
   translate: -50% 0;
   display: flex;
-  align-items: center;
-  gap: 18px;
+  align-items: flex-start;
+  gap: 20px;
 }
 
 .shrine-hero {
@@ -1798,13 +1798,13 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 }
 
 .shrine-hero img {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--cut-sm); corner-shape: bevel;
+  width: 74px;
+  height: 94px;
+  border-radius: var(--cut-md); corner-shape: bevel;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 15%;
   border: 2px solid var(--ink-deep);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.82);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.84);
   transition: transform .16s var(--ease), border-color .16s, box-shadow .16s;
 }
 
@@ -1837,12 +1837,19 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 
 .shrine-hero .bar {
   display: flex;
-  width: 66px;
+  width: 74px;
   height: 9px;
   border-radius: var(--cut-bar); corner-shape: bevel;
   background: var(--ink-well);
   border: 1px solid var(--ink-deep);
   overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s var(--ease);
+}
+
+.shrine-hero:is(.injured, .fallen, .changing-hp, :hover, :focus) .bar {
+  opacity: 1;
 }
 
 .shrine-hero .bar i {
@@ -2216,7 +2223,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 
 .shrine-cap .detail {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   top: var(--detail-top);
   /* Follow the card, but stay inside the window. */
   --reach: max(0px, 50vw / var(--pick-scale) - 266px);
@@ -2224,19 +2231,20 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   translate: -50% 0;
   width: max-content;
   max-width: 500px;
-  padding: 10px 18px;
+  padding: 14px 22px;
+  border-radius: var(--cut-md); corner-shape: bevel;
+  background: linear-gradient(180deg, var(--ink-3) 0%, var(--ink) 100%);
+  box-shadow: var(--contour), 0 14px 32px rgba(0, 0, 0, .82);
   font-size: 20px;
-  line-height: 1.22;
-  text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep);
+  line-height: 1.24;
   transition: left .18s var(--ease);
 }
-/* The words sit on the scene. A soft shade keeps them readable without another frame. */
-.shrine-cap .detail::before {
-  content: '';
-  position: absolute;
-  inset: -14px -44px;
-  z-index: -1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 72%, transparent) 40%, transparent);
+
+.shrine-sub {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-shadow: 0 1px 4px var(--ink-deep);
 }
 
 .shrine-cap .btn {
@@ -2312,8 +2320,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 
 @media (max-width: 659px) {
   /* The ribbon keeps clear of the controls beside it. */
-  .coin { width: 46px; height: 46px; }
-  .coin.now { width: 62px; height: 62px; }
+  .coin { width: 48px; height: 60px; }
+  .coin.now { width: 64px; height: 80px; }
   .shrine-cap { width: 610px; --spacing: 196px; }
   .offer-face, .offer-face-out { width: 162px; }
   .shrine-cap .detail { left: 50%; top: 430px; max-width: 550px; font-size: 23px; }
@@ -3122,7 +3130,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .goal-bar { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .goal-bar i { width: 200px; height: 7px; border-radius: var(--cut-bar); corner-shape: bevel; background: linear-gradient(90deg, var(--gold-light) var(--done), color-mix(in srgb, var(--text-dim) 60%, var(--ink-deep)) var(--done)); box-shadow: var(--contour); }
 .goal-leaders { display: flex; gap: 6px; margin-top: 8px; }
-.goal-leaders > * { width: 44px; height: 44px; box-sizing: border-box; border-radius: var(--cut-sm); corner-shape: bevel; object-fit: cover; object-position: 50% 14%; }
+.goal-leaders > * { width: 56px; height: 68px; box-sizing: border-box; border-radius: var(--cut-sm); corner-shape: bevel; object-fit: cover; object-position: 50% 14%; }
 .goal-leaders i { border: 1.5px solid var(--text-dim); }
 .goal-bosses { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding-top: 18px !important; }
 .goal-boss { position: relative; min-height: 0; overflow: hidden; border-radius: var(--cut-md); corner-shape: bevel; box-shadow: var(--contour), 0 12px 24px rgba(0, 0, 0, .7); }

@@ -46,6 +46,7 @@ interface EventDefinition {
   /** Backdrop art; null keeps the landscape of the battle just won. */
   backdrop: string | null;
   heading: (engine: CombatEngine) => string;
+  subheading?: (engine: CombatEngine) => string;
   continueLabel: string;
   offers: (engine: CombatEngine) => EventOffer[];
   choose: (engine: CombatEngine, id: string) => void;
@@ -69,6 +70,7 @@ const LEADER: EventDefinition = {
   scene: 'gate',
   backdrop: PLACES.gate,
   heading: () => 'Choose a Leader',
+  subheading: () => 'Your leader fights the opening battle alone',
   continueLabel: 'Set Out',
   offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Lead', true)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
@@ -78,7 +80,8 @@ const LEADER: EventDefinition = {
 const RECRUIT: EventDefinition = {
   scene: 'field',
   backdrop: null,
-  heading: () => 'Recruit',
+  heading: () => 'Recruit a Companion',
+  subheading: () => 'Choose one hero to join your party',
   continueLabel: 'Press On',
   // Every recruit rests the party. The party strip previews it.
   offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Recruit')),
@@ -122,6 +125,7 @@ const ROUTE: EventDefinition = {
   scene: 'road',
   backdrop: null,
   heading: (engine) => engine.daily ? DAILY_NAME : actName(engine.act),
+  subheading: () => 'Choose the next road',
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', title: ROADS[kind].title,
@@ -206,7 +210,8 @@ function recoveryOutcome(engine: CombatEngine, id: Offering) {
 const CAMP: EventDefinition = {
   scene: 'camp',
   backdrop: PLACES.camp,
-  heading: () => 'Camp',
+  heading: () => 'Make Camp',
+  subheading: () => 'Choose how to spend the night',
   continueLabel: 'Press On',
   summarize: true,
   offers: (engine) => {
@@ -404,7 +409,8 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
 const SPOILS: EventDefinition = {
   scene: 'spoils',
   backdrop: null,
-  heading: () => 'Spoils',
+  heading: () => 'Battle Spoils',
+  subheading: () => 'Choose one before pressing on',
   continueLabel: 'Press On',
   summarize: true,
   offers: rewardOffers,
@@ -412,7 +418,13 @@ const SPOILS: EventDefinition = {
   finish: (engine) => engine.continueFromReward()
 };
 
-const CURIO: EventDefinition = { ...SPOILS, heading: () => 'Curio' };
+const CURIO: EventDefinition = {
+  ...SPOILS,
+  heading: () => 'Claim a Curio',
+  subheading: (engine) => engine.currentStop.kind === 'boss'
+    ? 'Boss Spoils — Choose one to keep for the run'
+    : 'Elite Spoils — Choose one to keep for the run'
+};
 
 const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
   leader: LEADER, recruit: RECRUIT, burden: BURDENED, descent: DESCENT, route: ROUTE, reward: SPOILS, curio: CURIO, event: EVENT, camp: CAMP
@@ -485,9 +497,10 @@ function partyStrip(engine: CombatEngine, standing = false): string {
     ${engine.heroes
       .map((h) => {
         const dead = h.currentHP <= 0;
+        const injured = !dead && h.currentHP / Math.max(1, h.maxHP) < 0.5;
         const tier = getEffectiveSanityTier(h);
         const condition = conditionText(h);
-        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}${h.gilded ? ' gilded' : ''}">
+        return `<button type="button" class="shrine-hero ${dead ? 'fallen' : tier}${injured ? ' injured' : ''}${h.gilded ? ' gilded' : ''}">
           <img src="${h.portraitPath}" alt="${h.name}"/>
           ${standing ? `<span class="stander" aria-hidden="true">${heroFigure(h.spritePath)}</span>` : ''}
           <span class="bar"><i style="width:${pct(h)}%"></i><i class="recovery"></i></span>
@@ -532,8 +545,9 @@ function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {
     const el = heroes[i];
     if (!el) return;
     const dead = h.currentHP <= 0;
+    const injured = !dead && h.currentHP / Math.max(1, h.maxHP) < 0.5;
     const tier = getEffectiveSanityTier(h);
-    el.className = `shrine-hero ${dead ? 'fallen' : tier}${h.gilded ? ' gilded' : ''}`;
+    el.className = `shrine-hero ${dead ? 'fallen' : tier}${injured ? ' injured' : ''}${h.gilded ? ' gilded' : ''}`;
     const fill = el.querySelector<HTMLElement>('.bar i:first-child');
     const rec = el.querySelector<HTMLElement>('.recovery');
     if (fill) fill.style.width = `${pct(h)}%`;
@@ -603,6 +617,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         ? { health: h.currentHP, sanity: h.sanity }
         : offer.changes?.find(c => c.hero === h) ?? conditionAfterOffer(engine.heroes, h, offer.id as Offering);
       const { health } = after;
+      portrait.classList.toggle('changing-hp', health !== h.currentHP);
       const steps = [
         health !== h.currentHP ? `<i class="health ${health < h.currentHP ? 'loss' : ''}">${h.currentHP} → ${health}</i>` : '',
         after.sanity !== h.sanity ? `<i class="sanity">${iconSvg('brain', { size: 13 })}${h.sanity} → ${after.sanity}</i>` : ''
@@ -671,7 +686,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, event.scene === 'camp')}
       <div class="shrine-cap obj z"${gathered && !chosen ? ' data-gathered' : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${quote}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${event.heading(engine)}</h2>${engine.screen === 'modes' ? '' : pathMarks(engine)}</div>` : `<h2>${result ?? event.heading(engine)}</h2>`}${!result && event.subheading ? `<p class="shrine-sub">${event.subheading(engine)}</p>` : ''}${quote}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result

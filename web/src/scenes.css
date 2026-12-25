@@ -26,10 +26,14 @@
 .shrine[data-scene="spoils"] .dark {
   background: linear-gradient(180deg, color-mix(in srgb, var(--ink-deep) 66%, transparent), color-mix(in srgb, var(--ink-deep) 34%, transparent) 40% 56%, color-mix(in srgb, var(--ink-deep) 92%, transparent) 82%);
 }
+.shrine[data-scene="spoils"] .shrine-cap { --detail-top: 518px; }
 .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) {
-  width: 196px;
-  aspect-ratio: 1;
-  top: 26px;
+  width: 184px;
+  height: 158px;
+  top: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   overflow: visible;
   border-color: transparent;
   background: none;
@@ -38,27 +42,33 @@
 .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out)::before {
   content: '';
   position: absolute;
-  inset: auto 4% -9%;
-  height: 25%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink-deep) 88%, transparent) 30%, transparent);
-  transition: background .2s;
+  inset: auto 20% -4px;
+  height: 16px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .64) 20%, transparent);
+  transition: opacity .22s var(--ease), transform .22s var(--ease);
 }
 .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) > img {
   position: relative;
+  max-width: 148px;
+  max-height: 144px;
+  width: auto;
+  height: auto;
   object-fit: contain;
   object-position: 50% 100%;
-  filter: brightness(.7) saturate(.9);
-  transition: filter .2s var(--ease);
+  filter: brightness(.74) saturate(.92);
+  transition: transform .24s var(--ease), filter .22s var(--ease);
 }
-.shrine[data-scene="spoils"] .offer:nth-child(1) img { rotate: -5deg; }
+.shrine[data-scene="spoils"] .offer:nth-child(1) img { rotate: -4deg; }
 .shrine[data-scene="spoils"] .offer:nth-child(3) img { rotate: 4deg; }
-.shrine[data-scene="spoils"] .offer:hover .offer-face > img { filter: brightness(.9); }
+.shrine[data-scene="spoils"] .offer:hover .offer-face > img { filter: brightness(.92); transform: translateY(-3px); }
 .shrine[data-scene="spoils"] .offer[data-unavailable="true"] .offer-face > img { filter: none; }
 .shrine[data-scene="spoils"] :is(.offer.sel:not([data-unavailable="true"]), .offer-result) .offer-face > img {
-  filter: brightness(1.06);
+  transform: translateY(-8px) scale(1.06);
+  filter: brightness(1.08) drop-shadow(0 12px 18px rgba(0, 0, 0, .72));
 }
 .shrine[data-scene="spoils"] :is(.offer.sel, .offer-result) .offer-face::before {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--opal-glow) 60%, transparent), transparent);
+  opacity: .46;
+  transform: scale(.86);
 }
 
 /* ---------- Camp and the roads are pictures the player points into ---------- */
