@@ -128,6 +128,21 @@ test('every choice keeps its tooltip clear of the action button', async ({ page 
   }
 });
 
+test('what spoils would change stays clear of the heading', async ({ page }) => {
+  await open(page, '?spoils=1');
+  await page.evaluate(() => { for (const h of window.__OPALESCENT_ENGINE__.heroes) { h.currentHP -= 4; h.sanity = 4; } });
+  await page.locator('.offer[data-id="tonic"]').click();
+  for (const [width, height] of [[1280, 720], [1366, 600], [1024, 768], [844, 700]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => {
+      const box = (selector: string) => [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
+      const changes = box('.shrine-hero .after i');
+      // Neither the heading below nor the next hero's numbers may be touched.
+      return changes.length === 6 && changes.every((c, i) => c.bottom <= box('.shrine-cap h2')[0].top && (!i || c.left >= changes[i - 1].right));
+    }), `${width}x${height}`).toBe(true);
+  }
+});
+
 test('a finished run copies its report', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, '?camp=1');

@@ -1372,7 +1372,10 @@ button:focus-visible {
 .menu-actions .armed { animation: arm-nudge .28s var(--ease); }
 @keyframes arm-nudge { 25% { margin-left: -4px; } 60% { margin-left: 3px; } }
 
-.pause-curios { position: absolute; right: min(82px, calc(6vw / var(--ui))); top: 50%; translate: 0 -50%; display: grid; gap: 18px; width: 390px; max-height: calc(100dvh / var(--ui) - 96px); margin: 0; padding: 3px; list-style: none; overflow-y: auto; scrollbar-width: thin; }
+.pause-curios { position: absolute; right: min(82px, calc(6vw / var(--ui))); top: 50%; translate: 0 -50%; display: grid; gap: 18px; width: 390px; max-height: calc(100dvh / var(--ui) - 96px); margin: 0; padding: 3px; list-style: none; overflow-y: auto; scrollbar-width: thin; mask-image: linear-gradient(transparent, black var(--before), black calc(100% - var(--after)), transparent); }
+@supports (animation-timeline: scroll()) {
+  .pause-curios { animation: more-tabs linear both; animation-timeline: scroll(self); }
+}
 .pause-curios li { display: grid; grid-template-columns: 72px 1fr; gap: 18px; align-items: center; }
 .pause-curios img { width: 72px; height: 92px; object-fit: cover; border-radius: var(--cut-sm); corner-shape: bevel; box-shadow: var(--contour); }
 .pause-curios b { display: block; margin-bottom: 2px; font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
@@ -3024,6 +3027,10 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .goal-tabs .on { color: var(--text-bright); border-left-color: var(--opal); }
 .goal-tabs .hub-dot { position: static; display: inline-block; margin-left: 12px; vertical-align: 12px; width: 10px; height: 10px; }
 .goal-page { grid-row: 1 / -1; grid-column: 2; min-height: 0; display: flex; flex-direction: column; }
+.goal-page[data-page="weekly"] { mask-image: linear-gradient(transparent, black var(--before), black calc(100% - var(--after)), transparent); }
+@supports (animation-timeline: scroll()) {
+  .goal-page[data-page="weekly"] { animation: more-tabs linear both; animation-timeline: scroll(self); }
+}
 .goal-all { grid-column: 1; align-self: end; padding-left: 10px; }
 .goal-head { flex: none; margin: 0; padding-bottom: 6px; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); }
 .hub-goals ul { margin: 0; padding: 0; list-style: none; }

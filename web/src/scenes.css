@@ -348,6 +348,13 @@
 @media (min-width: 660px) and (max-aspect-ratio: 5/4) {
   .shrine:not([data-scene="event"]) .shrine-party { top: max(18px, 50% - 374px); }
 }
+/* The heading stands close below the strip, so both changes share one line, as at Camp, and the portraits leave room for it. */
+@media (min-width: 660px) and (hover: hover), (min-width: 660px) and (min-height: 561px) {
+  .shrine:not([data-scene="event"], [data-scene="camp"]) {
+    .shrine-party { gap: 88px; }
+    .shrine-hero .after { flex-direction: row; justify-content: center; align-items: flex-start; gap: 10px; }
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .shrine[data-scene="spoils"] :is(.offer-face, .offer-face-out) { width: 158px; }
 }

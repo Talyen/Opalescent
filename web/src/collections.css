@@ -88,7 +88,7 @@
 .collections .sections [aria-pressed=true] { color: var(--text-bright); }
 .collections .filters { margin: clamp(6px, 2vh / var(--grow), 24px) 0; }
 .collections .filters strong { font-size: var(--fs-lg); font-weight: 500; }
-.collections .filters span, .collections .pager span { font: var(--fs-body) var(--serif); color: var(--text-muted); }
+.collections .filters span, .collections .pager span { font: var(--fs-body) var(--serif); color: var(--text-muted); white-space: nowrap; }
 .collections select {
   -webkit-appearance: none;
   appearance: none;
@@ -272,6 +272,10 @@
   .collections .shelves { gap: 12px; }
   .collections .inspection { gap: 2vw; grid-template-columns: 2fr 3fr; }
   .collections article { padding-top: 0; }
+}
+/* No room for the count beside the sections, and the locks below already show it. */
+@media (max-width: 760px) {
+  .collections .sections + span { display: none; }
 }
 @media (max-width: 600px) {
   .collections .shelves, .collections .shelves[data-tab=Heroes] { grid-template-columns: repeat(2, 1fr); }
