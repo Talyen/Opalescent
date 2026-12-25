@@ -66,7 +66,7 @@ test('discoveries persist through reload, with scrollable artwork on short scree
   await page.getByLabel('Filter').selectOption('Unlocked');
   await page.locator('.tile').filter({ hasText: foe }).first().click();
   await expect(page.locator('article')).toContainText('Encountered');
-  await expect(page.locator('article')).toContainText('Defeated 0');
+  await expect(page.locator('article')).toContainText(', defeated 0');
   await page.keyboard.press('Escape');
   await section(page, 'Artwork');
   await page.locator('.tile').first().click();
