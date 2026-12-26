@@ -266,7 +266,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'last_vigil',
       name: 'Guiding Flame',
-      description: 'Events and Camps appear more often\nCamp Fire restores 1 more Sanity'
+      description: 'Events and Camps appear more often on forks\nBattle Start: All enemies take 2 Burn'
     },
     ultTrigger: 'Enemy Burn ticks charge Pyre 1 turn faster once per round',
     synergyHook: 'When an ally deals Burn or detonates a status, restore 1 Sanity to the least steady hero once per round',

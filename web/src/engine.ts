@@ -820,6 +820,8 @@ export class CombatEngine {
         for (const h of this.heroes) if (h.currentHP > 0) h.shield += 1;
       } else if (this.leaderId === 'hero_ysabel') {
         for (const h of this.heroes) if (h.currentHP > 0) h.status.thorns += 1;
+      } else if (this.leaderId === 'hero_flora') {
+        for (const e of this.enemies) e.status.burn += 2;
       } else if (this.leaderId === 'hero_melanthe') {
         const front = this.enemies.find((e) => e.slotIndex === 1 && e.currentHP > 0) ?? this.enemies.find((e) => e.currentHP > 0);
         if (front) front.status.freezeBuildup += 1;
@@ -1800,12 +1802,10 @@ export class CombatEngine {
       return;
     }
     if (choice === 'brazier') {
-      const floraBonus = this.leaderId === 'hero_flora' ? 1 : 0;
       for (const h of this.heroes) {
         if (h.currentHP > 0) {
           h.currentHP = healthAfterOffer(h, choice);
           h.sanity = sanityAfterOffer(h, choice);
-          if (floraBonus && h.burden !== 'lantern') h.sanity = Math.min(SANITY_MAX, h.sanity + floraBonus);
           if (h.resolveState === 'afflicted' && h.sanity >= 5) this.recover(h);
         }
       }

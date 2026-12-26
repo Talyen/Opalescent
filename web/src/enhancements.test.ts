@@ -84,6 +84,20 @@ describe('combat depth & timeline mechanics', () => {
     expect(engine.targetPreviews.get(hart.id)?.delays).toBe(false);
   });
 
+  it('opens each battle with every enemy burning when Flora leads, and only then', async () => {
+    vi.useFakeTimers();
+    for (const [leader, burn] of [['hero_flora', 2], ['hero_bodyguard', 0]] as const) {
+      const engine = new CombatEngine({ rng: seededRng(2) });
+      engine.startWithParty();
+      engine.heroes = [makeHero('hero_bodyguard', 0), makeHero('hero_flora', 1)];
+      engine.leaderId = leader;
+      engine.jumpTo('battle');
+      // Before the first turn, so nothing has ticked yet.
+      expect(engine.enemies.length).toBeGreaterThan(0);
+      expect(engine.enemies.map((e) => e.status.burn), leader).toEqual(engine.enemies.map(() => burn));
+    }
+  });
+
   it('keeps delayed neighbors in order and moves nobody past the end', () => {
     expect(delayedQueue(['a', 'b', 'h'], new Set(['a', 'b']))).toEqual({ queue: ['h', 'a', 'b'], moved: ['b', 'a'] });
     expect(delayedQueue(['h', 'a'], new Set(['a']))).toEqual({ queue: ['h', 'a'], moved: [] });
