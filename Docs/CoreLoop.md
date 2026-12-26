@@ -85,15 +85,15 @@ A new player's runs draw from 8 curios and 13 events. Playing opens the rest for
 
 ### Burdens and deeper roads
 
-Difficulty comes from where a run goes, never from a setting. A player who has won starts to find harder roads, and each one pays more.
+Difficulty comes from where a run goes, never from a setting. A player who has cleared two acts starts to find harder roads, and each one pays more.
 
-1. **An act boss leaves a burden.** One hero may carry it to the next act boss. It is lost if they fall. Leaving it costs nothing, and later runs offer it again.
+1. **An act boss leaves a burden.** The first comes to every run after a player has cleared Act II, before their first full win, so a growing roster finds a harder road before it outgrows the known one. One hero may carry it to the next act boss. It is lost if they fall. Leaving it costs nothing, and later runs offer it again.
 2. **Carrying it past the next act boss opens a road for good.** The road opens as the boss falls, so a run that ends later still keeps it. The final boss ends the run, so a burden carried past it is never laid down on screen: the result shows what it opened.
 3. **A deeper road stands in for an act the player knows.** The act opens on the choice between them, with the known road first and selected. A run stays three acts long.
 
 | Burden | Left by | Weight | Opens |
 | --- | --- | --- | --- |
-| The Champion’s Sword | The Last Champion, after a first full win | Its bearer’s Ultimate charges 1 turn slower | The Drowned Kings |
+| The Champion’s Sword | The Last Champion, once Act II has been cleared | Its bearer’s Ultimate charges 1 turn slower | The Drowned Kings |
 | The Witness’s Lantern | The Hollow Witness, to a party that came by the Drowned Kings | Its bearer restores no Sanity at Camp | The Hollow Choir |
 
 **Each deeper road leads to the next.** The lantern waits at the end of the Drowned Kings, so that road stays worth taking after its first clear.
@@ -108,12 +108,12 @@ Difficulty comes from where a run goes, never from a setting. A player who has w
 - A road reuses its act boss’s sprite and Health while transforming it into a road boss with its own kit and second phase (`The Drowned Sovereign` in Act II and `The Unbound Choir` in Act III, in `content.ts`), alongside its own packs and landscape. With careful play and a full roster, each road wins about 10 runs in 100 fewer than the one it replaces, and both together about 20. The Choir’s rule costs only about 4 of those. Its packs are the rest, so check the [simulator](Development.md#balance-changes) before swapping one.
 - Weekly Opals stay the same on every road, so the harder one is never a chore.
 - **Once both roads are open, a run may leave the gate already weighed down.** The player takes the sword, the lantern, both or neither. There the weight falls on every hero, not one bearer, and lasts the whole run. It stacks with the deeper roads. This is the answer to a finished roster, and it stays a thing picked up in the world, never a difficulty setting.
-- **Each leader keeps their hardest win,** counted by burdens and deeper roads together, and Starting Hero names it. It pays nothing beyond one achievement for carrying both to the end, so nobody has to do it. With everything bought, both deeper roads win about 73 runs in 100 and both burdens on top about 60.
+- **Each leader keeps their hardest win,** counted by burdens and deeper roads together, and Starting Hero names it. It pays nothing beyond one achievement for carrying both to the end, so nobody has to do it. With everything bought, both deeper roads win about 70 runs in 100 and both burdens on top about 51.
 - The next roads should follow the same shape: a burden from a boss, one rule, one landscape. Burdens and roads live in `deeps.ts`.
 
 ### Leaving and returning
 
-A run lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves at every stop and after every choice. The title and its pages offer **Continue** while a run is saved. Closing the game during a battle restarts that battle with the same rolls, so leaving never rerolls a pack, an offer or a hit. Each [way to play](#main-menu-and-modes) saves one run at a time.
+A run lasts 30 to 45 minutes, so it has to survive a closed tab. The game saves at every stop, after every choice and as each hero’s turn in battle begins. The title and its pages offer **Continue** while a run is saved. Closing the game during a battle returns to the turn it was left on with the same rolls, so leaving never rerolls a hit or shows ahead of time what an enemy will do. Abandoning a run in the middle of a battle counts as a defeat there. Each [way to play](#main-menu-and-modes) saves one run at a time.
 
 ## The roster
 
@@ -144,9 +144,9 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 | 6 | A gilded portrait, in every place it appears |
 | 7 | Can hold the title screen alone |
 
-- **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, and offers forms for two different heroes at a time. Levels and Ranks make the choice permanent and let a run start with it.
+- **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, beside a [join](CombatDesignPrinciples.md#1c-the-run) for another hero. Levels and Ranks make the choice permanent and let a run start with it.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 40% wins to about 91% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **Everything bought together moves the scripted player from about 47% wins to about 86% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
 - **Levels 6 and 7 are honors, never power.** They cost 40 and 80 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
@@ -164,11 +164,11 @@ A copy of a hero raises their rank, up to 6, which gives small variations rather
 | --- | --- |
 | 2 | A second form of the Ultimate |
 | 3 | As leader, choose from 1 more curio |
-| 4 | 1 Health |
-| 5 | Battle Start: Gain 1 Block |
+| 4 | As leader, spoils offer 1 more form |
+| 5 | As leader, reroll a curio offer once each act |
 | 6 | Boss Battle Start: Restore 1 Sanity |
 
-Copies can be bought, so ranks stay the smallest steps of all. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
+Copies can be bought, so ranks widen choices and stay the smallest steps of all. Rank 4’s Health and Rank 5’s Block were worth about 8 points of win rate to a finished roster and were replaced by options. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
 
 ### What each resource is for
 
@@ -328,11 +328,11 @@ Ten pairs of heroes grow closer by beating act bosses together (`bonds.ts`). Eac
 A short run for a day without 40 minutes: one act of four forks and a boss, about 12 minutes. It opens after the first act boss falls.
 
 - **The day decides everything, the same for everyone:** Act II or III, three heroes, two curios, one landscape and the dice. Levels, ranks, equipment, forms and wider offers do not apply, and a hero the player has yet to recruit can appear. The plan lives in `daily.ts` and comes from the local date, so it needs no server.
-- **It can be tried any number of times.** The first win each day pays 5 Tomes and 10 Crests. The day's best win is kept in rounds, which is what there is to beat or compare.
+- **It can be tried any number of times.** The first win each day pays 5 Tomes and 10 Crests. The day's best win is kept in rounds, which is what there is to beat or compare. **Copy Result** puts the day, the rounds of each battle and how many heroes were standing on the clipboard to send to a friend. It names no hero, curio or enemy, so it spoils nothing.
 - It counts toward the daily goals. It opens no weekly act chest, clears no act, proves no leader and earns no feat for winning a run, so it never replaces the Descent.
 - It offers only what every player has, so meeting something there never opens it early.
 - A daily run left overnight is over, since its road has changed. The Descent waiting beside it is untouched.
-- The scripted player wins about 85% of Act II days and a little over half of Act III days. Its packs have Health of their own by act (`DAILY_HEALTH`), a little under the Descent’s, since the party brings no upgrades.
+- The scripted player wins nearly 90% of Act II days and about 60% of Act III days. Its packs have Health of their own by act (`DAILY_HEALTH`), a little under the Descent’s, since the party brings no upgrades.
 
 Say **run** for one attempt. **Start Run** begins one, **Start Battle** begins a single fight and **Open** leads to a page. The game's words for buttons are plain verbs: Play, Summon, Level Up.
 

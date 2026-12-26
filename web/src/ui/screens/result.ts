@@ -9,7 +9,7 @@ import { reducedMotion } from '../../settings';
 import { heroArt, type HeroId, painting, small } from '../../content';
 import { highlightKeywords } from '../../keywords';
 import { copyText } from '../dom';
-import { defeatLine, playedMinutes } from '../../runReport';
+import { dailyResult, defeatLine, playedMinutes } from '../../runReport';
 import { NUMERALS } from '../../numerals';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
@@ -128,6 +128,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       ${openedHtml}
       <div class="actions">
         <button type="button" class="btn" id="r-go">Play Again</button>
+        ${engine.daily ? '<button type="button" class="btn btn-quiet" id="r-share">Copy Result</button>' : ''}
         <button type="button" class="btn btn-quiet" id="r-goals">Missions${dots.goals ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-heroes">Heroes${dots.roster ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-title">Main Menu</button>
@@ -150,6 +151,11 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   host.querySelector('#r-title')!.addEventListener('click', () => {
     sound.playTab();
     engine.returnToTitle();
+  });
+  const share = engine.daily ? dailyResult(engine) : '';
+  host.querySelector<HTMLButtonElement>('#r-share')?.addEventListener('click', async ({ currentTarget }) => {
+    sound.playToggle();
+    (currentTarget as HTMLElement).textContent = (await copyText(share)) ? 'Copied' : 'Copy Failed';
   });
   host.querySelector<HTMLButtonElement>('#r-report')?.addEventListener('click', async ({ currentTarget }) => {
     sound.playToggle();

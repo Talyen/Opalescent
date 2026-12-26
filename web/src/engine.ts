@@ -15,9 +15,9 @@ import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS }
 import { DAILY_NAME, type DailyPlan } from './daily';
 import { type Trial, TRIAL_LINES } from './trial';
 import { EMBER_ROADS, type RoadPlan } from './emberRoads';
-import { applyTechnique, inSecondForm, type Technique, TECHNIQUES } from './techniques';
+import { applyTechnique, inSecondForm, joinAbility, type Joined, openJoins, type Technique, TECHNIQUES } from './techniques';
 import { sanctumStages, type SanctumPlan, type SanctumRuleId } from './sanctum';
-import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
+import { type BattleSnapshot, NO_REACH, type PastMove, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
 import { type Speech, Voices } from './voices';
 import { type BondRecord, deepen } from './bonds';
@@ -207,9 +207,9 @@ export interface ActPlan {
 }
 
 export const ACTS: readonly ActPlan[] = [
-  { pool: 'vigil', forks: 4, health: 1 },
-  { pool: 'hunt', forks: 5, health: 6 },
-  { pool: 'procession', forks: 6, health: 7 }
+  { pool: 'vigil', forks: 4, health: 3 },
+  { pool: 'hunt', forks: 5, health: 4 },
+  { pool: 'procession', forks: 6, health: 9 }
 ];
 export const FINAL_ACT = ACTS.length;
 /** Forks before the boss of a daily run, which is a single act. */
@@ -237,11 +237,18 @@ export const BOSS_ARRIVAL_MS = 1550;
 /** Health taken from the opening skirmish's lone minion, so the leader is not mauled before the first recruit. */
 export const SKIRMISH_HEALTH = -3;
 
-/** Cards after a battle: one recovery and two forms, or more recovery when there are fewer forms left to learn. */
+/** Cards after a battle: one recovery, a form and a join, or more recovery when there is less left to learn. */
 const SPOILS_OFFERS = 3;
-const FORM_OFFERS: readonly FormOffer[] = ['form', 'form2'];
-export type FormOffer = 'form' | 'form2';
-export const isForm = (id: RewardId): id is FormOffer => id === 'form' || id === 'form2';
+const FORM_OFFERS: readonly FormOffer[] = ['form', 'form2', 'form3'];
+/** Forms offered beside a recovery, before a leader's Rank adds one. */
+const FORMS_SHOWN = 2;
+export type FormOffer = 'form' | 'form2' | 'form3' | 'joined';
+export const isForm = (id: RewardId): id is FormOffer => id === 'joined' || (FORM_OFFERS as readonly RewardId[]).includes(id);
+/** A form on offer: who would learn it, which ability it changes and how, in the words of its card. */
+export interface FormOnOffer { hero: Combatant; kind: AbilityKind; name: string; detail: string; builds?: string }
+
+/** What a battle remembers of what has already been spent, by who or what spent it. */
+const SPENT = ['ultCharged', 'locketUsed', 'weaponUsed', 'emberBroochUsed', 'mirrorPinUsed', 'roundFlags', 'reacted'] as const;
 /** How much more of one than the other a party must lack before spoils restore only that. */
 const SUITED_LEAN = 1.5;
 
@@ -300,6 +307,8 @@ interface Resolution {
   by?: string;
   /** Enemies a weakness pushed back, or would in a preview. */
   delayed?: Set<string>;
+  /** The caster's Basic found a weakness and charges their Ultimate, or would in a preview. */
+  charges?: boolean;
 }
 
 /** Deep copy of plain run data. Far cheaper than `structuredClone`, which dominated long simulations. */
@@ -337,7 +346,8 @@ function emptyPreview(targetId: string): TargetPreview {
     predictedShield: 0,
     restoresSanity: false,
     selfCost: 0,
-    delays: false
+    delays: false,
+    charges: false
   };
 }
 
@@ -473,16 +483,20 @@ export class CombatEngine {
   heroOffers: HeroId[] = [];
   /** Roads offered at a fork. */
   routeOffers: RouteKind[] = [];
-  /** What waits at the fork past each road on offer. The road taken keeps its promise. */
-  routesAhead: Partial<Record<RouteKind, RouteKind[]>> = {};
-  /** The roads promised for the next fork, when the last one showed them. */
-  private promised: RouteKind[] | null = null;
+  /** Every later fork of the act as it would stand after each road on offer. A Camp or Elite taken closes the others past its limit. */
+  routesAhead: Partial<Record<RouteKind, RouteKind[][]>> = {};
+  /** The act's forks, drawn as it begins: each kind of stop in the order that fork would offer it. A fork already met keeps what it offered. */
+  private roads: RouteKind[][] = [];
   /** The event at the current event stop. */
   eventId: EventId = 'reliquary';
   /** Saint's Knucklebone: whether it has spared a hero this battle. */
   private knuckleboneSpent = false;
   /** The enemy the last hero attack struck alone, for the Cinder Lens. */
   private lensFocus: string | null = null;
+  /** What enemies have already done this battle, oldest first. Only ever written once a move has landed. */
+  pastMoves: PastMove[] = [];
+  /** The painting this battle is fought in. The stage draws it, so a resumed battle stands on the same ground. */
+  ground: string | null = null;
   /** What a test has fixed for the next arrival. Always empty in play. */
   private fixed: Partial<TestSetup> = {};
   private fixedResolve: VirtueId | AfflictionId | null = null;
@@ -531,10 +545,13 @@ export class CombatEngine {
   private reacted = new Set<string>();
   private ultCharged = new Set<string>();
   private locketUsed = new Set<string>();
-  /** Acts where Oriel's leader reroll has been spent. */
+  /** The act a curio offer was last rerolled in, and how many times. */
   private rerolledAct = 0;
+  private rerolls = 0;
   /** The second forms the last battle's spoils offer, for the rest of the run. Each belongs to a different hero when it can. */
   private formOffers: { hero: HeroId; kind: AbilityKind }[] = [];
+  /** An ability the last battle's spoils offer to join to what the party already does. */
+  private joinedOffer: Joined | null = null;
   /** Optional companion guaranteed in the first recruit offer. */
   swornCompanionId: HeroId | null = null;
   private ashenUsed = false;
@@ -592,11 +609,13 @@ export class CombatEngine {
   }
 
   get canRerollCurio(): boolean {
-    return this.screen === 'curio' && this.choiceResult === null && this.leaderId === 'hero_duelist' && this.rerolledAct !== this.act;
+    const each = (this.leaderId === 'hero_duelist' ? 1 : 0) + this.reach.rerolls;
+    return this.screen === 'curio' && this.choiceResult === null && (this.rerolledAct === this.act ? this.rerolls : 0) < each;
   }
 
   rerollCurios() {
     if (!this.canRerollCurio) return;
+    this.rerolls = this.rerolledAct === this.act ? this.rerolls + 1 : 1;
     this.rerolledAct = this.act;
     this.rewardOffers = this.drawRewardOffers(true);
     this.emit();
@@ -852,6 +871,7 @@ export class CombatEngine {
         else if (hpDelta < 0) p.selfCost = -hpDelta;
         if (blockDelta > 0) p.predictedShield = blockDelta;
         p.restoresSanity = after.sanity > u.sanity;
+        p.charges = u.id === caster.id && !!sandbox.charges;
       }
       const touched =
         targets.includes(u.id) || u.id === caster.id || p.predictedDamage || p.predictedHeal || p.selfCost || p.predictedShield || p.restoresSanity;
@@ -874,6 +894,7 @@ export class CombatEngine {
     const saltWard = this.hasCurio('salt_ward');
     this.knuckleboneSpent = false;
     this.lensFocus = null;
+    this.pastMoves = [];
     for (const h of this.heroes) {
       const skill = h.abilities.find((a) => a.kind === 'skill');
       const ult = h.abilities.find((a) => a.kind === 'ultimate');
@@ -1167,8 +1188,62 @@ export class CombatEngine {
 
   // ---------- Saving and resuming ----------
 
+  /**
+   * Records a battle as it stands: between turns, or with `acting` waiting to act. Enemies choose only as they act, so
+   * nothing here says what one will do, and leaving cannot undo a move already seen.
+   */
+  private markBattle(acting: string | null) {
+    if (this.outing) return;
+    this.mark('battle', {
+      enemies: this.enemies,
+      turnQueue: this.turnQueue,
+      round: this.roundNumber,
+      acting,
+      spent: Object.fromEntries(SPENT.map((key) => [key, [...this[key]]])),
+      knucklebone: this.knuckleboneSpent,
+      ashen: this.ashenUsed,
+      risen: this.risen,
+      attacks: this.swiftAttacks,
+      lens: this.lensFocus,
+      pastMoves: this.pastMoves,
+      ground: this.ground
+    });
+  }
+
+  /** Takes a battle up where it was left. */
+  private resumeBattle(battle: BattleSnapshot) {
+    this.clearScreen();
+    this.enemies = battle.enemies;
+    this.turnQueue = battle.turnQueue;
+    this.roundNumber = battle.round;
+    for (const key of SPENT) this[key] = new Set(battle.spent[key] ?? []);
+    this.knuckleboneSpent = battle.knucklebone;
+    this.ashenUsed = battle.ashen;
+    this.risen = battle.risen;
+    this.swiftAttacks = battle.attacks;
+    this.lensFocus = battle.lens;
+    this.pastMoves = battle.pastMoves;
+    this.ground = battle.ground;
+    this.screen = 'battle';
+    const hero = battle.acting ? this.heroes.find((h) => h.id === battle.acting && h.currentHP > 0) : undefined;
+    if (!hero) {
+      void this.advanceToNextTurn(this.runGeneration);
+      return;
+    }
+    this.activeUnitId = hero.id;
+    this.selectedAbilityKind = 'basic';
+    this.autoSelectDefaultTarget(hero, 'basic');
+    this.emit();
+  }
+
+  /** The stage has chosen where this battle is fought. */
+  setGround(path: string) {
+    this.ground = path;
+    if (this.checkpoint?.battle) this.checkpoint.battle.ground = path;
+  }
+
   /** Records everything a run carries between stops, with the step that comes next. */
-  private mark(resume: Resume) {
+  private mark(resume: Resume, battle?: BattleSnapshot) {
     const position = (rng: Rng) => (rng as Partial<SeededRng>).position ?? null;
     this.checkpoint = copyPlain({
       version: RUN_VERSION,
@@ -1178,7 +1253,7 @@ export class CombatEngine {
       path: this.path,
       forksTaken: this.forksTaken,
       visited: [...this.visited],
-      promised: this.promised,
+      roads: this.roads,
       packsMet: this.packsMet,
       curios: this.curios,
       reach: this.reach,
@@ -1188,11 +1263,13 @@ export class CombatEngine {
       deep: this.deep,
       daily: this.daily,
       rerolledAct: this.rerolledAct,
+      rerolls: this.rerolls,
       swornCompanionId: this.swornCompanionId,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
-      packRng: position(this.packRng)
+      packRng: position(this.packRng),
+      ...(battle && { battle })
     });
   }
 
@@ -1204,12 +1281,13 @@ export class CombatEngine {
     else if (resume === 'won') this.afterBattle();
     else if (resume === 'route') this.showRoute();
     else if (resume === 'gate') this.showBurden();
+    else if (resume === 'battle') this.resumeBattle(saved.battle!);
     else this.enterStop(resume.stop);
   }
 
   /** Ends the current run, or a saved one, where it stands. It keeps what it has earned, as a Retreat does, unless it walks out of a battle. */
   abandonRun(run?: RunSnapshot) {
-    const fled = !run && this.screen === 'battle';
+    const fled = run ? !!run.battle : this.screen === 'battle';
     if (run) this.restore(run);
     this.clearScreen();
     this.checkpoint = null;
@@ -1225,7 +1303,7 @@ export class CombatEngine {
     this.path = saved.path;
     this.forksTaken = saved.forksTaken;
     this.visited = new Set(saved.visited);
-    this.promised = saved.promised ?? null;
+    this.roads = saved.roads ?? [];
     this.packsMet = saved.packsMet;
     this.curios = saved.curios.map(currentCurio);
     this.reach = saved.reach;
@@ -1235,6 +1313,7 @@ export class CombatEngine {
     this.deep = saved.deep;
     this.daily = saved.daily;
     this.rerolledAct = saved.rerolledAct ?? 0;
+    this.rerolls = saved.rerolls ?? 0;
     this.swornCompanionId = saved.swornCompanionId ?? null;
     this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
@@ -1263,8 +1342,10 @@ export class CombatEngine {
     this.deep = null;
     this.daily = null;
     this.formOffers = [];
+    this.joinedOffer = null;
     this.weights = [];
     this.rerolledAct = 0;
+    this.rerolls = 0;
     this.swornCompanionId = null;
     this.trial = null;
     this.road = null;
@@ -1281,7 +1362,9 @@ export class CombatEngine {
     this.heroOffers = [];
     this.routeOffers = [];
     this.routesAhead = {};
-    this.promised = null;
+    this.roads = [];
+    this.pastMoves = [];
+    this.ground = null;
     this.activeUnitId = null;
     this.armedId = null;
     this.latestAnimationEvent = null;
@@ -1316,6 +1399,7 @@ export class CombatEngine {
   /** Clears the last screen's choice and any battle presentation before the next screen. */
   private clearScreen() {
     this.speech = null;
+    this.ground = null;
     this.reacted.clear();
     this.runGeneration += 1;
     this.activeUltimateBanner = null;
@@ -1478,6 +1562,7 @@ export class CombatEngine {
     if (stop.kind === 'camp' && this.path[this.path.length - 2]?.kind === 'boss') {
       this.act += 1;
       this.forksTaken = 0;
+      this.roads = [];
       this.packsMet = [];
       this.deep = null;
       if (this.deepRoads.length) {
@@ -1673,12 +1758,17 @@ export class CombatEngine {
 
   private showRoute() {
     this.clearScreen();
-    this.routeOffers = this.fixed.roads ?? this.keepPromise() ?? this.drawRoute();
-    this.promised = null;
-    // Past the last fork waits the boss, which the path already shows.
-    this.routesAhead = this.forksTaken + 1 < this.forks
-      ? Object.fromEntries(this.routeOffers.map((kind) => [kind, this.drawRoute(kind)]))
-      : {};
+    if (this.roads.length !== this.forks) this.drawRoads();
+    const at = this.forksTaken;
+    // An act opens after a Camp, so its first fork offers something else.
+    const offers = this.fixed.roads ?? this.forkAt(at, this.roads[at - 1] ?? [this.currentStop.kind], undefined, this.currentStop.kind);
+    this.roads[at] = offers;
+    this.routeOffers = offers;
+    this.routesAhead = Object.fromEntries(offers.map((kind) => {
+      const ahead: RouteKind[][] = [];
+      for (let i = at + 1; i < this.forks; i++) ahead.push(this.forkAt(i, ahead.at(-1) ?? offers, kind, i === at + 1 ? kind : undefined));
+      return [kind, ahead];
+    }));
     this.screen = 'route';
     this.emit();
   }
@@ -1701,16 +1791,19 @@ export class CombatEngine {
     return w;
   }
 
-  /** The roads the last fork showed. An event no longer worth meeting gives way to a road that is still open. */
-  private keepPromise(): RouteKind[] | null {
-    if (!this.promised?.includes('event') || this.eventsWorthTaking().length) return this.promised;
-    const kept: RouteKind[] = this.promised.filter((kind) => kind !== 'event');
-    const [other] = this.drawRoute().filter((kind) => !kept.includes(kind));
-    return inRouteOrder([...kept, other ?? 'battle']);
+  /** Draws the whole act's forks at once, so a party can plan its road from the first. Kinds only, never which enemies wait. */
+  private drawRoads() {
+    const weights = this.routeWeights();
+    this.roads = Array.from({ length: this.forks }, () => {
+      const pool = Object.keys(ROUTE_WEIGHTS) as RouteKind[];
+      const order: RouteKind[] = [];
+      while (pool.length) order.push(drawWeighted(pool, (kind) => weights[kind], this.packRng));
+      return order;
+    });
   }
 
-  /** Two different roads, weighted toward battles. One Camp an act at most. `after` looks past a road not yet taken. */
-  private drawRoute(after?: RouteKind): RouteKind[] {
+  /** The two roads a fork offers: the first of its order still open. One Camp an act at most. `after` looks past a road not yet taken. `last` is the stop it follows, once that is known. */
+  private forkAt(index: number, before: readonly StopKind[], after?: RouteKind, last?: StopKind): RouteKind[] {
     const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length + (after === kind ? 1 : 0);
     const open: Record<RouteKind, boolean> = {
       battle: true,
@@ -1718,23 +1811,19 @@ export class CombatEngine {
       event: this.eventsWorthTaking().length > (after === 'event' ? 1 : 0),
       camp: inAct('camp') === 0
     };
-    const weights = this.routeWeights();
-    let pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => open[k]);
-    // Rest and events never follow themselves, so an act cannot be walked past without a fight.
-    const last = after ?? this.currentStop.kind;
-    const varied = pool.filter((k) => k !== last || (k !== 'event' && k !== 'camp'));
-    if (varied.length >= ROUTE_CHOICES) pool = varied;
-    const picks: RouteKind[] = [];
-    while (picks.length < ROUTE_CHOICES && pool.length > 0) picks.push(drawWeighted(pool, (kind) => weights[kind], this.packRng));
+    const drawn = this.roads[index].filter((kind) => open[kind]);
+    // Rest and events never follow themselves, so an act cannot be walked past without a fight. Nor do they follow a fork
+    // that offered them, so the plan holds whichever road is taken, unless that leaves too little to choose from.
+    const varied = (past: readonly StopKind[]) => drawn.filter((kind) => (kind !== 'event' && kind !== 'camp') || !past.includes(kind));
+    const pool = [varied(before), varied(last ? [last] : [])].find((kinds) => kinds.length >= ROUTE_CHOICES) ?? drawn;
     // Fixed order keeps each road in the same place on every fork.
-    return inRouteOrder(picks);
+    return inRouteOrder(pool.slice(0, ROUTE_CHOICES));
   }
 
   /** Only the Elite road strains the party before combat. */
   chooseRoute(kind: RouteKind) {
     if (this.screen !== 'route' || !this.routeOffers.includes(kind)) return;
     this.forksTaken += 1;
-    this.promised = this.routesAhead[kind] ?? null;
     if (kind === 'elite') for (const h of this.heroes) h.sanity = sanityAfterOffer(h, kind);
     this.enterStop(kind);
   }
@@ -1765,24 +1854,43 @@ export class CombatEngine {
   }
 
   /** A form on offer, with the hero who would learn it. */
-  offeredForm(id: RewardId): { hero: Combatant; technique: Technique } | null {
-    const offer = isForm(id) ? this.formOffers[FORM_OFFERS.indexOf(id)] : undefined;
-    const hero = offer && this.heroes.find((h) => h.id === offer.hero);
-    const technique = offer && TECHNIQUES[offer.hero].find((t) => t.kind === offer.kind);
-    return hero && technique ? { hero, technique } : null;
+  offeredForm(id: RewardId): FormOnOffer | null {
+    if (id === 'joined') {
+      const joined = this.joinedOffer;
+      const hero = joined && this.heroes.find((h) => h.id === joined.hero);
+      return hero ? { ...joined, hero } : null;
+    }
+    const technique = this.offeredTechnique(id);
+    const hero = technique && this.heroes.find((h) => h.id === technique.hero);
+    return hero ? { hero, kind: technique.kind, name: technique.name, detail: technique.detail } : null;
   }
 
-  /** Draws second forms that living heroes do not bring yet, one for each of two heroes. */
-  private drawForms(): RewardId[] {
+  private offeredTechnique(id: RewardId): (Technique & { hero: HeroId }) | null {
+    const offer = isForm(id) ? this.formOffers[FORM_OFFERS.indexOf(id)] : undefined;
+    const technique = offer && TECHNIQUES[offer.hero].find((t) => t.kind === offer.kind);
+    return technique ? { ...technique, hero: offer.hero } : null;
+  }
+
+  /** Draws second forms that living heroes do not bring yet, each for a different hero. */
+  private drawForms(count: number, joining?: HeroId): RewardId[] {
     let open = this.heroes.filter((h) => h.currentHP > 0).flatMap((h) =>
       TECHNIQUES[h.id as HeroId].filter((t) => !inSecondForm(h, t)).map(({ kind }) => ({ hero: h.id as HeroId, kind })));
     this.formOffers = [];
-    while (open.length && this.formOffers.length < FORM_OFFERS.length) {
+    // The hero with something to join leaves the form to another, unless nobody else has one left.
+    if (open.some(({ hero }) => hero !== joining)) open = open.filter(({ hero }) => hero !== joining);
+    while (open.length && this.formOffers.length < count) {
       const drawn = open[Math.floor(this.rng() * open.length)];
       this.formOffers.push(drawn);
       open = open.filter(({ hero }) => hero !== drawn.hero);
     }
     return FORM_OFFERS.slice(0, this.formOffers.length);
+  }
+
+  /** Draws a way to join one hero's ability to what a companion or a curio already does. */
+  private drawJoined(): RewardId[] {
+    const open = openJoins(this.heroes, this.curios);
+    this.joinedOffer = open.length ? open[Math.floor(this.rng() * open.length)] : null;
+    return this.joinedOffer ? ['joined'] : [];
   }
 
   /** Recovery that would do something, the kind the party needs most first. */
@@ -1803,10 +1911,13 @@ export class CombatEngine {
   /** Spoils offer the recovery that suits the party and second forms for two heroes. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
   private drawRewardOffers(curios: boolean): RewardId[] {
     if (!curios) {
-      const forms = this.drawForms();
+      const joined = this.drawJoined();
+      // What builds on the party takes the second form's place, so a run grows into something rather than sideways.
+      const shown = FORMS_SHOWN + this.reach.forms;
+      const forms = [...this.drawForms(shown - joined.length, this.joinedOffer?.hero), ...joined];
       const recovery = this.suitedRecovery();
       // A party that needs nothing and has nothing left to learn still finds something.
-      return [...(recovery.length || forms.length ? recovery : ['tonic' as const]).slice(0, Math.max(1, SPOILS_OFFERS - forms.length)), ...forms];
+      return [...(recovery.length || forms.length ? recovery : ['tonic' as const]).slice(0, Math.max(1, SPOILS_OFFERS + this.reach.forms - forms.length)), ...forms];
     }
     const pool = REWARDS.filter((r) => !!r.curio && !this.hasCurio(r.curio.id) && !this.closed.includes(r.id)).map((r) => r.id);
     const favored = this.favoredCurios();
@@ -1821,7 +1932,7 @@ export class CombatEngine {
     this.takenOffer = id;
     const form = this.offeredForm(id);
     const def = isForm(id) ? null : rewardById(id);
-    const title = def?.title ?? form?.technique.name ?? '';
+    const title = def?.title ?? form?.name ?? '';
     const living = this.heroes.filter((h) => h.currentHP > 0);
     switch (id) {
       case 'salts':
@@ -1847,7 +1958,8 @@ export class CombatEngine {
       default:
         break;
     }
-    if (form) applyTechnique(form.hero, form.technique);
+    if (form && id === 'joined') joinAbility(form.hero, this.joinedOffer!);
+    else if (form) applyTechnique(form.hero, this.offeredTechnique(id)!);
     if (def?.curio) this.curios.push(def.curio);
     this.choiceResult = def?.curio ? 'Curio Claimed' : form ? 'Form Learned' : 'Spoils Taken';
     this.recordChoice(title);
@@ -2216,6 +2328,7 @@ export class CombatEngine {
 
   private async advanceToNextTurn(gen: number) {
     if (gen !== this.runGeneration) return;
+    this.markBattle(null);
     // Asked first, so a quiet turn starts at once.
     if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
 
@@ -2316,6 +2429,7 @@ export class CombatEngine {
       }
       this.selectedAbilityKind = 'basic';
       this.autoSelectDefaultTarget(hero, 'basic');
+      this.markBattle(hero.id);
       this.emit();
     } else {
       // executeEnemyTurn publishes the actor and turn together.
@@ -2495,6 +2609,7 @@ export class CombatEngine {
       if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
       this.isBusy = false;
       this.disarm();
+      this.markBattle(this.activeUnitId);
       this.emit();
       return;
     }
@@ -2651,6 +2766,14 @@ export class CombatEngine {
     return this.roundFlags.has(`weak_${id}`);
   }
 
+  /** A Basic that finds a weakness not yet spent this round also charges its caster's Ultimate 1 turn. */
+  private pressWeakness(ctx: Resolution, hero: Combatant, struck: Combatant[], type: DamageType) {
+    if (ctx.charges || hero.ultimateCooldown <= 0 || hasAffliction(hero, 'despairing')) return;
+    if (!struck.some((e) => e.familyTrait?.weakness === type && !this.weaknessSpent(e.id))) return;
+    ctx.charges = true;
+    this.chargeUltimate(hero, 1, false);
+  }
+
   /**
    * The first ability hit of the type an enemy is weak to each round pushes it back 1 step. An enemy that has acted, or
    * has nobody left to fall behind, keeps its weakness for a later hit. A preview only notes who would move.
@@ -2705,6 +2828,7 @@ export class CombatEngine {
               }
             }
           }
+          if (ability.kind === 'basic') this.pressWeakness(ctx, hero, struck, eff.damageType);
           this.strikeWeakness(ctx, struck, eff.damageType);
           if (ctx.heroes === this.heroes && totalDealt > 0) {
             if (eff.damageType === 'holy' && this.sanctumRule === 'holy_steady') {
@@ -3030,6 +3154,7 @@ export class CombatEngine {
 
     this.activeActionActorId = enemy.id;
     this.activeActionTargetIds = [...targetIds];
+    this.pastMoves.push({ foe: enemy.id, round: this.roundNumber, name: ability.name, on: dmgEff ? targets.map((h) => h.name) : [] });
     this.latestAnimationEvent = this.commit(ctx, {
       actorId: enemy.id,
       targetIds,

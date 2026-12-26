@@ -1,7 +1,9 @@
 // Each ability has a second form, opened by a level or a rank. A form trades one strength for another, so the
 // player gains a choice rather than power. Heroes picks which form a hero brings on their next run.
 import type { HeroId } from './content';
-import type { AbilityEffect, AbilityKind, Combatant } from './types';
+import type { DamageType } from './keywordRules';
+import { KEYWORDS } from './keywords';
+import type { AbilityEffect, AbilityKind, Combatant, Curio } from './types';
 
 export interface Technique {
   gate: 'Lv 3' | 'Lv 5' | 'Rank 2';
@@ -155,14 +157,93 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
   )
 };
 
+/** An ability as it reads with whatever this run has joined to it. */
+const withJoined = (description: string, joined?: { line: string }) => joined ? `${description}\n${joined.line}` : description;
+
 /** Whether a hero already brings this ability in its second form. */
 export const inSecondForm = (hero: Combatant, { kind, description }: Technique) =>
-  hero.abilities.some((a) => a.kind === kind && a.description === description);
+  hero.abilities.some((a) => a.kind === kind && a.description === withJoined(description, a.joined));
 
 /** Puts one ability into its second form. */
 export function applyTechnique(hero: Combatant, { kind, description, effects }: Technique) {
   const ability = hero.abilities.find((a) => a.kind === kind);
   if (!ability) return;
-  ability.description = description;
-  ability.effects = effects.map((e) => ({ ...e }));
+  ability.description = withJoined(description, ability.joined);
+  ability.effects = [...effects, ...(ability.joined ? [ability.joined.effect] : [])].map((e) => ({ ...e }));
+}
+
+/** What a companion or a curio brings that another hero's ability can join. */
+type Source = Extract<DamageType, 'burn' | 'bleed' | 'poison' | 'stun' | 'freeze'> | 'thorns';
+
+interface Join {
+  kind: AbilityKind;
+  name: string;
+  needs: Source;
+  /** What it adds, for its card. */
+  detail: string;
+  /** The line it adds to the ability. */
+  line: string;
+  effect: AbilityEffect;
+}
+/** A join on offer, with who would learn it and whose work it builds on. */
+export interface Joined extends Join { hero: HeroId; builds: string }
+
+const detonates = (kind: AbilityKind, ability: string, name: string, needs: 'burn' | 'bleed' | 'poison'): Join => ({
+  kind, name, needs, detail: `${ability} also detonates ${KEYWORDS[needs].label}`, line: `Detonate all enemy ${KEYWORDS[needs].label}`,
+  effect: { type: 'detonate', status: needs }
+});
+const deals = (kind: AbilityKind, ability: string, name: string, needs: Exclude<Source, 'thorns'>, all = false): Join => ({
+  kind, name, needs, detail: `${ability} also deals 1 ${KEYWORDS[needs].label} damage`, line: `Deal 1 ${KEYWORDS[needs].label} damage${all ? ' to all enemies' : ''}`,
+  effect: { type: 'damage', amount: 1, damageType: needs }
+});
+
+/**
+ * What spoils can join to a hero's ability, offered only while someone or something else in the party already does it. A form
+ * trades one strength for another. A join adds to a plan the party has begun, so each leads to another.
+ */
+export const JOINS: Record<HeroId, readonly Join[]> = {
+  hero_duelist: [detonates('ultimate', 'Sever', 'Cinder Cut', 'burn'), detonates('ultimate', 'Sever', 'Lanced Wound', 'poison')],
+  hero_crimson: [deals('ultimate', 'Communion', 'Tainted Cup', 'poison', true), deals('basic', 'Siphon', 'Heavy Draught', 'stun')],
+  hero_bodyguard: [
+    { kind: 'ultimate', name: 'Briar Wall', needs: 'thorns', detail: 'Aegis also grants every hero 1 Thorns', line: 'Every hero gains 1 Thorns', effect: { type: 'thorns', amount: 1, target: 'side' } },
+    deals('basic', 'Rebuke', 'Cold Iron', 'freeze')
+  ],
+  hero_flora: [detonates('ultimate', 'Pyre', 'Blood Candle', 'bleed'), detonates('ultimate', 'Pyre', 'Bitter Smoke', 'poison')],
+  hero_melanthe: [deals('ultimate', 'Winterfall', 'Black Ice', 'stun', true), deals('basic', 'Hoarfrost', 'Frosted Nettle', 'poison')],
+  hero_ysabel: [detonates('ultimate', 'Blight', 'Red Harvest', 'bleed'), detonates('ultimate', 'Blight', 'Stubble Fire', 'burn')],
+  hero_sevra: [deals('basic', 'Pommel', 'Winter Drill', 'freeze'), deals('basic', 'Pommel', 'Open Guard', 'bleed')],
+  hero_ondine: [
+    { kind: 'skill', name: 'Barbed Tide', needs: 'thorns', detail: 'Waxing also grants 1 Thorns', line: 'They gain 1 Thorns', effect: { type: 'thorns', amount: 1, target: 'targets' } },
+    deals('basic', 'Crescent', 'Lantern Moon', 'burn')
+  ],
+  hero_morrow: [deals('basic', 'Splinter', 'Smoked Glass', 'burn'), deals('basic', 'Splinter', 'Red Glass', 'bleed')]
+};
+
+/** Curios that bring a status without a hero to cause it. */
+const CURIO_SOURCES: Partial<Record<Source, readonly string[]>> = {
+  burn: ['cinder_lens', 'ashen_seal'], bleed: ['bloodletters_hook'], thorns: ['crown_gilded_thorns']
+};
+
+const brings = (hero: Combatant, needs: Source) =>
+  hero.abilities.some((a) => a.effects.some((e) => (e.type === 'damage' ? e.damageType === needs : e.type === 'thorns' && needs === 'thorns')));
+
+/** Joins the party could take up now. An ability holds one, so its words stay short. */
+export function openJoins(heroes: readonly Combatant[], curios: readonly Curio[]): Joined[] {
+  const living = heroes.filter((h) => h.currentHP > 0);
+  return living.flatMap((hero) => JOINS[hero.id as HeroId].flatMap((join): Joined[] => {
+    if (hero.abilities.find((a) => a.kind === join.kind)?.joined) return [];
+    const ally = living.find((h) => h !== hero && brings(h, join.needs));
+    const curio = curios.find((c) => CURIO_SOURCES[join.needs]?.includes(c.id));
+    if (!ally && !curio) return [];
+    return [{ ...join, hero: hero.id as HeroId, builds: ally ? `${ally.name}’s ${KEYWORDS[join.needs].label}` : curio!.name }];
+  }));
+}
+
+/** Adds what a join brings to its ability, for the rest of the run. */
+export function joinAbility(hero: Combatant, { kind, line, effect }: Join) {
+  const ability = hero.abilities.find((a) => a.kind === kind);
+  if (!ability || ability.joined) return;
+  ability.joined = { line, effect: { ...effect } };
+  ability.description = withJoined(ability.description, ability.joined);
+  ability.effects = [...ability.effects, { ...effect }];
 }

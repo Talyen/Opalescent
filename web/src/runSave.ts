@@ -4,13 +4,34 @@ import { type HeroId, ROSTER } from './content';
 import { NO_WAYS, readBurden, readDeeps, readWeights } from './deeps';
 import type { BurdenId, Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
 
-export const NO_REACH: Reach = { recruits: 0, curios: 0 };
+export const NO_REACH: Reach = { recruits: 0, curios: 0, forms: 0, rerolls: 0 };
 
 /** Raise this when a change to the run's state would break older saves. They are then discarded. */
 export const RUN_VERSION = 1;
 
 /** The step a resumed run takes first: arrive at a stop, collect a won battle's rewards, pick a road, or move on. */
-export type Resume = 'proceed' | 'won' | 'route' | 'gate' | { stop: StopKind };
+export type Resume = 'proceed' | 'won' | 'route' | 'gate' | 'battle' | { stop: StopKind };
+
+/** A move an enemy has already made: when, and on whom when it struck anyone. */
+export interface PastMove { foe: string; round: number; name: string; on: string[] }
+
+/** A battle in progress. Enemies choose only as they act, so it holds nothing of what one will do. */
+export interface BattleSnapshot {
+  enemies: Combatant[];
+  turnQueue: string[];
+  round: number;
+  /** The hero whose turn waits, or null when the next turn has yet to begin. */
+  acting: string | null;
+  /** What has been used up this battle or round, by who used it. */
+  spent: Record<string, string[]>;
+  knucklebone: boolean;
+  ashen: boolean;
+  risen: boolean;
+  attacks: number;
+  lens: string | null;
+  pastMoves: PastMove[];
+  ground: string | null;
+}
 
 export interface RunSnapshot {
   version: number;
@@ -20,8 +41,8 @@ export interface RunSnapshot {
   path: RunStop[];
   forksTaken: number;
   visited: EventId[];
-  /** The roads the last fork showed for the next one. */
-  promised?: RouteKind[] | null;
+  /** The act's forks: what each one met has offered, and the order later ones draw from. */
+  roads?: RouteKind[][];
   packsMet: string[];
   curios: Curio[];
   reach: Reach;
@@ -34,8 +55,9 @@ export interface RunSnapshot {
   deep: DeepId | null;
   /** The day whose road this is, for a daily run. */
   daily: string | null;
-  /** Act where Oriel's leader reroll was spent. */
+  /** The act a curio offer was last rerolled in, and how many times. */
   rerolledAct?: number;
+  rerolls?: number;
   /** Optional companion guaranteed in the first recruit offer. */
   swornCompanionId?: HeroId | null;
   heroes: Combatant[];
@@ -43,10 +65,17 @@ export interface RunSnapshot {
   /** Stream positions, so a resumed stop rolls exactly what it would have. */
   rng: number | null;
   packRng: number | null;
+  /** Present only when the run was left in a battle. */
+  battle?: BattleSnapshot;
 }
 
 const ROADS: readonly unknown[] = ['battle', 'elite', 'event', 'camp'];
-const readRoads = (raw: unknown) => Array.isArray(raw) && raw.length > 0 && raw.every((kind) => ROADS.includes(kind)) ? raw as RouteKind[] : null;
+const readRoads = (raw: unknown) => Array.isArray(raw) && raw.every((fork) => Array.isArray(fork) && fork.length > 0 && fork.every((kind) => ROADS.includes(kind))) ? raw as RouteKind[][] : [];
+const readBattle = (raw: unknown): BattleSnapshot | null => {
+  const battle = raw as Partial<BattleSnapshot> | null | undefined;
+  return battle && Array.isArray(battle.enemies) && battle.enemies.length && battle.enemies.every((e) => Array.isArray(e?.abilities)) && Array.isArray(battle.turnQueue) &&
+    typeof battle.round === 'number' && battle.spent && Array.isArray(battle.pastMoves) ? battle as BattleSnapshot : null;
+};
 
 /** A stored run, or null when it is missing, damaged or from an incompatible version. */
 export function readRun(raw: unknown): RunSnapshot | null {
@@ -56,6 +85,8 @@ export function readRun(raw: unknown): RunSnapshot | null {
   if (!lists.every(Array.isArray) || ![1, 2, 3].includes(run.act as number)) return null;
   const party = run.heroes as Combatant[];
   if (!party.length || !party.every((h) => (ROSTER as readonly string[]).includes(h?.id) && Array.isArray(h.abilities))) return null;
+  const battle = run.resume === 'battle' ? readBattle(run.battle) : undefined;
+  if (battle === null) return null;
   const wider = (n: unknown) => (n === 1 ? 1 : 0);
   // Runs from before a field existed go on without it.
   return {
@@ -65,10 +96,13 @@ export function readRun(raw: unknown): RunSnapshot | null {
     weights: readWeights(run.weights),
     deep: readDeeps([run.deep])[0] ?? null,
     heroes: party.map((h) => ({ ...h, burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
-    promised: readRoads(run.promised),
+    roads: readRoads(run.roads),
+    ...(battle && { battle }),
     daily: typeof run.daily === 'string' ? run.daily : null,
     rerolledAct: typeof run.rerolledAct === 'number' ? run.rerolledAct : 0,
+    // Runs from before the count was kept had one reroll an act.
+    rerolls: typeof run.rerolls === 'number' ? run.rerolls : 1,
     swornCompanionId: (ROSTER as readonly string[]).includes(run.swornCompanionId as string) ? (run.swornCompanionId as HeroId) : null,
-    reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }
+    reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios), forms: wider(run.reach?.forms), rerolls: wider(run.reach?.rerolls) }
   } as RunSnapshot;
 }

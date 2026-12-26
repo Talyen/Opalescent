@@ -26,7 +26,24 @@ describe('saved runs', () => {
     }
   });
 
-  it('restarts a battle as it began', () => {
+  it('resumes a battle at the turn it was left, with nothing about what an enemy will do', async () => {
+    const engine = new CombatEngine({ ...runRng(8), delay: () => Promise.resolve() });
+    engine.startWithParty('battle', 1);
+    while (engine.roundNumber < 2 && engine.screen === 'battle') await engine.confirmSelectedAbility();
+    const saved = structuredClone(engine.checkpoint!);
+    expect(saved.resume).toBe('battle');
+    expect(saved.battle!.pastMoves.length).toBeGreaterThan(0);
+    expect(JSON.stringify(saved)).not.toMatch(/intent|nextAbility|chosenAbility|plannedAction|nextTarget/i);
+    const later = new CombatEngine({ ...runRng(99), delay: () => Promise.resolve() });
+    later.resumeRun(readRun(JSON.parse(JSON.stringify(saved)))!);
+    const state = (e: CombatEngine) => [e.roundNumber, e.activeHero?.id, e.turnQueue, e.enemies.map((x) => x.currentHP), e.heroes.map((x) => x.currentHP), e.pastMoves];
+    expect(state(later)).toEqual(state(engine));
+    // Both go on alike, so leaving and returning never buys another roll.
+    await Promise.all([engine.confirmSelectedAbility(), later.confirmSelectedAbility()]);
+    expect(state(later)).toEqual(state(engine));
+  });
+
+  it('restarts an opening battle as it began', () => {
     const engine = start();
     const saved = structuredClone(engine.checkpoint!);
     const opening = structuredClone(engine.enemies);

@@ -162,9 +162,11 @@ describe('progression', () => {
       return { health: hero.maxHP, block: hero.battleStartBonus?.block, boss: hero.battleStartBonus?.boss, charge: hero.abilities[2].initialCooldown };
     };
     const base = at(3);
-    expect(at(4)).toEqual({ ...base, health: base.health + 1 });
-    expect(at(5)).toEqual({ ...base, health: base.health + 1, block: 1 });
-    expect(at(6)).toEqual({ ...base, health: base.health + 1, block: 1, boss: { sanity: 1 } });
+    expect(at(4)).toEqual(base);
+    expect(leaderReach(save, 'hero_crimson')).toMatchObject({ forms: 1, rerolls: 0 });
+    expect(at(5)).toEqual(base);
+    expect(leaderReach(save, 'hero_crimson')).toMatchObject({ forms: 1, rerolls: 1 });
+    expect(at(6)).toEqual({ ...base, boss: { sanity: 1 } });
     expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6]);
     expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6, 7]);
 
@@ -173,14 +175,14 @@ describe('progression', () => {
     engine.ownedRoster = [...ROSTER];
     engine.startNewRun();
     engine.chooseHero('hero_crimson');
-    expect(engine.reach).toEqual({ recruits: 0, curios: 1 });
+    expect(engine.reach).toEqual({ recruits: 0, curios: 1, forms: 1, rerolls: 1 });
     save.heroLevels.hero_crimson = 4;
     engine.returnToTitle();
     engine.startNewRun();
     engine.chooseHero('hero_crimson');
-    expect(engine.checkpoint!.reach).toEqual({ recruits: 1, curios: 1 });
-    expect(readRun(JSON.parse(JSON.stringify(engine.checkpoint)))!.reach).toEqual({ recruits: 1, curios: 1 });
-    expect(readRun({ ...JSON.parse(JSON.stringify(engine.checkpoint)), reach: undefined })!.reach).toEqual({ recruits: 0, curios: 0 });
+    expect(engine.checkpoint!.reach).toEqual({ recruits: 1, curios: 1, forms: 1, rerolls: 1 });
+    expect(readRun(JSON.parse(JSON.stringify(engine.checkpoint)))!.reach).toEqual({ recruits: 1, curios: 1, forms: 1, rerolls: 1 });
+    expect(readRun({ ...JSON.parse(JSON.stringify(engine.checkpoint)), reach: undefined })!.reach).toEqual({ recruits: 0, curios: 0, forms: 0, rerolls: 0 });
   });
 
   it('guarantees a hero on pull 50 and gives a weapon otherwise', () => {

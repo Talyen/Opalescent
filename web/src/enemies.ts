@@ -132,7 +132,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     skill: { name: 'Entomb', drain: 1, damage: 2, type: 'stun', armor: 2, cooldown: 3 }
   },
   bearer: {
-    name: 'Ember Bearer', title: 'Last Light of the Choir', height: 264, hp: 14, speed: 102, targeting: 'guarded', accent: 0xff9636,
+    name: 'Ember Bearer', title: 'Last Light of the Choir', height: 264, hp: 18, speed: 102, targeting: 'guarded', accent: 0xff9636,
     basic: { name: 'Scald', damage: 2, type: 'burn', drain: 1 },
     skill: { name: 'Scatter', damage: 2, type: 'burn', area: true, cooldown: 3 }
   },
@@ -177,7 +177,7 @@ export interface EnemyFamilyTrait {
 }
 
 const weakTo = (id: EnemyFamilyId, weakness: DamageType, label: string): EnemyFamilyTrait =>
-  ({ id, weakness, name: `Weak to ${label}`, description: 'The first hit each round delays it 1 step' });
+  ({ id, weakness, name: `Weak to ${label}`, description: 'The first hit each round delays it 1 step, and a Basic charges its hero’s Ultimate 1 turn' });
 
 /** Public family weaknesses, shown in Profile and in the preview. A delay only moves the turn order, so it never reveals intent. */
 export const ENEMY_FAMILIES: Record<EnemyFamilyId, EnemyFamilyTrait> = {

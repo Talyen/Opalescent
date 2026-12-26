@@ -10,6 +10,9 @@ import { el, ICON_MD, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
 import { onSettings, settings } from '../settings';
 
+/** The most Health whose every point still has room for its own notch. Longer bars keep only the fives. */
+const FINE_NOTCHES = 24;
+
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
 function statusIcons(u: Combatant, prevKeys?: Set<string>, counted = false) {
@@ -138,7 +141,10 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         const fillEl = el('i', 'f');
         trail.style.width = `${w}%`;
         fillEl.style.width = `${fill}%`;
-        track.append(trail, fillEl);
+        const notches = el('i', 'notches');
+        notches.style.setProperty('--max', String(u.maxHP));
+        notches.classList.toggle('fine', u.maxHP <= FINE_NOTCHES);
+        track.append(trail, fillEl, notches);
         bar.append(top, track);
         anchor.append(bar);
         layer.prepend(anchor);
@@ -177,7 +183,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       if (showBar && prevWidth > 0) {
         if (!ref.prev) {
           ref.prev = el('i', 'p');
-          ref.track.append(ref.prev);
+          ref.fill.after(ref.prev);
         }
         ref.prev.classList.toggle('heal-p', prevHeal);
         ref.prev.style.left = `${prevLeft}%`;

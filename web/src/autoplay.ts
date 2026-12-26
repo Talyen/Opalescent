@@ -27,6 +27,8 @@ function weigh(engine: CombatEngine, hero: Combatant, ability: Ability): Choice 
       }
       const missing = 1 - unit.currentHP / unit.maxHP;
       score += p.predictedHeal * (0.5 + missing) + p.predictedShield * (0.6 + missing * 0.5) - p.selfCost * (0.5 + missing);
+      // An Ultimate that comes a turn sooner is worth about a hit.
+      if (p.charges) score += 1;
       if (p.restoresSanity) score += unit.sanity <= 2 ? 4 : unit.sanity < 6 ? 2 : 0.5;
     }
     for (const e of ability.effects) {

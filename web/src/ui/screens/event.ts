@@ -43,6 +43,8 @@ interface EventOffer {
   note?: string;
   /** Everything a recruit can do, on their card, so all of them can be compared. */
   kit?: string;
+  /** A recruit's Health, beside their level. */
+  health?: number;
   /** More about the one chosen than its card has room for, in place of `detail`. */
   page?: string;
 }
@@ -74,7 +76,7 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   const synergy = synergyWith(hero, engine.heroes);
   return {
     id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health`,
-    kit: `${formatLines(`${hero.maxHP} Health`)}${kitList(hero)}`,
+    kit: kitList(hero), health: hero.maxHP,
     ...(synergy && { note: highlightKeywords(synergy) })
   };
 }
@@ -153,8 +155,7 @@ const ROUTE: EventDefinition = {
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', title: ROADS[kind].title,
-    icon: STOP_MARKS[kind].icon, detail: ROADS[kind].detail,
-    note: `Then ${(engine.routesAhead[kind] ?? (['boss'] as const)).map((next) => `${iconSvg(STOP_MARKS[next].icon, { size: ICON_SM })}${STOP_MARKS[next].name}`).join(' or ')}`
+    icon: STOP_MARKS[kind].icon, detail: ROADS[kind].detail
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
   finish: () => undefined
@@ -437,18 +438,21 @@ export const REWARD_ICONS: Record<RewardId, IconName> = {
   dressing: 'firstAid',
   tonic: 'drop',
   form: 'sparkles',
-  form2: 'sparkles'
+  form2: 'sparkles',
+  form3: 'sparkles',
+  joined: 'sparkles'
 };
 
 function rewardOffers(engine: CombatEngine): EventOffer[] {
   return engine.rewardOffers.map((id) => {
     if (isForm(id)) {
-      const { hero, technique } = engine.offeredForm(id)!;
+      const { hero, kind, name, detail, builds } = engine.offeredForm(id)!;
       return {
-        id, title: technique.name, cta: 'Learn',
-        art: hero.abilities.find((a) => a.kind === technique.kind)!.cardArt,
-        detail: `This run: ${hero.name}’s ${technique.detail}`,
-        outcome: `${hero.name} learned ${technique.name} for this run`
+        id, title: name, cta: 'Learn',
+        art: hero.abilities.find((a) => a.kind === kind)!.cardArt,
+        detail: `This run: ${hero.name}’s ${detail}`,
+        outcome: `${hero.name} learned ${name} for this run`,
+        ...(builds && { note: `Builds on ${highlightKeywords(builds)}` })
       };
     }
     const r = rewardById(id);
@@ -537,10 +541,10 @@ const STOP_MARKS: Record<StopKind, { icon: IconName; name: string }> = {
 
 /**
  * The current act's map: stops passed are gold, the current one lit, and roads not yet chosen
- * are quiet dots. The act boss and the Camp after it are always known.
+ * are quiet dots, or their two kinds of stop when seen from a fork. The act boss and the Camp after it are always known.
  * At the end of a run the current stop is where the party fell or turned back, or every stop is passed.
  */
-export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): string {
+export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left', ahead: readonly (readonly RouteKind[])[] = []): string {
   const act = Math.min(engine.act, FINAL_ACT);
   const reached = engine.path.filter((stop) => stop.act === act);
   const total = engine.actStops;
@@ -552,11 +556,18 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left'): 
     const known: StopKind | null = reached[i]?.kind ?? (i === 0 && opening ? 'skirmish' : i === bossAt ? 'boss' : i === bossAt + 1 ? 'camp' : null);
     const n = i + 1;
     const state = n < at ? 'done' : n === at ? (end === 'fell' ? 'fell' : end === 'left' ? 'left' : 'here') : '';
+    // From a fork the whole act shows: each later fork's two roads, one above the other.
+    const fork = known ? undefined : ahead[i - reached.length - 1];
+    if (fork) {
+      marks.push(`<i class="unknown fork" style="--i:${i}">${fork.map((kind) => `<span class="${kind}">${iconSvg(STOP_MARKS[kind].icon, { size: ICON_SM })}</span>`).join('')}<b class="mark-tip" aria-hidden="true">${fork.map((kind) => STOP_MARKS[kind].name).join(' or ')}</b></i>`);
+      continue;
+    }
     const mark = known ? STOP_MARKS[known] : { icon: 'dot' as IconName, name: 'Unknown' };
     // Each mark names its stop on hover, in the game's own tooltip rather than the browser's.
     marks.push(`<i class="${state} ${known ?? 'unknown'}" style="--i:${i}">${iconSvg(mark.icon, { size: known === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b></i>`);
   }
-  const label = end === 'won' ? `Act ${act}, every stop passed` : `Act ${act}, stop ${Math.max(1, reached.length)} of ${total}`;
+  const later = ahead.length ? `. After this fork: ${ahead.map((fork) => fork.map((kind) => STOP_MARKS[kind].name).join(' or ')).join(', then ')}, then the boss` : '';
+  const label = end === 'won' ? `Act ${act}, every stop passed` : `Act ${act}, stop ${Math.max(1, reached.length)} of ${total}${later}`;
   return `<div class="path-marks" role="img" aria-label="${label}">${engine.daily ? '' : `<span class="act-numeral" aria-hidden="true">${NUMERALS[act - 1]}</span>`}${marks.join('')}</div>`;
 }
 
@@ -641,10 +652,18 @@ function cardFace(offer: EventOffer, scene: Scene) {
 
 const noteLine = ({ note }: EventOffer) => note ? `<span class="offer-note">${note}</span>` : '';
 
+/** What every way of answering an event brings alike. Said once above them, so only their prices differ below. */
+function sharedLines(offers: readonly EventOffer[]): string[] {
+  const ways = offers.filter((o) => o.id !== 'leave' && !o.changes).map((o) => o.detail.split('\n'));
+  if (ways.length < 2) return [];
+  const differs = ways[0].findIndex((line, i) => ways.some((way) => way[i] !== line));
+  return ways[0].slice(0, Math.max(differs, 0));
+}
+
 /** Every choice says what it is and what it does where it stands, so all of them can be compared at once. A hero adds their level. */
-function offerWords(offer: EventOffer, save: SaveState) {
+function offerWords(offer: EventOffer, save: SaveState, told = 0) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span><span class="offer-effect">${offer.kit ?? formatLines(offer.detail)}</span>${noteLine(offer)}</span>`;
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${offer.kit ?? formatLines(offer.detail.split('\n').slice(told).join('\n'))}</span>${noteLine(offer)}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
@@ -722,6 +741,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelector<HTMLElement>('.shrine')!.dataset.at = String(index);
     host.querySelector<HTMLElement>('.shrine-cap')!.style.setProperty('--slot', String(slotOf(index, offers.length)));
     detail.innerHTML = offerDetail(offer);
+    // The road past this choice: taking the act's one Camp closes the others, so the path answers to what is chosen.
+    if (event === ROUTE) host.querySelector('.path-marks')?.replaceWith(htmlToElement(pathMarks(engine, undefined, engine.routesAhead[offer.id as RouteKind])));
     if (gathered) {
       host.querySelector('.leader-figure')!.innerHTML = heroFigure(offer.art, offer.title);
       host.querySelectorAll('.offer')[index]?.scrollIntoView({ block: 'nearest' });
@@ -834,9 +855,11 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const showCompanion = engine.screen === 'leader' && engine.ownedRoster.length > 1;
     const headingText = revisitedStory ? revisitedStory.heading : event.heading(engine);
 
+    const shared = engine.screen === 'event' && !result ? sharedLines(offers) : [];
+
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
-      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || crammed ? '' : offerWords(o, save)}</button>`).join('');
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || crammed ? '' : offerWords(o, save, o.id === 'leave' ? 0 : shared.length)}</button>`).join('');
     if (event === MODES) {
       renderModes();
       return;
@@ -851,7 +874,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, chosen ? [] : offers)}
       <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${crammed ? 'five' : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}${shared.length ? `<div class="event-shared"><small>Either way</small>${formatLines(shared.join('\n'))}</div>` : ''}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result

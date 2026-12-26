@@ -35,7 +35,14 @@ async function setupBoss(act = FINAL_ACT): Promise<CombatEngine> {
   return engine;
 }
 
-type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoute(): string[]; showRoute(): void };
+type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoads(): void; showRoute(): void };
+/** The two roads a fresh fork would offer. */
+function freshFork(engine: CombatEngine) {
+  engine.forksTaken = 0;
+  internals(engine).drawRoads();
+  internals(engine).showRoute();
+  return engine.routeOffers;
+}
 const internals = (engine: CombatEngine) => engine as unknown as Internals;
 /** Arrives at a stop of the given act, keeping the party and curios. */
 function goTo(engine: CombatEngine, kind: StopKind, act = engine.act) {
@@ -245,8 +252,8 @@ describe('run flow', () => {
     expect(engine.stats.battlesWon).toBe(1);
     // One recovery that would help, then forms for two different heroes.
     expect(engine.rewardOffers).toHaveLength(3);
-    expect(engine.rewardOffers.slice(1)).toEqual(['form', 'form2']);
-    expect(engine.offeredForm('form')!.hero.id).not.toBe(engine.offeredForm('form2')!.hero.id);
+    expect(engine.rewardOffers.slice(1)).toEqual(['form', 'joined']);
+    expect(engine.offeredForm('form')!.hero.id).not.toBe(engine.offeredForm('joined')!.hero.id);
     engine.continueFromReward();
     expect(engine.screen).toBe('route');
     takeRoad(engine);
@@ -642,8 +649,8 @@ describe('hero abilities', () => {
     engine.tapUnit(engine.enemies[1].id);
     await castThen(engine, bodyguard.id);
 
-    // Threshold: half the Wolf's 12 Health before the hit.
-    wolf.status.stunBuildup = 3;
+    // Threshold: half the Wolf's Health before the hit, which Rebuke brings 3 closer.
+    wolf.status.stunBuildup = Math.ceil(wolf.maxHP / 2) - 3;
     engine.tapUnit(wolf.id);
     const heroHP = totalHP(engine.heroes);
     await castThen(engine, wolf.id, 'hero_duelist');
@@ -1130,7 +1137,7 @@ describe('the run', () => {
     const engine = setup();
     engine.act = 1;
     engine.path.push({ kind: 'elite', act: 1 });
-    for (let i = 0; i < 30; i++) expect(internals(engine).drawRoute()).not.toContain('elite');
+    for (let i = 0; i < 30; i++) expect(freshFork(engine)).not.toContain('elite');
     engine.act = 2;
     expect(ELITES_PER_ACT).toEqual([1, 2, 1]);
     const leads: string[] = [];
@@ -1144,7 +1151,7 @@ describe('the run', () => {
     expect(new Set(leads.slice(4, 7)).size).toBe(3);
   });
 
-  it('shows the fork past each road and keeps its word', () => {
+  it('shows every fork left in the act and keeps its word', () => {
     let kept = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const engine = new CombatEngine({ ...runRng(seed), delay: () => new Promise(() => {}) });
@@ -1153,12 +1160,13 @@ describe('the run', () => {
         const kind = engine.routeOffers[seed % engine.routeOffers.length];
         const promised = engine.routesAhead[kind];
         // The last fork of an act leads to its boss.
-        expect(!!promised, `${seed}`).toBe(engine.forksTaken + 1 < engine.forks);
-        if (kind === 'camp' || kind === 'event') expect(promised ?? []).not.toContain(kind);
+        expect(promised, `${seed}`).toHaveLength(engine.forks - engine.forksTaken - 1);
+        // Rest and events never follow themselves, unless only a battle is left beside an event.
+        if (kind === 'camp' || (kind === 'event' && promised![0]?.join() !== 'battle,event')) expect(promised![0] ?? []).not.toContain(kind);
         engine.chooseRoute(kind);
-        if (!promised) break;
+        if (!promised?.length) break;
         internals(engine).showRoute();
-        expect(engine.routeOffers).toEqual(promised);
+        expect(engine.routeOffers).toEqual(promised[0]);
         kept += 1;
       }
       const act = engine.path.filter((stop) => stop.act === 2);
@@ -1177,7 +1185,7 @@ describe('the run', () => {
     );
     for (const h of engine.heroes) h.sanity = 10;
     // Steady heroes and unique curios already taken: no event is worth the road.
-    for (let i = 0; i < 20; i++) expect(internals(engine).drawRoute()).not.toContain('event');
+    for (let i = 0; i < 20; i++) expect(freshFork(engine)).not.toContain('event');
     engine.heroes[0].sanity = 3;
     goTo(engine, 'event');
     expect(['font', 'altar', 'challenge', 'gate']).toContain(engine.eventId);
@@ -1477,7 +1485,7 @@ describe('spoils and curios', () => {
     expect(offered((e) => { e.heroes[0].sanity = 2; })[0]).toBe('salts');
     expect(offered((e) => { e.heroes[2].currentHP = 0; })[0]).toBe('dressing');
     // A party that lacks nothing is offered only forms.
-    expect(offered(() => {})).toEqual(['form', 'form2']);
+    expect(offered(() => {})).toEqual(['form', 'joined']);
   });
 
   it('restores only 3 Health with Field Dressing on a living hero', () => {

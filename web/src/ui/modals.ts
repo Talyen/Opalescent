@@ -23,6 +23,9 @@ import { setPaused } from './pause';
 import { openKeywords } from './guide';
 import { openSettings } from './settingsSheet';
 
+/** How many of an enemy's last turns Profile recalls. */
+const PAST_TURNS = 3;
+
 export interface ModalHooks {
   /** A modal opened or closed: the battle HUD hides or restores itself. */
   onLayoutChange: () => void;
@@ -51,9 +54,11 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     profileId = id;
     const st = statuses(u);
     const habit = u.targeting && HABIT[u.targeting];
+    // Only turns already taken, latest first. What comes next is never here.
+    const past = u.isHero ? [] : engine.pastMoves.filter((move) => move.foe === id).slice(-PAST_TURNS).reverse();
 
     const abilitiesHtml = u.abilities.length
-      ? `${st.length ? '<div class="sec-title">Abilities</div>' : ''}${u.abilities
+      ? `${st.length || past.length ? '<div class="sec-title">Abilities</div>' : ''}${u.abilities
           .map((a) => {
             const cd = cooldownOf(u, a.kind);
             const role = u.isHero ? '' : a.kind === 'basic' ? 'Basic' :
@@ -109,6 +114,8 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
                 .join('')}</div>`
             : ''
         }
+        ${past.length ? `<div class="sec-title">Past Turns</div><ul class="past-turns">${past.map(({ round, name, on }) =>
+          `<li><small>Round ${round}</small>${name}${on.length ? ` on ${on.length > 2 ? 'every hero' : on.join(' and ')}` : ''}</li>`).join('')}</ul>` : ''}
         ${abilitiesHtml}
       </div>
       <button type="button" class="sheet-close profile-close" aria-label="Close">×</button>`;

@@ -11,7 +11,6 @@ import { featuredHero } from './banners';
 import { type HeroId, MAIN_HERO, ROSTER, STARTER_ROSTER, SUMMONABLE } from './content';
 import { type Look, readLook } from './look';
 import { BURDENS, DEEPS, readDeeps, readWeights } from './deeps';
-import { ACT_BOSSES } from './enemies';
 import { CHEST_ITEMS, CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
@@ -34,6 +33,8 @@ export const CHARM_LEVEL = 2;
 /** The level and rank that widen a leader's offers. */
 const SCOUT_LEVEL = 4;
 const SEEKER_RANK = 3;
+const SCHOLAR_RANK = 4;
+const CHOOSER_RANK = 5;
 /** Past the last choice, levels are honors: a gilded portrait, then the title screen. */
 const GILDED_LEVEL = 6;
 const TITLE_LEVEL = 7;
@@ -67,8 +68,8 @@ export function rankGrowth(id: HeroId): Growth[] {
   return [
     { at: 2, name: ultimate.name, detail: ultimate.detail },
     { at: SEEKER_RANK, detail: 'As leader, choose from 1 more curio' },
-    { at: 4, detail: 'Health +1' },
-    { at: 5, detail: 'Battle Start: Gain 1 Block' },
+    { at: SCHOLAR_RANK, detail: 'As leader, spoils offer 1 more form' },
+    { at: CHOOSER_RANK, detail: `As leader, reroll ${id === 'hero_duelist' ? 'a second' : 'a'} curio offer each act` },
     { at: 6, detail: 'Boss Battle Start: Restore 1 Sanity' }
   ];
 }
@@ -619,8 +620,7 @@ export function heroBonuses(save: SaveState, id: HeroId) {
   const boss = [...steps.slice(EVERY_BATTLE_TIERS), ...(rank >= MAX_HERO_RANK ? ['sanity' as const] : [])];
   const weapon = (key: StartKey) => count(everyBattle, key);
   return {
-    maxHP: rank >= 4 ? 1 : 0,
-    block: weapon('block') + (rank >= 5 ? 1 : 0) + (charm?.block ?? 0),
+    block: weapon('block') + (charm?.block ?? 0),
     armor: weapon('armor') + (charm?.armor ?? 0),
     forge: weapon('forge') + (charm?.forge ?? 0),
     thorns: weapon('thorns') + (charm?.thorns ?? 0),
@@ -653,16 +653,15 @@ export function setTechnique(save: SaveState, id: HeroId, technique: Technique, 
 /** How much wider a hero makes the offers of a run they lead. */
 export const leaderReach = (save: SaveState, id: HeroId): Reach => ({
   recruits: heroLevel(save, id) >= SCOUT_LEVEL ? 1 : 0,
-  curios: heroRank(save, id) >= SEEKER_RANK ? 1 : 0
+  curios: heroRank(save, id) >= SEEKER_RANK ? 1 : 0,
+  forms: heroRank(save, id) >= SCHOLAR_RANK ? 1 : 0,
+  rerolls: heroRank(save, id) >= CHOOSER_RANK ? 1 : 0
 });
 
 export function applyHeroProgression(save: SaveState, hero: Combatant) {
   const id = hero.id as HeroId;
   if (!save.ownedHeroes.includes(id)) return;
-  const { maxHP, ...battleStart } = heroBonuses(save, id);
-  hero.maxHP += maxHP;
-  hero.currentHP += maxHP;
-  hero.battleStartBonus = battleStart;
+  hero.battleStartBonus = heroBonuses(save, id);
   hero.weaponTier = weaponTier(save, id);
   hero.charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   hero.gilded = isGilded(save, id) || undefined;
@@ -796,8 +795,10 @@ export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
 /** Paid once a day, for the first win. */
 export const DAILY_PRIZE = { tomes: 5, crests: 10 };
 
-/** The first full win leaves the Last Champion's sword on the road. It stops once its road is open. */
-export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(ACT_BOSSES.length), deeps: [...save.deepsOpen] });
+/** The act whose first clear leaves the Last Champion's sword on later runs, so a strong roster finds a harder road before it has outgrown the known one. */
+const BURDEN_AFTER = 2;
+/** It stops once its road is open. */
+export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(BURDEN_AFTER), deeps: [...save.deepsOpen] });
 
 /** Banks a finished run. Goals, boss chests and achievements wait to be claimed, and only a boss beaten this week for the first time pays Tomes, Ingots and Crests. */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {

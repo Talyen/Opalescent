@@ -109,6 +109,8 @@ export interface Ability {
   vfx: VFXStyle;
   accentHex: number;
   effects: AbilityEffect[];
+  /** What this run's spoils joined to it, kept when it takes another form. */
+  joined?: { line: string; effect: AbilityEffect };
 }
 
 /** Applied to a hero as each battle begins. Runs saved before Health and Sanity joined lack them. */
@@ -128,7 +130,7 @@ export interface BattleStartBonus {
 export type StartKey = 'block' | 'armor' | 'forge' | 'thorns' | 'heal' | 'sanity' | 'othersSanity';
 
 /** Extra choices a leader's level and rank add to a run's offers. */
-export interface Reach { recruits: number; curios: number }
+export interface Reach { recruits: number; curios: number; forms: number; rerolls: number }
 
 export interface LeaderTrait {
   id: string;
@@ -236,6 +238,8 @@ export interface TargetPreview {
   selfCost: number;
   /** Hits a weakness that would push this enemy back in the turn order. */
   delays: boolean;
+  /** The caster's Basic hits a weakness and charges their Ultimate. */
+  charges: boolean;
 }
 
 export interface FloatingTextSpec {
@@ -339,7 +343,9 @@ export type RewardId =
   | 'dressing'
   | 'tonic'
   | 'form'
-  | 'form2';
+  | 'form2'
+  | 'form3'
+  | 'joined';
 
 /** What one hero did over a run. */
 export interface Deeds { damage: number; healing: number; block: number }

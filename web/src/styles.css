@@ -811,6 +811,15 @@ button:focus-visible {
   box-shadow: 0 0 8px 1px color-mix(in srgb, var(--flame) 75%, transparent);
 }
 
+.card.gaining .clip::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 var(--from);
+  height: var(--gain);
+  background: color-mix(in srgb, var(--gold-light) 46%, transparent);
+  animation: breathe .85s infinite;
+}
+
 .card:not(.cooling) .charge {
   opacity: 0;
 }
@@ -1157,6 +1166,15 @@ button:focus-visible {
 }
 .anchor:has(.status-icon:is(:hover, :focus)) { z-index: 1; }
 
+.wbar .track .notches {
+  width: 100%;
+  --five: linear-gradient(90deg, transparent calc(100% - 1.5px), color-mix(in srgb, var(--ink-deep) 88%, transparent) 0);
+  background: var(--five) 0 0 / calc(500% / var(--max)) 100%;
+}
+.wbar .track .notches.fine {
+  background: var(--five) 0 0 / calc(500% / var(--max)) 100%, linear-gradient(90deg, transparent calc(100% - 1px), color-mix(in srgb, var(--ink-deep) 50%, transparent) 0) 0 0 / calc(100% / var(--max)) 100%;
+}
+
 .wbar .track .p {
   background: var(--text);
   animation: breathe .85s infinite;
@@ -1339,6 +1357,9 @@ button:focus-visible {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--gold-base) 35%, transparent) transparent;
 }
+
+.past-turns { margin: 0 0 12px; padding: 0; list-style: none; font-size: var(--fs-md); line-height: 1.4; color: var(--text); }
+.past-turns small { display: inline-block; min-width: 88px; font-size: var(--fs-body); color: var(--text-2); }
 
 .profile-ab {
   display: grid;
@@ -2044,6 +2065,11 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 
 .path-marks i.fell { color: var(--foe-bright); }
 .path-marks i.left { color: var(--gold-light); }
+/* A fork still to come holds both its roads. */
+.path-marks i.fork { height: auto; align-content: center; gap: 2px; color: var(--text-muted); }
+.path-marks i.fork span { display: grid; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .9)); }
+.path-marks i.fork .elite { color: var(--gold-light); }
+.path-marks i.fork .camp { color: var(--copper); }
 /* Roads not yet chosen stay quiet until the party walks them. */
 .path-marks i.unknown:not(.done, .here, .fell, .left) { opacity: .8; }
 .path-marks .act-numeral {
@@ -2095,6 +2121,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .road-head .act-numeral { display: none; }
 .road-head .path-marks { pointer-events: auto; }
 .road-head .path-marks svg { width: 30px; height: 30px; }
+.road-head .path-marks .fork svg { width: 24px; height: 24px; }
 
 .offer-row {
   position: relative;

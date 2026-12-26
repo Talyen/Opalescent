@@ -41,6 +41,18 @@ function stopLine(stop: RunStop) {
   return `- ${STOPS[stop.kind]}${fight}${notes.length ? `. ${notes.join(', ')}` : ''}`;
 }
 
+/** Today's Road in a few lines to send to a friend: how it went, never what waits on it. */
+export function dailyResult(engine: CombatEngine): string {
+  const fights = engine.path.flatMap((stop) => stop.rounds ? [stop.rounds] : []);
+  const rounds = plural(engine.stats.totalRounds, 'round');
+  return [
+    `Opalescent Daily Challenge, ${engine.daily}`,
+    engine.screen === 'victory' ? `Won in ${rounds}` : `${OUTCOMES[engine.screen as keyof typeof OUTCOMES] ?? 'Unfinished'} after ${plural(engine.stats.battlesWon, 'battle')} won`,
+    ...(fights.length ? [`Rounds per battle: ${fights.join(', ')}`] : []),
+    `Standing: ${engine.heroes.filter((h) => h.currentHP > 0).length} of ${engine.heroes.length}`
+  ].join('\n');
+}
+
 export function runReport(engine: CombatEngine, build: string): string {
   const { stats } = engine;
   const outcome = OUTCOMES[engine.screen as keyof typeof OUTCOMES] ?? 'Unfinished';

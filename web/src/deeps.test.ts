@@ -24,10 +24,12 @@ function at(setup: Partial<TestSetup>, ways: Ways, delay = never) {
 const ultimate = (engine: CombatEngine, i = 0) => engine.heroes[i].abilities.find((a) => a.kind === 'ultimate')!;
 
 describe('the burden', () => {
-  it('waits for a first full win, and stops once its road is open', () => {
+  it('waits until Act II has been cleared, before a first full win', () => {
     const save = defaultSave();
     expect(openWays(save)).toEqual({ burden: false, deeps: [] });
-    save.clearedActs = [1, 2, 3];
+    save.clearedActs = [1];
+    expect(openWays(save).burden).toBe(false);
+    save.clearedActs = [1, 2];
     expect(openWays(save).burden).toBe(true);
   });
 

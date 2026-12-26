@@ -128,8 +128,10 @@
   /* Their abilities take the foot of the card, so a recruit is seen from nearer. */
   .screen.shrine[data-scene="field"]:not(.resolved) {
     .offer .offer-figure, .offer:nth-child(even) .offer-figure, .offer.sel .offer-figure { transform: none; }
-    .offer-figure { overflow: hidden; mask-image: linear-gradient(black 78%, transparent); }
-    .hero-frame > img { --body: 205cqh; top: calc(6cqh + var(--body) * (1 + var(--dy))); }
+    .offer-figure { inset: -34px 0 -18px; overflow: hidden; mask-image: linear-gradient(black 72%, transparent 96%); }
+    .offer:not(.sel, :hover) .offer-figure { filter: brightness(.6) saturate(.85); }
+    .hero-frame > img { --body: 185cqh; top: calc(12cqh + var(--body) * (1 + var(--dy))); transform-origin: 50% 20%; transition: transform .34s var(--ease); }
+    .offer.sel .hero-frame > img { transform: scale(1.12); }
   }
   .screen.shrine[data-scene="spoils"] {
     .key { filter: brightness(.6); }
@@ -260,7 +262,9 @@
     .offer-text .leader-kit img { display: none; }
     .offer-text .leader-kit li > div { width: 100%; text-align: center; }
     .offer-face { min-height: 92px; margin-top: 0; }
-    .hero-frame > img { --body: 330cqh; }
+    .offer-figure { inset: 0; }
+    .hero-frame > img { --body: 330cqh; top: calc(6cqh + var(--body) * (1 + var(--dy))); }
+    .offer.sel .hero-frame > img { transform: none; }
   }
   .screen.shrine {
     --dock: 94px;
@@ -308,7 +312,6 @@
 /* ---------- Taller windows: the same page, with its choices stacked ---------- */
 @media (min-aspect-ratio: 5/4) and (max-width: 760px) {
   .screen.shrine[data-scene="field"]:not(.resolved) {
-    .offer-effect > .tip-line { display: none; }
     .offer-face { min-height: 64px; }
     .hero-frame > img { --body: 420cqh; }
   }

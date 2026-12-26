@@ -154,8 +154,7 @@ export class BattleStage {
     return this.fixedBackdrop ?? (road ? EMBER_ROADS[road.id].art : daily ? dailyPlan(daily).art : deep ? DEEPS[deep].art : null) ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
   }
 
-  private async changeBackdrop() {
-    const path = this.pickBackdrop();
+  private async changeBackdrop(path = this.pickBackdrop()) {
     if (path === this.pendingBackdrop) return;
     this.pendingBackdrop = path === this.backdropPath ? null : path;
     if (!this.pendingBackdrop) return;
@@ -485,6 +484,11 @@ export class BattleStage {
     this.backdropRoad = road;
     this.backdropEnemies = roster;
     if (!isBattle) return;
+    // A battle taken up again stands where it was left.
+    const { ground } = this.engine;
+    const here = this.pendingBackdrop ?? this.backdropPath;
+    if (!ground) this.engine.setGround(here);
+    else if (ground !== here && !this.fixedBackdrop && BATTLE_BACKGROUNDS.includes(ground)) void this.changeBackdrop(ground);
 
     const all = this.engine.allUnits;
     const missing = all.some((u) => !Assets.cache.has(battleArt(u.spritePath)));

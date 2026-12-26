@@ -8,7 +8,7 @@ import { activeResonances, resonanceCompletedBy, rewardById } from './rewards';
 import { seededRng } from './rng';
 import { bankSanctum, FRESH_CRESTS, MEDAL_CRESTS, readSanctum, sanctumMedal, sanctumOpen, sanctumStages } from './sanctum';
 import { storyFor, storyIds } from './stories';
-import { applyTechnique, inSecondForm, TECHNIQUES } from './techniques';
+import { applyTechnique, inSecondForm, joinAbility, JOINS, TECHNIQUES } from './techniques';
 import { TRIAL_LINES, trialPlan } from './trial';
 import { Voices } from './voices';
 
@@ -115,18 +115,47 @@ describe('combat depth & timeline mechanics', () => {
     expect(delayedQueue(['h', 'a'], new Set(['a']))).toEqual({ queue: ['h', 'a'], moved: [] });
   });
 
-  it('teaches a second form for the rest of the run, until there is none left to learn', () => {
+  it('teaches a second form for the rest of the run, then what builds on the party', () => {
     const engine = new CombatEngine({ rng: seededRng(4) });
     engine.startWithParty('battle', 1);
     engine.jumpTo('spoils');
-    const { hero, technique } = engine.offeredForm('form')!;
+    const { hero, kind } = engine.offeredForm('form')!;
+    const technique = TECHNIQUES[hero.id as HeroId].find((t) => t.kind === kind)!;
     engine.chooseReward('form');
     expect(inSecondForm(hero, technique)).toBe(true);
     expect(engine.choiceResult).toBe('Form Learned');
     for (const h of engine.heroes) for (const t of TECHNIQUES[h.id as HeroId]) applyTechnique(h, t);
     for (const h of engine.heroes) { h.currentHP = 1; h.sanity = 2; }
     engine.jumpTo('spoils');
-    expect([...engine.rewardOffers].sort()).toEqual(['dressing', 'salts', 'tonic']);
+    expect([...engine.rewardOffers].sort()).toEqual(['dressing', 'joined', 'tonic']);
+    const joined = engine.offeredForm('joined')!;
+    expect(joined.builds).toBeTruthy();
+    engine.chooseReward('joined');
+    const ability = joined.hero.abilities.find((a) => a.kind === joined.kind)!;
+    expect(ability.description).toContain(ability.joined!.line);
+    // Every join fits a tooltip beneath either form of its ability.
+    for (const id of ROSTER) for (const join of JOINS[id]) for (const second of [false, true]) {
+      const h = makeHero(id, 0);
+      if (second) for (const t of TECHNIQUES[id]) applyTechnique(h, t);
+      const own = h.abilities.find((a) => a.kind === join.kind)!;
+      joinAbility(h, join);
+      expect(own.description.split('\n').length, `${id} ${join.name}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('charges an Ultimate once when a Basic finds a weakness still unspent this round', async () => {
+    const engine = new CombatEngine({ rng: seededRng(4) });
+    engine.startWithParty('battle', 1);
+    while (engine.activeHero?.id !== 'hero_bodyguard') await engine.confirmSelectedAbility();
+    const rook = engine.activeHero!;
+    rook.ultimateCooldown = 3;
+    for (const e of engine.enemies) e.familyTrait = ENEMY_FAMILIES.silent_court;
+    engine.selectAbility('basic', false);
+    const target = [...engine.highlightedTargetIds][0];
+    expect(engine.targetPreviews.get(rook.id)?.charges).toBe(true);
+    // A preview changes nothing.
+    expect(rook.ultimateCooldown).toBe(3);
+    expect(engine.weaknessSpent(target)).toBe(false);
   });
 
   it('gives every hero a Tier-1 signature weapon passive and 15 handcrafted charms', () => {

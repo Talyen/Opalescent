@@ -92,7 +92,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     if (!wasOn) cardTip.classList.add('snap');
     cardTip.style.setProperty('--anchor', `${centerX}px`);
     // The words lean away from the side this ability is aimed at, so every target stays in view.
-    cardTip.dataset.lean = a.targetScope === 'self' ? '' : a.targetScope.includes('Enem') ? 'left' : 'right';
+    cardTip.dataset.lean = a.targetScope === 'self' || a.targetScope.includes('Enem') ? 'left' : 'right';
     cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
     if (!wasOn) {
       void cardTip.offsetWidth;
@@ -204,6 +204,13 @@ export function createActionBar({ engine, gate }: UiContext) {
           if (swappedHero) c.charge.classList.add('snap');
           c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
           c.el.classList.toggle('cooling', cd > 0);
+          // The selected Basic would find a weakness, so the next turn of charge glows where it will land.
+          const gains = c.kind === 'ultimate' && cd > 0 && player && !!engine.targetPreviews.get(hero.id)?.charges;
+          c.el.classList.toggle('gaining', gains);
+          if (gains) {
+            c.charge.parentElement!.style.setProperty('--from', `${(1 - cd / max) * 100}%`);
+            c.charge.parentElement!.style.setProperty('--gain', `${100 / max}%`);
+          }
           if (swappedHero) {
             void c.charge.offsetWidth;
             c.charge.classList.remove('snap');
