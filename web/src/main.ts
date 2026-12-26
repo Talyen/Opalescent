@@ -81,6 +81,7 @@ async function bootstrap() {
     engine.ownedRoster = [...save.ownedHeroes];
     engine.heroModifier = (hero) => applyHeroProgression(save, hero);
     engine.leaderReach = (id) => leaderReach(save, id);
+    engine.bonds = () => save.bonds;
     engine.closedOffers = () => closedOffers(save);
     engine.openWays = () => openWays(save);
     syncClaims(save);

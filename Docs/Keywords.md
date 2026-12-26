@@ -49,6 +49,18 @@ These follow Alchemy's `Docs/GAME_RULES.md`. Use them when wiring a stub into `e
 - **Thorns** fire once at the end of a damaging attack that landed at least one hit, even if Block or Armor absorbed it, spending every stack. Each struck hero's Thorns answer separately. A parried attack lands no hit, so Thorns don't fire.
 - **Damage types.** Every damaging effect should eventually name a type. Burn, Poison, Bleed, Freeze and Stun are damage types that also apply their status. Archery rolls its type per attack.
 
+## Rules words
+
+Five words describe what an ability does to the turn order or to a status. They share one pale gold, are defined on Keywords and always use the same form.
+
+| Word | Meaning |
+| --- | --- |
+| Detonate | Deals all the damage a status had left at once and clears it |
+| Hasten | Moves someone up the turn order, one combatant for each step |
+| Delay | Moves someone back in the turn order, one combatant for each step |
+| Follow-up | An extra hit from an ally that spends no turn |
+| Resonance | The effect two curios of one family awaken for the rest of the run |
+
 ## Adding or changing a keyword
 
 1. Add or change the row in `keywords.ts`, and its words in `KEYWORD_WORDS`. Keep the Alchemy keywords in step with Alchemy's `src/lib/game-data/keywords.ts` and `src/lib/keyword-text.ts`.

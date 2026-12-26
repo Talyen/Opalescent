@@ -20,6 +20,7 @@ import { sanctumStages, type SanctumPlan, type SanctumRuleId } from './sanctum';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
 import { type Speech, Voices } from './voices';
+import { type BondRecord, deepen } from './bonds';
 import { KEYWORDS } from './keywords';
 import { actName } from './numerals';
 import { pixi } from './palette';
@@ -183,6 +184,7 @@ export function actStopCount(act: number): number {
 /** Stop kinds a fork can offer, with their draw weights. */
 export type RouteKind = 'battle' | 'elite' | 'event' | 'camp';
 const ROUTE_WEIGHTS: Readonly<Record<RouteKind, number>> = { battle: 3, elite: 1.5, event: 2, camp: 1 };
+const inRouteOrder = (kinds: readonly RouteKind[]) => (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => kinds.includes(k));
 /** Forks offer this many roads. */
 const ROUTE_CHOICES = 2;
 /** Events in the order the stream draws them. */
@@ -379,6 +381,8 @@ export class CombatEngine {
   leaderReach?: (id: HeroId) => Reach;
   reach: Reach = NO_REACH;
   /** Curios and events not opened yet, asked as a run begins and fixed for the whole run. */
+  /** Act bosses each bonded pair has beaten together, so Camp speaks the right line. */
+  bonds?: () => BondRecord;
   closedOffers?: () => readonly (RewardId | EventId | DeepId)[];
   closed: readonly (RewardId | EventId | DeepId)[] = [];
   /** What past runs add to the road, asked as a run begins and fixed for the whole run. */
@@ -416,6 +420,10 @@ export class CombatEngine {
   heroOffers: HeroId[] = [];
   /** Roads offered at a fork. */
   routeOffers: RouteKind[] = [];
+  /** What waits at the fork past each road on offer. The road taken keeps its promise. */
+  routesAhead: Partial<Record<RouteKind, RouteKind[]>> = {};
+  /** The roads promised for the next fork, when the last one showed them. */
+  private promised: RouteKind[] | null = null;
   /** The event at the current event stop. */
   eventId: EventId = 'reliquary';
   /** Saint's Knucklebone: whether it has spared a hero this battle. */
@@ -434,6 +442,9 @@ export class CombatEngine {
   activeUnitId: string | null = null;
   selectedAbilityKind: AbilityKind = 'basic';
   selectedTargetId: string | null = null;
+  /** Another hero's ready Ultimate, chosen in place of the active hero's ability. Read `caster` instead. */
+  private armedId: string | null = null;
+  private targetBeforeArming: string | null = null;
   inspectedUnitId: string | null = null;
   activeActionActorId: string | null = null;
   activeActionTargetIds: string[] = [];
@@ -633,10 +644,19 @@ export class CombatEngine {
     return this.heroes.find((h) => h.id === this.activeUnitId && h.currentHP > 0) ?? null;
   }
 
+  /** The hero whose Ultimate is armed on another hero's turn. */
+  get armedHero(): Combatant | null {
+    return this.armedId && this.canInterruptUltimate(this.armedId) ? this.heroes.find((h) => h.id === this.armedId) ?? null : null;
+  }
+
+  /** Who will act when the player confirms: the active hero, or whoever has an Ultimate armed. */
+  get caster(): Combatant | null {
+    return this.armedHero ?? this.activeHero;
+  }
+
   get selectedAbility(): Ability | null {
-    const hero = this.activeHero;
-    if (!hero) return null;
-    return hero.abilities.find((a) => a.kind === this.selectedAbilityKind) ?? null;
+    const kind = this.armedHero ? 'ultimate' : this.selectedAbilityKind;
+    return this.caster?.abilities.find((a) => a.kind === kind) ?? null;
   }
 
   // A reaction changes the performer, but the enemy still owns the turn.
@@ -680,7 +700,7 @@ export class CombatEngine {
     const ability = this.selectedAbility;
     if (!ability) return new Set();
     switch (ability.targetScope) {
-      case 'self': return new Set(this.activeHero ? [this.activeHero.id] : []);
+      case 'self': return new Set(this.caster ? [this.caster.id] : []);
       case 'singleEnemy': {
         const cur = this.enemies.find((e) => e.id === this.selectedTargetId && e.currentHP > 0);
         if (cur) return new Set([cur.id]);
@@ -735,8 +755,8 @@ export class CombatEngine {
 
   private previewFor(targets: string[], primary: string | null): Map<string, TargetPreview> {
     const map = new Map<string, TargetPreview>();
-    if (!this.isPlayerTurn || !this.activeHero || !this.selectedAbility) return map;
-    const ability = this.selectedAbility;
+    const { caster: acting, selectedAbility: ability } = this;
+    if (!this.isPlayerTurn || !acting || !ability) return map;
     const sandbox: Resolution = {
       heroes: this.heroes.map(sandboxed),
       enemies: this.enemies.map(sandboxed),
@@ -744,7 +764,7 @@ export class CombatEngine {
       damageDealt: 0,
       bossPhaseShift: false
     };
-    const caster = sandbox.heroes.find((h) => h.id === this.activeHero!.id)!;
+    const caster = sandbox.heroes.find((h) => h.id === acting.id)!;
     this.applyAbility(sandbox, caster, ability, targets, primary);
 
     const before = new Map(this.allUnits.map((u) => [u.id, u]));
@@ -817,7 +837,7 @@ export class CombatEngine {
     const leader = this.heroes.find((h) => h.id === this.leaderId && h.currentHP > 0);
     if (leader) {
       if (this.leaderId === 'hero_bodyguard') {
-        for (const h of this.heroes) if (h.currentHP > 0) h.shield += 1;
+        for (const h of this.heroes) if (h.currentHP > 0) h.shield += h === leader ? 2 : 1;
       } else if (this.leaderId === 'hero_ysabel') {
         for (const h of this.heroes) if (h.currentHP > 0) h.status.thorns += 1;
       } else if (this.leaderId === 'hero_flora') {
@@ -1014,7 +1034,10 @@ export class CombatEngine {
       this.stats.battlesWon = act * 4;
       this.stats.playedMs = act * 12 * 60_000;
       this.path.push({ kind: 'skirmish', act: 1 }, { kind: stop === 'victory' ? 'boss' : 'battle', act });
-      if (stop === 'defeat') for (const h of this.heroes) h.currentHP = 0;
+      if (stop === 'defeat') {
+        for (const h of this.heroes) h.currentHP = 0;
+        this.stats.lastFall = { name: this.heroes.at(-1)!.name, round: 6, cause: KEYWORDS.burn.label };
+      }
       this.screen = stop;
       this.emit();
     } else this.jumpTo(stop);
@@ -1082,6 +1105,7 @@ export class CombatEngine {
       path: this.path,
       forksTaken: this.forksTaken,
       visited: [...this.visited],
+      promised: this.promised,
       packsMet: this.packsMet,
       curios: this.curios,
       reach: this.reach,
@@ -1126,6 +1150,7 @@ export class CombatEngine {
     this.path = saved.path;
     this.forksTaken = saved.forksTaken;
     this.visited = new Set(saved.visited);
+    this.promised = saved.promised ?? null;
     this.packsMet = saved.packsMet;
     this.curios = saved.curios.map(currentCurio);
     this.reach = saved.reach;
@@ -1178,7 +1203,10 @@ export class CombatEngine {
     this.rewardOffers = [];
     this.heroOffers = [];
     this.routeOffers = [];
+    this.routesAhead = {};
+    this.promised = null;
     this.activeUnitId = null;
+    this.armedId = null;
     this.latestAnimationEvent = null;
     this.stats = {
       // Each battle counts its first round.
@@ -1197,6 +1225,7 @@ export class CombatEngine {
     this.runGeneration += 1;
     this.isBusy = false;
     this.activeUnitId = null;
+    this.armedId = null;
     this.activeActionActorId = null;
     this.activeActionTargetIds = [];
     this.activeUltimateBanner = null;
@@ -1220,6 +1249,7 @@ export class CombatEngine {
     this.activeActionTargetIds = [];
     this.isBusy = false;
     this.activeUnitId = null;
+    this.armedId = null;
     this.takenOffer = null;
     this.choiceResult = null;
   }
@@ -1241,7 +1271,7 @@ export class CombatEngine {
       return;
     }
     if (kind === 'camp') {
-      this.speech = this.voices.speakPair(this.heroes);
+      this.speech = this.voices.speakPair(this.heroes, this.bonds?.());
       this.screen = 'camp';
       this.emit();
       return;
@@ -1301,6 +1331,11 @@ export class CombatEngine {
     return (packs.indexOf(pack) + 0.5) / packs.length;
   }
 
+  /** Remembers who fell last and to what, after the fact, so a defeat can say how it came. */
+  private noteFall(unit: Combatant, cause: string) {
+    if (unit.isHero && unit.currentHP <= 0) this.stats.lastFall = { name: unit.name, round: this.roundNumber, cause };
+  }
+
   /** Notes how a battle went on its stop, for the run report. */
   private recordBattle() {
     const stop = this.currentStop;
@@ -1324,7 +1359,10 @@ export class CombatEngine {
     }
     const kind = this.currentStop.kind;
     if (kind === 'boss') {
-      if (!this.stats.bossesDefeated.includes(this.act)) this.stats.bossesDefeated.push(this.act);
+      if (!this.stats.bossesDefeated.includes(this.act)) {
+        this.stats.bossesDefeated.push(this.act);
+        this.stats.bonds = deepen(this.stats.bonds ?? {}, this.heroes.map((h) => h.id));
+      }
       if (this.deep) this.stats.deepsCleared = [...new Set([...(this.stats.deepsCleared ?? []), this.deep])];
       // The road opens with the boss's fall, whatever happens before the burden is laid down.
       const carried = this.bearer?.burden;
@@ -1528,7 +1566,12 @@ export class CombatEngine {
 
   private showRoute() {
     this.clearScreen();
-    this.routeOffers = this.fixed.roads ?? this.drawRoute();
+    this.routeOffers = this.fixed.roads ?? this.keepPromise() ?? this.drawRoute();
+    this.promised = null;
+    // Past the last fork waits the boss, which the path already shows.
+    this.routesAhead = this.forksTaken + 1 < this.forks
+      ? Object.fromEntries(this.routeOffers.map((kind) => [kind, this.drawRoute(kind)]))
+      : {};
     this.screen = 'route';
     this.emit();
   }
@@ -1551,31 +1594,40 @@ export class CombatEngine {
     return w;
   }
 
-  /** Two different roads, weighted toward battles. One Camp an act at most. */
-  private drawRoute(): RouteKind[] {
-    const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length;
+  /** The roads the last fork showed. An event no longer worth meeting gives way to a road that is still open. */
+  private keepPromise(): RouteKind[] | null {
+    if (!this.promised?.includes('event') || this.eventsWorthTaking().length) return this.promised;
+    const kept: RouteKind[] = this.promised.filter((kind) => kind !== 'event');
+    const [other] = this.drawRoute().filter((kind) => !kept.includes(kind));
+    return inRouteOrder([...kept, other ?? 'battle']);
+  }
+
+  /** Two different roads, weighted toward battles. One Camp an act at most. `after` looks past a road not yet taken. */
+  private drawRoute(after?: RouteKind): RouteKind[] {
+    const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length + (after === kind ? 1 : 0);
     const open: Record<RouteKind, boolean> = {
       battle: true,
       elite: inAct('elite') < ELITES_PER_ACT[this.act - 1],
-      event: this.eventsWorthTaking().length > 0,
+      event: this.eventsWorthTaking().length > (after === 'event' ? 1 : 0),
       camp: inAct('camp') === 0
     };
     const weights = this.routeWeights();
     let pool = (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => open[k]);
     // Rest and events never follow themselves, so an act cannot be walked past without a fight.
-    const last = this.currentStop.kind;
+    const last = after ?? this.currentStop.kind;
     const varied = pool.filter((k) => k !== last || (k !== 'event' && k !== 'camp'));
     if (varied.length >= ROUTE_CHOICES) pool = varied;
     const picks: RouteKind[] = [];
     while (picks.length < ROUTE_CHOICES && pool.length > 0) picks.push(drawWeighted(pool, (kind) => weights[kind], this.packRng));
     // Fixed order keeps each road in the same place on every fork.
-    return (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => picks.includes(k));
+    return inRouteOrder(picks);
   }
 
   /** Only the Elite road strains the party before combat. */
   chooseRoute(kind: RouteKind) {
     if (this.screen !== 'route' || !this.routeOffers.includes(kind)) return;
     this.forksTaken += 1;
+    this.promised = this.routesAhead[kind] ?? null;
     if (kind === 'elite') for (const h of this.heroes) h.sanity = sanityAfterOffer(h, kind);
     this.enterStop(kind);
   }
@@ -1839,8 +1891,11 @@ export class CombatEngine {
     if (kind === 'skill' && this.activeHero.skillCooldown > 0) return;
     if (kind === 'ultimate' && this.activeHero.ultimateCooldown > 0) return;
 
+    // Coming back from an armed Ultimate only puts it down. It never casts.
+    const wasArmed = this.disarm();
     if (this.selectedAbilityKind === kind) {
-      if (confirmIfAlreadySelected) {
+      if (wasArmed) this.emit();
+      else if (confirmIfAlreadySelected) {
         void this.confirmSelectedAbility();
       }
       return;
@@ -1849,6 +1904,25 @@ export class CombatEngine {
     this.inspectedUnitId = null;
     this.autoSelectDefaultTarget(this.activeHero, kind);
     this.emit();
+  }
+
+  /** Chooses another hero's ready Ultimate. It previews and confirms like any ability, and leaves the active hero's turn unspent. */
+  armUltimate(heroId: string) {
+    if (this.armedId === heroId || !this.canInterruptUltimate(heroId)) return;
+    if (!this.armedId) this.targetBeforeArming = this.selectedTargetId;
+    this.armedId = heroId;
+    this.inspectedUnitId = null;
+    this.autoSelectDefaultTarget(this.armedHero!, 'ultimate');
+    this.emit();
+  }
+
+  /** Puts an armed Ultimate down and returns to the active hero's own choice. */
+  private disarm(): boolean {
+    if (!this.armedId) return false;
+    this.armedId = null;
+    this.selectedTargetId = this.targetBeforeArming;
+    if (this.activeHero) this.autoSelectDefaultTarget(this.activeHero, this.selectedAbilityKind);
+    return true;
   }
 
   inspectUnit(id: string | null) {
@@ -1866,6 +1940,17 @@ export class CombatEngine {
         : scope === 'singleAlly'
           ? this.heroes.filter((h) => h.currentHP > 0)
           : [];
+    // An armed Ultimate has no single target, so the step goes to the next hero with one ready.
+    if (this.armedId && !pool.length) {
+      const ready = this.interruptReadyHeroes;
+      const at = ready.findIndex((h) => h.id === this.armedId);
+      const next = ready[(at + delta + ready.length) % ready.length];
+      if (next && next.id !== this.armedId) {
+        sound.playTargetTick();
+        this.armUltimate(next.id);
+      }
+      return;
+    }
     if (pool.length <= 1) return;
     // Step from the target on show, which can differ from a stale selection.
     const shown = [...this.highlightedTargetIds][0] ?? this.selectedTargetId;
@@ -2091,6 +2176,7 @@ export class CombatEngine {
 
     const nextId = this.turnQueue.shift() ?? null;
     this.activeUnitId = nextId;
+    this.armedId = null;
     if (!nextId) return;
 
     const unit = this.unitById(nextId);
@@ -2163,6 +2249,7 @@ export class CombatEngine {
       const tick = tickDot(dot, stacks);
       unit.status[dot] = tick.remaining;
       this.dealDirect(ctx, unit, tick.damage);
+      this.noteFall(unit, KEYWORDS[dot].label);
       hurt = true;
       // Flora's Pyre charges faster when enemy Burn ticks, and Tier 1 Candelabrum restores 1 Sanity once per round.
       if (!unit.isHero && dot === 'burn' && tick.damage > 0) {
@@ -2241,10 +2328,11 @@ export class CombatEngine {
     return { id: this.animCounter++, ...ev, floatingTexts: ctx.floats, bossPhaseShift: ctx.bossPhaseShift };
   }
 
+  /** Casts what is selected. An Ultimate armed on another hero's turn leaves that turn to be played. */
   async confirmSelectedAbility() {
-    if (!this.isPlayerTurn || !this.activeHero || !this.selectedAbility) return;
-    const hero = this.activeHero;
-    const ability = this.selectedAbility;
+    const { caster: hero, selectedAbility: ability } = this;
+    if (!this.isPlayerTurn || !hero || !ability) return;
+    const offTurn = hero.id !== this.activeUnitId;
     if (ability.kind === 'skill' && hero.skillCooldown > 0) return;
     if (ability.kind === 'ultimate' && hero.ultimateCooldown > 0) return;
 
@@ -2307,88 +2395,16 @@ export class CombatEngine {
     if (!(await this.wait(duration ?? (ability.kind === 'ultimate' ? 980 : 740), gen))) return;
 
     if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
-    this.isBusy = false;
-    await this.advanceToNextTurn(gen);
-  }
-
-  /**
-   * Unleashes another hero's ready Ultimate immediately during the player's turn
-   * without consuming the active hero's turn.
-   */
-  async castInterruptUltimate(heroId: string) {
-    if (!this.canInterruptUltimate(heroId)) return;
-    const hero = this.heroes.find((h) => h.id === heroId);
-    const ability = hero?.abilities.find((a) => a.kind === 'ultimate');
-    if (!hero || !ability) return;
-
-    const targetIds =
-      ability.targetScope === 'allEnemies'
-        ? this.enemies.filter((e) => e.currentHP > 0).map((e) => e.id)
-        : ability.targetScope === 'allAllies'
-          ? this.heroes.filter((h) => h.currentHP > 0).map((h) => h.id)
-          : ability.targetScope === 'self'
-            ? [hero.id]
-            : ability.targetScope === 'singleAlly'
-              ? [this.heroes.filter((h) => h.currentHP > 0).sort((a, b) => a.currentHP / a.maxHP - b.currentHP / b.maxHP)[0]?.id].filter((x): x is string => Boolean(x))
-              : [this.enemies.find((e) => e.currentHP > 0)?.id].filter((x): x is string => Boolean(x));
-    if (targetIds.length === 0) return;
-
-    const gen = this.runGeneration;
-    this.isBusy = true;
-    this.inspectedUnitId = null;
-    this.activeActionActorId = hero.id;
-    this.activeActionTargetIds = [...targetIds];
-    hero.ultimateCooldown = ability.cooldownTurns ?? 4;
-    const morrow = this.heroes.find((h) => h.id === 'hero_morrow' && h.id !== hero.id && h.currentHP > 0);
-    if (morrow) this.chargeUltimate(morrow, 1);
-    this.emit();
-
-    if (hero.ultimateArtPath) {
-      sound.playUltimateCutIn();
-      this.activeUltimateBanner = {
-        heroName: hero.name,
-        abilityName: ability.name,
-        artPath: hero.ultimateArtPath,
-        accentHex: ability.accentHex
-      };
-      this.emit();
-      if (!(await this.wait(1250, gen))) return;
-      this.activeUltimateBanner = null;
-      this.emit();
-    }
-
-    const ctx = this.liveResolution();
-    this.applyAbility(ctx, hero, ability, targetIds, targetIds[0] ?? null);
-    const event = this.commit(ctx, {
-      actorId: hero.id,
-      targetIds,
-      vfx: ability.vfx,
-      impact: impactOf(ability, true),
-      isUltimate: true,
-      screenShake: 14
-    });
-    this.latestAnimationEvent = event;
-    this.emit();
-
-    if (!(await this.wait(980, gen))) return;
-    if (!(await this.finishAction(event, gen)) || gen !== this.runGeneration) return;
-
-    if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
-
-    if (this.enemies.every((e) => e.currentHP <= 0)) {
-      if (!(await this.wait(1000, gen))) return;
+    if (offTurn && this.enemies.some((e) => e.currentHP > 0)) {
+      if (this.fallsUnanswered && !(await this.answerFalls(gen))) return;
       this.isBusy = false;
-      this.stats.battlesWon += 1;
-      this.recordBattle();
-      this.afterBattle();
+      this.disarm();
+      this.emit();
       return;
     }
-
     this.isBusy = false;
-    if (this.activeHero) {
-      this.autoSelectDefaultTarget(this.activeHero, this.selectedAbilityKind ?? 'basic');
-    }
-    this.emit();
+    this.disarm();
+    await this.advanceToNextTurn(gen);
   }
 
   private async finishAction(event: BattleAnimationEvent, gen: number) {
@@ -2527,6 +2543,11 @@ export class CombatEngine {
     if (healed <= 0) return;
     h.currentHP += healed;
     ctx.floats.push({ targetId: h.id, text: `+${healed}`, colorHex: pixi('floatHeal'), isLarge: false });
+  }
+
+  /** Whether this enemy's weakness has already delayed it this round. */
+  weaknessSpent(id: string): boolean {
+    return this.roundFlags.has(`weak_${id}`);
   }
 
   /**
@@ -2727,7 +2748,7 @@ export class CombatEngine {
           if (ctx.heroes === this.heroes) {
             for (const ally of recipients(eff.target)) {
               this.shiftTurn(ally.id, -eff.steps);
-              ctx.floats.push({ targetId: ally.id, text: 'Haste', colorHex: pixi('floatHeal'), isLarge: false });
+              ctx.floats.push({ targetId: ally.id, text: 'Hastened', colorHex: pixi('floatHeal'), isLarge: false });
             }
           }
           break;
@@ -2882,6 +2903,7 @@ export class CombatEngine {
         }
         struck.push(h);
       }
+      for (const h of struck) this.noteFall(h, `${ability.name} from ${enemy.name.replace(/^The /, 'the ')}`);
       const fallen = struck.filter((h) => h.currentHP <= 0).length;
       if (fallen) this.react('fallen', aliveHeroes);
       for (const h of aliveHeroes) {

@@ -30,7 +30,8 @@ export function createActionBar({ engine, gate }: UiContext) {
   interruptRow.setAttribute('aria-label', 'Ready Ultimates');
   actionBar.append(cardTip, cardRow, interruptRow);
 
-  let hoveredCardKind: AbilityKind | null = null;
+  /** What the tooltip is for: one of the active hero's medallions, or the id of a hero with an Ultimate ready. */
+  let hoveredCardKind: string | null = null;
   let tipCloseTimer = 0;
   let lastActive: string | null = null;
   const cdMax = new Map<string, number>();
@@ -49,12 +50,13 @@ export function createActionBar({ engine, gate }: UiContext) {
   };
 
   const pulseSelected = () => {
-    const kind = engine.selectedAbilityKind;
-    const cardRef = kind ? cards.find((x) => x.kind === kind) : null;
-    if (cardRef) castPulse(cardRef.el);
+    const chosen = engine.armedHero ? readyButton(engine.armedHero.id) : cards.find((x) => x.kind === engine.selectedAbilityKind)?.el;
+    if (chosen) castPulse(chosen);
   };
 
-  function showCardTip(kind: AbilityKind | null, immediate = false) {
+  const readyButton = (heroId: string) => interruptRow.querySelector<HTMLElement>(`[data-hero="${heroId}"]`);
+
+  function showCardTip(kind: string | null, immediate = false) {
     clearTimeout(tipCloseTimer);
     tipCloseTimer = 0;
     hoveredCardKind = kind;
@@ -70,10 +72,12 @@ export function createActionBar({ engine, gate }: UiContext) {
       }
       return;
     }
-    const hero = engine.activeHero;
-    const a = hero.abilities.find((x) => x.kind === kind);
-    const cardRef = cards.find((x) => x.kind === kind);
-    if (!a || !cardRef) {
+    const button = readyButton(kind);
+    const other = button ? engine.heroes.find((h) => h.id === kind) : undefined;
+    const hero = other ?? engine.activeHero;
+    const a = hero.abilities.find((x) => x.kind === (other ? 'ultimate' : kind));
+    const slot = button ?? cards.find((x) => x.kind === kind)?.el.parentElement;
+    if (!a || !slot) {
       cardTip.classList.remove('on');
       return;
     }
@@ -83,14 +87,13 @@ export function createActionBar({ engine, gate }: UiContext) {
         ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
         : '';
     // Snap horizontal placement when opening fresh; glide gently when scrubbing between medallions.
-    const slot = cardRef.el.parentElement!;
-    const centerX = slot.offsetLeft + slot.offsetWidth / 2;
+    const centerX = (button ? interruptRow.offsetLeft : 0) + slot.offsetLeft + slot.offsetWidth / 2;
     const wasOn = cardTip.classList.contains('on');
     if (!wasOn) cardTip.classList.add('snap');
     cardTip.style.setProperty('--anchor', `${centerX}px`);
     // The words lean away from the side this ability is aimed at, so every target stays in view.
     cardTip.dataset.lean = a.targetScope === 'self' ? '' : a.targetScope.includes('Enem') ? 'left' : 'right';
-    cardTip.innerHTML = `<div class="tip-hd"><h4>${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
     if (!wasOn) {
       void cardTip.offsetWidth;
       cardTip.classList.remove('snap');
@@ -107,7 +110,7 @@ export function createActionBar({ engine, gate }: UiContext) {
       deny(cardEl);
       return;
     }
-    if (engine.selectedAbilityKind === kind) {
+    if (!engine.armedHero && engine.selectedAbilityKind === kind) {
       sound.playConfirm();
       castPulse(cardEl);
       void engine.confirmSelectedAbility();
@@ -157,6 +160,20 @@ export function createActionBar({ engine, gate }: UiContext) {
     return ref;
   });
 
+  /** Another hero's Ultimate works like any medallion: the first press chooses it and shows what it will do, the second uses it. */
+  function chooseReady(heroId: string) {
+    if (!engine.isPlayerTurn) return;
+    sound.unlock();
+    if (engine.armedHero?.id === heroId) {
+      sound.playConfirm();
+      pulseSelected();
+      void engine.confirmSelectedAbility();
+    } else {
+      sound.playCardSelect();
+      engine.armUltimate(heroId);
+    }
+  }
+
   function render(hero: Combatant | null, player: boolean, away: boolean) {
     actionBar.classList.toggle('away', away);
     if (hero) {
@@ -170,7 +187,7 @@ export function createActionBar({ engine, gate }: UiContext) {
           c.heroId = hero.id;
           c.lastCd = null;
         }
-        const sel = player && engine.selectedAbilityKind === c.kind;
+        const sel = player && !engine.armedHero && engine.selectedAbilityKind === c.kind;
         const usable = canUse(hero, a);
         c.el.classList.toggle('sel', sel);
         c.el.classList.toggle('dark', !usable);
@@ -209,6 +226,8 @@ export function createActionBar({ engine, gate }: UiContext) {
     const ready = player && !away ? engine.interruptReadyHeroes : [];
     const sig = ready.map((h) => h.id).join(',');
     if (interruptRow.dataset.sig !== sig) {
+      // A cast takes its medallion away, and the tooltip goes with it.
+      if (hoveredCardKind && readyButton(hoveredCardKind) && !ready.some((h) => h.id === hoveredCardKind)) showCardTip(null, true);
       interruptRow.dataset.sig = sig;
       interruptRow.innerHTML = '';
       for (const h of ready) {
@@ -220,15 +239,28 @@ export function createActionBar({ engine, gate }: UiContext) {
           `<div class="clip"><img class="art" src="${small(ult.cardArt)}" alt="" draggable="false"/></div>`
         );
         btn.type = 'button';
+        btn.dataset.hero = h.id;
         btn.setAttribute('aria-label', `${h.name}: ${ult.name}`);
-        btn.title = `${h.name}: ${ult.name} (Interrupt)`;
-        btn.addEventListener('click', () => {
-          sound.unlock();
-          sound.playConfirm();
-          void engine.castInterruptUltimate(h.id);
-        });
+        btn.addEventListener('pointerenter', () => showCardTip(h.id));
+        btn.addEventListener('pointerleave', () => { if (hoveredCardKind === h.id) showCardTip(null); });
+        btn.addEventListener('focus', () => showCardTip(h.id));
+        btn.addEventListener('blur', () => { if (hoveredCardKind === h.id) showCardTip(null, true); });
+        holdable(
+          btn,
+          {
+            tap: () => chooseReady(h.id),
+            peek: () => showCardTip(h.id),
+            release: () => showCardTip(null, true)
+          },
+          gate
+        );
         interruptRow.append(btn);
       }
+    }
+    for (const btn of interruptRow.querySelectorAll<HTMLElement>('.interrupt-btn')) {
+      const sel = btn.dataset.hero === engine.armedHero?.id;
+      btn.classList.toggle('sel', sel);
+      btn.setAttribute('aria-pressed', String(sel));
     }
     interruptRow.hidden = ready.length === 0;
   }
@@ -243,7 +275,7 @@ export function createActionBar({ engine, gate }: UiContext) {
       showCardTip(kind);
       return;
     }
-    if (engine.selectedAbilityKind === kind) {
+    if (!engine.armedHero && engine.selectedAbilityKind === kind) {
       sound.playConfirm();
       castPulse(c.el);
     } else {
@@ -255,6 +287,13 @@ export function createActionBar({ engine, gate }: UiContext) {
     showCardTip(kind);
   }
 
+  /** The key for another hero's Ultimate: the one already chosen, or the first ready. */
+  function pressReady(heroId = engine.armedHero?.id ?? engine.interruptReadyHeroes[0]?.id) {
+    if (!heroId) return;
+    chooseReady(heroId);
+    showCardTip(heroId);
+  }
+
   return {
     el: actionBar,
     /** The pointer rests on a current target, so tapping it would cast the selection. */
@@ -262,6 +301,7 @@ export function createActionBar({ engine, gate }: UiContext) {
     pulseSelected,
     render,
     pressKey,
+    pressReady,
     hideTip: () => showCardTip(null, true),
     /** Forget the last battle, so its cooldowns, art and tooltip never carry into this one. */
     reset: () => {

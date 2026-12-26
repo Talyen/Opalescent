@@ -2,7 +2,7 @@
 // the action bar, on-stage bars, and the stage's tap / hold / right-click hooks.
 import { cycleSpeed, onSettings, reducedMotion, settings } from '../settings';
 import { sound } from '../audio';
-import { chooseTactically } from '../autoplay';
+import { chooseReadyUltimate, chooseTactically } from '../autoplay';
 import type { AbilityKind } from '../types';
 import { battleDelay } from './orientation';
 import { iconSvg } from '../icons';
@@ -88,7 +88,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const takeOver = () => { if (auto) setAuto(false); };
   actionBar.el.addEventListener('pointerdown', takeOver, { capture: true });
 
-  /** One hero turn: choose, leave the choice on screen long enough to read, then cast. Runs once per turn. */
+  /** One hero turn: choose, leave the choice on screen long enough to read, then cast. Runs once per action. */
   function playAuto() {
     const turn = `${engine.roundNumber}:${engine.activeUnitId}`;
     if (!auto || !engine.isPlayerTurn || modals().anyOpen || turn === autoTurn) return;
@@ -103,9 +103,12 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     void (async () => {
       await battleDelay(220);
       if (!mine()) return;
-      chooseTactically(engine);
+      // An Ultimate used on another hero's turn leaves this turn to be played, so it starts over.
+      const free = chooseReadyUltimate(engine);
+      if (!free) chooseTactically(engine);
       await battleDelay(520);
       if (!mine()) return;
+      if (free) autoTurn = '';
       sound.playConfirm();
       actionBar.pulseSelected();
       void engine.confirmSelectedAbility();
@@ -157,7 +160,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const scope = a.targetScope;
     const enemyScope = scope === 'singleEnemy' || scope === 'allEnemies';
     // Tapping a hero when not targeting allies immediately opens their Profile modal.
-    if (u.isHero && (enemyScope || (scope === 'self' && id !== engine.activeUnitId))) {
+    if (u.isHero && (enemyScope || (scope === 'self' && id !== engine.caster?.id))) {
       sound.playModal();
       modals().openProfile(id);
       return;
@@ -270,6 +273,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   return {
     render,
     pressKey: (kind: AbilityKind) => { takeOver(); actionBar.pressKey(kind); },
+    pressReady: (heroId?: string) => { takeOver(); actionBar.pressReady(heroId); },
     toggleAuto,
     changeSpeed,
     takeOver,

@@ -76,7 +76,7 @@ export function makeAllHeroes(): Combatant[] {
         description: 'Gain 2 Block\nParry the next attack and counter with Bleed\nFrayed: Restore 1 Sanity on parry',
         cardArt: 'assets/cards/card_duelist_skill.webp',
         targetScope: 'self',
-        cooldownTurns: 2,
+        cooldownTurns: 3,
         initialCooldown: 0,
         vfx: 'riposte',
         accentHex: 0xd9c7a3,
@@ -89,7 +89,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'duelist_ult',
         name: 'Sever',
         kind: 'ultimate',
-        description: 'Deal 2 Bleed damage to all enemies\nTrigger all enemy Bleed at once',
+        description: 'Deal 2 Bleed damage to all enemies\nDetonate all enemy Bleed',
         cardArt: 'assets/cards/card_duelist_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 3,
@@ -187,7 +187,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'watchmans_pace',
       name: 'Night Watch',
-      description: 'Camps appear more often on forks\nBattle Start: Every hero gains 1 Block'
+      description: 'Camps appear more often on forks\nBattle Start: Leader gains 2 Block, other heroes 1'
     },
     ultTrigger: 'Absorbing a blow with Block or Armor charges Aegis 1 turn faster',
     synergyHook: 'When an ally parries or absorbs a full hit with Block, Rook gains 1 Forge once per round',
@@ -315,7 +315,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'flora_ult',
         name: 'Pyre',
         kind: 'ultimate',
-        description: 'Deal 2 Burn damage to all enemies\nTrigger all enemy Burn at once',
+        description: 'Deal 2 Burn damage to all enemies\nDetonate all enemy Burn',
         cardArt: 'assets/cards/card_flora_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -465,7 +465,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'ysabel_ult',
         name: 'Blight',
         kind: 'ultimate',
-        description: 'Deal 2 Poison damage to all enemies\nTrigger all enemy Poison at once',
+        description: 'Deal 2 Poison damage to all enemies\nDetonate all enemy Poison',
         cardArt: 'assets/cards/card_ysabel_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -696,7 +696,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'morrow_ult',
         name: 'Prism',
         kind: 'ultimate',
-        description: 'Deal 3 Holy damage to all enemies\nTrigger all enemy Bleed, Burn and Poison at once',
+        description: 'Deal 3 Holy damage to all enemies\nDetonate all enemy Bleed, Burn and Poison',
         cardArt: 'assets/cards/card_morrow_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -753,7 +753,7 @@ export const HERO_ROLES: Record<HeroId, string> = {
   hero_ysabel: 'Spreads Poison and grants Thorns',
   hero_sevra: 'Stuns enemies and grants Forge and Block',
   hero_ondine: 'Restores Health and Sanity',
-  hero_morrow: 'Mends a hero and triggers Bleed, Burn and Poison'
+  hero_morrow: 'Mends a hero and detonates Bleed, Burn and Poison'
 };
 
 /** Five heroes unlocked on a new account, enough for a leader and two full recruit offers. */

@@ -547,7 +547,7 @@ export class BattleStage {
       const isTargeted = this.engine.isPlayerTurn && highlighted.has(unit.id);
       const isPrimaryEnemy = unit.id === primaryEnemyId && this.engine.isPlayerTurn;
       const readyKind: AbilityKind | null =
-        isActive && unit.isHero && this.engine.isPlayerTurn ? (selectedAbility?.kind ?? null) : null;
+        unit.id === this.engine.caster?.id && this.engine.isPlayerTurn ? (selectedAbility?.kind ?? null) : null;
       if (readyKind) actor.prepareAttack();
       const readyAccent = selectedAbility?.accentHex ?? 0xffe485;
 

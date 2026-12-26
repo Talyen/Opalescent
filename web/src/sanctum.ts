@@ -84,7 +84,7 @@ const ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[
   [
     {
       stage: 1, name: 'I: The Frozen Hunt', ruleId: 'cc_assist',
-      rule: 'Freezing or Stunning an enemy calls an ally for 2 Physical damage',
+      rule: 'Freezing or Stunning an enemy calls a 2 Physical follow-up',
       art: 'assets/bg/bg_drowned_kings.webp', foes: ['wolf', 'hart', 'wolf'], health: 10, opals: 40, crests: 10
     },
     {

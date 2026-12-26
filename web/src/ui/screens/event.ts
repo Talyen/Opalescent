@@ -20,7 +20,8 @@ import { actName, NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
 import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
 import { begin, type Mode, type ModeOffer, modeOffers } from '../modes';
-import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
+import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, familyOf, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
+import { synergyWith } from '../../synergies';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
 import type { AppScreen, Combatant, EventId, RewardId, StopKind } from '../../types';
@@ -38,6 +39,8 @@ interface EventOffer {
   detail: string;
   /** The mark its stop carries on the path. */
   icon?: IconName;
+  /** One line in gold beneath the effect: where a road leads, how a recruit fits the party, or a curio's family. */
+  note?: string;
   /** More about the one chosen than its card has room for, in place of `detail`. */
   page?: string;
 }
@@ -62,7 +65,11 @@ interface EventDefinition {
 function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   const hero = makeHero(id, 1);
   engine.heroModifier?.(hero);
-  return { id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health` };
+  const synergy = synergyWith(hero, engine.heroes);
+  return {
+    id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health`,
+    ...(synergy && { note: highlightKeywords(synergy) })
+  };
 }
 
 /** A leader is the largest choice of a run, so the page beside them holds all they bring to it. */
@@ -138,7 +145,8 @@ const ROUTE: EventDefinition = {
   continueLabel: 'Go',
   offers: (engine) => engine.routeOffers.map((kind) => ({
     id: kind, art: roadArt(kind), cta: 'Go', title: ROADS[kind].title,
-    icon: STOP_MARKS[kind].icon, detail: ROADS[kind].detail
+    icon: STOP_MARKS[kind].icon, detail: ROADS[kind].detail,
+    note: `Then ${(engine.routesAhead[kind] ?? (['boss'] as const)).map((next) => `${iconSvg(STOP_MARKS[next].icon, { size: ICON_SM })}${STOP_MARKS[next].name}`).join(' or ')}`
   })),
   choose: (engine, id) => engine.chooseRoute(id as RouteKind),
   finish: () => undefined
@@ -415,12 +423,18 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
       }
       outcome = gains.join('\n') || detail;
     }
-    if (r.curio) {
-      const res = resonanceCompletedBy(engine.curios, r.curio.id);
-      if (res) detail += `\nResonance (${res.name}): ${res.description}`;
-    }
-    return { id, art: itemArt(id), title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable };
+    const note = r.curio && familyNote(engine, r.curio.id);
+    return { id, art: itemArt(id), title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable, ...(note && { note }) };
   });
+}
+
+/** A curio's family, lit when another of it is held. The curio that completes a pair says what its Resonance does. */
+function familyNote(engine: CombatEngine, curioId: string) {
+  const family = familyOf(curioId);
+  if (!family) return '';
+  const lit = family.curios.some((id) => id !== curioId && engine.hasCurio(id));
+  const wakes = resonanceCompletedBy(engine.curios, curioId);
+  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${family.name}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
 }
 
 const SPOILS: EventDefinition = {
@@ -564,15 +578,17 @@ function cardFace(offer: EventOffer, scene: Scene) {
     ? offer.art.includes('/bg/') ? `<full-painting src="${offer.art}"></full-painting>` : `<img src="${small(offer.art)}" alt=""/>` : `<span class="offer-figure">${heroFigure(offer.art)}</span>`}</span>`;
 }
 
+const noteLine = ({ note }: EventOffer) => note ? `<span class="offer-note">${note}</span>` : '';
+
 /** Every choice says what it is and what it does where it stands, so all of them can be compared at once. A hero adds their level. */
 function offerWords(offer: EventOffer, save: SaveState) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span><span class="offer-effect">${formatLines(offer.detail)}</span></span>`;
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span><span class="offer-effect">${formatLines(offer.detail)}</span>${noteLine(offer)}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
   const text = outcome ? offer.outcome ?? offer.detail : offer.detail;
-  return `<div class="detail-inner">${!outcome && offer.page ? offer.page : `<strong class="offer-name">${offer.title}</strong>${formatLines(text)}`}</div>`;
+  return `<div class="detail-inner">${!outcome && offer.page ? offer.page : `<strong class="offer-name">${offer.title}</strong>${formatLines(text)}${outcome ? '' : noteLine(offer)}`}</div>`;
 }
 
 function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {

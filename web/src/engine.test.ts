@@ -35,7 +35,7 @@ async function setupBoss(act = FINAL_ACT): Promise<CombatEngine> {
   return engine;
 }
 
-type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoute(): string[] };
+type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoute(): string[]; showRoute(): void };
 const internals = (engine: CombatEngine) => engine as unknown as Internals;
 /** Arrives at a stop of the given act, keeping the party and curios. */
 function goTo(engine: CombatEngine, kind: StopKind, act = engine.act) {
@@ -162,19 +162,20 @@ describe('run flow', () => {
     freezeEnemies(engine);
     engine.heroes.forEach((h) => { if (h !== duelist) h.speed = 1; });
 
-    // Skill starts ready and goes on 2-turn cooldown after cast
+    // Skill starts ready and goes on 3-turn cooldown after cast
     engine.selectAbility('skill', false);
     expect(engine.selectedAbilityKind).toBe('skill');
     await castThen(engine, duelist.id);
-    expect(duelist.skillCooldown).toBe(2);
+    expect(duelist.skillCooldown).toBe(3);
 
-    // Round 2: cooldown ticks 2 -> 1, still blocked from both selection and confirmation
+    // Round 2: cooldown ticks 3 -> 2, still blocked from both selection and confirmation
     await castThen(engine);
-    expect(duelist.skillCooldown).toBe(1);
+    expect(duelist.skillCooldown).toBe(2);
     engine.selectAbility('skill', false);
     expect(engine.selectedAbilityKind).toBe('basic');
 
-    // Round 3: cooldown ticks 1 -> 0, ready again
+    // Round 4: cooldown ticks 1 -> 0, ready again
+    await castThen(engine);
     await castThen(engine);
     expect(duelist.skillCooldown).toBe(0);
     engine.selectAbility('skill', false);
@@ -1134,6 +1135,30 @@ describe('the run', () => {
     expect(new Set(leads.slice(4, 7)).size).toBe(3);
   });
 
+  it('shows the fork past each road and keeps its word', () => {
+    let kept = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const engine = new CombatEngine({ ...runRng(seed), delay: () => new Promise(() => {}) });
+      engine.startWithParty('route', 2);
+      while (engine.forksTaken < engine.forks) {
+        const kind = engine.routeOffers[seed % engine.routeOffers.length];
+        const promised = engine.routesAhead[kind];
+        // The last fork of an act leads to its boss.
+        expect(!!promised, `${seed}`).toBe(engine.forksTaken + 1 < engine.forks);
+        if (kind === 'camp' || kind === 'event') expect(promised ?? []).not.toContain(kind);
+        engine.chooseRoute(kind);
+        if (!promised) break;
+        internals(engine).showRoute();
+        expect(engine.routeOffers).toEqual(promised);
+        kept += 1;
+      }
+      const act = engine.path.filter((stop) => stop.act === 2);
+      expect(act.filter((stop) => stop.kind === 'elite').length).toBeLessThanOrEqual(ELITES_PER_ACT[1]);
+      expect(act.filter((stop) => stop.kind === 'camp').length).toBeLessThanOrEqual(1);
+    }
+    expect(kept).toBeGreaterThan(100);
+  });
+
   it('offers only events worth meeting, and the Still Font trades Health for Sanity', () => {
     const engine = setup();
     engine.curios.push(
@@ -1249,7 +1274,7 @@ describe('Riposte', () => {
     expect([...e.highlightedTargetIds]).toEqual([hero.id]);
     expect(e.targetPreviews.get(hero.id)?.predictedShield).toBe(2);
     await castThen(e, next.id);
-    expect(hero).toMatchObject({ shield: 2, riposte: true, skillCooldown: 2 });
+    expect(hero).toMatchObject({ shield: 2, riposte: true, skillCooldown: 3 });
 
     e.turnQueue = [first.id, second.id, bodyguard.id];
     const cast = e.confirmSelectedAbility();

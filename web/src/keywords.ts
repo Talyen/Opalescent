@@ -1,7 +1,8 @@
 /**
  * Combat keywords. The first 20 match Alchemy's keyword set (all but Mana,
  * which conflicts with Opalescent's cooldown-only design): same ids, labels,
- * colors (except Leech) and effects with shorter descriptions for combat. Sanity is Opalescent's own.
+ * colors (except Leech) and effects with shorter descriptions for combat. Sanity and the rules words
+ * after it (Detonate, Hasten, Delay, Follow-up, Resonance) are Opalescent's own.
  *
  * Effects are documented in Docs/Keywords.md. Pure rule stubs live in
  * keywordRules.ts; most are not wired into the engine yet.
@@ -27,7 +28,12 @@ export type KeywordId =
   | 'consume'
   | 'gold'
   | 'thorns'
-  | 'sanity';
+  | 'sanity'
+  | 'detonate'
+  | 'hasten'
+  | 'delay'
+  | 'follow-up'
+  | 'resonance';
 
 export interface KeywordDefinition {
   id: KeywordId;
@@ -48,6 +54,8 @@ const row = (description: string, color: string, shine: [string, string], pillBg
   shine,
   ...(pillBg && { pillBg })
 });
+
+const rule = (description: string) => row(description, '#f3e4ca', ['#f3e4ca', '#cd9b51']);
 
 const ROWS: Record<KeywordId, Row> = {
   physical: row('Reduced by Armor', '#cbd5e1', ['#cbd5e1', '#64748b']),
@@ -102,7 +110,13 @@ const ROWS: Record<KeywordId, Row> = {
     'Below 6, a hero is Frayed\nAt 0, Resolve brings a Virtue or an Affliction',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
-  )
+  ),
+  // Rules words. They share one color, since they name what happens rather than what is held.
+  detonate: rule('A status deals all the damage it had left at once'),
+  hasten: rule('Move up the turn order\nEach step passes one combatant'),
+  delay: rule('Move back in the turn order\nEach step lets one combatant pass'),
+  'follow-up': rule('Another hero strikes at once, without using their turn'),
+  resonance: rule('Two curios of one family awaken it for the rest of the run')
 };
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -134,7 +148,12 @@ const KEYWORD_WORDS: Record<KeywordId, readonly string[]> = {
   archery: ['Archery'],
   thorns: ['Thorns', 'Thorn'],
   // States and outcomes of losing Sanity share its color.
-  sanity: ['Sanity', 'Frayed', 'Resolve', 'Virtue', 'Virtues', 'Affliction', 'Afflictions', 'Afflicted']
+  sanity: ['Sanity', 'Frayed', 'Resolve', 'Virtue', 'Virtues', 'Affliction', 'Afflictions', 'Afflicted'],
+  detonate: ['Detonate', 'Detonates', 'Detonated', 'Detonating'],
+  hasten: ['Hasten', 'Hastens', 'Hastened', 'Hastening'],
+  delay: ['Delay', 'Delays', 'Delayed', 'Delaying'],
+  'follow-up': ['Follow-up', 'Follow-ups', 'Follows up'],
+  resonance: ['Resonance', 'Resonances']
 };
 
 const aliasToId = new Map<string, KeywordId>(

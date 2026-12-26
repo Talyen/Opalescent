@@ -16,6 +16,14 @@ export function addPlayTime(engine: CombatEngine, elapsedMs: number) {
   engine.stats.playedMs = (engine.stats.playedMs ?? 0) + Math.min(Math.max(0, elapsedMs), IDLE_MS);
 }
 
+/** What ended the run, once it has. Nothing for a party that walked away. */
+export function defeatLine(engine: CombatEngine): string {
+  const { lastFall } = engine.stats;
+  if (engine.screen !== 'defeat' || !lastFall || engine.heroes.some((h) => h.currentHP > 0)) return '';
+  const { name, round, cause } = lastFall;
+  return `${name} fell${engine.heroes.length > 1 ? ' last' : ''} in round ${round} to ${cause}`;
+}
+
 /** Whole minutes played, at least one. */
 export const playedMinutes = (stats: RunStats) => Math.max(1, Math.round((stats.playedMs ?? 0) / 60_000));
 
@@ -40,6 +48,7 @@ export function runReport(engine: CombatEngine, build: string): string {
     const mind = h.virtue ? virtueById(h.virtue).name : h.affliction && afflictionById(h.affliction).name;
     return `${h.name} ${h.currentHP}/${h.maxHP} Health, ${h.sanity} Sanity${mind ? `, ${mind}` : ''}`;
   });
+  const end = defeatLine(engine);
   const acts = [1, 2, 3].flatMap((act) => {
     const stops = engine.path.filter((stop) => stop.act === act);
     return stops.length ? ['', actName(act), ...stops.map(stopLine)] : [];
@@ -48,6 +57,7 @@ export function runReport(engine: CombatEngine, build: string): string {
     `Opalescent: ${outcome} ${engine.daily ? `on the Daily Challenge (${engine.daily})` : `in ${actName(engine.act)}`}`,
     `Time: ${stats.playedMs === undefined ? 'unknown' : plural(playedMinutes(stats), 'minute')}`,
     `Build: ${build}`,
+    ...(end ? [end] : []),
     '',
     `Leader: ${leader?.name ?? 'none'}`,
     ...party.map((line) => `- ${line}`),

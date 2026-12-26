@@ -6,14 +6,15 @@ import { CLOSE, openDialog } from './dialogs';
 import { formatLines } from './dom';
 
 /** The mark each keyword wears over a combatant, so it is known when it appears in battle. */
-const GLYPHS: Partial<Record<KeywordId, IconName>> = {
-  block: 'shield', armor: 'shieldChevron', sanity: 'brain', forge: 'hammer', thorns: 'cactus', bleed: 'drop', burn: 'flame', poison: 'flask', freeze: 'snowflake', stun: 'spiral'
+export const GLYPHS: Partial<Record<KeywordId, IconName>> = {
+  block: 'shield', armor: 'shieldChevron', sanity: 'brain', forge: 'hammer', thorns: 'cactus', bleed: 'drop', burn: 'flame', poison: 'flask', freeze: 'snowflake', stun: 'spiral', holy: 'sunHorizon', delay: 'delay'
 };
 
 /** Keywords a player can meet today. The rest of the registry waits on mechanics that are not in the game. */
 export const GLOSSARY: readonly KeywordId[] = [
   'health', 'block', 'armor', 'sanity', 'physical', 'holy', 'nature', 'forge', 'thorns', 'leech',
-  'bleed', 'burn', 'poison', 'freeze', 'stun'
+  'bleed', 'burn', 'poison', 'freeze', 'stun',
+  'detonate', 'hasten', 'delay', 'follow-up', 'resonance'
 ];
 
 export const glossaryHtml = () => `<dl class="guide-words">${GLOSSARY.map((id) => {

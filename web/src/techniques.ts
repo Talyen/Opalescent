@@ -117,7 +117,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'shield', amount: 2, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets' }
     ]],
-    ['Commander’s Seal', 'Verdict grants 1 Forge to every hero instead of Armor and calls a follow-up', 'Deal 3 Stun damage to all enemies\nEvery hero gains 1 Forge\nAnother hero deals 2 Physical damage', [
+    ['Commander’s Seal', 'Verdict grants 1 Forge to every hero instead of Armor and calls a follow-up', 'Deal 3 Stun damage to all enemies\nEvery hero gains 1 Forge\nCall a 2 Physical follow-up', [
       { type: 'damage', amount: 3, damageType: 'stun' },
       { type: 'forge', amount: 1, target: 'side' },
       { type: 'assist', amount: 2, damageType: 'physical' }
@@ -142,7 +142,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
     ['Bright Splinter', 'Splinter deals Holy damage and nothing more when Frayed', 'Deal 3 Holy damage', [
       { type: 'damage', amount: 3, damageType: 'holy' }
     ]],
-    ['Gilded Seam', 'Mend grants 2 Block instead of Forge and hastens the hero 1 step', 'A hero restores 3 Health and 1 Sanity\nGain 2 Block and act 1 step sooner', [
+    ['Gilded Seam', 'Mend grants 2 Block instead of Forge and hastens the hero 1 step', 'A hero restores 3 Health and 1 Sanity\nThey gain 2 Block\nHasten them 1 step', [
       { type: 'heal', amount: 3, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets' },
       { type: 'shield', amount: 2, target: 'targets' },

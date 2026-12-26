@@ -3,6 +3,7 @@
 import { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL, XP_PER_TOME } from './limits';
 import { type Claim, type Claims, emptyClaims, readClaims, syncClaims } from './claims';
 import { readSeen } from './attention';
+import { type BondRecord, readBonds } from './bonds';
 import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
 import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
@@ -105,8 +106,8 @@ export const WEAPON_PASSIVES: Record<HeroId, { name: string; detail: string }> =
   hero_flora: { name: 'Tallow Grace', detail: 'When enemy Burn ticks: Restore 1 Sanity once per round' },
   hero_melanthe: { name: 'Quiet Thaw', detail: 'On Freeze: Least steady hero restores 1 Sanity' },
   hero_ysabel: { name: 'Nightshade Briar', detail: 'When Thorns strike: Deal 1 Poison to the attacker' },
-  hero_sevra: { name: 'Vanguard Call', detail: 'On Stun: Another hero deals 2 Physical damage' },
-  hero_ondine: { name: 'Tide’s Pull', detail: 'First Heal each battle: Target acts 1 step sooner' },
+  hero_sevra: { name: 'Vanguard Call', detail: 'On Stun: Call a 2 Physical follow-up' },
+  hero_ondine: { name: 'Tide’s Pull', detail: 'First Heal each battle: Hasten the target 1 step' },
   hero_morrow: { name: 'Opal Prism', detail: 'On Detonate: Every hero gains 1 Block' }
 };
 
@@ -157,15 +158,15 @@ export const CHARMS: readonly CharmDef[] = [
   { id: 'whet_pin', name: 'Whet Pin', detail: 'Battle Start: Gain 1 Forge\nOn Kill: Gain 1 Forge', forge: 1 },
   { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns\nWhen Thorns strike: Restore 1 Health', thorns: 2 },
   { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity\nFirst Heal each battle: Restore 1 Sanity', sanity: 1 },
-  { id: 'spur_clasp', name: 'Spur Clasp', artId: 'offer_quickstep', detail: 'Battle Start: Act 1 step sooner\nOn Kill: Act 1 step sooner' },
+  { id: 'spur_clasp', name: 'Spur Clasp', artId: 'offer_quickstep', detail: 'Battle Start: Hasten 1 step\nOn Kill: Hasten 1 step' },
   { id: 'ember_brooch', name: 'Ember Brooch', artId: 'offer_ashen_seal', detail: 'Battle Start: Gain 1 Forge\nFirst Basic each battle also deals 1 Burn', forge: 1 },
   { id: 'frost_signet', name: 'Frost Signet', artId: 'offer_hourglass', detail: 'Battle Start: Gain 1 Block\nOn Skill: Delay target 1 step', block: 1 },
   { id: 'blood_cameo', name: 'Blood Cameo', artId: 'offer_hook', detail: 'Battle Start: Restore 1 Health\nFrayed: Deal 1 more damage', heal: 1 },
-  { id: 'bell_pendant', name: 'Bell Pendant', artId: 'offer_echo_bell', detail: 'Battle Start: Gain 1 Block\nOn Ultimate: Another hero deals 2 Physical damage', block: 1 },
+  { id: 'bell_pendant', name: 'Bell Pendant', artId: 'offer_echo_bell', detail: 'Battle Start: Gain 1 Block\nOn Ultimate: Call a 2 Physical follow-up', block: 1 },
   { id: 'salt_charm', name: 'Salt Charm', artId: 'salt_ward', detail: 'Battle Start: Restore 1 Sanity\nBlock also absorbs Sanity drain', sanity: 1 },
   { id: 'thorn_brooch', name: 'Thorn Brooch', artId: 'offer_thornwreath', detail: 'Battle Start: Gain 1 Thorns\nWhen Thorns strike: Gain 1 Block', thorns: 1 },
   { id: 'cinder_bead', name: 'Cinder Bead', artId: 'offer_cinder_lens', detail: 'Battle Start: Gain 1 Forge\nOn Detonate: Restore 1 Sanity', forge: 1 },
-  { id: 'vesper_seal', name: 'Vesper Seal', artId: 'offer_thurible', detail: 'Battle Start: Restore 1 Sanity\nOn Heal: Target acts 1 step sooner', sanity: 1 },
+  { id: 'vesper_seal', name: 'Vesper Seal', artId: 'offer_thurible', detail: 'Battle Start: Restore 1 Sanity\nOn Heal: Hasten the target 1 step', sanity: 1 },
   { id: 'mirror_pin', name: 'Mirror Pin', artId: 'offer_mirror_shard', detail: 'Battle Start: Gain 1 Armor\nFirst hit taken each battle deals 2 Holy back', armor: 1 }
 ];
 
@@ -254,6 +255,8 @@ export interface SaveState {
   lastReport: string;
   /** Finished runs, newest first. */
   runs: RunRecord[];
+  /** Act bosses each bonded pair has beaten together. */
+  bonds: BondRecord;
   /** Ids of achievements earned. */
   achievements: string[];
 }
@@ -347,6 +350,7 @@ export function defaultSave(): SaveState {
     summons: [],
     lastReport: '',
     runs: [],
+    bonds: {},
     achievements: [],
     run: null,
     dailyRun: null,
@@ -428,6 +432,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     summons: readSummons(parsed.summons),
     lastReport: typeof parsed.lastReport === 'string' ? parsed.lastReport : '',
     runs: readRuns(parsed.runs),
+    bonds: readBonds(parsed.bonds),
     achievements: readAchievements(parsed.achievements),
     journal: readJournal(parsed.journal),
     lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
@@ -805,6 +810,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
 
   save.runsCompleted += 1;
+  for (const [pair, bosses] of Object.entries(engine.stats.bonds ?? {})) save.bonds[pair] = (save.bonds[pair] ?? 0) + bosses;
   const party = engine.heroes.map((h) => h.id as HeroId);
   let achievements: string[] = [];
   if (party.length) {

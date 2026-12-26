@@ -7,7 +7,7 @@ import { HABIT, small } from '../content';
 import { heroMeasurements } from '../heroScale';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
-import { curioArt } from '../rewards';
+import { curioArt, familyOf, type Resonance } from '../rewards';
 import { enemySkillCooldown, FINAL_ACT, SANITY_MAX } from '../engine';
 import { abilityText, cooldownOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
@@ -182,12 +182,12 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     const { bearer, deep } = engine;
     const sanctumStage = engine.sanctum ? sanctumStages()[engine.sanctum.stage - 1] : null;
     // The rule of the place and the burden come first: they change how the curios below are used.
-    const carried = [
+    const carried: { name: string; description: string; art: string; family?: Resonance }[] = [
       ...(sanctumStage ? [{ name: sanctumStage.name, description: sanctumStage.rule, art: sanctumStage.art }] : []),
       ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
       ...(bearer?.burden ? [{ ...BURDENS[bearer.burden], description: `${bearer.name} carries it\n${BURDENS[bearer.burden].weight}` }] : []),
       ...engine.activeResonances.map((r) => ({ name: `Resonance: ${r.name}`, description: r.description, art: curioArt(r.curios.find((id) => engine.hasCurio(id)) ?? r.curios[0]) })),
-      ...engine.curios.map((c) => ({ name: c.name, description: c.description, art: curioArt(c.id) }))
+      ...engine.curios.map((c) => ({ name: c.name, description: c.description, art: curioArt(c.id), family: familyOf(c.id) }))
     ];
     menu = openDialog({
       label: 'Paused',
@@ -211,7 +211,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           <ul class="pause-party" aria-label="Party">${engine.heroes.map((h) =>
             `<li${h.currentHP <= 0 ? ' class="fallen"' : ''}><img src="${h.portraitPath}" alt="" draggable="false"/><b>${h.name}</b><span>${h.currentHP <= 0 ? 'Fallen' : `${vital(h.currentHP, h.maxHP, 'Health')}${vital(h.sanity, SANITY_MAX, 'Sanity')}`}</span></li>`).join('')}</ul>
           ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
-          `<li><img src="${small(c.art)}" alt="" draggable="false"/><div><b>${c.name}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
+          `<li><img src="${small(c.art)}" alt="" draggable="false"/><div><b>${c.name}${c.family ? `<i class="family${engine.hasResonance(c.family.id) ? ' lit' : ''}" role="img" aria-label="${c.family.name}">${iconSvg(c.family.icon, { size: ICON_SM })}</i>` : ''}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
         </div>
       </section>`
     });

@@ -344,6 +344,10 @@ export interface RunStats {
   afflictions: number;
   deepsCleared?: DeepId[];
   deepsOpened?: DeepId[];
+  /** Act bosses each bonded pair beat together this run. See `bonds.ts`. */
+  bonds?: Record<string, number>;
+  /** The last hero to fall, for the account of a defeat. */
+  lastFall?: { name: string; round: number; cause: string };
   /** Time spent playing, without long pauses. Missing from older saves. */
   playedMs?: number;
 }

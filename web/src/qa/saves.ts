@@ -1,4 +1,5 @@
 // Ready-made progress and summon results for QA mode.
+import { BONDS, bondKey } from '../bonds';
 import { ACHIEVEMENTS } from '../achievements';
 import { featuredHero } from '../banners';
 import { type HeroId, ROSTER, SUMMONABLE } from '../content';
@@ -33,7 +34,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
   save.seen = ROSTER.map((id) => `hero:${id}`);
   if (preset === 'mid') {
     return {
-      ...save, tomes: 16, ingots: 18, crests: 18, opals: 1200, runs: runs.slice(1), runsCompleted: 2, clearedActs: [1],
+      ...save, tomes: 16, ingots: 18, crests: 18, opals: 1200, runs: runs.slice(1), runsCompleted: 2, clearedActs: [1], bonds: { [bondKey('hero_duelist', 'hero_bodyguard')]: 1 },
       heroLevels: { hero_duelist: 3, hero_crimson: 2 }, weaponTiers: { hero_duelist: 1 }, heroRanks: { hero_duelist: 2 },
       ownedCharms: CHARMS.slice(0, 3).map((c) => c.id), achievements: ['act_1'],
       journal: { ...save.journal, found: unlocks.filter((_, i) => i % 2 === 0) }
@@ -42,6 +43,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
   return {
     ...save, ending: true, tomes: 999, ingots: 999, crests: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
     weaponTiers: every(MAX_WEAPON_TIER), heroRanks: every(MAX_HERO_RANK), ownedCharms: CHARMS.map((c) => c.id), clearedActs: [1, 2, 3],
+    bonds: Object.fromEntries(BONDS.map(({ pair }, i) => [bondKey(...pair), 1 + i % 6])),
     runs, runsCompleted: runs.length, achievements: ACHIEVEMENTS.map((a) => a.id), journal: { ...save.journal, found: [...unlocks] }
   };
 }

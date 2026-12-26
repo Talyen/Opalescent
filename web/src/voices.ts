@@ -1,3 +1,4 @@
+import { bondLines, type BondRecord, BONDS } from './bonds';
 import type { HeroId } from './content';
 import type { Rng } from './rng';
 import type { AfflictionId, Combatant, VirtueId } from './types';
@@ -195,20 +196,6 @@ export interface Speech {
   text: string;
 }
 
-/** Pair-specific banter spoken around a Camp fire when two specific heroes travel together. */
-export const PAIR_BANTER: readonly { pair: readonly [HeroId, HeroId]; speaker: HeroId; text: string }[] = [
-  { pair: ['hero_duelist', 'hero_bodyguard'], speaker: 'hero_duelist', text: 'Rook, if you take one more blow meant for me, I’ll start charging you tuition.' },
-  { pair: ['hero_crimson', 'hero_flora'], speaker: 'hero_crimson', text: 'You keep lighting candles for the dead, Flora. Save one for the living tonight.' },
-  { pair: ['hero_melanthe', 'hero_ondine'], speaker: 'hero_ondine', text: 'Ice and tide answer the same moon, Melanthe. You just refuse to look up.' },
-  { pair: ['hero_ysabel', 'hero_sevra'], speaker: 'hero_ysabel', text: 'You give orders like a frost, Sevra, sharp enough to keep the weeds down.' },
-  { pair: ['hero_morrow', 'hero_duelist'], speaker: 'hero_duelist', text: 'Your blade’s mended crooked, Morrow, and somehow your parry is still cleaner than mine.' },
-  { pair: ['hero_morrow', 'hero_crimson'], speaker: 'hero_crimson', text: 'A splinter of the opal in a borrowed hand. Do try not to break it twice, Morrow.' },
-  { pair: ['hero_morrow', 'hero_bodyguard'], speaker: 'hero_bodyguard', text: 'You don’t remember where you started, Morrow. Stay behind my shoulder until you do.' },
-  { pair: ['hero_morrow', 'hero_flora'], speaker: 'hero_flora', text: 'Sit close to the brazier, Morrow. Even mended stone needs warmth.' },
-  { pair: ['hero_bodyguard', 'hero_sevra'], speaker: 'hero_sevra', text: 'Good shield work today, Rook. You’d have made sergeant in my old company.' },
-  { pair: ['hero_flora', 'hero_ysabel'], speaker: 'hero_flora', text: 'Rosemary for remembrance and bitter root for the road. We make an odd pair, Ysabel.' }
-];
-
 /** Rotate through shuffled lines across descents. Never repeat a line within one run. */
 export class Voices {
   private bags = new Map<string, string[]>();
@@ -243,15 +230,16 @@ export class Voices {
     return { hero: hero.id, name: hero.name, cue, text };
   }
 
-  /** Speaks one unheard pair-specific line for two living heroes resting together at Camp. */
-  speakPair(heroes: readonly Combatant[]): Speech | null {
+  /** At Camp, one of the bonded pairs resting together speaks the furthest line they have reached. */
+  speakPair(heroes: readonly Combatant[], record: BondRecord = {}): Speech | null {
     const living = new Map(heroes.filter((h) => h.currentHP > 0).map((h) => [h.id as HeroId, h]));
-    const matching = PAIR_BANTER.filter(({ pair, text }) => !this.heard.has(text) && pair.every((id) => living.has(id)));
+    const matching = BONDS.filter(({ pair }) => pair.every((id) => living.has(id)))
+      .map((bond) => bond.lines[bondLines(record, bond) - 1])
+      .filter(({ text }) => !this.heard.has(text));
     if (!matching.length) return null;
-    const chosen = matching[Math.floor(this.rng() * matching.length)];
-    const speaker = living.get(chosen.speaker);
-    if (!speaker) return null;
-    this.heard.add(chosen.text);
-    return { hero: speaker.id, name: speaker.name, cue: 'camp', text: chosen.text };
+    const { speaker: id, text } = matching[Math.floor(this.rng() * matching.length)];
+    const speaker = living.get(id)!;
+    this.heard.add(text);
+    return { hero: speaker.id, name: speaker.name, cue: 'camp', text };
   }
 }

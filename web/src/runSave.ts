@@ -1,4 +1,5 @@
 // The saved form of a run in progress. `engine.ts` writes one before each stop and after each choice.
+import type { RouteKind } from './engine';
 import { type HeroId, ROSTER } from './content';
 import { NO_WAYS, readBurden, readDeeps } from './deeps';
 import type { Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
@@ -19,6 +20,8 @@ export interface RunSnapshot {
   path: RunStop[];
   forksTaken: number;
   visited: EventId[];
+  /** The roads the last fork showed for the next one. */
+  promised?: RouteKind[] | null;
   packsMet: string[];
   curios: Curio[];
   reach: Reach;
@@ -40,6 +43,9 @@ export interface RunSnapshot {
   packRng: number | null;
 }
 
+const ROADS: readonly unknown[] = ['battle', 'elite', 'event', 'camp'];
+const readRoads = (raw: unknown) => Array.isArray(raw) && raw.length > 0 && raw.every((kind) => ROADS.includes(kind)) ? raw as RouteKind[] : null;
+
 /** A stored run, or null when it is missing, damaged or from an incompatible version. */
 export function readRun(raw: unknown): RunSnapshot | null {
   const run = raw as Partial<RunSnapshot> | null | undefined;
@@ -56,6 +62,7 @@ export function readRun(raw: unknown): RunSnapshot | null {
     ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
     deep: readDeeps([run.deep])[0] ?? null,
     heroes: party.map((h) => ({ ...h, burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
+    promised: readRoads(run.promised),
     daily: typeof run.daily === 'string' ? run.daily : null,
     rerolledAct: typeof run.rerolledAct === 'number' ? run.rerolledAct : 0,
     swornCompanionId: (ROSTER as readonly string[]).includes(run.swornCompanionId as string) ? (run.swornCompanionId as HeroId) : null,

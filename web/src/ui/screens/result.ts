@@ -7,8 +7,9 @@ import { nextOpening, OPENINGS } from '../../achievements';
 import { heroDot, menuDots } from '../../attention';
 import { reducedMotion } from '../../settings';
 import { heroArt, type HeroId, painting, small } from '../../content';
+import { highlightKeywords } from '../../keywords';
 import { copyText } from '../dom';
-import { playedMinutes } from '../../runReport';
+import { defeatLine, playedMinutes } from '../../runReport';
 import { NUMERALS } from '../../numerals';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
@@ -21,6 +22,7 @@ import { type bankSanctum, medalLabel, SANCTUM_NAME, sanctumStages } from '../..
 import { embersAt } from '../../embers';
 import { TRIAL_OPALS, trialName } from '../../trial';
 import { openingFace } from '../openings';
+import { curioArt } from '../../rewards';
 import { pathMarks } from './event';
 import type { HubTab } from './hub';
 
@@ -99,15 +101,20 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const { daily } = spoils ?? {};
   const summary = daily ? `Won in ${daily.rounds} ${daily.rounds === 1 ? 'round' : 'rounds'}${daily.best < daily.rounds ? `, best today ${daily.best}` : ''}` : `${battlesWon} ${battlesWon === 1 ? 'battle' : 'battles'} won in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 
+  // A loss says what ended it and what the party was carrying, so the next run can start from that.
+  const fell = defeatLine(engine);
+  const carried = win || left || !engine.curios.length ? '' : `<ul class="result-curios" aria-label="Curios">${engine.curios.map((c) =>
+    `<li><img src="${small(curioArt(c.id))}" alt="${c.name}" draggable="false"/><b class="mark-tip" aria-hidden="true">${c.name}</b></li>`).join('')}</ul>`;
+
   // What the run finished waits on Goals, and its dot is the way there.
   const dots = menuDots(save);
   host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
     ${painting(art, 'key')}
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
-      <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}<span>${summary}</span></div>
+      <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}${fell ? `<span class="result-fell">${highlightKeywords(fell)}</span>` : ''}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      ${partyHtml(engine, save)}
+      <div class="result-held">${partyHtml(engine, save)}${carried}</div>
       ${spoilsHtml}
       ${openedHtml}
       <div class="actions">

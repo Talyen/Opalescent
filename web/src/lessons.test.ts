@@ -14,6 +14,14 @@ describe('first-run lessons', () => {
     expect(lessonFor(at(), learned)).toBeNull();
   });
 
+  it('points out the first Ultimate that can be used on another hero’s turn', () => {
+    const [hero] = makeStartingParty();
+    const moment = at({ interruptReadyHeroes: [hero] });
+    expect(lessonFor(moment, ['cast'])).toBe('ready');
+    expect(lessonText('ready', moment, false)).toContain(hero.name);
+    expect(lessonFor(moment, ['cast', 'ready', 'inspect'])).toBeNull();
+  });
+
   it('warns about long battles one round before they cost Sanity', () => {
     const learned: LessonId[] = ['cast', 'inspect'];
     expect(lessonFor(at({ roundNumber: 3 }), learned)).toBeNull();

@@ -118,7 +118,7 @@ describe('roster content', () => {
               break;
             }
             case 'detonate':
-              expect(a.description, a.id).toMatch(new RegExp(`Trigger all enemy [^\\n]*${KEYWORDS[eff.status].label}[^\\n]* at once`));
+              expect(a.description, a.id).toMatch(new RegExp(`Detonate all enemy [^\\n]*${KEYWORDS[eff.status].label}`));
               break;
             case 'hpCost':
               check(a, `Pay ${eff.amount} Health`);

@@ -26,12 +26,24 @@ describe('combat depth & timeline mechanics', () => {
     expect(engine.canInterruptUltimate(ally.id)).toBe(true);
     expect(engine.canInterruptUltimate(active.id)).toBe(false);
 
-    const cast = engine.castInterruptUltimate(ally.id);
+    const target = engine.selectedTargetId;
+    engine.armUltimate(ally.id);
+    expect(engine.caster).toBe(ally);
+    expect(engine.selectedAbility?.kind).toBe('ultimate');
+    expect(engine.targetPreviews.size).toBeGreaterThan(0);
+    // Going back to the active hero's own ability puts it down without casting either.
+    engine.selectAbility('basic');
+    expect([engine.caster, engine.selectedTargetId, ally.ultimateCooldown]).toEqual([active, target, 0]);
+
+    engine.armUltimate(ally.id);
+    const cast = engine.confirmSelectedAbility();
     await vi.runAllTimersAsync();
     await cast;
 
     expect(ally.ultimateCooldown).toBeGreaterThan(0);
     expect(engine.activeUnitId).toBe(active.id);
+    expect(engine.caster).toBe(active);
+    expect(engine.selectedTargetId).toBe(target);
     expect(engine.isPlayerTurn).toBe(true);
   });
 

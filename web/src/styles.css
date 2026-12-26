@@ -579,6 +579,9 @@ button:focus-visible {
   box-shadow: 0 0 24px color-mix(in srgb, var(--flame-pale) 65%, transparent), 0 10px 24px rgba(0, 0, 0, .72);
   outline: none;
 }
+/* Chosen, it rises and turns opal like the medallions beside it. */
+.interrupt-btn.sel { border-color: transparent; background: var(--opal-rim) border-box; background-size: 90px; transform: translateY(-10px) scale(1.12); }
+.action-bar.arming .interrupt-btn.sel { transform: translateY(-16px) scale(1.12); }
 .interrupt-btn .clip { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
 .interrupt-btn .art { width: 100%; height: 100%; object-fit: cover; display: block; }
 .skill-pip { opacity: .78; }
@@ -609,6 +612,14 @@ button:focus-visible {
   color: var(--gold-light);
   font-weight: 600;
 }
+
+.hub-bonds-title { margin: 18px 0 0; font: 600 var(--fs-md)/1.2 var(--serif); color: var(--text-bright); }
+.hub-bonds { margin-top: 8px; padding-top: 0; border-top: 0; gap: 12px; }
+.hub-bonds li { flex-direction: row; gap: 12px; }
+.hub-bonds img { flex: none; width: 48px; height: 48px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); }
+.hub-bonds :is(strong, span, em) { display: block; }
+.hub-bonds span { margin-top: 2px; color: var(--text); }
+.hub-bonds span b { font-weight: 600; color: var(--gold-pale); }
 
 .card-slot {
   position: relative;
@@ -1051,6 +1062,10 @@ button:focus-visible {
   100% { filter: brightness(1); }
 }
 
+/* What a target is weak to. The ring tells it from the status it is named for. Used up this round, it fades. */
+.wbar .weak svg { box-sizing: content-box; padding: 3px; border: 2px solid currentColor; border-radius: 50%; background: color-mix(in srgb, var(--ink-deep) 72%, transparent); }
+.wbar .weak.spent { opacity: .4; }
+
 .wbar .dmg {
   display: inline-flex;
   animation: lethal-pulse 1.3s ease-in-out infinite;
@@ -1463,6 +1478,8 @@ button:focus-visible {
 .pause-curios li { display: grid; grid-template-columns: 72px 1fr; gap: 18px; align-items: center; }
 .pause-curios img { width: 72px; height: 92px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
 .pause-curios b { display: block; margin-bottom: 2px; font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
+.pause-curios .family { display: inline-block; margin-left: 9px; vertical-align: -5px; color: var(--text-muted); }
+.pause-curios .family.lit { color: var(--gold-light); }
 .pause-curios .tip-line { font: var(--fs-sm)/1.25 var(--serif); color: var(--text); text-wrap: pretty; }
 @media (prefers-reduced-motion: no-preference) {
   .pause-menu { animation: pause-in .26s var(--ease) both; }
@@ -1997,7 +2014,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   transition: opacity .1s var(--ease), translate .1s var(--ease), scale .1s var(--ease), visibility 0s linear .1s;
 }
 
-.path-marks i:hover .mark-tip {
+.path-marks i:hover .mark-tip, .result-curios li:hover .mark-tip {
   opacity: 1;
   visibility: visible;
   translate: -50% 0;
@@ -3356,6 +3373,12 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .title-lockup { padding-bottom: 0; }
 .title-run { position: absolute; top: calc(100% + 10px); left: 4px; margin: 0; font: italic var(--fs-md)/1.2 var(--serif); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); white-space: nowrap; }
 .result-party { display: flex; gap: 14px; margin-bottom: 24px; }
+.result-held { display: flex; flex-wrap: wrap; column-gap: 34px; }
+.result-curios { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+.result-curios li { position: relative; }
+.result-curios img { display: block; width: 64px; height: 84px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
+.result-path > .result-fell { font-size: var(--fs-lg); color: var(--text-bright); }
+.result-fell + span { margin-top: 4px; }
 .result-hero { position: relative; width: 84px; }
 .result-hero img { display: block; width: 84px; height: 84px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-md); box-shadow: var(--contour); }
 .result-hero.gilded img { box-shadow: none; border: 2px solid var(--gold); box-sizing: border-box; }
@@ -3392,6 +3415,10 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .result-center:has(.result-opened) > b { font-size: 72px; }
   .result-center:has(.result-opened) .result-path { display: flex; align-items: center; gap: 22px; }
   .result-center:has(.result-opened) .result-path > span { margin: 0; }
+  /* What ended the run sits beside its path, where a line below would push the title off. */
+  .result-path:has(.result-fell) { display: flex; align-items: center; gap: 22px; }
+  .result-path > .result-fell { margin: 0; }
+  .result-fell + span { display: none; }
   .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 12px; }
   /* One line to swipe along, so a run that opens a great deal still leaves room for its outcome. */
   .result-opened { gap: 18px; flex-wrap: nowrap; max-width: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / var(--ui) - 84px); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, black var(--before), black calc(100% - var(--after)), transparent); }
@@ -3582,7 +3609,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .roster-sheet h2 { font-size: 38px; }
   .sheet.results { gap: 12px; padding: 12px 20px; }
   .summoned { gap: 10px; }
-  .result-path > span, .result-center:has(.result-opened) .party-quote { display: none; }
+  .result-path > span:not(.result-fell), .result-center:has(.result-opened) .party-quote { display: none; }
   .summoned li { height: 146px; flex-basis: calc((100% - 40px) / 5); }
   /* The whole portrait stands above the name, so no word crosses the face. */
   .summoned .hero img { height: 92px; object-fit: contain; object-position: 50% 0; mask-image: linear-gradient(90deg, transparent 19%, black 32% 68%, transparent 81%); }

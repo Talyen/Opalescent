@@ -54,6 +54,9 @@
 .screen.shrine .offer-tag > svg { display: inline-block; margin-right: 10px; vertical-align: -4px; }
 .screen.shrine .offer-tag small { margin-left: 4px; font-size: .72em; color: var(--gold-pale); }
 .screen.shrine .offer-effect { display: block; margin-top: 4px; font-size: var(--fs-md); line-height: 1.26; color: var(--text); text-wrap: pretty; }
+.screen.shrine .offer-note { display: block; margin-top: 6px; font: italic var(--fs-md)/1.26 var(--serif); color: var(--gold-pale); }
+.screen.shrine .offer-note svg { display: inline-block; margin: 0 5px 0 4px; vertical-align: -5px; }
+.screen.shrine .offer-note .family:not(.lit) { color: var(--text-muted); }
 .screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
 /* Every choice already shows what it does, so these words are only for a screen reader. */
 .screen.shrine:is([data-scene="field"], [data-scene="spoils"], [data-scene="camp"], [data-scene="road"]) #offer-detail,

@@ -2,7 +2,8 @@
 // Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck or injured, or always if the player asks.
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
-import { highlightKeywords } from '../keywords';
+import { highlightKeywords, KEYWORDS, type KeywordId } from '../keywords';
+import { GLYPHS } from './guide';
 import { statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_MD, ICON_SM, pct } from './dom';
@@ -92,12 +93,19 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       let prevWidth = 0;
       let prevHeal = false;
       const chips: string[] = [];
+      const target = targets.has(id);
 
       if (p?.predictedDamage) {
         const after = Math.max(0, u.currentHP - (p.predictedDamage - p.blockSpent));
         fill = (after / u.maxHP) * 100;
         if (fill < w) { prevLeft = fill; prevWidth = w - fill; }
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
+      }
+      // Weaknesses are public. The mark shows on whoever is targeted or pointed at, so it is there when choosing how to strike.
+      const weakness = u.familyTrait && (target || (player && peeked === id)) ? u.familyTrait : null;
+      if (weakness) {
+        const { label, color } = KEYWORDS[weakness.weakness as KeywordId];
+        chips.push(`<button type="button" class="status-icon weak${engine.weaknessSpent(id) ? ' spent' : ''}" aria-label="Weak to ${label}" style="color:${color}">${iconSvg(GLYPHS[weakness.weakness as KeywordId] ?? 'crosshair', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${weakness.name}</strong><span>${highlightKeywords(weakness.description)}</span></span></button>`);
       }
       if (p?.delays) chips.push(`<span class="delay" role="img" aria-label="Weakness: Delays 1 step">${iconSvg('delay', { size: ICON_SM, color: PALETTE.goldLight })}</span>`);
       if (p?.selfCost) {
@@ -110,7 +118,6 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         if (aw > w) { prevLeft = w; prevWidth = aw - w; prevHeal = true; }
       }
 
-      const target = targets.has(id);
       const skillReady = !u.isHero && u.skillCooldown === 0 && showBar;
       const skillName = u.abilities[1]?.name ?? 'Skill';
       const readyPip = skillReady

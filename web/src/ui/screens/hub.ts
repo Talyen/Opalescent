@@ -12,6 +12,7 @@ import { type Claim, takeClaims } from '../../claims';
 import type { CombatEngine } from '../../engine';
 import type { RoadItem } from '../../emberRoads';
 import { iconSvg } from '../../icons';
+import { BOND_STEPS, bondKey, bondLines, bondsOf } from '../../bonds';
 import { CHRONICLES } from '../../chronicles';
 import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
@@ -153,6 +154,16 @@ export function createHubScreen(
       .filter((c) => owns(selectedHero) && lv >= c.at)
       .map((c) => `<li><strong>Lv ${c.at}: ${c.title}</strong><span>${c.text}</span></li>`)
       .join('');
+    const bonds = !owns(selectedHero) ? '' : bondsOf(selectedHero).map((bond) => {
+      const other = bond.pair.find((id) => id !== selectedHero)!;
+      if (!owns(other)) return '';
+      const { name, portraitPath } = makeHero(other, 0);
+      const met = save.bonds[bondKey(...bond.pair)] ?? 0;
+      const open = met ? bondLines(save.bonds, bond) : 0;
+      const next = open < BOND_STEPS.length ? Math.max(1, BOND_STEPS[open]) - met : 0;
+      return `<li><img src="${portraitPath}" alt="" draggable="false" loading="lazy"/><div><strong>${name}</strong>${bond.lines.slice(0, open).map(({ speaker, text }) =>
+        `<span><b>${speaker === other ? name : now.name}</b> “${text}”</span>`).join('')}${next ? `<em>Beat ${next} ${open ? 'more ' : ''}act ${next === 1 ? 'boss' : 'bosses'} together</em>` : ''}</div></li>`;
+    }).join('');
     // The honors appear once the choices are complete, in place of the first small step.
     return `<dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
@@ -161,6 +172,7 @@ export function createHubScreen(
       </dl>
       ${track(levelGrowth(selectedHero).filter(({ at }) => lv < PROVEN_LEVEL ? at <= PROVEN_LEVEL : at > CHARM_LEVEL), lv, 'Level')}
       ${chronicles ? `<ul class="hub-chronicles" aria-label="Chronicles">${chronicles}</ul>` : ''}
+      ${bonds ? `<h5 class="hub-bonds-title">Bonds</h5><ul class="hub-chronicles hub-bonds">${bonds}</ul>` : ''}
       ${canHoldTitle(save, selectedHero)
         ? `<footer><button type="button" class="btn btn-quiet" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button></footer>`
         : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'tomes', maxed)}`;

@@ -1,7 +1,7 @@
 // Headless run simulator for balance checks. Drives the real CombatEngine with a seeded
 // RNG, instant pacing and a scripted player, so results are reproducible per seed.
 import { ROAD_IDS, type RoadPlan } from './emberRoads';
-import { chooseTactically } from './autoplay';
+import { chooseReadyUltimate, chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { dailyPlan } from './daily';
 import { CombatEngine, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
@@ -248,8 +248,11 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     }
     if (!engine.isPlayerTurn) continue;
     decisions += 1;
-    if (policy === 'tactical') chooseTactically(engine);
-    else {
+    const [ready] = engine.interruptReadyHeroes;
+    if (policy === 'greedy' && ready) engine.armUltimate(ready.id);
+    else if (policy === 'tactical') {
+      if (!chooseReadyUltimate(engine)) chooseTactically(engine);
+    } else {
       engine.selectAbility(chooseKind(engine, policy), false);
       chooseTarget(engine);
     }

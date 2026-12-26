@@ -70,13 +70,18 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
     if (engine.screen !== 'battle') return;
     if (modals.profileOpen) { arrow(step > 0 ? 'right' : 'left'); return; }
     if (!engine.isPlayerTurn) return;
-    const at = engine.selectedAbilityKind ? ORDER.indexOf(engine.selectedAbilityKind) : 0;
+    // Other heroes' ready Ultimates follow the active hero's own three.
+    const ready = engine.interruptReadyHeroes.map((h) => h.id);
+    const all = [...ORDER, ...ready];
+    const chosen = () => engine.armedHero?.id ?? engine.selectedAbilityKind;
+    const before = chosen();
+    const at = Math.max(0, all.indexOf(before));
     // A cooling ability answers with its own tooltip and is passed over on the next press.
-    for (let i = 1; i < ORDER.length; i++) {
-      const kind = ORDER[(at + step * i + ORDER.length * 2) % ORDER.length];
-      const before = engine.selectedAbilityKind;
-      hud.pressKey(kind);
-      if (engine.selectedAbilityKind !== before) return;
+    for (let i = 1; i < all.length; i++) {
+      const next = (at + step * i + all.length * all.length) % all.length;
+      if (next < ORDER.length) hud.pressKey(ORDER[next]);
+      else hud.pressReady(all[next]);
+      if (chosen() !== before) return;
     }
   }
 

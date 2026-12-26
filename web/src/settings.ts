@@ -7,6 +7,7 @@ export const KEY_ACTIONS = [
   { id: 'basic', name: 'Basic Ability', key: '1' },
   { id: 'skill', name: 'Skill', key: '2' },
   { id: 'ultimate', name: 'Ultimate', key: '3' },
+  { id: 'ready', name: 'Another Hero’s Ultimate', key: '4' },
   { id: 'previous', name: 'Previous Target', key: 'a' },
   { id: 'next', name: 'Next Target', key: 'd' },
   { id: 'profile', name: 'Inspect Hero', key: 'p' },

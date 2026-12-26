@@ -1,5 +1,6 @@
 // Spoils after a won battle and curios after an elite or act boss (the Wish keyword: choose one of three).
 // The engine applies them; the event screen shows them with icons of its own.
+import type { IconName } from './icons';
 import type { Curio, EventId, RewardId } from './types';
 
 export interface RewardDef {
@@ -41,8 +42,8 @@ export const REWARDS: readonly RewardDef[] = [
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Enemies can be Stunned or Frozen again after 1 turn, not 3'),
   curioReward('iron_rose', 'Iron Rose', 'iron_rose', 'When a hero’s Thorns strike, they gain 1 Forge'),
   curioReward('vigil_bell', 'Vigil Bell', 'vigil_bell', 'When a hero becomes Afflicted, other heroes gain 3 Block'),
-  curioReward('echo_bell', 'Echo Bell', 'echo_bell', 'When a hero detonates a status, another hero deals 2 Physical damage'),
-  curioReward('quickstep', 'Quickstep Ribbon', 'quickstep', 'When a hero parries or stuns an enemy, they act 1 step sooner'),
+  curioReward('echo_bell', 'Echo Bell', 'echo_bell', 'When a hero detonates a status, another hero makes a 2 Physical follow-up'),
+  curioReward('quickstep', 'Quickstep Ribbon', 'quickstep', 'When a hero parries or Stuns an enemy, hasten them 1 step'),
   curioReward('ashen_seal', 'Ashen Seal', 'ashen_seal', 'First Skill each battle also deals 1 Burn damage to all enemies'),
   curioReward('thurible', 'Gilded Thurible', 'thurible', 'When a hero heals another hero, both gain 1 Block'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Heroes restore 4 Sanity\nCure Afflictions' },
@@ -53,6 +54,8 @@ export const REWARDS: readonly RewardDef[] = [
 export interface Resonance {
   id: 'briar_pact' | 'blood_ash' | 'unbroken_vigil' | 'lucid_edge' | 'swift_blade';
   name: string;
+  /** The family's mark, on each of its curios. */
+  icon: IconName;
   description: string;
   curios: readonly string[];
 }
@@ -62,34 +65,42 @@ export const RESONANCES: readonly Resonance[] = [
   {
     id: 'briar_pact',
     name: 'Briar Pact',
+    icon: 'leaf',
     description: 'When Thorns strike, they deal 1 more damage and grant 1 Block',
     curios: ['thornwreath', 'iron_rose', 'crown_gilded_thorns']
   },
   {
     id: 'blood_ash',
     name: 'Blood and Ash',
+    icon: 'fire',
     description: 'Detonating a status deals 2 more damage and hastens the caster 1 step',
     curios: ['bloodletters_hook', 'cinder_lens', 'ashen_seal', 'echo_bell']
   },
   {
     id: 'unbroken_vigil',
     name: 'Unbroken Vigil',
+    icon: 'moon',
     description: 'Absorbing a full hit with Block restores 1 Sanity',
     curios: ['bulwark_charm', 'salt_ward', 'vigil_bell', 'thurible']
   },
   {
     id: 'lucid_edge',
     name: 'Lucid Edge',
+    icon: 'sparkles',
     description: 'Restoring Sanity in battle grants 1 Block once per round',
     curios: ['valor_medal', 'mourning_veil', 'still_hourglass', 'mirror_shard', 'saints_knucklebone']
   },
   {
     id: 'swift_blade',
     name: 'Swift Blade',
-    description: 'Every 3rd hero attack calls an ally for 2 Physical damage',
+    icon: 'knife',
+    description: 'Every 3rd hero attack calls a 2 Physical follow-up',
     curios: ['whetstone', 'warden_seal', 'quickstep']
   }
 ];
+
+/** The family a curio belongs to. Two of one family awaken its Resonance. */
+export const familyOf = (curioId: string) => RESONANCES.find((r) => r.curios.includes(curioId));
 
 export const activeResonances = (curios: readonly Curio[]): Resonance[] => {
   const held = new Set(curios.map((c) => c.id));

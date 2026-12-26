@@ -8,7 +8,7 @@ import type { IconName } from '../icons';
 import { actName } from '../numerals';
 import { CHRONICLES } from '../chronicles';
 import { charmArt, CHARMS, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
-import { EVENT_CURIOS, REWARDS } from '../rewards';
+import { EVENT_CURIOS, REWARDS, familyOf } from '../rewards';
 import { TECHNIQUES } from '../techniques';
 import type { Combatant, EventId } from '../types';
 import { cap } from './dom';
@@ -113,12 +113,16 @@ export function catalog(journal: Journal) {
     entry.details.push(['Effect', charm.detail]);
   }
   const opening = (id: string) => OPENINGS.find(({ opens }) => !('deep' in opens) && ('curio' in opens ? opens.curio : opens.event) === id);
+  const family = (id: string): [string, string][] => {
+    const f = familyOf(id);
+    return f ? [[`${f.name} Resonance`, f.description]] : [];
+  };
   for (const { curio, id } of REWARDS) {
     if (!curio) continue;
     const entry = add(curio.id, 'Curios', curio.name, 'Curio', opening(id) ? `${opening(id)!.how}, then claim from a curio offer` : 'Claim from a curio offer');
     entry.icon = REWARD_ICONS[id];
     entry.art.push({ path: offerArt(id), name: curio.name, owner: curio.id });
-    entry.details.push(['Effect', curio.description]);
+    entry.details.push(['Effect', curio.description], ...family(curio.id));
   }
   for (const id of Object.keys(EVENTS) as EventId[]) {
     const event = EVENTS[id];
@@ -139,7 +143,7 @@ export function catalog(journal: Journal) {
       if (!reward) {
         reward = add(curio.id, 'Curios', curio.name, 'Curio', offer.title);
         reward.art.push({ path: `assets/cards/${curio.id}.webp`, name: curio.name, owner: curio.id });
-        reward.details.push(['Effect', curio.description]);
+        reward.details.push(['Effect', curio.description], ...family(curio.id));
       } else reward.source += ` or at ${event.heading}`;
       reward.links.push(id);
       entry.links.push(reward.id);

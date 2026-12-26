@@ -311,7 +311,11 @@ A fixed-party weekly endgame gauntlet that opens after clearing Act III (`sanctu
 
 ### Hero Chronicles
 
-Each hero unlocks three short personal chronicles at Levels 3, 5 and 7 (`chronicles.ts`), readable on the Level tab in Heroes and in Collections, giving players a character reward alongside honor levels. Specific hero pairs also share pair-specific banter when resting together at Camp (`PAIR_BANTER` in `voices.ts`).
+Each hero unlocks three short personal chronicles at Levels 3, 5 and 7 (`chronicles.ts`), readable on the Level tab in Heroes and in Collections, giving players a character reward alongside honor levels.
+
+### Bonds
+
+Ten pairs of heroes grow closer by beating act bosses together (`bonds.ts`). Each has three lines: one from the start, one after 2 bosses and one after 5. Camp speaks the furthest reached, once a run, and the Level tab in Heroes keeps every line the pair has earned beside what the next one asks. Bosses count however the run ends. A bond gives no power and no currency, so nobody has to field a pair they do not like.
 
 ### Today’s Road
 
@@ -370,7 +374,7 @@ These answer the first round of open questions. Revisit them in playtests.
 
 - **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. Pulls that miss a hero bring a signature weapon. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
 - **Past limited heroes join the standard banner** about six months after their own banner ends.
-- **Every hero has a leader trait,** shown when choosing a leader beside their Health and one line on what they do. It shapes the run more than it adds power, such as tilting forks or the curios on offer. Some add a small Battle Start effect. A trait works only for the leader, so it can lift a hero who struggles in front without making every party that recruits them stronger. Flora’s 2 Burn on all enemies does this: it takes her from the weakest leader to an average one.
+- **Every hero has a leader trait,** shown when choosing a leader beside their Health and one line on what they do. It shapes the run more than it adds power, such as tilting forks or the curios on offer. Some add a small Battle Start effect. A trait works only for the leader, so it can lift a hero who struggles in front without making every party that recruits them stronger. Flora’s 2 Burn on all enemies does this: it takes her from the weakest leader to an average one. Rook’s 2 Block for himself and 1 for the others does the same.
 - **A run offers four to six curios.** Each elite guarantees one, the second act boss offers one and some events trade for one. Curios are not tied to heroes at first.
 - **No Merchant and no gold during a run** at launch. Recovery comes from spoils and Camps.
 - **Retreat from any Camp,** whether it falls between acts or along a route.
