@@ -23,7 +23,7 @@ const curioReward = (id: RewardId, title: string, curioId: string, detail: strin
   ...(artId ? { artId } : {})
 });
 
-export const CROWN_DESCRIPTION = 'Battle Start: Every hero gains 2 Thorns\nThorns strike: Ultimate charges 1 turn';
+export const CROWN_DESCRIPTION = 'Battle Start: Leader gains 2 Thorns\nThorns strike: Ultimate charges 1 turn';
 export const SALT_WARD_DESCRIPTION = 'Battle Start: Every hero gains 2 Block\nBlock also absorbs Sanity drain';
 export const CINDER_LENS_DESCRIPTION = 'Same enemy hit twice in a row: Deal 2 Burn';
 

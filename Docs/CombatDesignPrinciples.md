@@ -120,7 +120,7 @@ An event offers two ways to pay beside **Leave It Be**, which changes nothing. T
 
 | Event | Choice | Effect | Action |
 | --- | --- | --- | --- |
-| The Reliquary | Shatter the Reliquary | Take the Crown of Gilded Thorns: every hero gains 2 Thorns at each battle start, and when a hero’s Thorns strike, their Ultimate charges 1 turn. Living heroes lose 3 Sanity, down to 1. | Shatter |
+| The Reliquary | Shatter the Reliquary | Take the Crown of Gilded Thorns: the leader gains 2 Thorns at each battle start, and when a hero’s Thorns strike, their Ultimate charges 1 turn. Living heroes lose 3 Sanity, down to 1. | Shatter |
 | The Still Font | Give Blood to the Font | Living heroes restore 4 Sanity, or 5 if Frayed. Each living hero loses 2 Health, down to 1. Drawn only when a living hero would restore at least 3. | Offer |
 | The Ash Hearth | Burn a Keepsake for Warmth | Living heroes restore 4 Health and lose 2 Sanity, down to 1. | Burn |
 | The Cracked Bell | Ring the Bell | Take the Salt Ward: every hero gains 2 Block at each battle start, and Block also absorbs Sanity drain, including the strain of long battles. Living heroes lose 3 Health, down to 1. | Ring |

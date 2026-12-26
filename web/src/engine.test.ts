@@ -1018,7 +1018,7 @@ describe('events', () => {
     return engine;
   }
 
-  it('grants the Crown at the reliquary: 2 Thorns to every hero as each battle begins', () => {
+  it('grants the Crown at the reliquary: 2 Thorns to the leader as each battle begins', () => {
     const engine = atEvent('reliquary');
     engine.heroes[2].sanity = 2;
     engine.chooseEvent('shatter');
@@ -1030,7 +1030,7 @@ describe('events', () => {
     takeRoad(engine);
     expect(engine.screen).toBe('battle');
     expect(engine.heroes.map((h) => h.ultimateCooldown)).toEqual([2, 3, 3]);
-    for (const h of engine.heroes) expect(h.status).toMatchObject({ thorns: 2, forge: 0 });
+    expect(engine.heroes.map((h) => h.status.thorns)).toEqual([2, 0, 0]);
   });
 
   it('makes one hero pay for the others at the Barricaded Door and the Missing Company', () => {

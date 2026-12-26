@@ -913,7 +913,8 @@ export class CombatEngine {
         ...emptyStatus(),
         forge: start('forge'),
         armor: start('armor'),
-        thorns: (crown ? 2 : 0) + start('thorns')
+        // The Crown sits on one head. On three it won more runs than every other curio together.
+        thorns: (crown && h.id === (this.leaderId ?? this.heroes[0].id) ? 2 : 0) + start('thorns')
       };
       // A boss's opening Block is a floor for what a hero always brings. What they bring only for a boss goes on top.
       const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0);

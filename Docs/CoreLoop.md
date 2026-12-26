@@ -79,7 +79,7 @@ A new player's runs draw from 8 curios and 13 events. Playing opens the rest for
 | Carry the Witness’s Lantern from the Drowned Kings past the final boss | [The Hollow Choir](#burdens-and-deeper-roads) |
 
 - **The first finished run always opens something,** won or lost. A run counts once it has won a battle.
-- Opened things widen what a run can offer. They never make it easier or harder: new and complete pools win at the same rate.
+- Opened things widen what a run can offer. They never make it easier or harder: new and complete pools should win within 3 points of each other. When one drifts, measure each opening alone. The Reliquary once lifted wins from 47% to 64% by itself.
 - Keep at least 8 curios open from the start, so a full party of curios still leaves three to choose from. Keep an event a healthy party can take.
 - A result shows what the run opened with its painting. If it opened nothing, one line names the nearest thing left and how far along it is. Collections shows every one.
 - What is closed is fixed as a run sets out, so a resumed run draws what it would have. Anything already met stays open.

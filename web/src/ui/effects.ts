@@ -16,6 +16,7 @@ const SUBJECTS: readonly (readonly [RegExp, string])[] = [
   [/^(every hero|heroes|all heroes)\b/i, who('users', 'ally')],
   [/^(other heroes|others)\b/i, `<i class="fx-who ally">+</i>${who('users', 'ally')}`],
   [/^(a hero)\b/i, who('user', 'ally')],
+  [/^leader\b/i, `<i class="fx-who">${iconSvg('crown', { size: SIZE, color: 'var(--gold-light)' })}</i>`],
   [/^(every enemy|all enemies|enemies)\b/i, who('users', 'foe')],
   [/^least steady hero\b/i, `${who('user', 'ally')}<i class="fx-who least">${glyph('sanity')}</i>`],
   [/^(they|target)\b/i, '']
