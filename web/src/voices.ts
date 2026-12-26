@@ -3,8 +3,11 @@ import type { HeroId } from './content';
 import type { Rng } from './rng';
 import type { AfflictionId, Combatant, VirtueId } from './types';
 
-type Cue = AfflictionId | VirtueId | 'frayed' | 'fallen' | 'cured' | 'boss' | 'story';
-type Voice = Record<Cue, readonly [string, string, ...string[]]>;
+type Moment = 'frayed' | 'fallen' | 'cured' | 'boss' | 'story';
+type Cue = AfflictionId | VirtueId | Moment;
+type Lines = readonly [string, string, ...string[]];
+/** What a hero says at each moment, and as they rally or break in the way that is theirs. */
+type Voice = Record<Moment, Lines> & Partial<Record<AfflictionId | VirtueId, Lines>>;
 
 export const VOICES: Record<HeroId, Voice> = {
   // Oriel treats danger as an audience. Her jokes desert her first.
@@ -14,17 +17,7 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['There’s my good hand.', 'I owe you an apology. Possibly two.', 'I could dance again.', 'Well. That was undignified.'],
     boss: ['I hope someone saw that.', 'I’ll need a taller tale.', 'My compliments to the loser.', 'A bow would hurt just now.'],
     story: ['I taught my apprentice that salute.', 'I remember my first challenge.'],
-    stalwart: ['First blood was a courtesy.', 'Watch the point. Too late.'],
-    vigilant: ['Try my guard again.', 'Buttoned up to the chin.'],
-    inspiring: ['Chin up. Make it look easy.', 'Follow my feet, darling.'],
     focused: ['One perfect thrust.', 'I see the seam.'],
-    resilient: ['I’ve fenced with worse.', 'My second wind has teeth.'],
-    terrified: ['Call the bout. Please.', 'I can’t lift the blade.'],
-    wrathful: ['Which of you wants a turn?', 'Laugh again. I dare you.'],
-    haunted: ['I still feel that first cut.', 'He bows every time I blink.'],
-    despairing: ['There’s no finish to this.', 'Why bother with a flourish?'],
-    paranoid: ['Hands off my sword arm.', 'Who paid you to stand there?'],
-    distracted: ['Was that the second pass?', 'I’ve forgotten the steps.'],
     reckless: ['To hell with form!', 'Any challenger will do!']
   },
   // Vespera hears debts and etiquette even in a slaughter.
@@ -35,17 +28,7 @@ export const VOICES: Record<HeroId, Voice> = {
     boss: ['Send the bill to the estate.', 'I shall wear red in its memory.', 'A most exhausting guest.', 'Another title lies vacant.'],
     story: ['The seal is mine. So is the debt.', 'My father kept two ledgers.'],
     stalwart: ['I collect in full.', 'Interest accrues in blood.'],
-    vigilant: ['My gates remain barred.', 'You may approach no further.'],
-    inspiring: ['Courage, my guests.', 'Take heart. I have several.'],
-    focused: ['One exquisite drop.', 'I have chosen the vintage.'],
-    resilient: ['Colour suits me.', 'My line endures.'],
-    terrified: ['Draw the curtains. Quickly.', 'I beg to be excused.'],
-    wrathful: ['Kneel when I speak!', 'I could drain this whole court.'],
-    haunted: ['The family portraits weep.', 'Mother has come to dine.'],
-    despairing: ['The house dies with me.', 'My coffers echo.'],
-    paranoid: ['You tasted this first, I trust?', 'My own court conspires.'],
-    distracted: ['Who was I entertaining?', 'Too many beating hearts.'],
-    reckless: ['Let it stain the silk!', 'Bring me whichever is warm.']
+    wrathful: ['Kneel when I speak!', 'I could drain this whole court.']
   },
   // Rook measures the world in reach, weight and promises.
   hero_bodyguard: {
@@ -54,18 +37,8 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['I know where I stand again.', 'Thanks for taking my watch.', 'Feels lighter on my arm.', 'I can carry my share now.'],
     boss: ['Anyone need an arm?', 'Let me sit a minute.', 'That dent’s staying.', 'Still got both knees. Good.'],
     story: ['I know that little knock.', 'Small hands on the other side.'],
-    stalwart: ['Put my weight through it.', 'I can hit back, too.'],
     vigilant: ['Nothing gets past this rim.', 'Brace. Dig in.'],
-    inspiring: ['Lean on me a while.', 'I’ve got you. Breathe.'],
-    focused: ['I know where to plant it.', 'Both hands on the grip.'],
-    resilient: ['Ribs’ll mend.', 'I can stand another watch.'],
-    terrified: ['I can’t step out.', 'Please take the front.'],
-    wrathful: ['Carry your own damned shield!', 'I’m sick of bleeding for you.'],
-    haunted: ['That knock inside the shield…', 'I hear the ones I lost.'],
-    despairing: ['They always get through.', 'What good’s an oath here?'],
-    paranoid: ['I want a wall at my back.', 'Leave the straps alone.'],
-    distracted: ['Which side was I covering?', 'I lost the count.'],
-    reckless: ['I’ll settle this up close.', 'Don’t wait for cover!']
+    haunted: ['That knock inside the shield…', 'I hear the ones I lost.']
   },
   // Flora tends the dying. Ordinary domestic details matter to her.
   hero_flora: {
@@ -74,18 +47,8 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['I can smell bread again.', 'You kept a light for me.', 'I’d forgotten how quiet feels.', 'Thank you for sitting with me.'],
     boss: ['Even that deserved a hymn.', 'I’ll wash my hands twice.', 'Let the poor thing sleep.', 'There’s wax enough to spare.'],
     story: ['I know the verse they left out.', 'We sang this one at home.'],
-    stalwart: ['A clean end is a kindness.', 'Let the flame bite deep.'],
-    vigilant: ['Cup your hands like this.', 'I’ll shelter the wick.'],
     inspiring: ['Hum the low part with me.', 'Borrow a little of my light.'],
-    focused: ['There. A single flame.', 'I remember every word.'],
-    resilient: ['A little warmth works wonders.', 'Still a little oil left.'],
-    terrified: ['Please don’t let it go out.', 'I’m afraid to look up.'],
-    wrathful: ['Light your own candles!', 'I’ve buried enough of you!'],
-    haunted: ['The shroud is breathing.', 'They sing through my teeth.'],
-    despairing: ['All candles end in smoke.', 'No one hears the last verse.'],
-    paranoid: ['Don’t breathe near my flame.', 'Why are you measuring me?'],
-    distracted: ['I’ve skipped a verse.', 'Was it three bells or four?'],
-    reckless: ['Let the whole place burn!', 'Spill the oil everywhere!']
+    despairing: ['All candles end in smoke.', 'No one hears the last verse.']
   },
   // Melanthe speaks sparingly, like a tracker conserving heat.
   hero_melanthe: {
@@ -94,18 +57,8 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['North. There.', 'The ice lets go.', 'I can feel my toes.', 'Clear tracks again.'],
     boss: ['Quiet country now.', 'A long thaw ahead.', 'Big tracks. Short end.', 'The pass is clear.'],
     story: ['Old rope. Fresh knots.', 'I crossed here as a child.'],
-    stalwart: ['Ice cuts clean.', 'Straight to the bone.'],
-    vigilant: ['Hard frost holds.', 'Shelter here.'],
-    inspiring: ['Step in my prints.', 'Share my coat.'],
     focused: ['One track left.', 'The wind drops.'],
-    resilient: ['Blood runs warm.', 'Spring under ice.'],
-    terrified: ['Frozen through.', 'Feet won’t move.'],
-    wrathful: ['All of you. Dead weight.', 'Quiet or I’ll make it so.'],
-    haunted: ['Snow in my lungs again.', 'The buried walk.'],
-    despairing: ['Winter wins.', 'No pass through.'],
-    paranoid: ['I count extra tracks.', 'Keep your distance.'],
-    distracted: ['Lost the spoor.', 'Which way was south?'],
-    reckless: ['Straight across the ice!', 'Let it crack.']
+    paranoid: ['I count extra tracks.', 'Keep your distance.']
   },
   // Ysabel is a practical gardener with a widow’s dry wit.
   hero_ysabel: {
@@ -114,18 +67,8 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['Back in season, apparently.', 'The bitterness has passed.', 'Good soil under my nails again.', 'I might see another harvest.'],
     boss: ['That’ll feed a fine orchard.', 'Best burn those clippings.', 'A stubborn root, that one.', 'I do enjoy a good pruning.'],
     story: ['My husband planted our wedding trees.', 'My husband loved the bitter ones.'],
-    stalwart: ['A sharper pair of shears.', 'Cut below the rot.'],
-    vigilant: ['Mind the hedge.', 'Thick bark has its uses.'],
-    inspiring: ['Up you come, little sprout.', 'A little sun for you.'],
-    focused: ['Just the right dose.', 'There’s the taproot.'],
     resilient: ['Perennials come back.', 'New shoots already.'],
-    terrified: ['Bury me somewhere soft.', 'I daren’t touch it.'],
-    wrathful: ['You’re choking my garden!', 'I should weed you out.'],
-    haunted: ['His ring’s in every furrow.', 'The roses smell of him.'],
-    despairing: ['Nothing takes here.', 'A whole season wasted.'],
-    paranoid: ['Who brewed this, exactly?', 'I know what’s in that cup.'],
-    distracted: ['Was it leaf or stem?', 'I’ve mixed up the cuttings.'],
-    reckless: ['Scatter the whole handful!', 'Poison the lot!']
+    haunted: ['His ring’s in every furrow.', 'The roses smell of him.']
   },
   // Sevra speaks in drill orders, even when addressing herself.
   hero_sevra: {
@@ -135,17 +78,7 @@ export const VOICES: Record<HeroId, Voice> = {
     boss: ['Stand down for one minute.', 'Record the cost of this victory.', 'I want a full muster.', 'That earns a stripe.'],
     story: ['I signed those marching orders.', 'I know this company’s colours.'],
     stalwart: ['Put steel behind it!', 'Strike to finish.'],
-    vigilant: ['Close ranks!', 'Anchor the line.'],
-    inspiring: ['On my count. Together.', 'You’ve earned that uniform.'],
-    focused: ['Mark set. Execute.', 'All drills lead here.'],
-    resilient: ['Fit for duty.', 'Return me to the roll.'],
-    terrified: ['I rescind the order.', 'Sound the retreat. Please.'],
-    wrathful: ['You call that discipline?', 'Cowards, every last one!'],
-    haunted: ['The dead answer roll call.', 'Still marching in my skull.'],
-    despairing: ['We’ve spent the reserves.', 'There’s no relief coming.'],
-    paranoid: ['Show me your papers again.', 'I smell mutiny.'],
-    distracted: ['Repeat the last order.', 'Where’s the blasted map?'],
-    reckless: ['Break formation! Charge!', 'No quarter. No reserve.']
+    paranoid: ['Show me your papers again.', 'I smell mutiny.']
   },
   // Ondine reads the world as a sailor reads water.
   hero_ondine: {
@@ -154,18 +87,8 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['Land underfoot at last.', 'I can hear gulls again.', 'The water leaves my lungs.', 'You pulled me clear.'],
     boss: ['A good wind at our backs.', 'The waves will tell that tale.', 'I’ll drink to dry boots.', 'Even leviathans sink.'],
     story: ['That’s my mother’s boat song.', 'The ferryman asks for a memory.'],
-    stalwart: ['The tide can split a cliff.', 'Full sail into it.'],
-    vigilant: ['Hold fast to the rail.', 'Set the anchor deep.'],
     inspiring: ['Sing the rowing song with me.', 'I’ll steer us home.'],
-    focused: ['Moon and mast align.', 'A straight silver course.'],
-    resilient: ['I rise with the tide.', 'Another breath of salt.'],
-    terrified: ['I can’t see the bottom.', 'Don’t make me dive.'],
-    wrathful: ['I’ll drag you all under!', 'You’ve run us aground!'],
-    haunted: ['The drowned tug at my hem.', 'That bell beneath the waves…'],
-    despairing: ['We’ve sailed off the chart.', 'No harbour will have us.'],
-    paranoid: ['Who cut my mooring?', 'You’d sell me for passage.'],
-    distracted: ['I lost the guiding star.', 'Which moon did I follow?'],
-    reckless: ['Loose every line!', 'Let the current choose!']
+    terrified: ['I can’t see the bottom.', 'Don’t make me dive.']
   },
   // Morrow remembers nothing before the road, so every hurt and kindness is the first of its kind.
   hero_morrow: {
@@ -174,18 +97,8 @@ export const VOICES: Record<HeroId, Voice> = {
     cured: ['There. All my pieces.', 'You found the edges of me.', 'It’s quiet between the cracks.', 'I know my own hands again.'],
     boss: ['It was somebody, once.', 'The road goes on past it.', 'I thought I would feel lighter.', 'One less shadow behind us.'],
     story: ['I think I passed here before.', 'It’s dark. I have light to spare.'],
-    stalwart: ['Broken once. Not twice.', 'I set harder than I was.'],
     vigilant: ['Nothing gets past the light.', 'I’m awake now.'],
-    inspiring: ['Walk where I’m shining.', 'We are all in pieces. Come on.'],
-    focused: ['I see where it will split.', 'Every crack has a start.'],
-    resilient: ['Pick up the pieces. Go again.', 'I’ve been worse. I think.'],
-    terrified: ['I don’t want to wake there again.', 'Don’t let it go dark.'],
-    wrathful: ['Give me back what I was!', 'You will break as I broke!'],
-    haunted: ['Someone here has my face.', 'I hear it shatter, over and over.'],
-    despairing: ['There was never a whole one.', 'The light only shows more road.'],
-    paranoid: ['You knew me. You never said.', 'Which of you broke it?'],
-    distracted: ['What was I called, before?', 'The colours keep moving.'],
-    reckless: ['Let the splinters fly!', 'What’s one more crack?']
+    distracted: ['What was I called, before?', 'The colours keep moving.']
   }
 };
 

@@ -21,8 +21,7 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
     localStorage.setItem('opalescent_save_v1', JSON.stringify({
       ownedHeroes: heroes.slice(0, 5),
       tomes: 20,
-      heroLevels: { hero_duelist: 5 },
-      heroRanks: { hero_duelist: 2 },
+      heroLevels: { hero_duelist: 6 },
       techniques: { hero_duelist: ['skill', 'ultimate'] }
     }));
   }, [...ROSTER]);
@@ -45,7 +44,7 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await page.locator('.hub-hero[data-hero="hero_duelist"]').click();
   await page.locator('[data-section="skills"]').click();
   await page.locator('[data-form="basic"][data-second="true"]').click();
-  await expect(page.locator('.hub-skills article').first()).toContainText('Gain 2 Block');
+  await expect(page.locator('.hub-skills article').first()).toContainText('Deal 1 Bleed damage');
 
   // Locked hero sends the player to Summon.
   await page.locator('.hub-hero[data-hero="hero_ondine"]').click();
@@ -57,8 +56,7 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.locator('.offer[data-id="hero_duelist"]').click();
   await page.locator('#s-confirm').click();
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].abilities[0].description)).toBe('Deal 1 Physical damage\nGain 2 Block');
-  await page.locator('#s-go').click();
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].abilities[0].description)).toBe('Deal 1 Bleed damage');
   await waitForPlayerTurn(page, 'hero_duelist');
 });
 
@@ -104,7 +102,7 @@ test('ten summons apply pity, skip cleanly and show all results', async ({ page 
   const results = page.getByRole('dialog', { name: 'Summoned' });
   await expect(results.locator('.summoned li')).toHaveCount(10);
   await expect(results.locator('.summoned .hero')).toHaveCount(1);
-  await expect(results).toContainText('+40 Crests');
+  await expect(results).toContainText('+40 Tomes');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.hub-wallet')).toHaveText('100');

@@ -49,7 +49,6 @@ test('fork, event and curio advance the run cleanly', async ({ page }) => {
   await expect(page.locator('#kw-tip')).not.toHaveClass(/\bon\b/);
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.curios.length)).toBe(1);
-  await page.locator('#s-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
 });
 
@@ -63,6 +62,6 @@ test('spoils hover selects without committing and looting updates party state', 
   await expect(page.getByRole('tooltip')).toContainText('4 Sanity');
   await page.keyboard.press('Enter');
   expect((await state(page)).sanity).toEqual([10, 10, 10]);
-  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'salts');
-  await expect(page.locator('.detail')).toContainText('regained 1 Sanity');
+  // The choice joins the party and the run moves on by itself.
+  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen !== 'reward');
 });

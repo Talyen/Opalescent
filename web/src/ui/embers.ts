@@ -31,7 +31,7 @@ export function openEmbers(save: SaveState, now = Date.now()) {
     ['Each reward', `${ROAD_EMBERS} Embers`]
   ];
   const rules = [
-    'Embers are spent on Resource Stages, for Tomes, Ingots or Crests.',
+    'Embers are spent on Resource Stages, for Tomes and Ingots.',
     'Only a win spends them.',
     'Descent, Daily Challenge and Weekly Trials never need them.'
   ];

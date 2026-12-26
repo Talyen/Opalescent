@@ -30,7 +30,7 @@ import type { HubTab } from './hub';
 /** Until 1.0 every player is a playtester, so each run offers its account to send. */
 const PLAYTEST = __VERSION__.startsWith('0.');
 const DOT = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
-const KEYS = ['tomes', 'ingots', 'crests', 'opals'] as const;
+const KEYS = ['tomes', 'ingots', 'opals'] as const;
 /** An amount beside its mark. The wallet has already taught which mark is which, so the name is only for a screen reader. */
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key, 26)}<strong>+${amount}</strong><span class="spoken"> ${RESOURCES[key].name}</span></span>`;
 /** What waits on Missions wears the same dot as the way there. */
@@ -89,7 +89,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const leader = engine.leaderId ?? (engine.heroes[0]?.id as HeroId | undefined);
   const art = win && leader ? heroArt(leader) : left ? PLACES.camp : battleBackdrop;
   // Everything a run pays waits on Goals, so it shows what there is to claim.
-  const pay = { tomes: 0, ingots: 0, crests: 0, opals: 0 };
+  const pay = { tomes: 0, ingots: 0, opals: 0 };
   for (const claim of spoils?.claims ?? []) for (const key of KEYS) pay[key] += claim.pay[key] ?? 0;
   const parts = KEYS.filter((key) => pay[key]).map((key) => waiting(key, pay[key]));
   // What this run opened for the ones after it, or the nearest thing still to open.
@@ -112,10 +112,10 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   }
   const openedHtml = spoils && opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '';
   // What the bosses left came home with the party, or half of it did.
-  const kept = spoils?.spoils ?? 0;
-  const home = kept ? (['tomes', 'ingots', 'crests'] as const).map((key) => earned(key, kept)) : [];
+  const kept = spoils?.spoils;
+  const home = kept?.tomes ? (['tomes', 'ingots'] as const).map((key) => earned(key, kept[key])) : [];
   // One row: what is already held, what a defeat broke in half, then what waits on Missions.
-  if (kept && !win && !left) home.push(sign(iconSvg('cracked', { size: 26, color: 'var(--foe-bright)' }), 'Half was lost in defeat', '½'));
+  if (home.length && !win && !left) home.push(sign(iconSvg('cracked', { size: 26, color: 'var(--foe-bright)' }), 'Half was lost in defeat', '½'));
   const spoilsHtml = home.length || parts.length ? `<div class="result-spoils">${home.join('')}${home.length && parts.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}${parts.join('')}</div>` : '';
 
   const { battlesWon } = engine.stats;
@@ -136,7 +136,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}${fell ? `<span class="result-fell">${highlightKeywords(fell)}</span>` : ''}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      <div class="result-held">${partyHtml(engine, save, kept)}${carried}</div>
+      <div class="result-held">${partyHtml(engine, save, kept?.tomes)}${carried}</div>
       ${spoilsHtml}
       ${openedHtml}
       <div class="actions">
@@ -193,8 +193,8 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
       <b>${paid ? 'Victory' : 'Defeat'}</b>
       <div class="result-path"><span>${name}, Tier ${NUMERALS[road.tier - 1]}${paid ? `, won in ${engine.roundNumber} ${engine.roundNumber === 1 ? 'round' : 'rounds'}` : ''}</span></div>
       ${paid && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      ${partyHtml(engine, save, paid?.item === 'tomes' ? paid.amount : 0)}
-      <div class="result-spoils">${paid ? earned(paid.item, paid.amount) : ''}${paid ? `<span class="spent">${embersIcon(26)}−${paid.embers}<span class="spoken"> Embers</span></span>` : sign(embersIcon(26), 'No Embers used', '0')}</div>
+      ${partyHtml(engine, save, paid?.paid.find(([item]) => item === 'tomes')?.[1] ?? 0)}
+      <div class="result-spoils">${paid ? paid.paid.map(([item, amount]) => earned(item, amount)).join('') : ''}${paid ? `<span class="spent">${embersIcon(26)}−${paid.embers}<span class="spoken"> Embers</span></span>` : sign(embersIcon(26), 'No Embers used', '0')}</div>
       <div class="actions">
         ${again}
         <button type="button" class="btn${again ? ' btn-quiet' : ''}" id="${again ? 'r-roads' : 'r-go'}" data-go="roads">Resource Stages</button>
@@ -213,7 +213,7 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
   bindParty(host, go.showHero);
 }
 
-/** How a Sanctum stage ended: first-clear weekly Opals and Crests, or fastest round count. */
+/** How a Sanctum stage ended: first-clear weekly Opals and Tomes, or fastest round count. */
 export function renderSanctum(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState, paid: ReturnType<typeof bankSanctum>,
   go: { open: (page: HubTab) => void; showHero: (id: HeroId) => void }) {
   const plan = engine.sanctum!;
@@ -228,8 +228,8 @@ export function renderSanctum(engine: CombatEngine, host: HTMLElement, battleBac
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml(engine, save, 0)}
       <div class="result-spoils">${
-        paid?.first || (paid?.bonusCrests ?? 0) + (paid?.freshCrests ?? 0) > 0
-          ? `${paid?.first ? earned('opals', stageDef.opals) : ''}${earned('crests', (paid?.first ? stageDef.crests : 0) + (paid?.bonusCrests ?? 0) + (paid?.freshCrests ?? 0))}`
+        paid?.first || (paid?.bonusTomes ?? 0) + (paid?.freshTomes ?? 0) > 0
+          ? `${paid?.first ? earned('opals', stageDef.opals) : ''}${earned('tomes', (paid?.first ? stageDef.tomes : 0) + (paid?.bonusTomes ?? 0) + (paid?.freshTomes ?? 0))}`
           : win ? `<span class="spent">Fastest this week: ${paid.best} ${paid.best === 1 ? 'round' : 'rounds'}</span>` : ''
       }</div>
       <div class="actions">

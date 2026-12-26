@@ -19,8 +19,8 @@ export interface KeywordStacks {
   burn: number;
   poison: number;
   bleed: number;
-  freezeBuildup: number;
-  stunBuildup: number;
+  /** How full the one meter Freeze and Stun share is. */
+  skipBuildup: number;
   /** Turns left in which this combatant skips its action (Frozen or Stunned). */
   skipTurns: number;
   /** Turns left in which Freeze and Stun add no buildup. */
@@ -29,32 +29,25 @@ export interface KeywordStacks {
 
 export const emptyStacks = (): KeywordStacks => ({
   block: 0, armor: 0, forge: 0, thorns: 0, burn: 0, poison: 0, bleed: 0,
-  freezeBuildup: 0, stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 0
+  skipBuildup: 0, skipTurns: 0, ccImmunityTurns: 0
 });
 
 // ---------- Damage over time (ticks at the afflicted combatant's turn start) ----------
 
 export interface Tick { damage: number; remaining: number }
 
-/** Burn: deal the stacks, then halve. */
-export const tickBurn = (stacks: number): Tick => ({ damage: stacks, remaining: Math.floor(stacks / 2) });
+/** What fades on the board fades alike: Block and damage over time halve at their owner's turn start. */
+export const halve = (stacks: number): number => Math.floor(stacks / 2);
 
-/** Poison: deal the stacks, then lose 20% of them (at least 1). */
-export const tickPoison = (stacks: number): Tick =>
-  stacks <= 0 ? { damage: 0, remaining: 0 } : { damage: stacks, remaining: Math.max(0, stacks - Math.max(1, Math.floor(stacks * 0.2))) };
-
-/** Bleed: deal the stacks once, then clear. */
-export const tickBleed = (stacks: number): Tick => ({ damage: stacks, remaining: 0 });
-
-export const tickDot = (status: 'burn' | 'poison' | 'bleed', stacks: number): Tick =>
-  status === 'burn' ? tickBurn(stacks) : status === 'poison' ? tickPoison(stacks) : tickBleed(stacks);
+/** Bleed, Burn and Poison: deal the stacks, then halve. */
+export const tickDot = (stacks: number): Tick => ({ damage: stacks, remaining: halve(stacks) });
 
 /** Detonate: every tick the stacks have left, dealt at once with ordinary decay. */
-export function remainingDotDamage(status: 'burn' | 'poison' | 'bleed', stacks: number): number {
+export function remainingDotDamage(stacks: number): number {
   let total = 0;
   let left = stacks;
   while (left > 0) {
-    const t = tickDot(status, left);
+    const t = tickDot(left);
     total += t.damage;
     left = t.remaining;
   }
@@ -62,9 +55,6 @@ export function remainingDotDamage(status: 'burn' | 'poison' | 'bleed', stacks: 
 }
 
 // ---------- Defense ----------
-
-/** Block halves at its owner's turn start. */
-export const decayBlock = (block: number): number => Math.floor(block / 2);
 
 export const BASE_DODGE_CHANCE = 0.05;
 export const HERO_DODGE_CAP = 0.75;
@@ -115,32 +105,25 @@ export const CC_IMMUNITY_TURNS = 3;
 /** What the Warden's Seal cuts an enemy's immunity to. */
 export const SEALED_IMMUNITY_TURNS = 1;
 
-/**
- * Buildup needed to trigger: half the hero's maximum Health, or half the
- * enemy's Health just before the hit.
- */
-export const ccThreshold = (isHero: boolean, maxHP: number, hpBeforeHit: number): number =>
-  Math.max(1, Math.floor((isHero ? maxHP : hpBeforeHit) / 2));
+/** The size of the meter Freeze and Stun share. It never moves, so it can be drawn and counted. */
+export const skipMeter = (isHero: boolean, maxHP: number): number => Math.max(1, Math.round(maxHP * (isHero ? 0.5 : 0.35)));
 
 /**
- * Adds Freeze or Stun buildup. On reaching the threshold the target skips one
- * turn, the buildup clears and a shared immunity starts. Immune targets gain
- * no buildup.
+ * Fills the meter with Freeze or Stun damage. Once it is full the target skips one
+ * turn, the meter empties and an immunity starts. Immune targets gain nothing.
  */
-export type CrowdControlState = Pick<KeywordStacks, 'freezeBuildup' | 'stunBuildup' | 'skipTurns' | 'ccImmunityTurns'>;
+export type CrowdControlState = Pick<KeywordStacks, 'skipBuildup' | 'skipTurns' | 'ccImmunityTurns'>;
 
 export function addCrowdControl<S extends CrowdControlState>(
   stacks: S,
-  kind: 'freeze' | 'stun',
   amount: number,
   threshold: number,
   immunity = CC_IMMUNITY_TURNS
 ): { stacks: S; triggered: boolean } {
   if (stacks.ccImmunityTurns > 0 || stacks.skipTurns > 0) return { stacks, triggered: false };
-  const key = kind === 'freeze' ? 'freezeBuildup' : 'stunBuildup';
-  const buildup = stacks[key] + amount;
-  if (buildup < threshold) return { stacks: { ...stacks, [key]: buildup }, triggered: false };
-  return { stacks: { ...stacks, [key]: 0, skipTurns: 1, ccImmunityTurns: immunity }, triggered: true };
+  const skipBuildup = stacks.skipBuildup + amount;
+  if (skipBuildup < threshold) return { stacks: { ...stacks, skipBuildup }, triggered: false };
+  return { stacks: { ...stacks, skipBuildup: 0, skipTurns: 1, ccImmunityTurns: immunity }, triggered: true };
 }
 
 // ---------- Healing ----------

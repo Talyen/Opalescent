@@ -131,7 +131,7 @@ export interface BattleStartBonus {
 /** What a hero can gain at Battle Start. */
 export type StartKey = 'block' | 'armor' | 'forge' | 'thorns' | 'heal' | 'sanity' | 'othersSanity';
 
-/** Extra choices a leader's level and rank add to a run's offers. */
+/** Extra choices a leader's level adds to a run's offers. */
 export interface Reach { recruits: number; curios: number; forms: number; rerolls: number }
 
 export interface LeaderTrait {
@@ -244,6 +244,9 @@ export interface TargetPreview {
   delays: boolean;
   /** The caster's Basic hits a weakness and charges their Ultimate. */
   charges: boolean;
+  /** How far this would fill the meter Stun and Freeze share, and which of them would cost the enemy a turn. */
+  fills: number;
+  skips: 'freeze' | 'stun' | null;
 }
 
 export interface FloatingTextSpec {

@@ -9,8 +9,8 @@ This guide owns the shape of the game outside a single battle. The playable prot
 | | Between runs (permanent) | During a run (temporary) |
 | --- | --- | --- |
 | **Numbers** | Hero level and equipment | None |
-| **Rules** | A second form for each ability, opened by levels and ranks | Curios that change how the run plays, and second forms borrowed from spoils |
-| **Resources** | Tomes, Ingots, Crests, equipment, Opals | Health, Sanity |
+| **Rules** | A second form for each ability, opened by levels | Curios that change how the run plays, and second forms borrowed from spoils |
+| **Resources** | Tomes, Ingots, equipment, Opals | Health, Sanity |
 
 Permanent progression makes a hero more flexible and a little stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
 
@@ -50,13 +50,13 @@ The Camp replaced the early prototype's Shrine. A Camp sits between acts and occ
 
 Health and Sanity carry between battles. Each living hero loses 1 Sanity at the start of round 5 and every round after that. An Elite road also costs each living hero 1 Sanity, down to 1. Ordinary travel is free. At Camp, choose the Brazier to steady nerves and heal small wounds or Rations to heal deeper wounds and revive fallen heroes.
 
-A fallen companion costs each survivor 1 Sanity. Defeating a boss restores 2 to each survivor. At zero, [Resolve](CombatDesignPrinciples.md#1b-resolve-and-afflictions) grants a Virtue or Affliction. A Virtue faces another check at zero. An Affliction goes dormant at 4 Sanity until the hero dips below 4 again or finds a cure.
+A fallen companion costs each survivor 1 Sanity. Defeating a boss restores 2 to each survivor. At zero, [Resolve](CombatDesignPrinciples.md#1b-resolve-and-afflictions) grants a Virtue or Affliction. A Virtue faces another check at zero. Reaching 6 Sanity ends an Affliction.
 
 Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset when it ends**. Heroes are never lost for good, and stress that followed them between runs would only keep them on the bench.
 
 ### Retreat, defeat and victory
 
-- **Every act boss leaves spoils, every run:** 4, 8 and 12 each of Tomes, Ingots and Crests by act (`SPOIL_ITEMS` in `goals.ts`). The party carries them until the run ends, so a repeat Descent always pays something. The Daily Challenge leaves none.
+- **Every act boss leaves spoils, every run:** 4, 8 and 12 Ingots by act, with twice as many Tomes (`SPOIL_ITEMS` in `goals.ts`). The party carries them until the run ends, so a repeat Descent always pays something. The Daily Challenge leaves none.
 - **Retreat** from any Camp and bring home everything found.
 - **Defeat drops half of those spoils** and pays no charm. It never touches what a player already owned. Missions, weekly chests, act clears and unlocks already met still count, because the party did beat them.
 - **Abandoning** between battles counts as a retreat. Walking out of a battle counts as a defeat, or nobody would ever lose, and the pause menu says so before it happens.
@@ -101,7 +101,7 @@ Difficulty comes from where a run goes, never from a setting. A player who has c
 
 | Road | Act | Rule | Pays |
 | --- | --- | --- | --- |
-| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | A second weekly chest of Tomes, Ingots and Crests, and 40 Opals once for the first clear |
+| The Drowned Kings | II, instead of Gallows Wood | The first enemy to fall each battle rises again with half its Health | A second weekly chest of Tomes and Ingots, and 40 Opals once for the first clear |
 | The Hollow Choir | III, instead of The Procession | Long battles drain Sanity from round 3, not 5 | The same |
 
 - **The known road never gets harder because a player won.** Every deeper road and burden is a choice, shown in full before it is made.
@@ -136,20 +136,26 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 **Levels give choices, not power.** One point of Health is worth about 8 points of win rate and a free extra effect on a Skill about 30, so neither can be handed out by level.
 
-| Level | Gives |
-| --- | --- |
-| 2 | Wear a charm |
-| 3 | A second form of the Basic |
-| 4 | As leader, choose from 1 more recruit |
-| 5 | A second form of the Skill |
-| 6 | A gilded portrait, in every place it appears |
-| 7 | Can hold the title screen alone |
+| Level | Tomes | Gives |
+| --- | --- | --- |
+| 2 | 5 | Wear a charm |
+| 3 | 10 | A second form of the Basic |
+| 4 | 15 | As leader, choose from 1 more recruit |
+| 5 | 20 | A second form of the Skill |
+| 6 | 40 | A second form of the Ultimate |
+| 7 | 40 | As leader, choose from 1 more curio |
+| 8 | 60 | As leader, spoils offer 1 more form |
+| 9 | 80 | As leader, reroll a curio offer once each act |
+| 10 | 80 | Boss Battle Start: Restore 1 Sanity |
+| 11 | 100 | A gilded portrait, in every place it appears |
+| 12 | 120 | Can hold the title screen alone |
 
-- **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, beside a [join](CombatDesignPrinciples.md#1c-the-run) for another hero. Levels and Ranks make the choice permanent and let a run start with it.
+- **One path, not two.** Copies and Crests once raised six Ranks beside the levels, with the same kind of step and the same kind of price, and nobody could say which to raise first. A hero now has a level and a weapon. Saves from before keep every step they had reached, rise as far as what was spent on both would pay for, and get the rest back as Tomes (`foldRanks` in `progression.ts`).
+- **A second form trades one line of an ability for another,** so the choice reads as "this becomes that". It never only adds, and `ui/effects.test.ts` checks that exactly one line changes. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, beside a [join](CombatDesignPrinciples.md#1c-the-run) for another hero. Levels make the choice permanent and let a run start with it.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 47% wins to about 80% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
-- **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
-- **Levels 6 and 7 are honors, never power.** They cost 40 and 80 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
+- **Everything bought together moves the scripted player from about 47% wins to about 80% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** The last three weapon tiers and Level 10 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **A level costs Tomes, with no XP number between.**
+- **Levels 11 and 12 are honors, never power,** so Tomes stay useful long after a hero is complete. The Level tab shows the path half at a time, 2 to 6 and then 7 to 12. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
 ### Equipment
 
@@ -157,34 +163,23 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 - **Shared slots**, such as a charm, drop from runs (15 handcrafted, non-RNG charms in `CHARMS`). A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
-A copy of a hero raises their rank, up to 6, which gives small variations rather than large stat gains. **Crests do the same** for 40, 60, 80, 100 and 120, so any hero can be finished by playing. Every rank gives something, and a copy past Rank 6 pays 40 Crests, enough for another hero's Rank 2. No duplicate is wasted.
+**A copy of a hero pays 80 Tomes,** to spend on that hero or any other, so no duplicate is wasted and any hero can be finished by playing. A weapon takes 6 copies to finish, the first and 5 more. Its tiers also cost 10, 15, 20, 25 and 30 Ingots.
 
-**A weapon and a hero both take 6 copies to finish**, the first and 5 more. A weapon’s tiers also cost 10, 15, 20, 25 and 30 Ingots.
-
-| Rank | Gives |
-| --- | --- |
-| 2 | A second form of the Ultimate |
-| 3 | As leader, choose from 1 more curio |
-| 4 | As leader, spoils offer 1 more form |
-| 5 | As leader, reroll a curio offer once each act |
-| 6 | Boss Battle Start: Restore 1 Sanity |
-
-Copies can be bought, so ranks widen choices and stay the smallest steps of all. Rank 4’s Health and Rank 5’s Block were worth about 8 points of win rate to a finished roster and were replaced by options. An Ultimate that started 1 turn sooner was worth 14 points of win rate by itself and was removed.
+Upgrades widen choices and stay small. A Health step and a Block step were worth about 8 points of win rate to a finished roster and were replaced by options. An Ultimate that started 1 turn sooner was worth 14 points by itself and was removed.
 
 ### What each resource is for
 
 | Resource | Raises | Comes from |
 | --- | --- | --- |
-| Tomes | Levels | [The Whispering Stacks](#resource-stages), act boss spoils, weekly boss chests and the Daily Challenge |
-| Ingots | Weapon tiers | [The Undying Crucible](#resource-stages), act boss spoils and weekly boss chests |
-| Crests | Ranks | [The Hall of Fallen Houses](#resource-stages), act boss spoils, weekly boss chests, the Daily Challenge and repeat summons |
+| Tomes | Levels | [The Whispering Stacks and the Hall of Fallen Houses](#resource-stages), act boss spoils, weekly boss chests, the Daily Challenge, Weekly Trials and repeat summons |
+| Ingots | Weapon tiers | [The Undying Crucible and the Hall of Fallen Houses](#resource-stages), act boss spoils and weekly boss chests |
 | Opals | Nothing. They summon | [Missions and act bosses](#opals-and-earning) |
 
-**One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. All three share one scale: the same Embers buy the same number of each. Saves from before Tomes counted 20 XP to each, rounded up.
+**One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. Both share one scale: the same Embers buy the same number of each. Levels ask for far more than weapon tiers, so everything that pays both pays more Tomes, except the Hall. Saves from before Tomes counted 20 XP to each, rounded up.
 
 ### Embers
 
-Embers are the game’s stamina. They keep Tomes, Ingots and Crests from being ground without end, and are built never to punish play. The rules live in `embers.ts`.
+Embers are the game’s stamina. They keep Tomes and Ingots from being ground without end, and are built never to punish play. The rules live in `embers.ts`.
 
 - **They return 1 every 6 minutes, 240 a day,** the scale used by Star Rail, Zenless Zone Zero and Wuthering Waves. The bank holds 720, so three days away waste nothing. New players start full.
 - **Only Resource Stages use them,** 40 for each reward and only on a win. A day covers six. The Descent, the Daily Challenge and Weekly Trials are always free.
@@ -193,13 +188,13 @@ Embers are the game’s stamina. They keep Tomes, Ingots and Crests from being g
 
 ### Resource Stages
 
-Three places to go for one resource at a time, each a single battle of about 3 to 4 minutes. They live in `emberRoads.ts`.
+Two places to go for one resource at a time and one for half of each, every one a single battle of about 3 to 4 minutes. They live in `emberRoads.ts`.
 
 | Stage | Pays | Who waits there |
 | --- | --- | --- |
 | The Whispering Stacks | Tomes | Moths, witches and shades |
 | The Undying Crucible | Ingots | Coalhorns, scarabs and beasts of the fire |
-| The Hall of Fallen Houses | Crests | The guards of a silent court, and its dead |
+| The Hall of Fallen Houses | Tomes and Ingots | The guards of a silent court, and its dead |
 
 - **The player chooses all three heroes,** at full strength with everything bought for them. The page remembers the stage, tier, team and rewards last chosen.
 - **Three teams are kept,** shared with [Weekly Trials](#weekly-trials). Swapping a hero changes the team in use, so there is nothing to save. Each page remembers the team it used last. They live in `teams.ts`.
@@ -231,11 +226,11 @@ There are no weapon banners or other banner types.
 - **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no Tomes and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Missions. Only Featured has one.
 - **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
-- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 10 Crests instead, since Ranks are what is left to raise. All forty tiers together are worth 800 Ingots, once.
+- **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 10 Tomes instead. All forty tiers together are worth 800 Ingots, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
-- **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or their new rank, rise once the skin is gone.
+- **The tears are the reveal.** They open straight onto the hero's own painting, or the weapon, with nothing in between. Their name and Joins You, or Returns, rise once the skin is gone.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.
-- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Crests as one sum. A hero there opens their page. Summon ×10 Again shows its price, appears only when it can be paid for and never holds the first focus. One summon leaves its outcome under the Summon buttons.
+- **Ten end on one sheet** with every result, heroes first with an opal rim, and the Tomes as one sum. A hero there opens their page. Summon ×10 Again shows its price, appears only when it can be paid for and never holds the first focus. One summon leaves its outcome under the Summon buttons.
 
 - **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
 - **Past limited heroes join the standard banner** about six months after their own banner ends.
@@ -254,7 +249,7 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | [Weekly Trials](#weekly-trials) (3 stages) | 40 each (120 total) | First clear per week |
 | First clear of an act | 40 | Once |
 
-Act boss chests also hold 10, 20 and 30 each of Tomes, Ingots and Crests by act, on top of the [spoils](#retreat-defeat-and-victory) a boss leaves every time. Spoils hold no Opals, so summons stay limited by time and not by runs. The boss of a deeper road guards a second chest with the same three, and no more Opals.
+Act boss chests also hold 10, 20 and 30 Ingots by act and twice as many Tomes, on top of the [spoils](#retreat-defeat-and-victory) a boss leaves every time. Spoils hold no Opals, so summons stay limited by time and not by runs. The boss of a deeper road guards a second chest with the same two, and no more Opals.
 
 A full week is worth 1,160 Opals, or 87 pulls over a six-week banner, once Weekly Trials is open. Before that it is 1,040, or 78. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
@@ -262,7 +257,7 @@ A full week is worth 1,160 Opals, or 87 pulls over a six-week banner, once Weekl
 
 Missions holds four lists:
 
-- **Beginner** holds the First Steps, a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win a Daily Challenge. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes, Ingots and Crests that pay for the step after.
+- **Beginner** holds the First Steps, a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win a Daily Challenge. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes and Ingots that pay for the step after.
 - **Daily** and **Weekly** say when they start over. Weekly has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
 - **Achievements** pay 20 Opals each, once. Finishing a deeper road pays 40.
 
@@ -310,9 +305,9 @@ The title is the home screen. **Play**, **Heroes**, **Summon**, **Missions** and
 
 ### Weekly Trials
 
-A weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each week rotates through three handcrafted stages (across three weekly rotations), each with its own mechanical stage rule enforced in combat. The player chooses all three heroes at full permanent strength, with no Ember cost. First clears each week pay 40 Opals and 10–20 Crests per stage, and clearing within round thresholds awards weekly Silver (≤ 8 rounds, +10 Crests) and Gold (≤ 5 rounds, +15 Crests) medals.
+A weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each week rotates through three handcrafted stages (across three weekly rotations), each with its own mechanical stage rule enforced in combat. The player chooses all three heroes at full permanent strength, with no Ember cost. First clears each week pay 40 Opals and 10–20 Tomes per stage, and clearing within round thresholds awards weekly Silver (≤ 8 rounds, +10 Tomes) and Gold (≤ 5 rounds, +15 Tomes) medals.
 
-- **A varied roster pays.** Each stage pays 10 more Crests once a week when none of its three heroes has won another stage that week. Repeating a hero is never blocked. The page names who repeats.
+- **A varied roster pays.** Each stage pays 10 more Tomes once a week when none of its three heroes has won another stage that week. Repeating a hero is never blocked. The page names who repeats.
 - **The medals are named before the first try,** each with its rounds and pay, and leave once won. A target met by surprise is no target.
 - **The enemies are shown before the party is chosen,** each with its weakness, so a loss teaches what to bring. Nothing says what they will do.
 
@@ -328,8 +323,8 @@ Ten pairs of heroes grow closer by beating act bosses together (`bonds.ts`). Eac
 
 A short run for a day without 40 minutes: one act of four forks and a boss, about 12 minutes. It opens after the first act boss falls.
 
-- **The day decides everything, the same for everyone:** Act II or III, three heroes, two curios, one landscape and the dice. Levels, ranks, equipment, forms and wider offers do not apply, and a hero the player has yet to recruit can appear. The plan lives in `daily.ts` and comes from the local date, so it needs no server.
-- **It can be tried any number of times.** The first win each day pays 5 Tomes and 10 Crests. The day's best win is kept in rounds, which is what there is to beat or compare. **Copy Result** puts the day, the rounds of each battle and how many heroes were standing on the clipboard to send to a friend. It names no hero, curio or enemy, so it spoils nothing.
+- **The day decides everything, the same for everyone:** Act II or III, three heroes, two curios, one landscape and the dice. Levels, equipment, forms and wider offers do not apply, and a hero the player has yet to recruit can appear. The plan lives in `daily.ts` and comes from the local date, so it needs no server.
+- **It can be tried any number of times.** The first win each day pays 15 Tomes. The day's best win is kept in rounds, which is what there is to beat or compare. **Copy Result** puts the day, the rounds of each battle and how many heroes were standing on the clipboard to send to a friend. It names no hero, curio or enemy, so it spoils nothing.
 - It counts toward the daily goals. It opens no weekly act chest, clears no act, proves no leader and earns no feat for winning a run, so it never replaces the Descent.
 - It offers only what every player has, so meeting something there never opens it early.
 - A daily run left overnight is over, since its road has changed. The Descent waiting beside it is untouched.
@@ -346,7 +341,7 @@ Heroes and Summon are menus set in illustrated scenes. They are not a world to w
 It follows the character screen players know from other hero collectors.
 
 - **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
-- **Five tabs hold one question each:** Level, Weapon, Charm, Skills and Rank. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills holds the choice between forms on each ability’s own line.
+- **Four tabs hold one question each:** Level, Weapon, Charm and Skills. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills holds the choice between forms on each ability’s own line.
 - **An upgrade is an event.** The new level or tier lands large on the stage with what it gave, holds for two seconds and leaves. It never blocks the next press.
 - **One action per tab,** beside what it costs. What the player has stands at the top of the page. A hero not yet recruited shows the same tabs, and the action leads to Summon.
 - **A [dot](InterfaceDesign.md) marks what is new and can be done now,** on a portrait and on its tab, until the player has looked.

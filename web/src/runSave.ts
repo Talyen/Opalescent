@@ -77,6 +77,12 @@ const readBattle = (raw: unknown): BattleSnapshot | null => {
     typeof battle.round === 'number' && battle.spent && Array.isArray(battle.pastMoves) ? battle as BattleSnapshot : null;
 };
 
+/** Stun and Freeze once filled a meter each. A run saved then keeps the fuller one. */
+const readStatus = (status: Combatant['status'] & { freezeBuildup?: number; stunBuildup?: number }): Combatant['status'] => {
+  const { freezeBuildup = 0, stunBuildup = 0, ...rest } = status;
+  return { ...rest, skipBuildup: rest.skipBuildup ?? Math.max(freezeBuildup, stunBuildup) };
+};
+
 /** A stored run, or null when it is missing, damaged or from an incompatible version. */
 export function readRun(raw: unknown): RunSnapshot | null {
   const run = raw as Partial<RunSnapshot> | null | undefined;
@@ -95,9 +101,9 @@ export function readRun(raw: unknown): RunSnapshot | null {
     ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
     weights: readWeights(run.weights),
     deep: readDeeps([run.deep])[0] ?? null,
-    heroes: party.map((h) => ({ ...h, burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
+    heroes: party.map((h) => ({ ...h, status: readStatus(h.status), burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
     roads: readRoads(run.roads),
-    ...(battle && { battle }),
+    ...(battle && { battle: { ...battle, enemies: battle.enemies.map((e) => ({ ...e, status: readStatus(e.status) })) } }),
     daily: typeof run.daily === 'string' ? run.daily : null,
     rerolledAct: typeof run.rerolledAct === 'number' ? run.rerolledAct : 0,
     // Runs from before the count was kept had one reroll an act.

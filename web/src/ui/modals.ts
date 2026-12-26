@@ -9,7 +9,7 @@ import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { curioArt, familyOf, type Resonance } from '../rewards';
 import { FINAL_ACT, SANITY_MAX } from '../engine';
-import { abilityText, cooldownOf, fullCooldown, habitOf, statuses } from './combatantInfo';
+import { abilityText, cooldownOf, fullCooldown, habitOf, natureHtml, natureOf, statuses, statusLabel } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { actName } from '../numerals';
@@ -55,6 +55,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     profileId = id;
     const st = statuses(u);
     const habit = habitOf(engine.heroes, u);
+    const nature = u.isHero ? natureOf(u) : null;
     // Only turns already taken, latest first. What comes next is never here.
     const past = u.isHero ? [] : engine.pastMoves.filter((move) => move.foe === id).slice(-PAST_TURNS).reverse();
 
@@ -102,13 +103,14 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           ${habit ? `<div class="habit">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: habit.color })}${highlightKeywords(habit.text)}</div>` : ''}
           ${u.familyTrait ? `<div class="habit">${formatLines(`${u.familyTrait.name}: ${u.familyTrait.description}`)}</div>` : ''}
           ${u.synergyHook ? `<div class="habit">${formatLines(u.synergyHook)}</div>` : ''}
+          ${nature ? natureHtml(nature) : ''}
         </header>
         ${
           st.length
             ? `<div class="sec-title">Statuses</div><div class="st-grid">${st
                 .map(
                   (s) =>
-                    `<div class="st-row">${s.art ? `<img src="${small(s.art)}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${s.name}${s.count ? ` ${s.count}` : ''}</b><br/><em>${highlightKeywords(s.desc)}</em></div></div>`
+                    `<div class="st-row">${s.art ? `<img src="${small(s.art)}" alt=""/>` : iconSvg(s.icon, { size: ICON_SM, color: s.color })}<div><b>${statusLabel(s)}</b><br/><em>${highlightKeywords(s.desc)}</em></div></div>`
                 )
                 .join('')}</div>`
             : ''

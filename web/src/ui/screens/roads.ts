@@ -5,7 +5,7 @@ import { type HeroId, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { embersAt } from '../../embers';
 import {
-  EMBER_ROADS, MAX_TIMES, ROAD_IDS, roadAfforded, roadCost, roadFor, roadParty, type RoadId, type RoadItem, roadPay, type RoadPlan, roadPlan, TIER_PAY, tierOpen
+  EMBER_ROADS, MAX_TIMES, ROAD_IDS, roadAfforded, roadCost, roadFor, roadParty, type RoadId, type RoadItem, roadPay, type RoadPlan, roadPlan, tierOpen
 } from '../../emberRoads';
 import { iconSvg } from '../../icons';
 import { NUMERALS } from '../../numerals';
@@ -17,6 +17,9 @@ import { keepTeam, teamFor } from '../../teams';
 import { amount, RESOURCES, resourceIcon } from '../resources';
 
 
+/** What one win of a tier brings, as marks and amounts. */
+const pays = (plan: RoadPlan, size: number) => roadPay(plan).map(([item, n]) => `${resourceIcon(item, size)}${n}<span class="spoken"> ${RESOURCES[item].name}</span>`).join(' ');
+
 export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
   let plan: RoadPlan = roadPlan(save);
   /** The page the player came from, and goes back to. */
@@ -24,7 +27,6 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
 
   function render() {
     const road = EMBER_ROADS[plan.id];
-    const { name } = RESOURCES[road.item];
     const short = roadCost(plan) - embersAt(save.embers, Date.now()).held;
     const ready = tierOpen(save, plan.tier) && short <= 0;
     host.innerHTML = `<div class="screen roads">
@@ -35,9 +37,9 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
       ${embersPurse(save)}
       <div class="roads-page z">
         <nav class="roads-places" aria-label="Resource Stages">${ROAD_IDS.map((id) => {
-          const { name: place, item } = EMBER_ROADS[id];
+          const { name: place, items } = EMBER_ROADS[id];
           return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
-            ${resourceIcon(item, 30)}<span>${place}<small aria-label="${amount(save[item])} ${RESOURCES[item].name} held">${amount(save[item])}</small></span></button>`;
+            ${items.map((item) => resourceIcon(item, 30)).join('')}<span>${place}</span></button>`;
         }).join('')}</nav>
         <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'roads')}</div><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
           const hero = makeHero(id, 0);
@@ -50,14 +52,14 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
               const open = tierOpen(save, i + 1);
               const active = open && plan.tier === i + 1;
               return `<button type="button" class="hub-chip${active ? ' sel' : ''}" data-tier="${i + 1}" aria-pressed="${active}"${open ? '' : ` disabled aria-label="Tier ${numeral}, opens after Act ${numeral}"`}>
-                Tier ${numeral}<small>${open ? `${TIER_PAY[i]} ${name}` : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;
+                Tier ${numeral}<small>${open ? pays({ ...plan, tier: i + 1, times: 1 }, 20) : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;
             }).join('')}</div>
           </div>
           <div class="roads-group">
             <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
               `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
           </div>
-          <p class="roads-pay" aria-live="polite">${resourceIcon(road.item, 34)}<strong>+${roadPay(plan)}</strong> ${name}</p>
+          <p class="roads-pay" aria-live="polite">${roadPay(plan).map(([item, n]) => `<span>${resourceIcon(item, 34)}<strong>+${n}</strong> ${RESOURCES[item].name}</span>`).join('')}</p>
           ${tierOpen(save, plan.tier) ? '' : `<p class="roads-lock">${iconSvg('lock', { size: 16 })} Clear Act ${NUMERALS[plan.tier - 1]} in Descent to unlock Tier ${NUMERALS[plan.tier - 1]}</p>`}
           <footer>
             <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers<small>${short > 0 ? `${amount(short)} more needed` : 'Only if you win'}</small></span></span>

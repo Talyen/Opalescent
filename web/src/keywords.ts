@@ -78,23 +78,23 @@ const ROWS: Record<KeywordId, Row> = {
     ['#fb923c', '#ea580c']
   ),
   freeze: row(
-    'Skip a turn once Freeze reaches half your Health',
+    'Fills a meter it shares with Stun\nWhen full: Skip a turn',
     '#67e8f9',
     ['#67e8f9', '#06b6d4']
   ),
   holy: row('Ignores Armor', '#fde68a', ['#fde68a', '#d97706']),
   poison: row(
-    'Deals damage at turn start, then fades by 20%',
+    'Deals damage at turn start, then halves',
     '#15803d',
     ['#15803d', '#14532d']
   ),
   bleed: row(
-    'Deals damage at turn start, then clears',
+    'Deals damage at turn start, then halves',
     '#dc2626',
     ['#dc2626', '#7f1d1d']
   ),
   stun: row(
-    'Skip a turn once Stun reaches half your Health',
+    'Fills a meter it shares with Freeze\nWhen full: Skip a turn',
     '#fcd34d',
     ['#fcd34d', '#d97706']
   ),
@@ -107,7 +107,7 @@ const ROWS: Record<KeywordId, Row> = {
   gold: row('Spend on goods and services', '#fde047', ['#fde047', '#ca8a04'], 'rgba(253, 224, 71, 0.15)'),
   thorns: row('When hit, spend all Thorns to deal that much Nature damage', '#059669', ['#059669', '#064e3b']),
   sanity: row(
-    'Below 6, a hero is Frayed\nAt 0, Resolve brings a Virtue or an Affliction',
+    'At 5 or less, a hero is Frayed\nAt 0, Resolve brings their Virtue or their Affliction',
     '#c8a2f7',
     ['#c8a2f7', '#7c3aed']
   ),

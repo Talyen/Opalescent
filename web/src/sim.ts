@@ -5,7 +5,7 @@ import { chooseReadyUltimate, chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { dailyPlan } from './daily';
 import { canPay, CombatEngine, conditionAfterOffer, EVENT_WAYS, type EventChoice, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
-import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_HERO_RANK, MAX_WEAPON_TIER, type SaveState } from './progression';
+import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type SaveState } from './progression';
 import { ACHIEVEMENTS, closedOffers } from './achievements';
 import { isStory, otherWay, planStory } from './stories';
 import { runRng, seededRng } from './rng';
@@ -60,7 +60,7 @@ function standing(engine: CombatEngine, choice: EventChoice): number {
 /** Curios the scripted player prefers, best first. */
 const REWARD_PRIORITY: RewardId[] = ['whetstone', 'bulwark', 'cinder_lens', 'warden_seal', 'dressing', 'knucklebone', 'thornwreath', 'hook', 'mirror_shard', 'iron_rose', 'vigil_bell', 'hourglass', 'medal', 'veil', 'salts', 'tonic'];
 
-/** What the party has bought between runs: nothing, every level, rank, weapon and charm, or those with every second form in use. */
+/** What the party has bought between runs: nothing, every level, weapon and charm, or those with every second form in use. */
 export type Upgrades = 'none' | 'full' | 'forms';
 
 function upgradedSave(upgrades: Upgrades): SaveState {
@@ -69,7 +69,6 @@ function upgradedSave(upgrades: Upgrades): SaveState {
   for (const [i, id] of ROSTER.entries()) {
     save.heroLevels[id] = MAX_HERO_LEVEL;
     save.weaponTiers[id] = MAX_WEAPON_TIER;
-    save.heroRanks[id] = MAX_HERO_RANK;
     // One of each charm exists, so the last heroes go without.
     if (CHARMS[i]) save.equippedCharms[id] = CHARMS[i].id;
     if (upgrades === 'forms') {

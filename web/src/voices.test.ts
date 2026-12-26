@@ -14,7 +14,7 @@ describe('hero voices', () => {
       const hero = makeHero(id, 0);
       const voice = VOICES[id];
       for (const cue of Object.keys(voice) as (keyof typeof voice)[]) {
-        for (const _line of voice[cue]) {
+        for (const _line of voice[cue]!) {
           const line = voices.speak(hero, cue)!;
           expect(line.hero).toBe(id);
           expect(voice[cue]).toContain(line.text);

@@ -4,7 +4,7 @@ const learned = () => JSON.parse(localStorage.getItem('opalescent_save_v1') ?? '
 
 test('a new player gets one short lesson at a time, and each only once', async ({ page }) => {
   await open(page);
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_morrow');
   const lesson = page.locator('.lesson');
   await expect(lesson).toHaveClass(/\bon\b/);

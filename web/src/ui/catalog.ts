@@ -79,8 +79,8 @@ export function catalog(journal: Journal) {
       weapon.details.push(...weaponGrowth(hero).map((g): [string, string] => [`Tier ${g.at}`, g.detail]));
       weapon.links.push(id);
       entry.links.push(weapon.id);
-      for (const { gate, kind, name: form, detail, description } of TECHNIQUES[hero]) {
-        entry.details.push([`${gate}: ${form}`, detail]);
+      for (const { gate, kind, name: form, lost, gained, description } of TECHNIQUES[hero]) {
+        entry.details.push([`${gate}: ${form}`, `${lost} becomes ${gained}`]);
         entries.get(unit.abilities.find((a) => a.kind === kind)!.id)!.details.push([`${gate}: ${form}`, description]);
       }
     } else {

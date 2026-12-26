@@ -3,7 +3,7 @@ import { sound } from '../../audio';
 import { type HeroId, makeEnemy, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { heroLevel, type SaveState } from '../../progression';
-import { FRESH_CRESTS, GOLD_ROUNDS, MEDAL_CRESTS, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan, type SanctumMedal } from '../../sanctum';
+import { FRESH_TOMES, GOLD_ROUNDS, MEDAL_TOMES, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan, type SanctumMedal } from '../../sanctum';
 import { KEYWORDS, type KeywordId } from '../../keywords';
 import { iconSvg } from '../../icons';
 import { GLYPHS } from '../glyphs';
@@ -19,7 +19,7 @@ const medalIcon = (medal: SanctumMedal, size = 30) => iconSvg('medal', { size, c
 const won = (medal?: SanctumMedal, size = 30) => medal ? `${medalIcon(medal, size)}<span class="spoken">${medalLabel(medal)}, best </span>` : `${iconSvg('check', { size, color: 'var(--ally-hi)' })}<span class="spoken">Cleared, best </span>`;
 /** A medal still to win: the rounds it allows and what it pays. */
 const medal = (kind: 'silver' | 'gold', rounds: number) =>
-  `<span><span class="spoken">${medalLabel(kind)} </span>${medalIcon(kind)}<b>${rounds} rounds</b>${resourceIcon('crests')}+${MEDAL_CRESTS[kind]}</span>`;
+  `<span><span class="spoken">${medalLabel(kind)} </span>${medalIcon(kind)}<b>${rounds} rounds</b>${resourceIcon('tomes')}+${MEDAL_TOMES[kind]}</span>`;
 
 export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
   let stage: 1 | 2 | 3 = 1;
@@ -57,7 +57,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           const m = progress.medals[s.stage];
           const label = s.name;
           return `<button type="button" class="${s.stage === stage ? 'on' : ''}" data-stage="${s.stage}" aria-pressed="${s.stage === stage}">
-            ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `${won(m, 22)}${b ?? 1} ${b === 1 ? 'round' : 'rounds'}` : `${s.opals}${resourceIcon('crests', 22)}<span class="spoken">Crests</span>${s.crests}`}</small></span></button>`;
+            ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `${won(m, 22)}${b ?? 1} ${b === 1 ? 'round' : 'rounds'}` : `${s.opals}${resourceIcon('tomes', 22)}<span class="spoken">Tomes</span>${s.tomes}`}</small></span></button>`;
         }).join('')}</nav>
         <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'sanctum')}</div><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
@@ -73,12 +73,12 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           <p class="roads-pay" aria-live="polite">${
             cleared
               ? `${won(progress.medals[stage])}${best ?? 1} ${best === 1 ? 'round' : 'rounds'}`
-              : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests</span>`
+              : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('tomes', 30)}<strong>+${current.tomes}</strong> Tomes</span>`
           }</p>
           ${progress.medals[stage] === 'gold' ? '' : `<p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : medal('silver', SILVER_ROUNDS)}${medal('gold', GOLD_ROUNDS)}</p>`}
           ${progress.fresh.includes(stage) ? '' : `<p class="roads-fresh">${repeats.length
-            ? `${names} won another stage this week<br>Swap for +${FRESH_CRESTS} Crests`
-            : `No repeated heroes ${resourceIcon('crests')}+${FRESH_CRESTS}`}</p>`}
+            ? `${names} won another stage this week<br>Swap for +${FRESH_TOMES} Tomes`
+            : `No repeated heroes ${resourceIcon('tomes')}+${FRESH_TOMES}`}</p>`}
           <footer>
             <button type="button" class="btn" id="r-out">Start Battle</button>
           </footer>

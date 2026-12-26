@@ -1074,9 +1074,27 @@ button:focus-visible {
   100% { filter: brightness(1); }
 }
 
-/* What a target is weak to. The ring tells it from the status it is named for. Used up this round, it fades. */
-.wbar .weak svg { box-sizing: content-box; padding: 3px; border: 2px solid currentColor; border-radius: 50%; background: color-mix(in srgb, var(--ink-deep) 72%, transparent); }
-.wbar .weak.spent { opacity: .4; }
+/* What is always true of an enemy stands beside its bar, apart from the statuses on it: its weakness as a seal at the near end, its habit past the far one. */
+.wbar-sides .status-icon { position: absolute; top: 5px; translate: 0 -50%; }
+.wbar .weak { right: calc(100% - 8px); }
+.wbar .weak svg { box-sizing: content-box; padding: 3px; border: 2px solid currentColor; border-radius: 50%; background: var(--ink-deep); box-shadow: 0 0 0 1.5px var(--ink-deep); }
+/* Used up this round, it fades. */
+.wbar .weak.spent svg { opacity: .45; }
+.wbar .habit-mark { left: calc(100% + 6px); }
+
+/* The one meter Stun and Freeze fill, a notch to a point. Full, it costs a turn. */
+.wbar .meter { position: absolute; top: 100%; left: 0; right: 0; padding: 5px 4px 8px; margin: 0; }
+.wbar .meter:is(:hover, :active) { transform: none; }
+.meter-track { position: relative; flex: 1; height: 7px; border-radius: var(--cut-bar); background: var(--ink-well); box-shadow: 0 0 0 1.5px var(--ink-deep); overflow: hidden; }
+.meter-track i { position: absolute; top: 0; bottom: 0; left: 0; background: linear-gradient(90deg, var(--kw-freeze), var(--kw-stun)); background-size: 108px 100%; }
+.meter-track .gain { background: var(--text); animation: breathe .85s infinite; }
+.meter-track .meter-notches { width: 100%; background: linear-gradient(90deg, transparent calc(100% - 1.5px), var(--ink-deep) 0) 0 0 / calc(100% / var(--max)) 100%; }
+.wbar .meter.immune .meter-track { opacity: .5; }
+/* The strength and the flaw a hero carries. */
+.natures { display: grid; gap: 10px; margin-top: 14px; font-size: var(--fs-md); line-height: 1.3; color: var(--text); }
+.natures b { margin-left: 8px; color: var(--text-bright); }
+.natures svg { display: inline-block; vertical-align: -4px; }
+.wbar .skips { display: inline-flex; animation: lethal-pulse 1.3s ease-in-out infinite; }
 
 .wbar .dmg {
   display: inline-flex;
@@ -2590,6 +2608,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .wbar,
   .wbar .dmg,
   .wbar .track .p,
+  .wbar .skips,
+  .meter-track .gain,
   .wbar .track .f.healed,
   .status-icon.status-in,
   .backdrop,
@@ -3205,6 +3225,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .hub-top { flex-wrap: wrap; }
   .hub-roster { grid-template: minmax(0, 1fr) min(560px, 54cqh) / 112px minmax(0, 1fr); }
   .hub-side { grid-column: 1 / -1; }
+  /* What a tier gives has to stand above the button, so its picture gives up some height. */
+  .hub-weapon img { height: 112px; }
   .hub-side::before { inset: -110px -60px 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-page) 94%, transparent) 110px); }
   .screen.hub[data-page="banner"] .dark { background: linear-gradient(color-mix(in srgb, var(--ink-page) 86%, transparent), transparent 13%), linear-gradient(0deg, var(--ink-page) 34%, transparent 74%); }
   .hub-banner { place-items: end center; padding-inline: 26px; }
@@ -3732,7 +3754,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .sheet-btn, .set-key { min-height: 56px; }
   .summoning footer .btn { min-height: 72px; font-size: 26px; }
   .summoning footer .btn-quiet::after { bottom: 18px; }
-  .status-icon { padding: 20px 6px 12px; margin: -20px -6px -12px; }
+  .status-icon:not(.meter) { padding: 20px 6px 12px; margin: -20px -6px -12px; }
   .profile-browse > button { min-width: 72px; }
 }
 @media (max-width: 659px) and (orientation: portrait) {

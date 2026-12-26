@@ -1,7 +1,7 @@
 // The QA menu: reach any screen, fight anyone, change anyone and see any summon. Development only.
 import { fullEmbers } from '../embers';
 import './qa.css';
-import { AFFLICTIONS, VIRTUES } from '../afflictions';
+import type { Verdict } from '../afflictions';
 import type { BattleStage } from '../BattleStage';
 import { featuredHero } from '../banners';
 import { BATTLE_BACKGROUNDS, type HeroId, ROSTER, SUMMONABLE } from '../content';
@@ -9,11 +9,11 @@ import { DEEPS } from '../deeps';
 import { type EnemyKey, ENEMIES } from '../enemies';
 import { ACTS, type CombatEngine, type RouteKind, TEST_STOPS, type TestSetup, type TestStop } from '../engine';
 import { CHEST_OPALS, emptyGoals, recordRun } from '../goals';
-import { addCrowdControl, ccThreshold } from '../keywordRules';
+import { addCrowdControl, skipMeter } from '../keywordRules';
 import { chestItems, persistSave, PITY_LIMIT, type PullResult, replaceSave, type SaveState } from '../progression';
 import { REWARDS } from '../rewards';
 import { settings, tryPace } from '../settings';
-import type { AfflictionId, Combatant, DeepId, EventId, RewardId, VirtueId } from '../types';
+import type { Combatant, DeepId, EventId, RewardId } from '../types';
 import { trialPlan } from '../trial';
 import { catalog } from '../ui/catalog';
 import { playEnding, playOpening } from '../ui/opening';
@@ -173,14 +173,14 @@ const html = () => `
     <div class="qa-buttons">${press('health', 'Full Health', '100')}${press('health', 'Half', '50')}${press('health', '1 Health', '0')}${press('fall', 'Fall')}
       ${press('sanity', 'Full Sanity', '10')}${press('sanity', 'Frayed', '4')}${press('ready', 'Abilities Ready')}${press('cleanse', 'Clear Statuses')}</div>
     <div class="qa-buttons">${Object.entries(STACKS).map(([id, n]) => press('stack', `+${n} ${cap(id)}`, id)).join('')}</div>
-    <div class="qa-row">${pick('verdict', 'Resolve', [...VIRTUES, ...AFFLICTIONS].map((o): Option => [o.id, o.name]))}${press('resolve', 'Test')}</div>
+    <div class="qa-row">${pick('verdict', 'Resolve', [['virtue', 'Virtue'], ['affliction', 'Affliction']])}${press('resolve', 'Test')}</div>
     <div class="qa-buttons">${press('win', 'Win Battle')}${press('lose', 'Lose Battle')}</div></section>
   <section><h3>Summon Results</h3>
     <div class="qa-row">${pick('pulled', 'Hero', summonableHeroes, featuredHero())}${press('pull', 'New', 'new')}${press('pull', 'Again', 'again')}</div>
     <div class="qa-buttons">${press('ten', '×10, No Hero', '0')}${press('ten', '×10, One Hero', '1')}${press('ten', '×10, Three', '3')}${press('ten', '×10, All Heroes', '10')}</div></section>
   <section><h3>Progress</h3>
     <div class="qa-buttons">${Object.entries(PRESETS).map(([id, name]) => press('preset', name, id)).join('')}</div>
-    <div class="qa-buttons">${press('grant', '+8,000 Opals', 'opals')}${press('grant', '+50 Tomes', 'tomes')}${press('grant', '+50 Ingots', 'ingots')}${press('grant', '+50 Crests', 'crests')}
+    <div class="qa-buttons">${press('grant', '+8,000 Opals', 'opals')}${press('grant', '+50 Tomes', 'tomes')}${press('grant', '+50 Ingots', 'ingots')}
       ${press('embers', 'Full Embers', 'full')}${press('embers', 'No Embers')}${press('pity', 'Next Summon Is a Hero')}${press('goals', 'Finish Goals', 'done')}${press('goals', 'Clear Goals')}</div></section>
   <section><h3>Speed</h3><div class="qa-buttons">${SPEEDS.map((s) => `<button type="button" data-act="speed" data-value="${s}" aria-pressed="${settings.speed === s}">${s}×</button>`).join('')}</div></section>`;
 
@@ -253,14 +253,14 @@ function act(name: string, value: string) {
     stack: () => change(living((u) => {
       const id = value as keyof typeof STACKS;
       if (id === 'block') u.shield += STACKS.block;
-      else if (id === 'freeze' || id === 'stun') u.status = addCrowdControl(u.status, id, STACKS[id], ccThreshold(u.isHero, u.maxHP, u.currentHP)).stacks;
+      else if (id === 'freeze' || id === 'stun') u.status = addCrowdControl(u.status, STACKS[id], skipMeter(u.isHero, u.maxHP)).stacks;
       else u.status[id] += STACKS[id];
     })),
     resolve: () => {
       const who = field('unit');
       const hero = engine.heroes.find((h) => h.id === who) ?? engine.activeHero;
       if (!hero || !engine.isPlayerTurn) { say('Wait for a hero’s turn'); return; }
-      void engine.testResolve(hero.id, field('verdict') as VirtueId | AfflictionId);
+      void engine.testResolve(hero.id, field('verdict') as Verdict);
     },
     win: () => engine.endBattle(true),
     lose: () => engine.endBattle(false),
@@ -280,7 +280,7 @@ function act(name: string, value: string) {
       if (replaceSave(presetSave(value as Preset, unlocks))) window.location.assign(`${window.location.pathname}?qa`);
     },
     embers: () => { save.embers = value ? fullEmbers() : { held: 0, at: Date.now() }; stored(); },
-    grant: () => { save[value as 'opals' | 'tomes' | 'ingots' | 'crests'] += { opals: 8000, tomes: 50, ingots: 50, crests: 50 }[value as 'opals']; stored(); },
+    grant: () => { save[value as 'opals' | 'tomes' | 'ingots'] += { opals: 8000, tomes: 50, ingots: 50 }[value as 'opals']; stored(); },
     pity: () => { save.pity = PITY_LIMIT - 1; save.limitedPity = PITY_LIMIT - 1; stored(); },
     goals: () => {
       save.goals = emptyGoals();

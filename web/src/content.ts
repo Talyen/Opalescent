@@ -34,7 +34,7 @@ export const FINAL_LANDSCAPE = bg('ash_toll');
 
 export const emptyStatus = (): CombatantStatus => ({
   armor: 0, forge: 0, thorns: 0, burn: 0, poison: 0, bleed: 0,
-  freezeBuildup: 0, stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 0
+  skipBuildup: 0, skipTurns: 0, ccImmunityTurns: 0
 });
 
 export function makeAllHeroes(): Combatant[] {
@@ -232,7 +232,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'bodyguard_skill',
         name: 'Interpose',
         kind: 'skill',
-        description: 'A hero gains 3 Block and restores 1 Sanity, or 2 if Frayed\nGain 2 Thorns',
+        description: 'A hero gains 3 Block\nThey restore 1 Sanity, or 2 if Frayed\nGain 2 Thorns',
         cardArt: 'assets/cards/card_bodyguard_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -249,7 +249,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'bodyguard_ult',
         name: 'Aegis',
         kind: 'ultimate',
-        description: 'Every hero gains 2 Armor and 1 Sanity',
+        description: 'Every hero gains 2 Armor\nEvery hero restores 1 Sanity',
         cardArt: 'assets/cards/card_bodyguard_ult.webp',
         targetScope: 'allAllies',
         cooldownTurns: 4,
@@ -431,8 +431,8 @@ export function makeAllHeroes(): Combatant[] {
     synergyHook: 'Another hero gains Thorns: Gain 1 Thorns',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
-    maxHP: 13,
-    currentHP: 13,
+    maxHP: 14,
+    currentHP: 14,
     shield: 0,
     speed: 114,
     status: emptyStatus(),
@@ -536,7 +536,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'sevra_skill',
         name: 'Rally',
         kind: 'skill',
-        description: 'Every hero gains 1 Forge and 2 Block\nFrayed heroes restore 1 Sanity',
+        description: 'Every hero gains 1 Forge\nEvery hero gains 2 Block\nFrayed heroes restore 1 Sanity',
         cardArt: 'assets/cards/card_sevra_skill.webp',
         targetScope: 'allAllies',
         cooldownTurns: 3,
@@ -615,7 +615,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'ondine_skill',
         name: 'Waxing',
         kind: 'skill',
-        description: 'A hero restores 3 Health and gains 2 Block',
+        description: 'A hero restores 3 Health\nThey gain 2 Block',
         cardArt: 'assets/cards/card_ondine_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,
@@ -688,7 +688,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'morrow_skill',
         name: 'Mend',
         kind: 'skill',
-        description: 'A hero restores 3 Health and 1 Sanity, and gains 1 Forge',
+        description: 'A hero restores 3 Health\nThey restore 1 Sanity\nThey gain 1 Forge',
         cardArt: 'assets/cards/card_morrow_skill.webp',
         targetScope: 'singleAlly',
         cooldownTurns: 2,

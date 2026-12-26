@@ -59,14 +59,14 @@ export function modeOffers(save: SaveState): ModeOffer[] {
     { id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run', detail: run, line: run },
     {
       id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Start Run',
-      detail: `${party}\n${won || `First win today: ${DAILY_PRIZE.tomes} Tomes and ${DAILY_PRIZE.crests} Crests`}`,
+      detail: `${party}\n${won || `First win today: ${DAILY_PRIZE.tomes} Tomes`}`,
       line: savedDaily(save) ? 'Continue today’s run' : won || party,
-      ...(!best && { pays: pay([['tomes', DAILY_PRIZE.tomes], ['crests', DAILY_PRIZE.crests]]) })
+      ...(!best && { pays: pay([['tomes', DAILY_PRIZE.tomes]]) })
     },
     {
       id: 'roads', title: 'Resource Stages', art: EMBER_ROADS.stacks.art, cta: 'Open',
-      detail: 'One battle for Tomes, Ingots or Crests',
-      line: 'Tomes, Ingots or Crests'
+      detail: 'One battle for Tomes or Ingots',
+      line: 'Tomes or Ingots'
     }
   ];
   if (sanctumOpen(save)) {

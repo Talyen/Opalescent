@@ -207,7 +207,7 @@ describe('the Drowned Kings', () => {
     Object.assign(engine.stats, { battlesWon: 10, bossesDefeated: [1, 2], deepsCleared: ['drowned_kings'] });
     engine.screen = 'retreat';
     const bank = (day: number) => bankRunRewards(save, engine, () => 0, new Date(2026, 11, day)).claims;
-    const chest = { id: 'deep:drowned_kings', pay: { tomes: 20, ingots: 20, crests: 20 } };
+    const chest = { id: 'deep:drowned_kings', pay: { tomes: 40, ingots: 20 } };
     const first = bank(22);
     expect(first).toContainEqual({ id: 'feat:drowned_kings', pay: { opals: 40 } });
     expect(first).toContainEqual(expect.objectContaining(chest));

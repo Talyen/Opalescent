@@ -1,4 +1,4 @@
-// Ember Roads: three places to go for one thing at a time. Each is a single battle with a party the player chooses and
+// Ember Roads: a place to go for each thing a hero needs, and one for a little of both. Each is a single battle with a party the player chooses and
 // everything they have bought. A win spends Embers and pays at once. A loss changes nothing.
 import { type HeroId, ROSTER, STACKS } from './content';
 import type { CombatEngine } from './engine';
@@ -8,7 +8,7 @@ import { recordRun } from './goals';
 import type { SaveState } from './progression';
 
 export type RoadId = 'stacks' | 'crucible' | 'houses';
-export type RoadItem = 'tomes' | 'ingots' | 'crests';
+export type RoadItem = 'tomes' | 'ingots';
 
 /** What the player chose before setting out. */
 export interface RoadPlan {
@@ -23,7 +23,7 @@ export interface RoadPlan {
 type Pack = readonly [EnemyKey, EnemyKey, EnemyKey];
 interface EmberRoad {
   name: string;
-  item: RoadItem;
+  items: readonly RoadItem[];
   /** The place, and the ground the battle is fought on. */
   art: string;
   /** The packs each tier can bring. */
@@ -35,7 +35,7 @@ interface EmberRoad {
 export const EMBER_ROADS: Record<RoadId, EmberRoad> = {
   // What reads in the dark: moths, a witch and the mourners.
   stacks: {
-    name: 'The Whispering Stacks', item: 'tomes', art: STACKS, health: [7, 11, 13],
+    name: 'The Whispering Stacks', items: ['tomes'], art: STACKS, health: [7, 11, 13],
     packs: [
       [['palace_moth', 'witch', 'palace_moth'], ['veil_moth', 'weaver', 'veil_moth']],
       [['shade', 'hollow_moon', 'shade'], ['veil_moth', 'revenant', 'veil_moth']],
@@ -44,7 +44,7 @@ export const EMBER_ROADS: Record<RoadId, EmberRoad> = {
   },
   // What lives in the fire.
   crucible: {
-    name: 'The Undying Crucible', item: 'ingots', art: 'assets/bg/bg_glass_kilns.webp', health: [8, 12, 17],
+    name: 'The Undying Crucible', items: ['ingots'], art: 'assets/bg/bg_glass_kilns.webp', health: [8, 12, 17],
     packs: [
       [['coalhorn', 'boar', 'coalhorn'], ['scarab', 'boar', 'scarab']],
       [['coalhorn', 'aurochs', 'scarab'], ['scarab', 'bearer', 'coalhorn']],
@@ -53,7 +53,7 @@ export const EMBER_ROADS: Record<RoadId, EmberRoad> = {
   },
   // The guards of a silent court, and its dead.
   houses: {
-    name: 'The Hall of Fallen Houses', item: 'crests', art: 'assets/bg/bg_ash_toll.webp', health: [6, 8, 8],
+    name: 'The Hall of Fallen Houses', items: ['tomes', 'ingots'], art: 'assets/bg/bg_ash_toll.webp', health: [6, 8, 8],
     packs: [
       [['bowman', 'hart', 'duelist'], ['wolf', 'hart', 'wolf']],
       [['bowman', 'revenant', 'duelist'], ['shade', 'revenant', 'shade']],
@@ -62,16 +62,17 @@ export const EMBER_ROADS: Record<RoadId, EmberRoad> = {
   }
 };
 export const ROAD_IDS = Object.keys(EMBER_ROADS) as RoadId[];
-export const roadFor = (item: RoadItem) => ROAD_IDS.find((id) => EMBER_ROADS[id].item === item)!;
+export const roadFor = (item: RoadItem) => ROAD_IDS.find((id) => EMBER_ROADS[id].items.includes(item))!;
 
-/** What a win pays at each tier, whichever the item. */
+/** What a win pays at each tier, shared out where a place gives both. */
 export const TIER_PAY = [10, 15, 20] as const;
 export const ROAD_EMBERS = 40;
 /** One win can be spent on this many rewards. */
 export const MAX_TIMES = 5;
 
 export const tierOpen = (save: SaveState, tier: number) => save.clearedActs.includes(tier);
-export const roadPay = ({ tier, times }: Pick<RoadPlan, 'tier' | 'times'>) => TIER_PAY[tier - 1] * times;
+export const roadPay = ({ id, tier, times }: Pick<RoadPlan, 'id' | 'tier' | 'times'>): [RoadItem, number][] =>
+  EMBER_ROADS[id].items.map((item, _, { length }) => [item, Math.ceil(TIER_PAY[tier - 1] / length) * times]);
 export const roadCost = ({ times }: Pick<RoadPlan, 'times'>) => ROAD_EMBERS * times;
 export const roadAfforded = (save: SaveState, plan: Pick<RoadPlan, 'times'>, now = Date.now()) => embersAt(save.embers, now).held >= roadCost(plan);
 
@@ -97,15 +98,14 @@ export function readRoad(raw: unknown): RoadPlan | null {
 }
 
 /** Pays for a win and takes its Embers. The win counts toward the day's battles. Null for a loss. */
-export function bankRoad(save: SaveState, engine: CombatEngine, now = new Date()): { item: RoadItem; amount: number; embers: number } | null {
+export function bankRoad(save: SaveState, engine: CombatEngine, now = new Date()): { paid: [RoadItem, number][]; embers: number } | null {
   const { road } = engine;
   if (!road || engine.screen !== 'victory') return null;
-  const { item } = EMBER_ROADS[road.id];
-  const [amount, embers] = [roadPay(road), roadCost(road)];
+  const [paid, embers] = [roadPay(road), roadCost(road)];
   save.embers = spendEmbers(save.embers, embers, now.getTime());
-  save[item] += amount;
+  for (const [item, amount] of paid) save[item] += amount;
   const { record, completed } = recordRun(save.goals, { battlesWon: 1, bossesDefeated: [], leader: null }, now);
   save.goals = record;
   for (const { id, period, opals } of completed) save.claims.ready.push({ id: `goal:${id}`, pay: { opals }, on: period === 'daily' ? record.day : record.week });
-  return { item, amount, embers };
+  return { paid, embers };
 }

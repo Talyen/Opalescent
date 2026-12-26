@@ -16,9 +16,9 @@ import { BOND_STEPS, bondKey, bondLines, bondsOf } from '../../bonds';
 import { CHRONICLES } from '../../chronicles';
 import { extractKeywordIds, highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
-  heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
-  MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier,
+  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
+  heroLevel, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL,
+  MAX_WEAPON_TIER, PITY_LIMIT, PULL_COST, type PullResult, pullChance, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier,
   setWeaponChoice, usesSecond, weaponChoiceOpen, weaponSlotAt, type WeaponSlot
 } from '../../progression';
 import { look, setLook } from '../../look';
@@ -43,10 +43,11 @@ const SECTIONS: readonly { id: Section; name: string }[] = [
   { id: 'level', name: 'Level' },
   { id: 'weapon', name: 'Weapon' },
   { id: 'charm', name: 'Charm' },
-  { id: 'skills', name: 'Skills' },
-  { id: 'rank', name: 'Rank' }
+  { id: 'skills', name: 'Skills' }
 ];
 
+/** The last level of the first half of the path. */
+const HALFWAY = 6;
 /** Faces of missing heroes on Summon. Details lists the rest. */
 const MISSING_SHOWN = 5;
 
@@ -118,11 +119,11 @@ export function createHubScreen(
       const { at, name, detail } = step;
       return `<li class="${at <= reached ? 'on' : at === reached + 1 ? 'next' : ''}"><button type="button" data-step="${at}" class="${step === shown ? 'sel' : ''}" aria-pressed="${step === shown}" aria-label="${label} ${at}${at <= reached ? ', reached' : ''}: ${name ? `${name}: ` : ''}${detail.replaceAll('\n', ', ')}">${stepFace(step)}<b>${at}</b></button></li>`;
     }).join('')}</ol>
-    <div class="hub-step"><div><strong>${label} ${shown.at}${shown.name ? `: ${shown.name}` : ''}</strong>${formatLines(shown.detail)}</div>${pick?.(shown.at) ?? ''}</div>`;
+    <div class="hub-step"><div><strong>${label} ${shown.at}${shown.name ? `: ${shown.name}` : ''}</strong>${shown.change ? changeHtml(shown.change.lost, shown.change.gained) : formatLines(shown.detail)}</div>${pick?.(shown.at) ?? ''}</div>`;
   }
 
   /** What each page can spend, held once in the corner where players of the genre look for it. */
-  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['tomes', 'ingots', 'crests'], banner: ['opals'], goals: ['tomes', 'ingots', 'crests', 'opals'] };
+  const WALLETS: Record<HubTab, readonly Resource[]> = { roster: ['tomes', 'ingots'], banner: ['opals'], goals: ['tomes', 'ingots', 'opals'] };
   const wallet = () => WALLETS[tab].map((key) => `<span role="img" aria-label="${amount(save[key])} ${RESOURCES[key].name}" data-held="${key}" data-amount="${save[key]}">${resourceIcon(key)}<b>${amount(save[key])}</b></span>`).join('');
 
   const PAGES: readonly (readonly [HubTab, string])[] = [['roster', 'Heroes'], ['banner', 'Summon'], ['goals', 'Missions']];
@@ -185,13 +186,13 @@ export function createHubScreen(
       return `<li><img src="${portraitPath}" alt="" draggable="false" loading="lazy"/><div><strong>${name}</strong>${bond.lines.slice(0, open).map(({ speaker, text }) =>
         `<span><b>${speaker === other ? name : now.name}</b> “${text}”</span>`).join('')}${next ? `<em>Beat ${next} ${open ? 'more ' : ''}act ${next === 1 ? 'boss' : 'bosses'} together</em>` : ''}</div></li>`;
     }).join('');
-    // The honors appear once the choices are complete, in place of the first small step.
+    // The path is read half at a time: every form an ability can take, then what a hero brings as leader.
     return `<dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
         ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
       </dl>
-      ${track(levelGrowth(selectedHero).filter(({ at }) => lv < PROVEN_LEVEL ? at <= PROVEN_LEVEL : at > CHARM_LEVEL), lv, 'Level')}
+      ${track(levelGrowth(selectedHero).filter(({ at }) => (lv < HALFWAY ? at <= HALFWAY : at > HALFWAY)), lv, 'Level')}
       ${chronicles ? `<details class="hub-story"><summary>${iconSvg('book', { size: 24 })}Story</summary><ul class="hub-chronicles">${chronicles}</ul></details>` : ''}
       ${bonds ? `<details class="hub-story"><summary>${iconSvg('handHeart', { size: 24 })}Bonds</summary><ul class="hub-chronicles hub-bonds">${bonds}</ul></details>` : ''}
       ${canHoldTitle(save, selectedHero)
@@ -251,15 +252,8 @@ export function createHubScreen(
       ${hero.leaderTrait ? `<div class="hub-trait"><strong>${iconSvg('crown', { size: 24 })}${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
   }
 
-  function rankPanel(): string {
-    const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
-    return `${track(rankGrowth(selectedHero), rank, 'Rank')}
-      ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summon again: Rank +1</p>`}
-      ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'crests', rank >= MAX_HERO_RANK)}`;
-  }
-
   const PANELS: Record<Section, () => string> = {
-    level: levelPanel, weapon: weaponPanel, charm: charmPanel, skills: skillsPanel, rank: rankPanel
+    level: levelPanel, weapon: weaponPanel, charm: charmPanel, skills: skillsPanel
   };
 
   /** What is said scrolls when it must. The action under it never leaves the screen. */
@@ -319,7 +313,7 @@ export function createHubScreen(
     const gain = document.createElement('div');
     gain.className = 'hub-gain';
     gain.setAttribute('role', 'status');
-    gain.innerHTML = `<strong>${title}</strong>${growth?.name ? `<b>${growth.name}</b>` : ''}${growth ? formatLines(growth.detail) : ''}${openedSince(save, closed).map((a) => {
+    gain.innerHTML = `<strong>${title}</strong>${growth?.name ? `<b>${growth.name}</b>` : ''}${growth?.change ? changeHtml(growth.change.lost, growth.change.gained) : growth ? formatLines(growth.detail) : ''}${openedSince(save, closed).map((a) => {
       const { name, kind } = openingFace(a);
       return `<b>New ${kind}: ${name}</b>`;
     }).join('')}`;
@@ -398,13 +392,6 @@ export function createHubScreen(
       grow(upgradeWeapon(save, selectedHero));
       const tier = weaponTier(save, selectedHero);
       celebrate(`Tier ${tier}`, weaponGrowth(selectedHero).find((step) => step.at === tier), closed);
-    });
-    host.querySelector('#h-rank')?.addEventListener('click', () => {
-      if (!canRank(save, selectedHero)) return;
-      const closed = closedOffers(save);
-      grow(raiseRank(save, selectedHero));
-      const rank = heroRank(save, selectedHero);
-      celebrate(`Rank ${rank}`, rankGrowth(selectedHero).find((step) => step.at === rank), closed);
     });
     host.querySelector('#h-show')?.addEventListener('click', () => {
       save.titleHero = save.titleHero === selectedHero ? null : selectedHero;
@@ -540,7 +527,7 @@ export function createHubScreen(
   }
 
   function claim(which: readonly Claim[], icons: NodeListOf<Element>) {
-    const before = { tomes: save.tomes, ingots: save.ingots, crests: save.crests, opals: save.opals };
+    const before = { tomes: save.tomes, ingots: save.ingots, opals: save.opals };
     const lifted = lift(icons);
     takeClaims(save, which);
     sound.playGrow();
@@ -568,9 +555,9 @@ export function createHubScreen(
     const within = PITY_LIMIT - activePity;
     let outcomeHtml = '';
     if (landed[0]?.banner === bannerKind) {
-      const [{ hero, name, image, outcome, crests }] = tell(save, landed);
+      const [{ hero, name, image, outcome, tomes }] = tell(landed);
       outcomeHtml = `<div class="hub-pull-result" role="status"><img src="${small(image)}" alt=""/>
-        <div><strong>${name}${hero ? ` ${outcome}` : ''}</strong><span>${crests ? `${resourceIcon('crests')}+${crests} Crests` : hero ? hero.title : outcome}</span></div></div>`;
+        <div><strong>${name}${hero ? ` ${outcome}` : ''}</strong><span>${tomes ? `${resourceIcon('tomes')}+${tomes} Tomes` : hero ? hero.title : outcome}</span></div></div>`;
     }
     return `<div class="hub-banner">
       <div class="hub-banner-info">
@@ -739,7 +726,7 @@ export function createHubScreen(
     const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
     back.find(Boolean)?.focus({ preventScroll: true });
     reveal(save, results, () => {
-      if (several) openResults(save, results, { view: viewHero, again: save.opals >= PULL_COST * results.length ? () => pull(results.length) : undefined });
+      if (several) openResults(results, { view: viewHero, again: save.opals >= PULL_COST * results.length ? () => pull(results.length) : undefined });
     });
   }
 

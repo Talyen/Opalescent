@@ -11,8 +11,6 @@ test('title screen starts a run into the opening battle with keyboard and HUD in
   await expect(page.locator('.screen.shrine .offer')).toHaveCount(5);
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'hero_morrow');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
-  await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_morrow');
 
   const s = await state(page);

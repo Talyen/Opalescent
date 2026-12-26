@@ -53,7 +53,7 @@ test('discoveries, Keywords and finished runs appear in Collections', async ({ p
   await page.locator('#t-collections').click();
 
   await section(page, 'World', 'Keywords');
-  await expect(page.locator('.glossary')).toContainText('Resolve brings a Virtue or an Affliction');
+  await expect(page.locator('.glossary')).toContainText('Resolve brings their Virtue or their Affliction');
 
   await section(page, 'World', 'Enemies');
   await page.getByLabel('Filter').selectOption('Unlocked');

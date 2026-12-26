@@ -6,9 +6,9 @@ import type { DeepId } from './types';
 
 /** Opals in each act boss's chest, paid once a week. */
 export const CHEST_OPALS = [40, 80, 160] as const;
-/** Tomes, Ingots and Crests in the same chest, the same of each. A deeper road's boss has a second one. */
+/** Ingots in the same chest, with twice as many Tomes. A deeper road's boss has a second one. */
 export const CHEST_ITEMS = [10, 20, 30] as const;
-/** Tomes, Ingots and Crests every beaten act boss leaves, however often it falls. They are carried until the run ends, and a defeat drops half. */
+/** Ingots every beaten act boss leaves, with twice as many Tomes, however often it falls. They are carried until the run ends, and a defeat drops half. */
 export const SPOIL_ITEMS = [4, 8, 12] as const;
 /** Opals for an act's first clear ever. */
 export const FIRST_CLEAR_OPALS = 40;

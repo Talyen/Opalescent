@@ -4,6 +4,7 @@ import { readRun } from './runSave';
 import { type RouteKind, ACTS, actStopCount, canPay, CombatEngine, ACT_ROADS, BOSS_ARRIVAL_MS, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, payerOf, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 import { type HeroId, makeEncounter, makeHero, ROSTER } from './content';
+import { skipMeter } from './keywordRules';
 import { runRng } from './rng';
 import { planStory } from './stories';
 import { statuses } from './ui/combatantInfo';
@@ -564,7 +565,7 @@ describe('hero abilities', () => {
     await castThen(engine, wolf.id, hart.id, 'hero_crimson');
     // Lunge 2, then the Wolf bleeds 3 and still acts.
     expect(wolf.maxHP - wolf.currentHP).toBe(5);
-    expect(wolf.status.bleed).toBe(0);
+    expect(wolf.status.bleed).toBe(1);
     expect(hart.currentHP).toBe(0);
     // The Wolf's opening Snap lands and its Bleed ticks once; the Hart never acts.
     expect(totalHP(engine.heroes)).toBe(heroHP - 2);
@@ -579,12 +580,12 @@ describe('hero abilities', () => {
     duelist.ultimateCooldown = 0;
     engine.selectAbility('ultimate', false);
     expect(engine.highlightedTargetIds.size).toBe(3);
-    expect(engine.targetPreviews.get(wolf.id)?.predictedDamage).toBe(7);
-    expect(engine.targetPreviews.get(hart.id)?.predictedDamage).toBe(4);
+    expect(engine.targetPreviews.get(wolf.id)?.predictedDamage).toBe(10);
+    expect(engine.targetPreviews.get(hart.id)?.predictedDamage).toBe(5);
 
     await castThen(engine, 'hero_crimson');
-    expect(wolf.maxHP - wolf.currentHP).toBe(7);
-    expect(hart.maxHP - hart.currentHP).toBe(4);
+    expect(wolf.maxHP - wolf.currentHP).toBe(10);
+    expect(hart.maxHP - hart.currentHP).toBe(5);
     for (const e of engine.enemies) expect(e.status.bleed).toBe(0);
   });
 
@@ -659,15 +660,15 @@ describe('hero abilities', () => {
     }
   });
 
-  it('Stuns with Rebuke once buildup reaches half the target\'s Health, skipping its turn', async () => {
+  it('Stuns with Rebuke once the meter fills, skipping the target\'s turn', async () => {
     const engine = setup();
     const bodyguard = unit(engine, 'hero_bodyguard');
     const wolf = engine.enemies[0];
     engine.tapUnit(engine.enemies[1].id);
     await castThen(engine, bodyguard.id);
 
-    // Threshold: half the Wolf's Health before the hit, which Rebuke brings 3 closer.
-    wolf.status.stunBuildup = Math.ceil(wolf.maxHP / 2) - 3;
+    // Rebuke brings it the last 3.
+    wolf.status.skipBuildup = skipMeter(false, wolf.maxHP) - 3;
     engine.tapUnit(wolf.id);
     const heroHP = totalHP(engine.heroes);
     await castThen(engine, wolf.id, 'hero_duelist');
@@ -675,7 +676,7 @@ describe('hero abilities', () => {
     expect(bodyguard.status.armor).toBe(1);
     expect(wolf.skipCause).toBe('stun');
     expect(wolf.maxHP - wolf.currentHP).toBe(3);
-    expect(wolf.status).toMatchObject({ stunBuildup: 0, skipTurns: 0, ccImmunityTurns: 3 });
+    expect(wolf.status).toMatchObject({ skipBuildup: 0, skipTurns: 0, ccImmunityTurns: 3 });
     expect(totalHP(engine.heroes)).toBe(heroHP);
     expect(engine.activeHero?.id).toBe('hero_duelist');
   });
@@ -911,10 +912,10 @@ describe('resolve', () => {
     const duelist = engine.heroes[0];
     duelist.sanity = 1;
 
-    // 0.5 >= 0.3 -> afflicted; 0.5 picks the middle Affliction.
+    // 0.5 >= 0.3 -> afflicted, always in Oriel's own way.
     await castThen(engine, hart.id);
     expect(duelist.resolveState).toBe('afflicted');
-    expect(duelist.affliction).toBe('despairing');
+    expect(duelist.affliction).toBe('reckless');
     expect(getEffectiveSanityTier(duelist)).toBe('afflicted');
     expect(engine.stats).toMatchObject({ resolveChecks: 1, afflictions: 1, virtues: 0 });
   });
@@ -961,14 +962,14 @@ describe('camp', () => {
 
   it('restores Sanity and 3 Health at the brazier, calming the afflicted', () => {
     const engine = atCamp();
-    engine.heroes[0].sanity = 2;
+    engine.heroes[0].sanity = 3;
     engine.heroes[0].currentHP = 4;
     engine.heroes[0].resolveState = 'afflicted';
     engine.heroes[0].affliction = 'terrified';
     engine.heroes[1].sanity = 9;
 
     engine.chooseCamp('brazier');
-    expect(engine.heroes[0]).toMatchObject({ sanity: 5, currentHP: 7, resolveState: 'none', affliction: undefined });
+    expect(engine.heroes[0]).toMatchObject({ sanity: 6, currentHP: 7, resolveState: 'none', affliction: undefined });
     expect(engine.heroes[1].sanity).toBe(10);
   });
 
@@ -1625,9 +1626,9 @@ describe('curios from spoils', () => {
     const engine = setup();
     grant(engine, 'warden_seal');
     const wolf = engine.enemies[0];
-    wolf.status.stunBuildup = 50;
+    wolf.status.skipBuildup = 50;
     const crimson = unit(engine, 'hero_crimson');
-    crimson.status.freezeBuildup = 50;
+    crimson.status.skipBuildup = 50;
     const land = (engine as unknown as { hit(ctx: unknown, target: Combatant, raw: number, type: string): number }).hit.bind(engine);
     const ctx = { heroes: engine.heroes, enemies: engine.enemies, floats: [], damageDealt: 0, bossPhaseShift: false };
     land(ctx, wolf, 1, 'stun');
@@ -1731,7 +1732,7 @@ describe('curios from spoils', () => {
     engine.roundNumber = 4;
     engine.heroes[0].sanity = 1;
     await castThen(engine);
-    expect(engine.heroes[0]).toMatchObject({ sanity: 6, virtue: 'inspiring', resolveState: 'virtuous' });
+    expect(engine.heroes[0]).toMatchObject({ sanity: 6, virtue: 'focused', resolveState: 'virtuous' });
     expect(engine.stats.resolveChecks).toBe(1);
   });
 
@@ -1822,7 +1823,7 @@ describe('enemy habits', () => {
 });
 
 describe('Sanity under pressure', () => {
-  it('retests a Virtue at zero, then leaves an Affliction in place through relief and relapse', async () => {
+  it('retests a Virtue at zero, then holds an Affliction until 6 Sanity ends it', async () => {
     const engine = setup();
     freezeEnemies(engine);
     const [hero, ally] = engine.heroes;
@@ -1830,17 +1831,15 @@ describe('Sanity under pressure', () => {
     Object.assign(hero, { sanity: 1, resolveState: 'virtuous', virtue: 'stalwart' });
     engine.roundNumber = 4;
     await castThen(engine);
-    expect(hero).toMatchObject({ sanity: 0, resolveState: 'afflicted', affliction: 'despairing', virtue: undefined });
+    expect(hero).toMatchObject({ sanity: 0, resolveState: 'afflicted', affliction: 'reckless', virtue: undefined });
     expect(ally.shield).toBe(3);
-    hero.ultimateCooldown = 3;
-    hero.sanity = 5;
-    await castThen(engine);
-    expect(hero.ultimateCooldown).toBe(2);
-    await castThen(engine);
-    expect(hero.ultimateCooldown).toBe(2);
-    hero.sanity = 1;
-    await castThen(engine);
     expect(engine.stats.resolveChecks).toBe(1);
+    const restore = (engine as unknown as { restoreSanity(ctx: unknown, h: Combatant, amount: number): void }).restoreSanity.bind(engine);
+    const ctx = { heroes: engine.heroes, enemies: engine.enemies, floats: [], damageDealt: 0, bossPhaseShift: false };
+    restore(ctx, hero, 5);
+    expect(hero).toMatchObject({ sanity: 5, resolveState: 'afflicted' });
+    restore(ctx, hero, 1);
+    expect(hero).toMatchObject({ sanity: 6, resolveState: 'none', affliction: undefined });
   });
 
   it.each(['vigilant', 'inspiring', 'focused', 'resilient'] as const)('applies %s at turn start', async (virtue) => {
@@ -1966,7 +1965,7 @@ describe('spoken reactions', () => {
     hero.sanity = 1;
     forceBasic(engine.enemies[0], 3, { targeting: 'weakest' });
     await castThen(engine, engine.enemies[0].id, guard.id);
-    expect(lines).toEqual(['frayed', 'fallen', 'despairing']);
+    expect(lines).toEqual(['frayed', 'fallen', 'reckless']);
     expect(engine.speech).toBeNull();
     openReward(engine);
     engine.rewardOffers = ['salts'];

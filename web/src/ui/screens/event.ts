@@ -6,20 +6,21 @@ import { heroFigure } from '../heroFigure';
 import { type Change, isStory, otherWay, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
-  type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, ALTAR_SHARE, CURIO_COST, CURIO_LONE, canPay, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  type BurdenChoice, type DescentChoice, ALTAR_COST, ALTAR_SANITY, ALTAR_SHARE, CURIO_COST, CURIO_LONE, canPay, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, isForm, LONE_HEALTH, LONE_SANITY, payerOf,
-  type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
+  type Offering, type RouteKind, sanityAfterOffer, SANITY_LUCID, SANITY_MAX
 } from '../../engine';
 import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER, small } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { dialogOpen } from '../dialogs';
+import { flyInto, JOIN_MS } from '../flight';
 import { changeHtml, effectLine, roleMarks } from '../effects';
 import { openRoadMap, roadArt, STOP_MARKS } from '../roadMap';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { actName, NUMERALS } from '../../numerals';
-import { bestWin, bossSpoils, heroLevel, type SaveState } from '../../progression';
+import { bestWin, bossSpoils, heroLevel, type Items, type SaveState } from '../../progression';
 import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
 import { begin, type Mode, type ModeOffer, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, curioArt, familyOf, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
@@ -67,16 +68,22 @@ interface EventDefinition {
   finish: (engine: CombatEngine) => void;
   /** Keep the offer's effect beneath the chosen card on the outcome screen. */
   summarize?: boolean;
+  /** What was chosen joins the party and the run moves on by itself, since the choice already said all there is to know. */
+  joins?: boolean;
 }
 
 /** A hero's three abilities, each with its painting and effect. On a card the painting stands for the name. */
 const kitList = (hero: Combatant, bare = false) => `<ul class="leader-kit">${hero.abilities.map((ability) =>
   `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong${bare ? ' class="spoken"' : ''}>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>`;
 
-/** One hero sets something off and the other answers it: a face, what it is, a face, what comes of it. */
-const synergyNote = ({ acting, answering, when, gain }: Synergy) => {
-  const face = ({ name, portraitPath }: Combatant) => `<img class="note-face" src="${portraitPath}" alt="${name}"/>`;
-  return `<span class="synergy">${face(acting)}${effectLine(when)}<i class="fx-to"></i>${face(answering)}${effectLine(gain)}</span>`;
+/** Someone in the party a choice works well with, and how, on a closer look. */
+const pairNote = ({ name, portraitPath }: Combatant, how: string) =>
+  `<span class="synergy pair"><img class="note-face" src="${portraitPath}" alt=""/>Works well with ${name}<span class="held-tip">${how}</span></span>`;
+
+/** Who in the party a recruit works well with. How it works waits behind it, since the names alone settle most choices. */
+const synergyNote = (hero: Combatant, { acting, answering, when, gain }: Synergy) => {
+  const other = acting.id === hero.id ? answering : acting;
+  return pairNote(other, `<strong>When ${acting.name} uses ${highlightKeywords(when)}</strong>${answering.name}: ${effectLine(gain)}`);
 };
 
 /** A hero offered as a recruit: their full figure, what they do and their Health at a glance. */
@@ -87,7 +94,7 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   return {
     id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health`,
     kit: kitList(hero, true), health: hero.maxHP,
-    ...(synergy && { note: synergyNote(synergy) })
+    ...(synergy && { note: synergyNote(hero, synergy) })
   };
 }
 
@@ -112,7 +119,8 @@ const LEADER: EventDefinition = {
   continueLabel: 'Start Run',
   offers: (engine, save) => engine.heroOffers.map((id) => leaderOffer(engine, id, save)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
-  finish: (engine) => engine.continueFromHero()
+  finish: (engine) => engine.continueFromHero(),
+  joins: true
 };
 
 const RECRUIT: EventDefinition = {
@@ -123,7 +131,8 @@ const RECRUIT: EventDefinition = {
   // Every recruit rests the party. The party strip previews it.
   offers: (engine) => engine.heroOffers.map((id) => heroOffer(engine, id, 'Recruit')),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
-  finish: (engine) => engine.continueFromHero()
+  finish: (engine) => engine.continueFromHero(),
+  joins: true
 };
 
 export const offerArt = (id: RewardId) => `assets/cards/offer_${rewardById(id).artId ?? id}.webp`;
@@ -182,6 +191,8 @@ const gateOffers = (): EventOffer[] => {
     { id: 'both', art, title: 'Carry Both', cta: 'Carry', detail: `${sword.shared}\n${lantern.shared}` }
   ];
 };
+/** What carrying anything from the gate is for. */
+const GATE_REWARD = 'Harder for the whole run\nA win marks your leader with what you carried';
 
 /** The burden an act boss leaves, and where it is laid down. */
 const BURDENED: EventDefinition = {
@@ -201,7 +212,8 @@ const BURDENED: EventDefinition = {
     return [
       ...engine.heroes.filter((h) => h.currentHP > 0).map((h): EventOffer => ({
         id: `carry:${h.id as HeroId}`, art: burden.art, title: h.name, cta: 'Carry',
-        detail: `${burden.weight}\nBeat the ${road.act === FINAL_ACT ? 'final' : 'next act'} boss: Opens a road\n${h.name} falls: Lost`
+        detail: `${burden.weight}\n${h.name} falls: Lost`,
+        note: `<span class="place"><img src="${small(road.art)}" alt=""/>Beat the ${road.act === FINAL_ACT ? 'final' : 'next act'} boss: Opens ${road.name}</span>`
       })),
       { id: 'refuse', art: burden.art, title: 'Leave It', cta: 'Leave', detail: '' }
     ];
@@ -265,12 +277,13 @@ const CAMP: EventDefinition = {
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
     const brazierFull = engine.heroes.every((h) =>
-      h.currentHP <= 0 || (h.currentHP === h.maxHP && sanityAfterOffer(h, 'brazier') === h.sanity && (h.resolveState !== 'afflicted' || h.sanity < 5))
+      h.currentHP <= 0 || (h.currentHP === h.maxHP && sanityAfterOffer(h, 'brazier') === h.sanity)
     );
     const dark = engine.weights.includes('lantern');
     const sleepless = dark ? undefined : engine.heroes.find((h) => h.burden === 'lantern' && h.currentHP > 0);
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     const { held, ifLost } = bossSpoils(engine);
+    const keep = ({ tomes, ingots }: Items) => `Keep ${tomes} Tomes and ${ingots} Ingots`;
     return [
       {
         id: 'brazier', art: PLACES.camp, title: 'Sit by the Fire', cta: 'Rest',
@@ -278,7 +291,7 @@ const CAMP: EventDefinition = {
         detail: brazierFull
           ? sleepless && sleepless.sanity < SANITY_MAX ? BURDENS.lantern.carry(sleepless.name) : dark ? `Health is full\n${BURDENS.lantern.shared}` : 'Health and Sanity are full'
           : (dark ? 'Heroes restore 3 Health' : 'Heroes restore 3 Health and 3 Sanity') +
-            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCures Afflictions at 5 Sanity' : '') +
+            (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted' && sanityAfterOffer(h, 'brazier') >= SANITY_LUCID) ? '\nCures Afflictions' : '') +
             (sleepless ? `\n${sleepless.name} restores no Sanity` : ''),
         outcome: recoveryOutcome(engine, 'brazier')
       },
@@ -294,7 +307,7 @@ const CAMP: EventDefinition = {
       },
       {
         id: 'retreat', art: PLACES.camp, title: 'Take the Road Home', cta: 'Retreat',
-        detail: held ? `End the run: Keep ${held}\nDefeat: Keep ${ifLost}` : 'End the run'
+        detail: held.tomes ? `End the run: ${keep(held)}\nDefeat: ${keep(ifLost)}` : 'End the run'
       }
     ];
   },
@@ -454,6 +467,13 @@ export const REWARD_ICONS: Record<RewardId, IconName> = {
   joined: 'sparkles'
 };
 
+/** What a form adds to: a hero already here, as on a recruit's card, or a curio already held. */
+function buildNote(engine: CombatEngine, builds: string, from: string) {
+  const hero = engine.heroes.find((h) => h.portraitPath === from);
+  return hero ? pairNote(hero, highlightKeywords(builds))
+    : `<span class="synergy"><img class="note-face" src="${small(curioArt(from))}" alt=""/>${builds}</span>`;
+}
+
 function rewardOffers(engine: CombatEngine): EventOffer[] {
   return engine.rewardOffers.map((id) => {
     if (isForm(id)) {
@@ -463,39 +483,28 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
         art: hero.abilities.find((a) => a.kind === kind)!.cardArt,
         detail: line,
         change: { hero, ability: hero.abilities.find((a) => a.kind === kind)!, added: id === 'joined' },
-        outcome: `${hero.name} learned ${name} for this run`,
-        ...(builds && from && { note: `<span class="synergy"><img class="note-face" src="${from.startsWith('assets/') ? from : small(curioArt(from))}" alt=""/>${from.startsWith('assets/') ? effectLine(builds.split('’s ').at(-1)!) : builds}</span>` })
+        ...(builds && from && { note: buildNote(engine, builds, from) })
       };
     }
     const r = rewardById(id);
     let detail = r.detail;
-    let outcome: string | undefined;
     let unavailable = false;
     if (id === 'tonic') {
-      outcome = recoveryOutcome(engine, id);
-      unavailable = !outcome;
+      unavailable = !recoveryOutcome(engine, id);
       if (unavailable) detail = 'Health and Sanity are full';
     }
-    if (id === 'dressing' || id === 'salts') {
-      const healing = id === 'dressing';
-      const gains = engine.heroes.flatMap((h) => {
-        const amount = healing ? healthAfterOffer(h, id) - h.currentHP : sanityAfterOffer(h, id) - h.sanity;
-        if (healing && h.currentHP <= 0) return [`${h.name} revived with ${amount} Health`];
-        const recovered = !healing && h.currentHP > 0 && h.resolveState === 'afflicted';
-        if (recovered) return [`${h.name} recovered${amount ? ` (+${amount} Sanity)` : ''}`];
-        return amount > 0 ? [`${h.name} regained ${amount} ${healing ? 'Health' : 'Sanity'}`] : [];
-      });
-      unavailable = !gains.length;
-      if (unavailable) detail = healing ? 'Health is full' : 'Sanity is full';
-      else if (healing && engine.heroes.every((h) => h.currentHP > 0)) detail = 'Heroes restore 3 Health';
-      else if (!healing) {
-        detail = 'Heroes restore 4 Sanity';
-        if (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted')) detail += '\nCure Afflictions';
-      }
-      outcome = gains.join('\n') || detail;
+    if (id === 'dressing') {
+      unavailable = engine.heroes.every((h) => healthAfterOffer(h, id) === h.currentHP);
+      if (unavailable) detail = 'Health is full';
+      else if (engine.heroes.every((h) => h.currentHP > 0)) detail = 'Heroes restore 3 Health';
+    }
+    if (id === 'salts') {
+      const afflicted = engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted');
+      unavailable = !afflicted && engine.heroes.every((h) => sanityAfterOffer(h, id) === h.sanity);
+      detail = unavailable ? 'Sanity is full' : `Heroes restore 4 Sanity${afflicted ? '\nCure Afflictions' : ''}`;
     }
     const note = r.curio && familyNote(engine, r.curio.id);
-    return { id, art: itemArt(id), title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, outcome, unavailable, ...(note && { note }) };
+    return { id, art: itemArt(id), title: r.title, cta: r.curio ? 'Claim' : 'Loot', detail, unavailable, ...(note && { note }) };
   });
 }
 
@@ -513,7 +522,7 @@ const SPOILS: EventDefinition = {
   backdrop: null,
   heading: () => 'Battle Spoils',
   continueLabel: 'Press On',
-  summarize: true,
+  joins: true,
   offers: rewardOffers,
   choose: (engine, id) => engine.chooseReward(id as RewardId),
   finish: (engine) => engine.continueFromReward()
@@ -589,7 +598,7 @@ function mindText(h: Combatant) {
   if (h.currentHP <= 0) return 'Fallen';
   const stats = `Health ${h.currentHP}/${h.maxHP}\nSanity ${h.sanity}/${SANITY_MAX}`;
   if (h.virtue) return `${stats}\n${virtueById(h.virtue).name}`;
-  if (h.affliction) return `${stats}\n${afflictionById(h.affliction).name}${h.sanity >= AFFLICTION_RELIEF ? ' (dormant)' : ''}`;
+  if (h.affliction) return `${stats}\n${afflictionById(h.affliction).name}`;
   return stats;
 }
 
@@ -821,6 +830,25 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     select(Math.max(0, modes.findIndex((mode) => mode.id === save.lastMode)));
   }
 
+  /** What was chosen flies to whoever it is for, and the run moves on as it lands. */
+  function join(cap: HTMLElement, chosen?: EventOffer) {
+    const { screen } = engine;
+    const leave = () => { if (engine.screen === screen && engine.choiceResult) event.finish(engine); };
+    syncPartyStrip(host, engine);
+    const card = chosen && host.querySelector<HTMLElement>(`.offer[data-id="${chosen.id}"] .offer-face`);
+    // A leader sets out at once: the road itself answers the choice.
+    if (gathered || !card || reducedMotion()) { window.setTimeout(leave); return; }
+    const portraits = host.querySelectorAll<HTMLElement>('.shrine-hero');
+    const bearer = engine.heroes.findIndex((h) => h.id === (chosen.change?.hero.id ?? chosen.id));
+    const held = screen === 'curio' && bearer < 0 ? host.querySelector('.held-curios') : null;
+    const to = held ?? portraits[bearer] ?? portraits[Math.floor(portraits.length / 2)];
+    if (bearer >= 0) portraits[bearer].classList.add('joined');
+    cap.inert = true;
+    cap.closest('.shrine')!.classList.add('joining');
+    flyInto(card, to);
+    window.setTimeout(leave, JOIN_MS);
+  }
+
   function render() {
     const result = engine.choiceResult;
     const line = engine.speech;
@@ -829,17 +857,15 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const summary = result && event.summarize && chosen
       ? `<div class="detail detail-result" style="--slot:0">${offerDetail(chosen, true)}</div>`
       : '';
+    const joins = result !== null && !!event.joins;
     const existingCap = result ? host.querySelector<HTMLElement>('.screen.shrine .shrine-cap') : null;
+    if (joins && existingCap) { join(existingCap, chosen); return; }
     if (result && existingCap) {
       // Keep the party strip alive so Health bars fill into their recovery preview.
       syncPartyStrip(host, engine);
       existingCap.closest('.shrine')!.classList.add('resolved');
-      if (gathered) {
-        existingCap.removeAttribute('data-gathered');
-        existingCap.setAttribute('data-many', '');
-      }
       const reduced = reducedMotion();
-      const ghosts = reduced || !chosen || gathered
+      const ghosts = reduced || !chosen
         ? ''
         : offers
             .map((o, i) =>
@@ -849,7 +875,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
             )
             .join('');
       const chosenCard = chosen
-        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
+        ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
         : '';
       existingCap.innerHTML = `
         <h2 class="heading-swap">${result}</h2>${quote}
@@ -877,11 +903,11 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     const showCompanion = engine.screen === 'leader' && engine.ownedRoster.length > 1;
     const headingText = revisitedStory ? revisitedStory.heading : event.heading(engine);
 
-    const shared = engine.screen === 'event' && !result ? sharedLines(offers) : [];
+    const shared = result ? [] : engine.atGate ? GATE_REWARD.split('\n') : engine.screen === 'event' ? sharedLines(offers) : [];
 
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
-      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || crammed ? '' : offerWords(o, save, o.id === 'leave' ? 0 : shared.length)}</button>`).join('');
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || crammed ? '' : offerWords(o, save, o.id === 'leave' || engine.atGate ? 0 : shared.length)}</button>`).join('');
     if (event === MODES) {
       renderModes();
       return;
@@ -914,7 +940,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     });
     host.querySelector<HTMLButtonElement>('#s-confirm, #s-go')!.addEventListener('click', () => {
       commit();
-      if (result || offers[selected].unavailable) event.finish(engine);
+      if (engine.choiceResult || offers[selected].unavailable) event.finish(engine);
       else event.choose(engine, offers[selected].id);
     });
     host.querySelector('#s-reroll')?.addEventListener('click', () => {
@@ -940,7 +966,11 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       );
     });
     host.querySelector('#s-road')?.addEventListener('click', () => { sound.unlock(); openRoadMap(engine); });
-    if (result) return;
+    if (result) {
+      // Nothing was on the page to join from, so the run simply goes on.
+      if (joins) window.setTimeout(() => { if (engine.choiceResult === result) event.finish(engine); });
+      return;
+    }
     keepRoom();
 
     // Going home is no help. A party with nothing to gain moves on, and never has ending the run chosen for it.

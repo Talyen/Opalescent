@@ -6,6 +6,23 @@ const FLIGHT_MS = 620;
 /** More than this at once reads as a blur. */
 const MOST = 9;
 
+/** How long a choice takes to join the party, before the run moves on. */
+export const JOIN_MS = 640;
+
+/** What was chosen shrinks into the hero or the shelf it belongs to. */
+export function flyInto(card: HTMLElement, to: Element) {
+  const [from, end] = [card.getBoundingClientRect(), to.getBoundingClientRect()];
+  // The page is drawn zoomed, and a move is measured before that.
+  const zoom = from.width / card.offsetWidth || 1;
+  const [dx, dy] = [(end.left + end.width / 2 - from.left - from.width / 2) / zoom, (end.top + end.height / 2 - from.top - from.height / 2) / zoom];
+  card.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: 'translateY(-14px) scale(1.04)', opacity: 1, offset: .28 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${Math.min(1, end.height / from.height)})`, opacity: .9, offset: .85 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${Math.min(1, end.height / from.height)})`, opacity: 0 }
+  ], { duration: JOIN_MS, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
+}
+
 /** Pictures of the rewards, taken before the page they stand on is drawn again. */
 export function lift(icons: Iterable<Element>) {
   return [...icons].slice(0, MOST).map((icon) => {

@@ -1,6 +1,7 @@
 // Cinematic overlays: Ultimate cut-in, the Resolve verdict over its hero and the boss phase banner.
 import { reducedMotion } from '../settings';
-import { outcomes, resolveArt } from '../afflictions';
+import { NATURES, outcomes, resolveArt } from '../afflictions';
+import type { HeroId } from '../content';
 import { resolveReveal } from './resolveReveal';
 import type { BattleStage } from '../BattleStage';
 import { type CombatEngine, SANITY_LUCID } from '../engine';
@@ -87,10 +88,10 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
     // Warm only once a check is plausible. Keep the opening battle load small.
     if (!warmed && engine.screen === 'battle' && engine.heroes.some(h => h.sanity < SANITY_LUCID)) {
       warmed = true;
-      for (const outcome of outcomes) {
+      for (const id of new Set(engine.heroes.flatMap((h) => Object.values(NATURES[h.id as HeroId])))) {
         const image = new Image();
         image.fetchPriority = 'low';
-        image.src = resolveArt(outcome.id);
+        image.src = resolveArt(id);
       }
     }
     if (res !== shownResolve) {

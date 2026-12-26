@@ -26,9 +26,9 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **Opal answers light.** Each shard turns to a second color where the light crosses it. One light follows the pointer for every plate and the wordmark, easing after it rather than snapping. A plate starts to catch it about 150px away, so it brightens on approach and dims the same way on leaving. Away from the pointer a slow pass crosses each plate every seven seconds, and it gives way as the pointer nears. A rim glints once as its piece is chosen, then stays still. Nothing in battle glints on its own. Reduced motion keeps only the light under the pointer.
 
-**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for Tomes and Level, copper for Ingots and Weapon, jade for Charm, ruby for Skills, gold for Crests and Rank, amethyst for Opals. Embers burn in flame.
+**Icons carry jewel colors,** so they never pass for opal. Each resource and Heroes tab owns one: sapphire for Tomes and Level, copper for Ingots and Weapon, jade for Charm, ruby for Skills, amethyst for Opals. Embers burn in flame.
 
-**Show a resource where it is spent.** Embers stand on Resource Stages and on its panel in Game Modes, and say when they return only once they are gone. Pressing them explains the rest. Each page shows only what it spends, at the top beside Play: Tomes, Ingots and Crests on Heroes, Opals on Summon and all four on Missions, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
+**Show a resource where it is spent.** Embers stand on Resource Stages and on its panel in Game Modes, and say when they return only once they are gone. Pressing them explains the rest. Each page shows only what it spends, at the top beside Play: Tomes and Ingots on Heroes, Opals on Summon and all three on Missions, which pays them. The button carries the price alone, and when the player is short it says how many more they need.
 
 **On a small screen say less, never smaller.** Battles scale with the window, but pages never draw below 80% (`--menu` in `main.ts`), so reading text stays near 16px and no word falls under about 13px. Everything a finger can press is at least 44px across. When a page no longer fits, drop what is already done, put numbers side by side and let the middle scroll under a fixed action. Do not shrink the type. On Choose a Leader the numbers move beside the name and effects run on side by side, so the leader trait is never below the fold. On the narrowest phones Heroes drops a hero’s one-line role, because words never cross a face.
 
@@ -115,7 +115,7 @@ Menus follow what players know from other games. Save invention for the battle.
   | `modal`, `modalClose` | A sheet opens or closes |
   | `deny` | It cannot be done |
   | `depart` | Play, a leader or a road |
-  | `grow` | A level, tier or rank is bought |
+  | `grow` | A level or tier is bought |
 
 - **A blow sounds like what it is made of.** The engine names each landing (`Impact` in `types.ts`): blades, claws, fire, frost, venom, light, a stunning punch, a guard or healing. An Ultimate adds its own weight underneath. Damage between turns is a small sting, and whoever falls is heard falling. A sound plays only as the blow lands, never before, so it cannot give away a turn.
 - **`Esc` goes back one step everywhere,** closing the top dialog first. In a run, with nothing open, it pauses. Collections steps back through its own pages.
@@ -136,7 +136,7 @@ Menus follow what players know from other games. Save invention for the battle.
 - **Claim All stands under the lists it takes from,** never inside one of them. A Missions list is only as tall as its rows, and each weekly chest shows the face of the boss who holds it.
 - **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. The one thing held rather than pressed is the battle survey. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen. Losing the controller in battle pauses it. Vibration can be turned off under Controls.
 - **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
-- **An upgrade path is one row of pictures.** Level, Weapon and Rank on Heroes show each step as the ability, item or mark it gives, lit once reached. Words stand under the row for the next step alone. Pressing another step reads that one instead, and a weapon’s Equip stands beside its words.
+- **An upgrade path is one row of pictures.** Level and Weapon on Heroes show each step as the ability, item or mark it gives, lit once reached. Words stand under the row for the next step alone. Pressing another step reads that one instead, and a weapon’s Equip stands beside its words.
 - **Achievements are a wall of pictures,** each with its reward and progress. The one pressed says its name, how it is earned and what it opens.
 - **Resource Stages is one page:** where to go, the party, the tier and the number of rewards, with what it pays and costs beside Start Battle. The tiers and multipliers need no labels. Pressing a hero changes them. Three teams stand above the party, on Weekly Trials too, and keep every change by themselves.
 - **Weekly Trials shows who waits:** each enemy’s face with its weakness as a mark on it, above the stage’s rule, what it pays and each medal still to win with the rounds it allows. The featured hero on Summon has one line on what they do.

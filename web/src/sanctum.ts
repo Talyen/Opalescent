@@ -1,5 +1,5 @@
 // The Sanctum: a weekly rotating fixed-party endgame gauntlet that opens after Act III.
-// Players hand-pick their 3-hero squad at full strength to clear 3 handcrafted stages for weekly Opals and Crests.
+// Players hand-pick their 3-hero squad at full strength to clear 3 handcrafted stages for weekly Opals and Tomes.
 import { type HeroId, ROSTER } from './content';
 import type { CombatEngine } from './engine';
 import type { EnemyKey } from './enemies';
@@ -18,7 +18,7 @@ export type SanctumMedal = 'bronze' | 'silver' | 'gold';
 
 export const SILVER_ROUNDS = 8;
 export const GOLD_ROUNDS = 5;
-export const MEDAL_CRESTS: Record<SanctumMedal, number> = { bronze: 0, silver: 10, gold: 15 };
+export const MEDAL_TOMES: Record<SanctumMedal, number> = { bronze: 0, silver: 10, gold: 15 };
 
 export function sanctumMedal(rounds: number): SanctumMedal {
   if (rounds <= GOLD_ROUNDS) return 'gold';
@@ -41,7 +41,7 @@ export interface SanctumStage {
   health: number;
   /** First weekly clear reward. */
   opals: number;
-  crests: number;
+  tomes: number;
 }
 
 export interface SanctumPlan {
@@ -68,51 +68,51 @@ export const SANCTUM_ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, 
     {
       stage: 1, name: 'I: The Ashen Threshold', ruleId: 'detonate_haste',
       rule: 'On Detonate: Hasten 1 step',
-      art: 'assets/bg/bg_ash_toll.webp', foes: ['coalhorn', 'boar', 'aurochs'], health: 8, opals: 40, crests: 10
+      art: 'assets/bg/bg_ash_toll.webp', foes: ['coalhorn', 'boar', 'aurochs'], health: 8, opals: 40, tomes: 10
     },
     {
       stage: 2, name: 'II: The Silent Vigil', ruleId: 'block_counter',
       rule: 'Block absorbs a full hit: Deal 2 Holy damage',
-      art: 'assets/bg/bg_moonwake_pass.webp', foes: ['duelist', 'champion', 'bowman'], health: 10, opals: 40, crests: 15
+      art: 'assets/bg/bg_moonwake_pass.webp', foes: ['duelist', 'champion', 'bowman'], health: 10, opals: 40, tomes: 15
     },
     {
       stage: 3, name: 'III: Throne of the Choir', ruleId: 'frayed_surge',
       rule: 'Frayed, at turn start: Gain 1 Forge, Ultimate charges 1 turn',
-      art: 'assets/bg/bg_hollow_choir.webp', foes: ['bearer', 'seraph', 'fallen'], health: 6, opals: 40, crests: 20
+      art: 'assets/bg/bg_hollow_choir.webp', foes: ['bearer', 'seraph', 'fallen'], health: 6, opals: 40, tomes: 20
     }
   ],
   [
     {
       stage: 1, name: 'I: The Frozen Hunt', ruleId: 'cc_assist',
       rule: 'On Freeze or Stun: Call a 2 Physical follow-up',
-      art: 'assets/bg/bg_drowned_kings.webp', foes: ['wolf', 'hart', 'wolf'], health: 10, opals: 40, crests: 10
+      art: 'assets/bg/bg_drowned_kings.webp', foes: ['wolf', 'hart', 'wolf'], health: 10, opals: 40, tomes: 10
     },
     {
       stage: 2, name: 'II: The Watching Wood', ruleId: 'thorns_mend',
       rule: 'Thorns strike: Restore 1 Health',
-      art: 'assets/bg/bg_last_orchard.webp', foes: ['reach', 'witness', 'witch'], health: 8, opals: 40, crests: 15
+      art: 'assets/bg/bg_last_orchard.webp', foes: ['reach', 'witness', 'witch'], health: 8, opals: 40, tomes: 15
     },
     {
       stage: 3, name: 'III: Eclipse of the Sun', ruleId: 'holy_steady',
       rule: 'Holy hits: Least steady hero restores 1 Sanity',
-      art: 'assets/bg/bg_saffron_downs.webp', foes: ['fallen', 'seraph', 'shade'], health: 6, opals: 40, crests: 20
+      art: 'assets/bg/bg_saffron_downs.webp', foes: ['fallen', 'seraph', 'shade'], health: 6, opals: 40, tomes: 20
     }
   ],
   [
     {
       stage: 1, name: 'I: The Briar Court', ruleId: 'thorns_mend',
       rule: 'Thorns strike: Restore 1 Health',
-      art: 'assets/bg/bg_widows_haven.webp', foes: ['adder', 'weaver', 'palace_moth'], health: 9, opals: 40, crests: 10
+      art: 'assets/bg/bg_widows_haven.webp', foes: ['adder', 'weaver', 'palace_moth'], health: 9, opals: 40, tomes: 10
     },
     {
       stage: 2, name: 'II: The Moonless Gate', ruleId: 'detonate_haste',
       rule: 'On Detonate: Hasten 1 step',
-      art: 'assets/bg/bg_glass_kilns.webp', foes: ['veil_moth', 'revenant', 'hollow_moon'], health: 9, opals: 40, crests: 15
+      art: 'assets/bg/bg_glass_kilns.webp', foes: ['veil_moth', 'revenant', 'hollow_moon'], health: 9, opals: 40, tomes: 15
     },
     {
       stage: 3, name: 'III: The Last Reckoning', ruleId: 'block_counter',
       rule: 'Block absorbs a full hit: Deal 2 Holy damage',
-      art: 'assets/bg/bg_hollow_choir.webp', foes: ['duelist', 'seraph', 'bearer'], health: 6, opals: 40, crests: 20
+      art: 'assets/bg/bg_hollow_choir.webp', foes: ['duelist', 'seraph', 'bearer'], health: 6, opals: 40, tomes: 20
     }
   ]
 ];
@@ -139,8 +139,8 @@ export function sanctumProgress(save: SaveState, now = new Date()): SanctumProgr
   return { week, cleared: [], best: {}, medals: {}, party: fullParty, winners: {}, fresh: [] };
 }
 
-/** Crests a stage pays once a week when none of the three has won another stage. */
-export const FRESH_CRESTS = 10;
+/** Tomes a stage pays once a week when none of the three has won another stage. */
+export const FRESH_TOMES = 10;
 
 /** Heroes in this party who have already won another stage this week. */
 export const repeatedHeroes = ({ winners }: SanctumProgress, stage: number, party: readonly HeroId[]): HeroId[] =>
@@ -183,12 +183,12 @@ export function readSanctum(raw: unknown): SanctumProgress | null {
 
 const MEDAL_RANK: Record<SanctumMedal, number> = { bronze: 1, silver: 2, gold: 3 };
 
-/** Records a Sanctum victory, banking weekly Opals, Crests and any newly earned round-count medal bonus. */
+/** Records a Sanctum victory, banking weekly Opals, Tomes and any newly earned round-count medal bonus. */
 export function bankSanctum(
   save: SaveState,
   engine: CombatEngine,
   now = new Date()
-): { stage: SanctumStage; rounds: number; best: number; first: boolean; medal: SanctumMedal; bonusCrests: number; freshCrests: number } | null {
+): { stage: SanctumStage; rounds: number; best: number; first: boolean; medal: SanctumMedal; bonusTomes: number; freshTomes: number } | null {
   const plan = engine.sanctum;
   if (!plan || engine.screen !== 'victory') return null;
   const progress = sanctumProgress(save, now);
@@ -197,26 +197,26 @@ export function bankSanctum(
   const first = !progress.cleared.includes(plan.stage);
   const medal = sanctumMedal(rounds);
   const prevMedal = progress.medals[plan.stage];
-  let bonusCrests = 0;
+  let bonusTomes = 0;
   if (!prevMedal || MEDAL_RANK[medal] > MEDAL_RANK[prevMedal]) {
     if (medal === 'gold') {
-      bonusCrests = (prevMedal === 'silver' ? MEDAL_CRESTS.gold : MEDAL_CRESTS.silver + MEDAL_CRESTS.gold);
+      bonusTomes = (prevMedal === 'silver' ? MEDAL_TOMES.gold : MEDAL_TOMES.silver + MEDAL_TOMES.gold);
     } else if (medal === 'silver') {
-      bonusCrests = MEDAL_CRESTS.silver;
+      bonusTomes = MEDAL_TOMES.silver;
     }
     progress.medals[plan.stage] = medal;
-    save.crests += bonusCrests;
+    save.tomes += bonusTomes;
   }
   if (first) {
     progress.cleared = [...progress.cleared, plan.stage].sort((a, b) => a - b);
     save.opals += stageDef.opals;
-    save.crests += stageDef.crests;
+    save.tomes += stageDef.tomes;
   }
-  let freshCrests = 0;
+  let freshTomes = 0;
   if (!progress.fresh.includes(plan.stage) && !repeatedHeroes(progress, plan.stage, plan.party).length) {
-    freshCrests = FRESH_CRESTS;
+    freshTomes = FRESH_TOMES;
     progress.fresh.push(plan.stage);
-    save.crests += freshCrests;
+    save.tomes += freshTomes;
   }
   progress.winners[plan.stage] = [...plan.party];
   const prevBest = progress.best[plan.stage];
@@ -224,5 +224,5 @@ export function bankSanctum(
   progress.best[plan.stage] = best;
   progress.party = [...plan.party];
   save.sanctum = progress;
-  return { stage: stageDef, rounds, best, first, medal, bonusCrests, freshCrests };
+  return { stage: stageDef, rounds, best, first, medal, bonusTomes, freshTomes };
 }

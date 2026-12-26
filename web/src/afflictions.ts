@@ -1,5 +1,6 @@
-// Afflictions: what a hero becomes when a Resolve check fails at 0 Sanity.
-// Each one is a single readable flaw whose rule matches its name.
+// What a hero becomes when Resolve is tested at 0 Sanity.
+// Each outcome is a single readable strength or flaw whose rule matches its name.
+import type { HeroId } from './content';
 import type { AfflictionId, VirtueId } from './types';
 
 interface Outcome<Id> {
@@ -42,7 +43,6 @@ export const VIRTUES: readonly Outcome<VirtueId>[] = [
 
 export const virtueById = (id: VirtueId) => VIRTUES.find((v) => v.id === id)!;
 
-// Keep the order stable for seeded replays.
 export const AFFLICTIONS: readonly Outcome<AfflictionId>[] = [
   {
     id: 'terrified',
@@ -87,6 +87,20 @@ export const AFFLICTIONS: readonly Outcome<AfflictionId>[] = [
     desc: 'Single attacks hit a random enemy\nTake 1 more damage from hits'
   }
 ];
+
+/** Every hero breaks and rallies in one known way, so a player can plan for whose Sanity runs low. */
+export const NATURES: Readonly<Record<HeroId, { virtue: VirtueId; affliction: AfflictionId }>> = {
+  hero_duelist: { virtue: 'focused', affliction: 'reckless' },
+  hero_crimson: { virtue: 'stalwart', affliction: 'wrathful' },
+  hero_bodyguard: { virtue: 'vigilant', affliction: 'haunted' },
+  hero_flora: { virtue: 'inspiring', affliction: 'despairing' },
+  hero_melanthe: { virtue: 'focused', affliction: 'paranoid' },
+  hero_ysabel: { virtue: 'resilient', affliction: 'haunted' },
+  hero_sevra: { virtue: 'stalwart', affliction: 'paranoid' },
+  hero_ondine: { virtue: 'inspiring', affliction: 'terrified' },
+  hero_morrow: { virtue: 'vigilant', affliction: 'distracted' }
+};
+export type Verdict = 'virtue' | 'affliction';
 
 export const afflictionById = (id: AfflictionId) => AFFLICTIONS.find((a) => a.id === id)!;
 

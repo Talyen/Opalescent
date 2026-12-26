@@ -6,6 +6,7 @@ import { readRun } from './runSave';
 import { TECHNIQUES } from './techniques';
 import type { Combatant } from './types';
 import {
+  COPY_TOMES,
   heroWaits,
   applyHeroProgression,
   averageHeroRate,
@@ -16,7 +17,6 @@ import {
   canHoldTitle,
   grantPulledHero,
   heroLevel,
-  heroRank,
   leaderReach,
   LEVEL_COSTS,
   levelGrowth,
@@ -26,9 +26,6 @@ import {
   pullChance,
   pullLimitedBanner,
   pullStandardBanner,
-  raiseRank,
-  RANK_COSTS,
-  rankGrowth,
   readSave,
   RUN_HISTORY,
   setTechnique,
@@ -122,10 +119,9 @@ describe('progression', () => {
     };
     for (const id of ROSTER) {
       const [basic, skill, ultimate] = TECHNIQUES[id];
-      expect([basic.gate, skill.gate, ultimate.gate]).toEqual(['Lv 3', 'Lv 5', 'Rank 2']);
+      expect([basic.gate, skill.gate, ultimate.gate]).toEqual(['Lv 3', 'Lv 5', 'Lv 6']);
       expect(setTechnique(save, id, basic, true), 'closed until Level 3').toBe(false);
-      save.heroLevels[id] = 5;
-      save.heroRanks[id] = 2;
+      save.heroLevels[id] = 6;
       expect(kit(id)).toEqual(makeHero(id, 1).abilities);
       for (const form of TECHNIQUES[id]) expect(setTechnique(save, id, form, true)).toBe(true);
       for (const [i, ability] of kit(id).entries()) {
@@ -143,9 +139,9 @@ describe('progression', () => {
       .toEqual({ hero_flora: ['basic'] });
   });
 
-  it('keeps Tomes, Crests and spare copies useful once a hero is complete, without adding power', () => {
+  it('ends the path with honors, and lets a spare copy raise whoever the player likes', () => {
     const save = defaultSave();
-    save.heroLevels.hero_crimson = 5;
+    save.heroLevels.hero_crimson = 10;
     const enter = () => {
       const hero = makeHero('hero_crimson', 1);
       applyHeroProgression(save, hero);
@@ -153,7 +149,7 @@ describe('progression', () => {
       return { gilded, rest };
     };
     const proven = enter();
-    save.tomes = LEVEL_COSTS[5] + LEVEL_COSTS[6];
+    save.tomes = LEVEL_COSTS[10] + LEVEL_COSTS[11];
     expect(levelUpHero(save, 'hero_crimson')).toBe(true);
     expect(enter()).toEqual({ gilded: true, rest: proven.rest });
     expect(canHoldTitle(save, 'hero_crimson')).toBe(false);
@@ -161,39 +157,53 @@ describe('progression', () => {
     expect(canHoldTitle(save, 'hero_crimson')).toBe(true);
     expect([levelUpHero(save, 'hero_crimson'), save.tomes]).toEqual([false, 0]);
 
-    save.crests = RANK_COSTS.reduce<number>((sum, cost) => sum + cost, 0);
-    for (let i = 0; i < 5; i++) expect(raiseRank(save, 'hero_crimson')).toBe(true);
-    expect([raiseRank(save, 'hero_crimson'), heroRank(save, 'hero_crimson'), save.crests]).toEqual([false, 6, 0]);
-    // A copy that cannot raise a Rank pays for someone else's first.
-    grantPulledHero(save, 'standard', 'hero_crimson');
-    expect(raiseRank(save, 'hero_duelist')).toBe(true);
-    expect(raiseRank(save, 'hero_ondine'), 'only heroes already recruited').toBe(false);
+    expect(grantPulledHero(save, 'standard', 'hero_crimson')).toMatchObject({ duplicate: true, tomes: COPY_TOMES });
+    expect(levelUpHero(save, 'hero_duelist')).toBe(true);
+    expect(levelUpHero(save, 'hero_ondine'), 'only heroes already recruited').toBe(false);
   });
 
-  it('widens a leader’s offers instead of adding power, and ends ranks with small steps', () => {
+  it('folds old Ranks and Crests into levels and Tomes without taking anything away', () => {
+    const old = (heroLevels: object, heroRanks: object, crests = 0) =>
+      readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [...ROSTER], tomes: 3, crests, heroLevels, heroRanks } }))!;
+    // What was held in Crests is Tomes now.
+    expect(old({}, {}, 25)).toMatchObject({ tomes: 28, heroLevels: {} });
+    // A Rank keeps what it gave, even where the levels under it were never bought.
+    expect(old({}, { hero_flora: 4 }).heroLevels.hero_flora).toBe(8);
+    // The honors stay with whoever earned them.
+    expect(canHoldTitle(old({ hero_flora: 7 }, {}), 'hero_flora')).toBe(true);
+    // What was spent on both paths buys as far as it reaches, and the rest comes back.
+    const both = old({ hero_flora: 5 }, { hero_flora: 3 });
+    expect([both.heroLevels.hero_flora, both.tomes]).toEqual([7, 3 + 150 - 130]);
+    // Everything, on both paths, is more than the one path costs.
+    expect(old({ hero_flora: 7 }, { hero_flora: 6 })).toMatchObject({ heroLevels: { hero_flora: 12 }, tomes: 3 });
+    // Read again, it is already folded.
+    expect(readSave(encodeSave(both))).toEqual(both);
+  });
+
+  it('widens a leader’s offers instead of adding power', () => {
     const save = defaultSave();
-    const at = (rank: number) => {
-      save.heroRanks.hero_crimson = rank;
+    const at = (level: number) => {
+      save.heroLevels.hero_crimson = level;
       const hero = makeHero('hero_crimson', 1);
       applyHeroProgression(save, hero);
       return { health: hero.maxHP, block: hero.battleStartBonus?.block, boss: hero.battleStartBonus?.boss, charge: hero.abilities[2].initialCooldown };
     };
-    const base = at(3);
-    expect(at(4)).toEqual(base);
+    const base = at(6);
+    expect(at(8)).toEqual(base);
     expect(leaderReach(save, 'hero_crimson')).toMatchObject({ forms: 1, rerolls: 0 });
-    expect(at(5)).toEqual(base);
+    expect(at(9)).toEqual(base);
     expect(leaderReach(save, 'hero_crimson')).toMatchObject({ forms: 1, rerolls: 1 });
-    expect(at(6)).toEqual({ ...base, boss: { sanity: 1 } });
-    expect(rankGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6]);
-    expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(at(10)).toEqual({ ...base, boss: { sanity: 1 } });
+    expect(levelGrowth('hero_crimson').map((g) => g.at)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
     const engine = new CombatEngine();
     engine.leaderReach = (id) => leaderReach(save, id);
     engine.ownedRoster = [...ROSTER];
     engine.startNewRun();
+    save.heroLevels.hero_crimson = 3;
     engine.chooseHero('hero_crimson');
-    expect(engine.reach).toEqual({ recruits: 0, curios: 1, forms: 1, rerolls: 1 });
-    save.heroLevels.hero_crimson = 4;
+    expect(engine.reach).toEqual({ recruits: 0, curios: 0, forms: 0, rerolls: 0 });
+    save.heroLevels.hero_crimson = 9;
     engine.returnToTitle();
     engine.startNewRun();
     engine.chooseHero('hero_crimson');
@@ -210,7 +220,7 @@ describe('progression', () => {
 
     const miss = pullStandardBanner(save, () => 0.99);
     expect(miss?.heroId).toBeUndefined();
-    expect(miss).toMatchObject({ weapon: ROSTER.at(-1), tier: 1, crests: 0 });
+    expect(miss).toMatchObject({ weapon: ROSTER.at(-1), tier: 1, tomes: 0 });
     expect(save.weaponTiers[ROSTER.at(-1)!]).toBe(1);
     expect(save.pity).toBe(1);
 
@@ -252,7 +262,7 @@ describe('progression', () => {
 
   it('leaves boss chests and goals to claim on retreat or victory, and pays only what the boss left', () => {
     const save = defaultSave();
-    const held = { tomes: save.tomes, ingots: save.ingots, crests: save.crests, opals: save.opals };
+    const held = { tomes: save.tomes, ingots: save.ingots, opals: save.opals };
     const engine = new CombatEngine();
     engine.startWithParty('battle');
     engine.stats.battlesWon = 4;
@@ -265,10 +275,10 @@ describe('progression', () => {
     // The daily battle goal, then the chest with its first clear. They wait to be claimed, and the same run again adds none.
     const opals = (id: string) => summary.claims.find((c) => c.id === id)?.pay.opals;
     expect(['goal:battles', 'chest:1'].map(opals)).toEqual([40, 80]);
-    expect(summary.claims.find((c) => c.id === 'chest:1')?.pay).toMatchObject({ tomes: 10, ingots: 10, crests: 10 });
+    expect(summary.claims.find((c) => c.id === 'chest:1')?.pay).toMatchObject({ tomes: 20, ingots: 10 });
     expect(summary.charmFound).toBeTruthy();
-    expect(summary.spoils).toBe(4);
-    expect(save).toMatchObject({ tomes: held.tomes + 4, ingots: 4, crests: 4, opals: held.opals });
+    expect(summary.spoils).toEqual({ tomes: 8, ingots: 4 });
+    expect(save).toMatchObject({ tomes: held.tomes + 8, ingots: 4, opals: held.opals });
     const again = bankRunRewards(save, engine, () => 0);
     expect(again.claims).toEqual([]);
   });
@@ -329,24 +339,24 @@ describe('summoning', () => {
     expect(save.summons[0].heroId).toBeUndefined();
   });
 
-  it('raises a weapon to its last tier, then pays Crests, and remembers which came', () => {
+  it('raises a weapon to its last tier, then pays Tomes, and remembers which came', () => {
     const save = { ...defaultSave(), opals: PULL_COST * 6 };
     const last = ROSTER.at(-1)!;
     // Its hero has not joined, and the weapon waits for them.
     expect(save.ownedHeroes).not.toContain(last);
     const results = summon(save, 'standard', 6, () => 0.99, 5)!;
-    expect(results.map((r) => [r.weapon, r.tier, r.crests])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 10]));
-    expect(save.crests).toBe(defaultSave().crests + 10);
+    expect(results.map((r) => [r.weapon, r.tier, r.tomes])).toEqual([1, 2, 3, 4, 5, undefined].map((tier) => [last, tier, tier ? 0 : 10]));
+    expect(save.tomes).toBe(defaultSave().tomes + 10);
     const kept = readSave(JSON.stringify({ game: 'opalescent', save }))!.summons;
     expect(kept).toHaveLength(6);
     expect(kept.every((r) => r.weapon === last)).toBe(true);
-    // Summons made before weapons could come gave plain Materials, now Crests.
+    // Summons made before weapons could come gave plain Materials, now Tomes.
     const old = { at: 1, banner: 'standard', materials: 3 };
-    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], summons: [old] } }))!.summons[0]).toMatchObject({ at: 1, crests: 3 });
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], summons: [old] } }))!.summons[0]).toMatchObject({ at: 1, tomes: 3 });
     // Tomes used to be counted as XP, 20 to each. The last one is never lost.
     expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], xp: 777 } }))!.tomes).toBe(39);
-    // Materials used to buy either, so an older save keeps all of them as both.
-    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], materials: 30 } }))).toMatchObject({ ingots: 30, crests: 30 });
+    // Materials used to buy weapons and Ranks alike, so an older save keeps all of them for each.
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], tomes: 5, materials: 30 } }))).toMatchObject({ ingots: 30, tomes: 35 });
   });
 
   it('brings a hero or a weapon every time, each weapon about as often', () => {
@@ -403,14 +413,14 @@ describe('exported progress', () => {
     } }))!;
     expect(save.ownedHeroes).toEqual([...ROSTER]);
     expect(save.tomes).toBeGreaterThanOrEqual(0);
-    expect(save.heroLevels).toEqual({ hero_duelist: 7 });
+    expect(save.heroLevels).toEqual({ hero_duelist: 12 });
     expect(save.summons).toEqual([]);
   });
 });
 
 describe('summon history', () => {
   const list = (kinds: string): SummonRecord[] => [...kinds].map((kind, at) => ({
-    at, banner: kind.toLowerCase() === 's' ? 'standard' : 'limited', crests: 0, ...(kind === kind.toUpperCase() ? { heroId: 'hero_flora' } : { weapon: 'hero_flora' })
+    at, banner: kind.toLowerCase() === 's' ? 'standard' : 'limited', tomes: 0, ...(kind === kind.toUpperCase() ? { heroId: 'hero_flora' } : { weapon: 'hero_flora' })
   }) as SummonRecord).reverse();
 
   it('counts each hero on its own banner, from the oldest summon', () => {

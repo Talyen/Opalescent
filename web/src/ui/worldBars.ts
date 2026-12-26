@@ -1,11 +1,13 @@
 // On-stage health bars and status icons, pinned over each combatant's art.
-// Statuses sit ABOVE bars, icons >= 24px. An enemy's bar always shows. A hero's shows
+// Statuses sit ABOVE bars with their amounts, icons >= 24px. Below is the meter Stun and Freeze fill.
+// Whatever is always true of an enemy, its weakness and habit, sits beside the bar, apart from what is on it. An enemy's bar always shows. A hero's shows
 // when previewed, just struck or hurt, or always if the player asks.
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
 import { highlightKeywords, KEYWORDS, type KeywordId } from '../keywords';
 import { GLYPHS } from './glyphs';
-import { habitOf, statuses } from './combatantInfo';
+import { habitOf, statuses, statusLabel } from './combatantInfo';
+import { skipMeter } from '../keywordRules';
 import type { UiContext } from './context';
 import { el, ICON_MD, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
@@ -16,12 +18,12 @@ const FINE_NOTCHES = 24;
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
-function statusIcons(u: Combatant, prevKeys?: Set<string>, counted = false) {
-  return statuses(u).map((st) => {
-    const label = st.count ? `${st.name} ${st.count}` : st.name;
+function statusIcons(u: Combatant, prevKeys?: Set<string>) {
+  return statuses(u).filter((st) => !st.of).map((st) => {
+    const label = statusLabel(st);
     const fresh = prevKeys && !prevKeys.has(st.name) ? ' status-in' : '';
     return `<button type="button" class="status-icon${fresh}" data-status="${st.name}" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
-      ${iconSvg(st.icon, { size: ICON_MD, color: 'currentColor' })}${counted && st.count ? `<b class="count">${st.count}</b>` : ''}
+      ${iconSvg(st.icon, { size: ICON_MD, color: 'currentColor' })}${st.count ? `<b class="count">${st.count}</b>` : ''}
       <span class="status-tip" role="tooltip"><strong>${label}</strong><span>${highlightKeywords(st.desc)}</span></span>
     </button>`;
   }).join('');
@@ -31,11 +33,15 @@ interface BarRef {
   anchor: HTMLElement;
   bar: HTMLElement;
   top: HTMLElement;
+  sides: HTMLElement;
+  meter: HTMLElement;
   track: HTMLElement;
   trail: HTMLElement;
   fill: HTMLElement;
   prev: HTMLElement | null;
   lastTopHtml: string;
+  lastSides: string;
+  lastMeter: string;
   lastHp: number;
   lastStatusNames: Set<string>;
   leaveTimer: number;
@@ -88,8 +94,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       const unitStatuses = statuses(u);
       const statusNames = new Set(unitStatuses.map((st) => st.name));
       const existingRef = bars.get(id);
-      const stHtml = statusIcons(u, existingRef?.lastStatusNames, surveying);
-      if (!showBar && !stHtml) continue;
+      const stHtml = statusIcons(u, existingRef?.lastStatusNames);
+      if (!showBar && !stHtml && !unitStatuses.length) continue;
 
       keep.add(id);
       const w = pct(u);
@@ -106,18 +112,28 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         if (fill < w) { prevLeft = fill; prevWidth = w - fill; }
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
       }
-      // Weaknesses are public. The mark shows on whoever is targeted or pointed at, so it is there when choosing how to strike.
-      const weakness = u.familyTrait && (target || surveying || (player && peeked === id)) ? u.familyTrait : null;
+      // Weaknesses are public and never change, so the mark keeps one place, there when choosing whom to strike and how.
+      const sides: string[] = [];
+      const weakness = u.familyTrait;
       if (weakness) {
         const { label, color } = KEYWORDS[weakness.weakness as KeywordId];
-        chips.push(`<button type="button" class="status-icon weak${engine.weaknessSpent(id) ? ' spent' : ''}" aria-label="Weak to ${label}" style="color:${color}">${iconSvg(GLYPHS[weakness.weakness as KeywordId] ?? 'crosshair', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${weakness.name}</strong><span>${highlightKeywords(weakness.description)}</span></span></button>`);
+        sides.push(`<button type="button" class="status-icon weak${engine.weaknessSpent(id) ? ' spent' : ''}" aria-label="Weak to ${label}" style="color:${color}">${iconSvg(GLYPHS[weakness.weakness as KeywordId] ?? 'crosshair', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${weakness.name}</strong><span>${highlightKeywords(weakness.description)}</span></span></button>`);
       }
       // Who it goes for is a public habit, never this turn's target. It shows only when asked for.
       const habit = surveying || (player && peeked === id) ? habitOf(engine.heroes, u) : null;
-      if (habit) chips.push(`<button type="button" class="status-icon habit-mark" aria-label="${habit.text}" style="color:${habit.color}">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><span>${highlightKeywords(habit.text)}</span></span></button>`);
+      if (habit) sides.push(`<button type="button" class="status-icon habit-mark" aria-label="${habit.text}" style="color:${habit.color}">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><span>${highlightKeywords(habit.text)}</span></span></button>`);
       // An enemy pushed back this round is open to whatever looks for it.
       if (!u.isHero && !p?.delays && engine.wasDelayed(id)) chips.push(`<button type="button" class="status-icon delayed" aria-label="Delayed" style="color:${PALETTE.goldLight}">${iconSvg('delay', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${highlightKeywords('Delayed')}</strong><span>Until next round</span></span></button>`);
       if (p?.delays) chips.push(`<span class="delay" role="img" aria-label="Weakness: Delays 1 step">${iconSvg('delay', { size: ICON_SM, color: PALETTE.goldLight })}</span>`);
+      if (p?.skips) chips.push(`<span class="skips" role="img" aria-label="Skips a turn" style="color:${KEYWORDS[p.skips as KeywordId].color}">${iconSvg(p.skips === 'freeze' ? 'snowflake' : 'spiral', { size: ICON_MD, color: 'currentColor' })}</span>`);
+      // Stun and Freeze fill one meter, notched by the point, so how close a lost turn is can be counted.
+      const meterSize = skipMeter(u.isHero, u.maxHP);
+      const held = unitStatuses.find((st) => st.of);
+      const filled = held?.count ?? 0;
+      const gain = p?.skips ? meterSize - filled : Math.min(p?.fills ?? 0, meterSize - filled);
+      const meter = held || gain ? `<button type="button" class="status-icon meter${u.status.ccImmunityTurns ? ' immune' : ''}" style="--max:${meterSize}" aria-label="Stun and Freeze ${filled}/${meterSize}">
+        <span class="meter-track"><i style="width:${(100 * filled) / meterSize}%"></i>${gain ? `<i class="gain" style="left:${(100 * filled) / meterSize}%;width:${(100 * gain) / meterSize}%"></i>` : ''}<i class="meter-notches"></i></span>
+        <span class="status-tip" role="tooltip"><strong>Stun and Freeze ${filled}/${meterSize}</strong><span>${highlightKeywords(held?.desc ?? 'When full: Skip a turn')}</span></span></button>` : '';
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);
         fill = (after / u.maxHP) * 100;
@@ -142,6 +158,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         const bar = el('div', `wbar ${u.isHero ? 'ally' : ''} ${target ? 'tgt' : ''}`);
         const top = el('div', 'wbar-top');
         const track = el('div', 'track');
+        const sidesEl = el('div', 'wbar-sides');
+        const meterEl = el('div', 'wbar-meter');
         const trail = el('i', 'trail');
         const fillEl = el('i', 'f');
         trail.style.width = `${w}%`;
@@ -150,10 +168,10 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         notches.style.setProperty('--max', String(u.maxHP));
         notches.classList.toggle('fine', u.maxHP <= FINE_NOTCHES);
         track.append(trail, fillEl, notches);
-        bar.append(top, track);
+        bar.append(top, track, sidesEl, meterEl);
         anchor.append(bar);
         layer.prepend(anchor);
-        ref = { anchor, bar, top, track, trail, fill: fillEl, prev: null, lastTopHtml: '', lastHp: u.currentHP, lastStatusNames: statusNames, leaveTimer: 0 };
+        ref = { anchor, bar, top, sides: sidesEl, meter: meterEl, lastSides: '', lastMeter: '', track, trail, fill: fillEl, prev: null, lastTopHtml: '', lastHp: u.currentHP, lastStatusNames: statusNames, leaveTimer: 0 };
         bars.set(id, ref);
       } else if (ref.leaveTimer) {
         clearTimeout(ref.leaveTimer);
@@ -165,12 +183,15 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       ref.bar.classList.toggle('tgt', target);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.
-      const topSig = `${surveying}|${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${skillReady ? '1' : '0'}|${chips.join('')}`;
+      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${skillReady ? '1' : '0'}|${chips.join('')}`;
       if (ref.lastTopHtml !== topSig) {
         ref.lastTopHtml = topSig;
         ref.top.innerHTML = topRow;
         ref.lastStatusNames = statusNames;
       }
+      const sidesHtml = showBar ? sides.join('') : '';
+      if (ref.lastSides !== sidesHtml) { ref.lastSides = sidesHtml; ref.sides.innerHTML = sidesHtml; }
+      if (ref.lastMeter !== meter) { ref.lastMeter = meter; ref.meter.innerHTML = meter; }
       ref.top.hidden = !topRow;
       ref.track.classList.toggle('track-hidden', !showBar);
 

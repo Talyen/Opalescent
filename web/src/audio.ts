@@ -213,7 +213,7 @@ class SoundEngine {
   playToggle() { this.play('toggle'); }
   /** Play, a leader or a road: the player sets out. */
   playDepart() { this.play('depart'); }
-  /** A level, tier or rank is bought. */
+  /** A level or tier is bought. */
   playGrow() { this.play('grow'); }
   playSummon(cue: SummonCue, rate = 1) { this.play(cue, rate); }
   playDeny() { this.play('deny'); }

@@ -3,8 +3,8 @@ import { sound } from '../audio';
 import { featuredHero } from '../banners';
 import { heroArt, type HeroId, makeHero, paintingFace, painting, small, SUMMONABLE, weaponArt } from '../content';
 import {
-  averageHeroRate, type BannerKind, COPY_CRESTS, heroRank, heroWaits, MAX_HERO_RANK, PITY_LIMIT, PULL_COST, SPARE_COPY_CRESTS, pullChance, type PullResult,
-  type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_CRESTS, SUMMON_HISTORY, weaponGrowth
+  averageHeroRate, type BannerKind, COPY_TOMES, heroWaits, PITY_LIMIT, PULL_COST, pullChance, type PullResult,
+  type SaveState, SIGNATURE_WEAPONS, SOFT_PITY_START, SPARE_WEAPON_TOMES, SUMMON_HISTORY, weaponGrowth
 } from '../progression';
 import { reducedMotion } from '../settings';
 import type { Combatant } from '../types';
@@ -47,10 +47,9 @@ export function openOdds(save: SaveState, banner: BannerKind) {
   ] as const;
   const gains = [
     ['A new hero', 'Joins you'],
-    ['A hero you have', `+1 Rank and ${COPY_CRESTS} Crests`],
-    [`A hero at Rank ${MAX_HERO_RANK}`, `${SPARE_COPY_CRESTS} Crests`],
+    ['A hero you have', `${COPY_TOMES} Tomes`],
     ['A weapon, even before its hero joins', '+1 Tier'],
-    ['A finished weapon', `${SPARE_WEAPON_CRESTS} Crests`]
+    ['A finished weapon', `${SPARE_WEAPON_TOMES} Tomes`]
   ] as const;
   const rules = [
     banner === 'limited'
@@ -87,9 +86,9 @@ export function openHistory(save: SaveState) {
   // Where each count stands now, so nobody has to add it up from the list.
   const counts = ([['limited', save.limitedPity], ['standard', save.pity]] as const).map(([banner, since]) =>
     `<div><dt>${NAMES[banner]}</dt><dd>${PITY_LIMIT - since === 1 ? 'Next summon is a hero' : `Hero within ${PITY_LIMIT - since} summons`}</dd></div>`).join('');
-  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, crests }, i) => `<li class="${heroId ? 'hero' : ''}">
+  const rows = save.summons.map(({ at, banner, heroId, weapon, duplicate, tomes }, i) => `<li class="${heroId ? 'hero' : ''}">
     <span>${date.format(at)}</span><span>${NAMES[banner]}</span>
-    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : crests) ? `, +${crests} Crests` : ''}` : `${crests} Crests`}${waits[i] ? `<small>${waits[i] === 1 ? 'First summon' : `After ${waits[i]} summons`}</small>` : ''}</strong></li>`);
+    <strong>${heroId || weapon ? `${heroId ? heroName(heroId) : SIGNATURE_WEAPONS[weapon!]}${(heroId ? duplicate : tomes) ? `, +${tomes} Tomes` : ''}` : `${tomes} Tomes`}${waits[i] ? `<small>${waits[i] === 1 ? 'First summon' : `After ${waits[i]} summons`}</small>` : ''}</strong></li>`);
   openDialog({
     label: 'Summon History',
     html: `<section class="sheet solo z">
@@ -109,25 +108,22 @@ export interface Told {
   /** A small picture of it: a face or the weapon. */
   image: string;
   outcome: string;
-  crests: number;
+  tomes: number;
   result: PullResult;
 }
 
-export function tell(save: SaveState, results: readonly PullResult[]): Told[] {
-  return results.map((result, i) => {
-    const { heroId, weapon, tier, duplicate, crests } = result;
+export function tell(results: readonly PullResult[]): Told[] {
+  return results.map((result) => {
+    const { heroId, weapon, tier, duplicate, tomes } = result;
     if (heroId) {
       const hero = makeHero(heroId, 0);
-      // The save already holds every result, so later copies of the same hero are counted back.
-      const later = results.slice(i + 1).filter((r) => r.heroId === heroId).length;
-      const outcome = duplicate ? `Rank ${Math.max(1, heroRank(save, heroId) - later)}` : 'Joins You';
-      return { hero, name: hero.name, image: hero.portraitPath, outcome, crests, result };
+      return { hero, name: hero.name, image: hero.portraitPath, outcome: duplicate ? 'Returns' : 'Joins You', tomes, result };
     }
     const id = weapon ?? SUMMONABLE[0];
-    return { name: SIGNATURE_WEAPONS[id], image: weaponArt(id), outcome: tier ? `Tier ${tier}` : 'Finished', crests, result };
+    return { name: SIGNATURE_WEAPONS[id], image: weaponArt(id), outcome: tier ? `Tier ${tier}` : 'Finished', tomes, result };
   });
 }
-const gained = (crests: number) => (crests ? `<span>${resourceIcon('crests')}+${crests} Crests</span>` : '');
+const gained = (tomes: number) => (tomes ? `<span>${resourceIcon('tomes')}+${tomes} Tomes</span>` : '');
 
 /** The banner's own hero, then heroes met for the first time, then the rest, and weapons after them all. */
 const place = ({ hero, result }: Told) =>
@@ -141,7 +137,7 @@ const SETTLE_MS = 350;
 
 /** The player cuts a rift that opens onto the first result. Heroes come first, each cut out of the one before, then weapons. */
 export function reveal(save: SaveState, results: readonly PullResult[], done: () => void) {
-  const order = inOrder(tell(save, results));
+  const order = inOrder(tell(results));
   const many = order.length > 1;
   const paintings = new Map<string, HTMLImageElement>();
   const pathOf = ({ hero, image, result }: (typeof order)[number]) => (hero ? heroArt(result.heroId!) : image);
@@ -200,7 +196,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
       stage.className = 'reveal of-hero';
       stage.innerHTML = `${painting(heroArt(now.result.heroId!), 'reveal-art')}
         <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
-          <p class="reveal-gain">${now.outcome}${gained(now.crests)}</p></div>`;
+          <p class="reveal-gain">${now.outcome}${gained(now.tomes)}</p></div>`;
       return;
     }
     const owner = now.result.weapon ?? SUMMONABLE[0];
@@ -209,7 +205,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     stage.innerHTML = `${painting(small(now.image), 'reveal-haze')}
       ${painting(now.image, 'reveal-weapon')}
       <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
-        <p class="reveal-gain">${step ? `${now.outcome}<span>${effectLine(step.detail)}</span>` : gained(now.crests)}</p></div>`;
+        <p class="reveal-gain">${step ? `${now.outcome}<span>${effectLine(step.detail)}</span>` : gained(now.tomes)}</p></div>`;
   }
 
   /** The result stands clear and says who or what it is. One the rift opened onto has already made its entrance. */
@@ -293,10 +289,10 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
 }
 
 /** Everything ten summons brought, heroes first. */
-export function openResults(save: SaveState, results: readonly PullResult[], then: { view: (id: HeroId) => void; /** Missing when it cannot be paid for. */ again?: () => void }) {
+export function openResults(results: readonly PullResult[], then: { view: (id: HeroId) => void; /** Missing when it cannot be paid for. */ again?: () => void }) {
   sound.playModal();
-  const crests = results.reduce((sum, r) => sum + r.crests, 0);
-  const told = tell(save, results);
+  const tomes = results.reduce((sum, r) => sum + r.tomes, 0);
+  const told = tell(results);
   const cards = inOrder(told).map(({ hero, name, image, outcome, result }, i) => {
     const face = `<img src="${small(image)}" alt=""/><span>${name}</span><small>${outcome}</small>`;
     return `<li class="${hero ? 'hero' : 'weapon'}" style="--i:${i}">${hero ? `<button type="button" data-view="${result.heroId}">${face}</button>` : face}</li>`;
@@ -306,7 +302,7 @@ export function openResults(save: SaveState, results: readonly PullResult[], the
     html: `<section class="sheet results z">
       <h2>Summoned</h2>
       <ul class="summoned">${cards.join('')}</ul>
-      <footer>${crests ? `<span class="hub-cost">${resourceIcon('crests')}+${crests} Crests</span>` : ''}
+      <footer>${tomes ? `<span class="hub-cost">${resourceIcon('tomes')}+${tomes} Tomes</span>` : ''}
         <div>${then.again ? `<span class="hub-cost">${resourceIcon('opals')}${amount(PULL_COST * results.length)}</span><button type="button" class="btn btn-quiet" id="summon-again">Summon ×${results.length} Again</button>` : ''}
         <button type="button" class="btn" data-close data-autofocus>Continue</button></div></footer>
     </section>`

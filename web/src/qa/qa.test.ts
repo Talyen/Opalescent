@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AFFLICTIONS, VIRTUES } from '../afflictions';
+import { NATURES } from '../afflictions';
+import type { HeroId } from '../content';
 import { CombatEngine, TEST_STOPS } from '../engine';
 import { seededRng } from '../rng';
-import { defaultSave, heroRank, readSave, encodeSave } from '../progression';
+import { defaultSave, readSave, encodeSave } from '../progression';
 import { tell } from '../ui/summonSheets';
 import { forget, presetSave, pullSet } from './saves';
 import { ALL_CURIOS, defaultSetup, readSetup, writeSetup } from './setup';
@@ -47,16 +48,16 @@ describe('QA starts', () => {
 
   it('gives every verdict on demand', async () => {
     vi.useFakeTimers();
-    for (const { id } of [...VIRTUES, ...AFFLICTIONS]) {
+    for (const verdict of ['virtue', 'affliction'] as const) {
       const game = engine();
       game.startTest(defaultSetup());
       await vi.runAllTimersAsync();
       expect(game.isPlayerTurn).toBe(true);
       const hero = game.heroes[0];
-      const verdict = game.testResolve(hero.id, id);
+      const given = game.testResolve(hero.id, verdict);
       await vi.runAllTimersAsync();
-      await verdict;
-      expect(hero.virtue ?? hero.affliction).toBe(id);
+      await given;
+      expect(hero.virtue ?? hero.affliction).toBe(NATURES[hero.id as HeroId][verdict]);
       expect(game.isPlayerTurn).toBe(true);
     }
   });
@@ -83,8 +84,7 @@ describe('QA progress', () => {
     const save = defaultSave();
     const results = pullSet(save, 'standard', ['hero_ondine', null, 'hero_ondine', 'hero_duelist'], 1);
     expect(results.map((r) => r.heroId)).toEqual(['hero_ondine', undefined, 'hero_ondine', 'hero_duelist']);
-    expect(heroRank(save, 'hero_ondine')).toBe(2);
-    expect(tell(save, results).map((r) => [r.name, r.outcome])).toEqual([['Ondine', 'Joins You'], [expect.any(String), 'Tier 1'], ['Ondine', 'Rank 2'], ['Oriel', 'Rank 2']]);
+    expect(tell(results).map((r) => [r.name, r.outcome])).toEqual([['Ondine', 'Joins You'], [expect.any(String), 'Tier 1'], ['Ondine', 'Returns'], ['Oriel', 'Returns']]);
     expect(save.summons).toHaveLength(4);
     forget(save, 'hero_ondine');
     expect(pullSet(save, 'standard', ['hero_ondine'])[0].duplicate).toBe(false);

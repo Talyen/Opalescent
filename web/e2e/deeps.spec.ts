@@ -44,7 +44,6 @@ test('once both roads are open, a run may leave the gate carrying both burdens',
   await page.locator('.offer[data-id="hero_duelist"]').click();
   await expect(page.locator('.leader-best')).toContainText('Best win');
   await page.locator('#s-confirm').click();
-  await page.locator('#s-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('At the Gate');
   await page.locator('.offer[data-id="both"]').click();
   await page.locator('#s-confirm').click();

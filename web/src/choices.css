@@ -69,6 +69,24 @@
 .screen.shrine[data-scene="field"] .offer-text { display: flex; flex-direction: column; }
 .screen.shrine[data-scene="field"] .offer-text > .offer-note { margin-top: auto; padding-top: 6px; }
 
+/* Who a recruit works well with. How it works shows on a closer look. */
+.synergy.pair { position: relative; pointer-events: auto; }
+.synergy.pair .held-tip { top: auto; bottom: calc(100% + 10px); right: auto; left: 50%; translate: -50% 0; z-index: 4; width: max-content; max-width: 320px; font-style: normal; text-align: left; text-shadow: none; pointer-events: none; }
+.synergy.pair:hover .held-tip, .offer.sel:focus-visible .synergy.pair .held-tip { opacity: 1; visibility: visible; }
+/* The place a burden opens. */
+.place { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-style: normal; }
+.place img { flex: none; width: 104px; height: 58px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
+
+/* ---------- A choice joins the party ---------- */
+.screen.shrine.joining {
+  .shrine-cap { z-index: 4; }
+  .shrine-cap > :not(.offer-row), .offer:not(.sel), .offer-text { opacity: 0 !important; transition: opacity .16s; }
+  .held-curios { opacity: 1 !important; }
+  .offer.sel { overflow: visible; border-color: transparent !important; background: none !important; }
+  .joined img { animation: arrive .32s .4s var(--ease) both; }
+}
+@keyframes arrive { from { opacity: 0; scale: .7; } }
+
 /* Curios already held, weighed against the ones on offer. */
 .held-curios { position: absolute; z-index: 3; top: 20px; right: calc(var(--side) + 72px); display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .held-curios li { position: relative; }
@@ -121,10 +139,6 @@
     :is(.offer-face, .offer-face-out) { width: auto; height: auto; min-height: 0; aspect-ratio: auto; }
     .offer-text { padding: 14px 6px 4px; }
     .offer-out { display: none; }
-  }
-  .screen.shrine.resolved:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"]) {
-    .offer-row { grid-template-columns: minmax(0, 420px); justify-content: center; }
-    .detail-result { align-self: center; text-align: center; }
   }
   .screen.shrine:is([data-scene="gate"], [data-scene="field"]) .offer-face { margin-top: 20px; }
   /* Their abilities take the foot of the card, so a recruit is seen from nearer. */
@@ -264,7 +278,7 @@
     .offer-text .leader-kit img { width: 34px; height: 34px; }
     .offer-face { min-height: 92px; margin-top: 0; }
     /* The figure stands on behind the words, so a face never floats without its body. */
-    .offer-figure { inset: 0 0 -190px; mask-image: linear-gradient(black 30%, color-mix(in srgb, black 26%, transparent) 56%, transparent 96%); }
+    .offer-figure { inset: -24px 0 -190px; mask-image: linear-gradient(black 30%, color-mix(in srgb, black 26%, transparent) 56%, transparent 96%); }
     .hero-frame > img { --body: 165cqh; top: calc(3cqh + var(--body) * (1 + var(--dy))); }
     .offer-text { position: relative; z-index: 1; }
     .offer.sel .hero-frame > img { transform: none; }
@@ -310,6 +324,8 @@
   .screen.shrine[data-scene="event"] {
     .offer-row { margin: 6px 0; }
     [data-many="five"] .offer-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; }
+    /* The gate's four answers stand two by two, so each keeps its words inside. */
+    .event-shared ~ .offer-row:has(.offer:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; }
   }
 }
 /* ---------- Taller windows: the same page, with its choices stacked ---------- */
@@ -384,7 +400,7 @@
     .screen.shrine[data-scene="camp"] [data-id="retreat"] .offer-face > full-painting { transform-origin: 96% 34%; }
   }
   /* What was taken stands alone, with what it did under it. */
-  .screen.shrine.resolved:is([data-scene="gate"], [data-scene="field"], [data-scene="spoils"], [data-scene="camp"]) {
+  .screen.shrine.resolved[data-scene="camp"] {
     .offer-row { flex: 0 1 380px; margin-top: auto; }
     .offer-result { flex: 1; min-height: 0; width: min(100%, 420px); margin-inline: auto; padding: 14px; box-sizing: border-box; }
     .offer-face { flex: 1; width: 100%; border-radius: var(--cut-sm); }
@@ -411,6 +427,9 @@
     .shrine-cap { padding-top: calc(38vh / var(--z)); }
     .shrine-cap > :is(h2, .party-quote) { margin-right: 0; }
     .offer-row { width: 100%; justify-content: flex-start; }
+    /* Four full answers under a line of their own need more of the page than the painting does. */
+    .event-shared ~ .offer-row:has(.offer:nth-child(4)) { gap: 8px; .offer { min-height: 0; padding-block: 8px; } }
+    .shrine-cap:has(.event-shared ~ .offer-row .offer:nth-child(4)) { padding-top: calc(27vh / var(--z)); }
     [data-many="five"] .offer-row { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     [data-many="five"] .detail { max-width: none; }
   }

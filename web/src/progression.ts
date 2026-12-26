@@ -28,52 +28,50 @@ import type { AbilityKind, BattleStartBonus, BurdenId, Combatant, DeepId, Reach,
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
 export { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL };
-export const MAX_HERO_RANK = 6;
 /** The level that lets a hero wear a charm. */
 export const CHARM_LEVEL = 2;
-/** The level and rank that widen a leader's offers. */
+/** The levels that widen a leader's offers. */
 const SCOUT_LEVEL = 4;
-const SEEKER_RANK = 3;
-const SCHOLAR_RANK = 4;
-const CHOOSER_RANK = 5;
+const SEEKER_LEVEL = 7;
+const SCHOLAR_LEVEL = 8;
+const CHOOSER_LEVEL = 9;
+/** The level that steadies a hero before a boss. */
+const STEADY_LEVEL = 10;
 /** Past the last choice, levels are honors: a gilded portrait, then the title screen. */
-const GILDED_LEVEL = 6;
-const TITLE_LEVEL = 7;
+const GILDED_LEVEL = 11;
+const TITLE_LEVEL = 12;
 export const PULL_COST = 80;
 export const PITY_LIMIT = 50;
 export const SOFT_PITY_START = 35;
 /** Summons kept in the history. */
 export const SUMMON_HISTORY = 200;
 
-/** What each level and rank gives, in order. Every step gives something, so no copy or level is wasted. */
+/** What each level or tier gives, in order. Every step gives something, so none is wasted. */
 export interface Growth {
   at: number;
   name?: string;
   detail: string;
+  /** For a second form, the line that goes and the one that takes its place. */
+  change?: { lost: string; gained: string };
   /** Its mark on the path, for a step whose words name no keyword to take one from. */
   icon?: IconName;
 }
 
 export function levelGrowth(id: HeroId): Growth[] {
-  const [basic, skill] = TECHNIQUES[id];
+  const [basic, skill, ultimate] = TECHNIQUES[id];
+  const form = ({ name, lost, gained }: Technique) => ({ name, detail: `${lost} becomes ${gained}`, change: { lost, gained } });
   return [
     { at: CHARM_LEVEL, detail: 'Wear a charm' },
-    { at: 3, name: basic.name, detail: basic.description },
+    { at: 3, ...form(basic) },
     { at: SCOUT_LEVEL, detail: 'As leader: 1 more recruit to choose from', icon: 'users' },
-    { at: PROVEN_LEVEL, name: skill.name, detail: skill.description },
+    { at: PROVEN_LEVEL, ...form(skill) },
+    { at: 6, ...form(ultimate) },
+    { at: SEEKER_LEVEL, detail: 'As leader: 1 more curio to choose from', icon: 'cards' },
+    { at: SCHOLAR_LEVEL, detail: 'As leader: 1 more form in spoils', icon: 'sparkles' },
+    { at: CHOOSER_LEVEL, detail: 'As leader, each act: 1 more curio Reroll', icon: 'reroll' },
+    { at: STEADY_LEVEL, detail: 'Boss Battle Start: Restore 1 Sanity' },
     { at: GILDED_LEVEL, detail: 'Gilded portrait', icon: 'crown' },
     { at: TITLE_LEVEL, detail: 'Title screen', icon: 'flagBanner' }
-  ];
-}
-
-export function rankGrowth(id: HeroId): Growth[] {
-  const ultimate = TECHNIQUES[id][2];
-  return [
-    { at: 2, name: ultimate.name, detail: ultimate.description },
-    { at: SEEKER_RANK, detail: 'As leader: 1 more curio to choose from', icon: 'cards' },
-    { at: SCHOLAR_RANK, detail: 'As leader: 1 more form in spoils', icon: 'sparkles' },
-    { at: CHOOSER_RANK, detail: 'As leader, each act: 1 more curio Reroll', icon: 'reroll' },
-    { at: 6, detail: 'Boss Battle Start: Restore 1 Sanity' }
   ];
 }
 
@@ -216,21 +214,17 @@ export const SIGNATURE_WEAPONS: Record<HeroId, string> = {
 
 // Every price is on one scale: a clear of an Ember Road pays 10, 15 or 20 of its item.
 /** Tomes. The last two levels are honors. */
-export const LEVEL_COSTS = [0, 5, 10, 15, 20, 40, 80] as const; // index = current level (1..6)
-/** Crests. */
-export const RANK_COSTS = [0, 40, 60, 80, 100, 120] as const; // index = current rank (1..5)
-/** Crests from a copy: a few while it raises a Rank, and another hero's first Rank once it cannot. */
-export const COPY_CRESTS = 4;
-export const SPARE_COPY_CRESTS = RANK_COSTS[1];
-/** Crests from a weapon that is already finished, since Ranks are what is left to raise. */
-export const SPARE_WEAPON_CRESTS = 10;
+export const LEVEL_COSTS = [0, 5, 10, 15, 20, 40, 40, 60, 80, 80, 100, 120] as const; // index = current level (1..11)
+/** Tomes from a hero already here, to spend on whoever the player likes. */
+export const COPY_TOMES = 80;
+/** Tomes from a weapon that is already finished. */
+export const SPARE_WEAPON_TOMES = 10;
 /** Ingots. */
 export const WEAPON_COSTS = [10, 15, 20, 25, 30] as const; // index = current tier (0..4)
 
 export interface SaveState {
   tomes: number;
   ingots: number;
-  crests: number;
   opals: number;
   /** What Ember Roads cost. See `embers.ts`. */
   embers: Embers;
@@ -245,7 +239,6 @@ export interface SaveState {
   weaponTiers: Partial<Record<HeroId, number>>;
   /** Where each hero brings the second of a weapon's pair instead of the first. */
   weaponSeconds: Partial<Record<HeroId, WeaponSlot[]>>;
-  heroRanks: Partial<Record<HeroId, number>>;
   /** Abilities each hero brings in their second form. */
   techniques: Partial<Record<HeroId, AbilityKind[]>>;
   ownedCharms: CharmId[];
@@ -323,28 +316,28 @@ export interface SummonRecord {
   at: number;
   banner: BannerKind;
   heroId?: HeroId;
-  /** Whose signature weapon came. Older summons gave plain Crests and have neither. */
+  /** Whose signature weapon came. Older summons gave plain Tomes and have neither. */
   weapon?: HeroId;
   duplicate?: boolean;
-  crests: number;
+  tomes: number;
 }
 
 export interface PullResult {
   banner: 'standard' | 'limited';
   heroId?: HeroId;
   featured?: boolean;
-  /** Whose signature weapon came, and the tier it reached. A finished weapon pays Crests instead. */
+  /** Whose signature weapon came, and the tier it reached. A finished weapon pays Tomes instead. */
   weapon?: HeroId;
   tier?: number;
   duplicate: boolean;
-  crests: number;
+  tomes: number;
   pity: number;
 }
 
 export interface RunSpoilsSummary {
   outcome: 'victory' | 'defeat' | 'retreat';
-  /** Tomes, Ingots and Crests its act bosses left, of each, already paid. */
-  spoils: number;
+  /** What its act bosses left, already paid. */
+  spoils: Items;
   /** Rewards this run left to claim on Goals. */
   claims: Claim[];
   chests: number[];
@@ -362,7 +355,6 @@ export function defaultSave(): SaveState {
   return {
     tomes: 5,
     ingots: 0,
-    crests: 0,
     opals: 160,
     embers: fullEmbers(),
     road: null,
@@ -372,7 +364,6 @@ export function defaultSave(): SaveState {
     heroLevels: {},
     weaponTiers: {},
     weaponSeconds: {},
-    heroRanks: {},
     techniques: {},
     ownedCharms: ['glass_bead'],
     equippedCharms: {},
@@ -434,7 +425,7 @@ function readSummons(raw: unknown): SummonRecord[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && (r.banner === 'standard' || r.banner === 'limited') &&
     (r.heroId === undefined || isHero(r.heroId)) && (r.weapon === undefined || isHero(r.weapon)))
-    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, weapon: r.weapon, duplicate: r.duplicate === true, crests: amount(r.crests ?? r.materials, 0) }))
+    .map((r) => ({ at: r.at, banner: r.banner, heroId: r.heroId, weapon: r.weapon, duplicate: r.duplicate === true, tomes: amount(r.tomes ?? r.crests ?? r.materials, 0) }))
     .slice(0, SUMMON_HISTORY);
 }
 
@@ -482,9 +473,40 @@ function readRuns(raw: unknown): RunRecord[] {
     .slice(0, RUN_HISTORY);
 }
 
+/** What a save from before levels and Ranks became one path holds. */
+interface RankedSave { crests?: number; heroRanks?: Partial<Record<HeroId, number>> }
+const OLD_LEVEL_COSTS = [5, 10, 15, 20, 40, 80];
+const OLD_RANK_COSTS = [40, 60, 80, 100, 120];
+/** Where each old level and Rank stands on the one path. */
+const OLD_LEVELS_AT = [1, 1, 2, 3, 4, 5, GILDED_LEVEL, TITLE_LEVEL];
+const OLD_RANKS_AT = [1, 1, 6, SEEKER_LEVEL, SCHOLAR_LEVEL, CHOOSER_LEVEL, STEADY_LEVEL];
+
+/**
+ * Levels once ended at 7, with six Ranks bought by Crests beside them. Both cost what their steps cost now, so a hero keeps
+ * everything they had reached, rises as far as what was spent on them would pay for, and the rest comes back as Tomes.
+ */
+function foldRanks(parsed: RankedSave & { heroLevels?: unknown; materials?: number }): { levels: SaveState['heroLevels']; tomes: number } {
+  const levels = readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL);
+  let tomes = amount(parsed.crests ?? parsed.materials, 0);
+  if ([parsed.heroRanks, parsed.crests, parsed.materials].every((held) => held === undefined)) return { levels, tomes };
+  const ranks = readSteps(parsed.heroRanks, 1, OLD_RANKS_AT.length - 1);
+  const sum = (costs: readonly number[]) => costs.reduce((all, cost) => all + cost, 0);
+  for (const id of ROSTER) {
+    const [level, rank] = [Math.min(levels[id] ?? 1, OLD_LEVELS_AT.length - 1), ranks[id] ?? 1];
+    if (level === 1 && rank === 1) continue;
+    const spent = sum(OLD_LEVEL_COSTS.slice(0, level - 1)) + sum(OLD_RANK_COSTS.slice(0, rank - 1));
+    let to = Math.max(OLD_LEVELS_AT[level], OLD_RANKS_AT[rank]);
+    while (to < MAX_HERO_LEVEL && sum(LEVEL_COSTS.slice(0, to + 1)) <= spent) to++;
+    levels[id] = to;
+    tomes += Math.max(0, spent - sum(LEVEL_COSTS.slice(0, to)));
+  }
+  return { levels, tomes };
+}
+
 /** Fills in and checks stored progress, whatever version or file it came from. */
-function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: number }): SaveState {
+function restoreSave(parsed: Partial<SaveState> & RankedSave & { materials?: number; xp?: number }): SaveState {
   const base = defaultSave();
+  const grown = foldRanks(parsed);
   const owned = Array.isArray(parsed.ownedHeroes) ? parsed.ownedHeroes.filter(isHero) : base.ownedHeroes;
   const isCharm = (id: unknown): id is CharmId => CHARMS.some((c) => c.id === id);
   // Morrow belongs to everyone, so a save from before joins them to whoever was there.
@@ -492,19 +514,17 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
   const ownedCharms = Array.isArray(parsed.ownedCharms) ? [...new Set(parsed.ownedCharms.filter(isCharm))] : base.ownedCharms;
   return {
     // Tomes were once experience, counted in twenties.
-    tomes: amount(parsed.tomes ?? (parsed.xp === undefined ? undefined : Math.ceil(parsed.xp / XP_PER_TOME)), base.tomes),
-    // Saves from before Ingots and Crests held one Material that bought either, so they keep the full amount of both.
+    tomes: amount(parsed.tomes ?? (parsed.xp === undefined ? undefined : Math.ceil(parsed.xp / XP_PER_TOME)), base.tomes) + grown.tomes,
+    // Saves from before Ingots held one Material that bought weapons and Ranks alike, so they keep the full amount of both.
     ingots: amount(parsed.ingots ?? parsed.materials, base.ingots),
-    crests: amount(parsed.crests ?? parsed.materials, base.crests),
     opals: amount(parsed.opals, base.opals),
     embers: readEmbers(parsed.embers),
     road: readRoad(parsed.road),
     sanctum: readSanctum(parsed.sanctum),
     teams: readTeams(parsed.teams, readRoad(parsed.road)?.party, readSanctum(parsed.sanctum)?.party, (id): id is HeroId => isHero(id) && ownedHeroes.includes(id)),
-    heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
+    heroLevels: grown.levels,
     weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
     weaponSeconds: readWeaponSeconds(parsed.weaponSeconds),
-    heroRanks: readSteps(parsed.heroRanks, 1, MAX_HERO_RANK),
     techniques: readTechniques(parsed.techniques),
     equippedCharms: Object.fromEntries(Object.entries(parsed.equippedCharms ?? {}).filter(([id, charm]) => isHero(id) && ownedCharms.includes(charm))),
     pity: Math.min(PITY_LIMIT - 1, amount(parsed.pity, 0)),
@@ -589,7 +609,6 @@ export function readSave(text: string): SaveState | null {
 
 export const heroLevel = (save: SaveState, id: HeroId) => save.heroLevels[id] ?? 1;
 export const weaponTier = (save: SaveState, id: HeroId) => save.weaponTiers[id] ?? 0;
-export const heroRank = (save: SaveState, id: HeroId) => save.heroRanks[id] ?? 1;
 
 export function levelUpHero(save: SaveState, id: HeroId): boolean {
   const lv = heroLevel(save, id);
@@ -606,19 +625,8 @@ export const canLevel = (save: SaveState, id: HeroId) =>
 export const canUpgradeWeapon = (save: SaveState, id: HeroId) =>
   save.ownedHeroes.includes(id) && weaponTier(save, id) < MAX_WEAPON_TIER && save.ingots >= WEAPON_COSTS[weaponTier(save, id)];
 
-export const canRank = (save: SaveState, id: HeroId) =>
-  save.ownedHeroes.includes(id) && heroRank(save, id) < MAX_HERO_RANK && save.crests >= RANK_COSTS[heroRank(save, id)];
 /** Whether anything can be bought for this hero now. */
-export const canGrow = (save: SaveState, id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id) || canRank(save, id);
-
-/** Crests do what another copy would. */
-export function raiseRank(save: SaveState, id: HeroId): boolean {
-  if (!canRank(save, id)) return false;
-  const rank = heroRank(save, id);
-  save.crests -= RANK_COSTS[rank];
-  save.heroRanks[id] = rank + 1;
-  return true;
-}
+export const canGrow = (save: SaveState, id: HeroId) => canLevel(save, id) || canUpgradeWeapon(save, id);
 
 export const isGilded = (save: SaveState, id: HeroId) => save.ownedHeroes.includes(id) && heroLevel(save, id) >= GILDED_LEVEL;
 export const canHoldTitle = (save: SaveState, id: HeroId) => save.ownedHeroes.includes(id) && heroLevel(save, id) >= TITLE_LEVEL;
@@ -650,14 +658,13 @@ export function equipCharm(save: SaveState, id: HeroId, charm: CharmId | null): 
 
 /** Flat permanent bonuses applied when a hero enters a run. */
 export function heroBonuses(save: SaveState, id: HeroId) {
-  const rank = heroRank(save, id);
   const charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   const charm = charmId ? charmById(charmId) : undefined;
   const tier = weaponTier(save, id);
   const pair = WEAPON_STARTS[id];
   const second = usesSecond(save, id, 'start');
   const brought = tier >= WEAPON_SLOTS.start.first ? pair[second ? 1 : 0] : null;
-  const boss: StartKey[] = [...(tier >= MAX_WEAPON_TIER ? [pair[second ? 0 : 1]] : []), ...(rank >= MAX_HERO_RANK ? ['sanity' as const] : [])];
+  const boss: StartKey[] = [...(tier >= MAX_WEAPON_TIER ? [pair[second ? 0 : 1]] : []), ...(heroLevel(save, id) >= STEADY_LEVEL ? ['sanity' as const] : [])];
   const weapon = (key: StartKey) => (brought === key ? 1 : 0);
   return {
     block: weapon('block') + (charm?.block ?? 0),
@@ -672,10 +679,7 @@ export function heroBonuses(save: SaveState, id: HeroId) {
 }
 
 export function techniqueOpen(save: SaveState, id: HeroId, { gate }: Technique): boolean {
-  if (!save.ownedHeroes.includes(id)) return false;
-  if (gate === 'Lv 3') return heroLevel(save, id) >= 3;
-  if (gate === 'Lv 5') return heroLevel(save, id) >= 5;
-  return heroRank(save, id) >= 2;
+  return save.ownedHeroes.includes(id) && heroLevel(save, id) >= Number(gate.slice(3));
 }
 
 /** Whether a hero brings an ability in its second form. */
@@ -693,9 +697,9 @@ export function setTechnique(save: SaveState, id: HeroId, technique: Technique, 
 /** How much wider a hero makes the offers of a run they lead. */
 export const leaderReach = (save: SaveState, id: HeroId): Reach => ({
   recruits: heroLevel(save, id) >= SCOUT_LEVEL ? 1 : 0,
-  curios: heroRank(save, id) >= SEEKER_RANK ? 1 : 0,
-  forms: heroRank(save, id) >= SCHOLAR_RANK ? 1 : 0,
-  rerolls: heroRank(save, id) >= CHOOSER_RANK ? 1 : 0
+  curios: heroLevel(save, id) >= SEEKER_LEVEL ? 1 : 0,
+  forms: heroLevel(save, id) >= SCHOLAR_LEVEL ? 1 : 0,
+  rerolls: heroLevel(save, id) >= CHOOSER_LEVEL ? 1 : 0
 });
 
 export function applyHeroProgression(save: SaveState, hero: Combatant) {
@@ -727,26 +731,22 @@ export function grantPulledHero(
 ): PullResult {
   const duplicate = save.ownedHeroes.includes(heroId);
   if (duplicate) {
-    const rank = heroRank(save, heroId);
-    const crests = rank >= MAX_HERO_RANK ? SPARE_COPY_CRESTS : COPY_CRESTS;
-    save.heroRanks[heroId] = Math.min(MAX_HERO_RANK, rank + 1);
-    save.crests += crests;
-    return { banner, heroId, featured, duplicate: true, crests, pity: 0 };
+    save.tomes += COPY_TOMES;
+    return { banner, heroId, featured, duplicate: true, tomes: COPY_TOMES, pity: 0 };
   }
   save.ownedHeroes = ROSTER.filter((id) => save.ownedHeroes.includes(id) || id === heroId);
-  save.heroRanks[heroId] = 1;
-  return { banner, heroId, featured, duplicate: false, crests: 0, pity: 0 };
+  return { banner, heroId, featured, duplicate: false, tomes: 0, pity: 0 };
 }
 
-/** A signature weapon rises a tier, whether or not its hero has joined. Once finished, another pays Crests. */
+/** A signature weapon rises a tier, whether or not its hero has joined. Once finished, another pays Tomes. */
 export function grantPulledWeapon(save: SaveState, banner: BannerKind, weapon: HeroId, pity = 0): PullResult {
   const tier = weaponTier(save, weapon) + 1;
   if (tier > MAX_WEAPON_TIER) {
-    save.crests += SPARE_WEAPON_CRESTS;
-    return { banner, weapon, duplicate: false, crests: SPARE_WEAPON_CRESTS, pity };
+    save.tomes += SPARE_WEAPON_TOMES;
+    return { banner, weapon, duplicate: false, tomes: SPARE_WEAPON_TOMES, pity };
   }
   save.weaponTiers[weapon] = tier;
-  return { banner, weapon, tier, duplicate: false, crests: 0, pity };
+  return { banner, weapon, tier, duplicate: false, tomes: 0, pity };
 }
 const anyWeapon = (rng: Rng) => SUMMONABLE[Math.floor(rng() * SUMMONABLE.length)];
 
@@ -795,7 +795,7 @@ export function pullLimitedBanner(
 export function summon(save: SaveState, banner: BannerKind, count: number, rng: Rng = Math.random, at = Date.now()): PullResult[] | null {
   if (save.opals < PULL_COST * count) return null;
   const results = Array.from({ length: count }, () => (banner === 'limited' ? pullLimitedBanner(save, rng, featuredHero(new Date(at))) : pullStandardBanner(save, rng))!);
-  const records = results.map(({ heroId, weapon, duplicate, crests }) => ({ at, banner, heroId, weapon, duplicate, crests }));
+  const records = results.map(({ heroId, weapon, duplicate, tomes }) => ({ at, banner, heroId, weapon, duplicate, tomes }));
   save.summons = [...records.reverse(), ...save.summons].slice(0, SUMMON_HISTORY);
   return results;
 }
@@ -828,19 +828,22 @@ export function averageHeroRate(): number {
   return 1 / expected;
 }
 
-/** Tomes, Ingots and Crests in an act boss's weekly chest, the same of each. */
-export const chestItems = (act: number) => ({ tomes: CHEST_ITEMS[act - 1], ingots: CHEST_ITEMS[act - 1], crests: CHEST_ITEMS[act - 1] });
+export interface Items { tomes: number; ingots: number }
+/** Levels cost far more than weapons, so a boss leaves two Tomes for every Ingot. */
+const bossItems = (ingots: number): Items => ({ tomes: 2 * ingots, ingots });
+/** Tomes and Ingots in an act boss's weekly chest. */
+export const chestItems = (act: number) => bossItems(CHEST_ITEMS[act - 1]);
 
-/** What the act bosses beaten so far have left, of each of Tomes, Ingots and Crests, and what a defeat would leave of it. */
+/** What the act bosses beaten so far have left, and what a defeat would leave of it. */
 export function bossSpoils({ daily, stats }: Pick<CombatEngine, 'daily' | 'stats'>) {
-  const held = daily ? 0 : stats.bossesDefeated.reduce((sum, act) => sum + SPOIL_ITEMS[act - 1], 0);
-  return { held, ifLost: held / 2 };
+  const ingots = daily ? 0 : stats.bossesDefeated.reduce((sum, act) => sum + SPOIL_ITEMS[act - 1], 0);
+  return { held: bossItems(ingots), ifLost: bossItems(ingots / 2) };
 }
 
 /** Today's Road and the Ember Roads open with the first act boss, when a player knows how an act goes. */
 export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
 /** Paid once a day, for the first win. */
-export const DAILY_PRIZE = { tomes: 5, crests: 10 };
+export const DAILY_PRIZE = { tomes: 15 };
 
 /** The act whose first clear leaves the Last Champion's sword on later runs, so a strong roster finds a harder road before it has outgrown the known one. */
 const BURDEN_AFTER = 2;
@@ -902,9 +905,8 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
 
   const { held, ifLost } = bossSpoils(engine);
   const spoils = outcome === 'defeat' ? ifLost : held;
-  save.tomes += spoils;
-  save.ingots += spoils;
-  save.crests += spoils;
+  save.tomes += spoils.tomes;
+  save.ingots += spoils.ingots;
 
   save.runsCompleted += 1;
   for (const [pair, bosses] of Object.entries(engine.stats.bonds ?? {})) save.bonds[pair] = (save.bonds[pair] ?? 0) + bosses;

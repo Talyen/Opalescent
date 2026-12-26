@@ -1,4 +1,4 @@
-import { expect, open, test } from './fixtures';
+import { expect, open, test, waitForPlayerTurn } from './fixtures';
 
 test('Today’s Road waits beside the Descent, keeps its own run and pays its first win', async ({ page }) => {
   await page.addInitScript(() => {
@@ -11,13 +11,13 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
+  await waitForPlayerTurn(page, 'hero_morrow');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
 
   await page.locator('#t-go').click();
   await expect(page.locator('#s-confirm')).toHaveText('Continue');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#offer-detail')).toContainText('First win today: 5 Tomes and 10 Crests');
+  await expect(page.locator('#offer-detail')).toContainText('First win today: 15 Tomes');
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Daily Challenge');
   await page.locator('.offer').first().click();
@@ -46,7 +46,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await page.locator('#r-goals').click();
   await page.locator('[data-goals="daily"]').click();
   const prize = page.locator('.goal-rows li', { hasText: 'Win Daily Challenge' });
-  await expect(prize).toContainText('10');
+  await expect(prize).toContainText('15');
   await prize.locator('.goal-claim').click();
   await expect(prize.locator('.goal-check')).toBeVisible();
   await page.locator('#h-title').click();

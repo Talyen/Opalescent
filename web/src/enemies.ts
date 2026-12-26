@@ -87,7 +87,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     phase: { arrival: 'Something in the Gallows Wood has been watching.', title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0 }
   },
   reach: {
-    name: 'Long Reach', title: 'Gallows Wood', height: 168, hp: 10, speed: 111, targeting: 'weakest', accent: 0xdc9247,
+    name: 'Long Reach', title: 'Gallows Wood', height: 168, hp: 9, speed: 111, targeting: 'weakest', accent: 0xdc9247,
     basic: { name: 'Rake', damage: 3, type: 'bleed' },
     skill: { name: 'Drag', damage: 3, type: 'physical', drain: 2, cooldown: 3, opening: 1 }
   },

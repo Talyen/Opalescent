@@ -6,7 +6,7 @@ import { ENEMIES, ENEMY_FAMILIES, ENEMY_FAMILY_MAP, type EnemyKey } from './enem
 import { applyHeroProgression, CHARMS, charmArt, defaultSave, weaponGrowth, WEAPON_PASSIVES } from './progression';
 import { activeResonances, resonanceCompletedBy, rewardById } from './rewards';
 import { seededRng } from './rng';
-import { bankSanctum, FRESH_CRESTS, MEDAL_CRESTS, readSanctum, sanctumMedal, sanctumOpen, sanctumStages } from './sanctum';
+import { bankSanctum, FRESH_TOMES, MEDAL_TOMES, readSanctum, sanctumMedal, sanctumOpen, sanctumStages } from './sanctum';
 import { storyFor, storyIds } from './stories';
 import { applyTechnique, inSecondForm, joinAbility, JOINS, TECHNIQUES } from './techniques';
 import { TRIAL_LINES, trialPlan } from './trial';
@@ -209,7 +209,7 @@ describe('The Sanctum fixed-party gauntlet', () => {
     engine.roundNumber = 4; // Gold medal (<= 5 rounds)
 
     const beforeOpals = save.opals;
-    const beforeCrests = save.crests;
+    const beforeTomes = save.tomes;
     const first = bankSanctum(save, engine, now);
     expect(first?.first).toBe(true);
     expect(first?.medal).toBe('gold');
@@ -217,11 +217,11 @@ describe('The Sanctum fixed-party gauntlet', () => {
     expect(sanctumMedal(7)).toBe('silver');
     expect(sanctumMedal(10)).toBe('bronze');
     expect(save.opals).toBe(beforeOpals + sanctumStages(now)[0].opals);
-    expect(save.crests).toBe(beforeCrests + sanctumStages(now)[0].crests + MEDAL_CRESTS.silver + MEDAL_CRESTS.gold + FRESH_CRESTS);
+    expect(save.tomes).toBe(beforeTomes + sanctumStages(now)[0].tomes + MEDAL_TOMES.silver + MEDAL_TOMES.gold + FRESH_TOMES);
 
     const second = bankSanctum(save, engine, now);
     expect(second?.first).toBe(false);
-    expect(second?.bonusCrests).toBe(0);
+    expect(second?.bonusTomes).toBe(0);
     expect(save.opals).toBe(beforeOpals + sanctumStages(now)[0].opals);
   });
 
@@ -233,11 +233,11 @@ describe('The Sanctum fixed-party gauntlet', () => {
       const engine = new CombatEngine({ rng: seededRng(3) });
       engine.startSanctum({ week: '2026-12-21', stage, party });
       engine.screen = 'victory';
-      return bankSanctum(save, engine, now)!.freshCrests;
+      return bankSanctum(save, engine, now)!.freshTomes;
     };
-    expect(win(1, ['hero_duelist', 'hero_crimson', 'hero_bodyguard'])).toBe(FRESH_CRESTS);
+    expect(win(1, ['hero_duelist', 'hero_crimson', 'hero_bodyguard'])).toBe(FRESH_TOMES);
     expect(win(2, ['hero_flora', 'hero_morrow', 'hero_duelist'])).toBe(0);
-    expect(win(2, ['hero_morrow', 'hero_flora', 'hero_ondine'])).toBe(FRESH_CRESTS);
+    expect(win(2, ['hero_morrow', 'hero_flora', 'hero_ondine'])).toBe(FRESH_TOMES);
     expect(win(2, ['hero_morrow', 'hero_flora', 'hero_ondine'])).toBe(0);
     expect(readSanctum(JSON.parse(JSON.stringify(save.sanctum)))).toEqual(save.sanctum);
   });
