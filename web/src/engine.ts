@@ -1,10 +1,10 @@
 import { isStory, otherWay, planStory, type StoryChoice, storyFor, type StoryId, storyIds } from './stories';
 import { sound } from './audio';
 import {
-  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER
+  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER, strengthen
 } from './content';
 import { type EnemyKey, PACKS } from './enemies';
-import { activeResonances, currentCurio, EVENT_CURIOS, REWARDS, rewardById, type Resonance } from './rewards';
+import { activeResonances, currentCurio, EVENT_CURIOS, familyOf, REWARDS, rewardById, type Resonance } from './rewards';
 import { AFFLICTIONS, COWER_CHANCE, RESOLVE_MS, VIRTUES } from './afflictions';
 import {
   addCrowdControl, CC_IMMUNITY_TURNS, ccThreshold, decayBlock, type DamageType, forgeBonus, leechHeal, remainingDotDamage, resolveHit,
@@ -84,8 +84,9 @@ export const FONT_SANITY = 4;
 export const FONT_COST = 2;
 /** The Ash Hearth: Health restored, and Sanity lost. */
 export const HEARTH_HEAL = 4;
-/** The Cracked Bell: Health each living hero pays for the Salt Ward. */
-export const BELL_COST = 2;
+/** An event that gives a curio: Health or Sanity each living hero pays, or one hero pays alone. */
+export const CURIO_COST = 3;
+export const CURIO_LONE = 6;
 /** The Mirror Altar: Sanity restored (and Afflictions calmed), and Health the healthiest hero pays. */
 export const ALTAR_SANITY = 3;
 export const ALTAR_COST = 2;
@@ -107,8 +108,8 @@ export const EVENT_WAYS = {
 type CommonChoice = (typeof EVENT_WAYS)[keyof typeof EVENT_WAYS]['ways'][number];
 /** Offers one hero pays for: the healthiest gives Health, the steadiest gives Sanity. */
 const LONE_PRICE: Partial<Record<Offering, { health: number } | { sanity: number }>> = {
-  gaze: { health: ALTAR_COST }, pry: { health: LONE_HEALTH }, bleed: { health: LONE_HEALTH }, lift: { health: LONE_HEALTH },
-  stoke: { sanity: LONE_SANITY }, toll: { sanity: LONE_SANITY }
+  gaze: { health: ALTAR_COST }, pry: { health: CURIO_LONE }, bleed: { health: LONE_HEALTH }, lift: { health: CURIO_LONE },
+  stoke: { sanity: LONE_SANITY }, toll: { sanity: CURIO_LONE }
 };
 
 /** Choices at a Camp. Retreat ends the run. */
@@ -134,7 +135,8 @@ export function sanityAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'tonic') return Math.min(SANITY_MAX, h.sanity + 2);
   if (offer === 'elite') return Math.min(h.sanity, Math.max(1, h.sanity - 1));
   // Down to 1, but never up: an Afflicted hero already at 0 stays there.
-  if (offer === 'shatter' || offer === 'warm' || offer === 'vow') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
+  if (offer === 'shatter' || offer === 'vow') return Math.min(h.sanity, Math.max(1, h.sanity - CURIO_COST));
+  if (offer === 'warm') return Math.min(h.sanity, Math.max(1, h.sanity - 2));
   return h.sanity;
 }
 
@@ -186,7 +188,7 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
   if (offer === 'tonic' && h.currentHP > 0) return Math.min(h.maxHP, h.currentHP + 2);
   if (offer === 'drink' && h.currentHP > 0) return Math.max(1, h.currentHP - FONT_COST);
   if (offer === 'share' && h.currentHP > 0) return Math.max(1, h.currentHP - ALTAR_SHARE);
-  if (offer === 'ring' && h.currentHP > 0) return Math.max(1, h.currentHP - BELL_COST);
+  if (offer === 'ring' && h.currentHP > 0) return Math.max(1, h.currentHP - CURIO_COST);
   return h.currentHP;
 }
 
@@ -199,17 +201,17 @@ const HOOK_BLEED_CHANCE = 0.2;
 /** Chance an enemy uses a ready Skill instead of its Basic. */
 const ENEMY_SKILL_CHANCE = 0.7;
 
-/** Each act draws its packs from one pool, adds Health to every enemy and offers this many forks before its boss. */
+/** Each act draws its packs from one pool and offers this many forks before its boss. Health is added to every enemy, by the kind of fight. */
 export interface ActPlan {
   pool: EncounterId;
   forks: number;
-  health: number;
+  health: Record<'battle' | 'elite' | 'boss', number>;
 }
 
 export const ACTS: readonly ActPlan[] = [
-  { pool: 'vigil', forks: 4, health: 3 },
-  { pool: 'hunt', forks: 5, health: 4 },
-  { pool: 'procession', forks: 6, health: 9 }
+  { pool: 'vigil', forks: 4, health: { battle: 0, elite: 3, boss: 1 } },
+  { pool: 'hunt', forks: 5, health: { battle: 1, elite: 4, boss: 8 } },
+  { pool: 'procession', forks: 6, health: { battle: 0, elite: 9, boss: 9 } }
 ];
 export const FINAL_ACT = ACTS.length;
 /** Forks before the boss of a daily run, which is a single act. */
@@ -230,7 +232,7 @@ const inRouteOrder = (kinds: readonly RouteKind[]) => (Object.keys(ROUTE_WEIGHTS
 const ROUTE_CHOICES = 2;
 /** Events in the order the stream draws them. */
 const EVENTS: readonly EventId[] = ['reliquary', 'font', 'hearth', 'bell', 'altar', 'cairn'];
-/** Elite roads an act may offer, so curios stay at about four to six a run. */
+/** Elite roads an act offers. One more stands beside a battle when nothing else is left, so a fork is always a choice. */
 export const ELITES_PER_ACT = [1, 2, 1];
 /** How long an act boss's arrival banner holds before the first turn. */
 export const BOSS_ARRIVAL_MS = 1550;
@@ -240,6 +242,8 @@ export const SKIRMISH_HEALTH = -3;
 /** Cards after a battle: one recovery, a form and a join, or more recovery when there is less left to learn. */
 const SPOILS_OFFERS = 3;
 const FORM_OFFERS: readonly FormOffer[] = ['form', 'form2', 'form3'];
+/** How much likelier a curio is once the party holds one of its family. */
+const FAMILY_LEAN = 2;
 /** Forms offered beside a recovery, before a leader's Rank adds one. */
 const FORMS_SHOWN = 2;
 export type FormOffer = 'form' | 'form2' | 'form3' | 'joined';
@@ -1438,13 +1442,13 @@ export class CombatEngine {
       return;
     }
     const pool = this.deep ? DEEPS[this.deep].pool : ACTS[this.act - 1].pool;
-    const health = kind === 'skirmish' ? SKIRMISH_HEALTH : this.daily ? DAILY_HEALTH[this.act - 1] : ACTS[this.act - 1].health;
+    const health = kind === 'skirmish' ? SKIRMISH_HEALTH : this.daily ? (kind === 'boss' ? 0 : DAILY_HEALTH[this.act - 1]) : ACTS[this.act - 1].health[kind];
     const { foes } = this.fixed;
     const enemies =
       this.sanctum ? this.sanctumFoes(this.sanctum)
       : this.road ? this.roadFoes(this.road)
       : foes ? makeFoes(foes, health)
-      : kind === 'boss' ? makeActBoss(this.act, this.heroes.length, this.packRng(), this.deep)
+      : kind === 'boss' ? strengthen(makeActBoss(this.act, this.heroes.length, this.packRng(), this.deep), health)
       : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
     // Never outnumbered: no more enemies than living heroes, and never more than three.
     this.enemies = foes ? enemies : fieldEnemies(enemies, this.heroes.filter((h) => h.currentHP > 0).length, MAX_ENEMIES);
@@ -1802,15 +1806,16 @@ export class CombatEngine {
     });
   }
 
-  /** The two roads a fork offers: the first of its order still open. One Camp an act at most. `after` looks past a road not yet taken. `last` is the stop it follows, once that is known. */
+  /** The two roads a fork offers: the first of its order still open. One Camp and one Event an act at most, since both pass a fight by. `after` looks past a road not yet taken. `last` is the stop it follows, once that is known. */
   private forkAt(index: number, before: readonly StopKind[], after?: RouteKind, last?: StopKind): RouteKind[] {
     const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length + (after === kind ? 1 : 0);
     const open: Record<RouteKind, boolean> = {
       battle: true,
       elite: inAct('elite') < ELITES_PER_ACT[this.act - 1],
-      event: this.eventsWorthTaking().length > (after === 'event' ? 1 : 0),
+      event: inAct('event') === 0 && this.eventsWorthTaking().length > 0,
       camp: inAct('camp') === 0
     };
+    if (!open.event && !open.camp) open.elite = true;
     const drawn = this.roads[index].filter((kind) => open[kind]);
     // Rest and events never follow themselves, so an act cannot be walked past without a fight. Nor do they follow a fork
     // that offered them, so the plan holds whichever road is taken, unless that leaves too little to choose from.
@@ -1921,9 +1926,14 @@ export class CombatEngine {
     }
     const pool = REWARDS.filter((r) => !!r.curio && !this.hasCurio(r.curio.id) && !this.closed.includes(r.id)).map((r) => r.id);
     const favored = this.favoredCurios();
+    // What the party holds draws its own family, so an early choice shapes the later ones.
+    const families = new Set(this.curios.map((c) => familyOf(c.id)));
+    const weight = (id: RewardId) => (favored.has(id) ? 2.5 : 1) * (families.has(familyOf(rewardById(id).curio!.id)) ? FAMILY_LEAN : 1);
+    // An Elite's last place goes to a join when one is open: a new rule, or more of what the party already does.
+    const joined = this.currentStop.kind === 'elite' ? this.drawJoined() : [];
     const picks: RewardId[] = [];
-    while (picks.length < 3 + this.reach.curios && pool.length > 0) picks.push(drawWeighted(pool, (id) => (favored.has(id) ? 2.5 : 1), this.rng));
-    return picks;
+    while (picks.length < 3 + this.reach.curios - joined.length && pool.length > 0) picks.push(drawWeighted(pool, weight, this.rng));
+    return [...picks, ...joined];
   }
 
   chooseReward(id: RewardId) {
@@ -1975,10 +1985,11 @@ export class CombatEngine {
 
   // ---------- Events ----------
 
-  /** Offer unique curios once and recovery when the party can benefit. */
+  /** Offer unique curios once and recovery when the party can benefit. A run meets one event that gives a curio, so the rest are fought for. */
   private eventsWorthTaking(): EventId[] {
+    const claimed = [...this.visited].some((id) => id in EVENT_CURIOS);
     return [...EVENTS, ...storyIds].filter((id) => {
-      if (this.visited.has(id) || this.closed.includes(id)) return false;
+      if (this.visited.has(id) || this.closed.includes(id) || (claimed && id in EVENT_CURIOS)) return false;
       if (isStory(id)) return planStory(id, this.heroes, SANITY_MAX).length > 0;
       if (id === 'reliquary') return !this.hasCurio('crown_gilded_thorns');
       if (id === 'bell') return !this.hasCurio('salt_ward');
@@ -1991,11 +2002,8 @@ export class CombatEngine {
 
   private drawEvent(): EventId {
     const pool = this.eventsWorthTaking();
-    const offered = pool.length ? pool : EVENTS.filter((id) => !this.closed.includes(id) &&
-      (id !== 'reliquary' || !this.hasCurio('crown_gilded_thorns')) &&
-      (id !== 'bell' || !this.hasCurio('salt_ward')) &&
-      (id !== 'cairn' || !this.hasCurio('cinder_lens'))
-    );
+    // Reached only by a jump: a road never leads here with nothing worth meeting.
+    const offered = pool.length ? pool : EVENTS.filter((id) => !this.closed.includes(id) && !(id in EVENT_CURIOS));
     // Give the first personal encounter extra weight without changing the number of pack rolls.
     const personal = (id: EventId) => isStory(id) && !!storyFor(id).hero;
     const featured = [...this.visited].some(personal) ? [] : offered.filter(personal);

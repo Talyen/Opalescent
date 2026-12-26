@@ -233,7 +233,7 @@ describe('progression', () => {
     expect(save.limitedGuaranteed).toBe(false);
   });
 
-  it('leaves boss chests and goals to claim on retreat or victory, and pays nothing directly', () => {
+  it('leaves boss chests and goals to claim on retreat or victory, and pays only what the boss left', () => {
     const save = defaultSave();
     const held = { tomes: save.tomes, ingots: save.ingots, crests: save.crests, opals: save.opals };
     const engine = new CombatEngine();
@@ -250,9 +250,29 @@ describe('progression', () => {
     expect(['goal:battles', 'chest:1'].map(opals)).toEqual([40, 80]);
     expect(summary.claims.find((c) => c.id === 'chest:1')?.pay).toMatchObject({ tomes: 10, ingots: 10, crests: 10 });
     expect(summary.charmFound).toBeTruthy();
-    expect(save).toMatchObject(held);
+    expect(summary.spoils).toBe(4);
+    expect(save).toMatchObject({ tomes: held.tomes + 4, ingots: 4, crests: 4, opals: held.opals });
     const again = bankRunRewards(save, engine, () => 0);
     expect(again.claims).toEqual([]);
+  });
+
+  it('pays for every act boss each run, and half after a defeat', () => {
+    const engine = new CombatEngine();
+    engine.startWithParty('battle');
+    engine.stats.bossesDefeated = [1, 2];
+    const paid = (screen: 'retreat' | 'defeat') => {
+      engine.screen = screen;
+      const save = defaultSave();
+      bankRunRewards(save, engine, () => 0);
+      const { ingots } = save;
+      // The weekly chests are open now, so a second run brings home only what the bosses left.
+      expect(bankRunRewards(save, engine, () => 0).claims.filter((c) => c.id.startsWith('chest:'))).toEqual([]);
+      expect(save.ingots).toBe(ingots * 2);
+      return ingots;
+    };
+    expect([paid('retreat'), paid('defeat')]).toEqual([12, 6]);
+    engine.stats.bossesDefeated = [];
+    expect(paid('retreat')).toBe(0);
   });
 
   it('keeps the latest finished runs, leader first, and drops damaged ones', () => {

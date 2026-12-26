@@ -61,7 +61,7 @@ export type EffectTarget = 'targets' | 'self' | 'side';
 
 /**
  * How an enemy picks one hero for a single-target ability.
- * guarded: Rook draws most blows. weakest: the hero with the least Health.
+ * guarded: Rook draws most blows, which Profile says. weakest: the hero with the least Health.
  * frayed: the hero with the least Sanity who still has some.
  */
 export type EnemyTargeting = 'guarded' | 'weakest' | 'frayed';

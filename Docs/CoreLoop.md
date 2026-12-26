@@ -38,7 +38,7 @@ Choose one **leader** from the roster. This is the main decision before a run. T
 | Stop | Purpose |
 | --- | --- |
 | Battle | A fight, and a chance at equipment |
-| Elite | A harder fight with a guaranteed curio |
+| Elite | A harder fight for a curio, or a join |
 | Event | A short choice with risk, in the [Pick 3](CombatDesignPrinciples.md#pick-3) format |
 | Camp | Recover and decide whether to press on or retreat |
 
@@ -56,12 +56,13 @@ Sanity, Virtues and Afflictions carry from stop to stop within a run and **reset
 
 ### Retreat, defeat and victory
 
-- **Retreat** from any Camp. Keep the equipment found so far. Rewards for bosses beaten wait on Missions.
-- **Defeat changes nothing.** It pays no charm and costs nothing. Missions, boss chests, act clears and unlocks already met still count, because the party did beat them.
+- **Every act boss leaves spoils, every run:** 4, 8 and 12 each of Tomes, Ingots and Crests by act (`SPOIL_ITEMS` in `goals.ts`). The party carries them until the run ends, so a repeat Descent always pays something. The Daily Challenge leaves none.
+- **Retreat** from any Camp and bring home everything found.
+- **Defeat drops half of those spoils** and pays no charm. It never touches what a player already owned. Missions, weekly chests, act clears and unlocks already met still count, because the party did beat them.
 - **Abandoning** between battles counts as a retreat. Walking out of a battle counts as a defeat, or nobody would ever lose, and the pause menu says so before it happens.
-- **Boss rewards are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. Each chest opens [once a week](#opals-and-earning).
+- **Weekly chests are only for winning.** Each act boss opens a chest that grows by act. The final boss gives the largest reward, including rare equipment. Each chest opens [once a week](#opals-and-earning).
 
-A player should weigh entering Act 3 with two injured heroes against the chest they could miss. Pressing on past a Camp is the wager, and what is already banked is never at stake.
+A player should weigh entering Act 3 with two injured heroes against the chest they could miss. Pressing on past a Camp is the wager: the road home says what a retreat brings back and what a later defeat would keep. Weekly rewards are never at stake.
 
 ### Opening curios and events
 
@@ -146,7 +147,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, beside a [join](CombatDesignPrinciples.md#1c-the-run) for another hero. Levels and Ranks make the choice permanent and let a run start with it.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 47% wins to about 86% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **Everything bought together moves the scripted player from about 47% wins to about 90% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
 - **Levels 6 and 7 are honors, never power.** They cost 40 and 80 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 
@@ -174,9 +175,9 @@ Copies can be bought, so ranks widen choices and stay the smallest steps of all.
 
 | Resource | Raises | Comes from |
 | --- | --- | --- |
-| Tomes | Levels | [The Whispering Stacks](#resource-stages), weekly boss chests and the Daily Challenge |
-| Ingots | Weapon tiers | [The Undying Crucible](#resource-stages) and weekly boss chests |
-| Crests | Ranks | [The Hall of Fallen Houses](#resource-stages), weekly boss chests, the Daily Challenge and repeat summons |
+| Tomes | Levels | [The Whispering Stacks](#resource-stages), act boss spoils, weekly boss chests and the Daily Challenge |
+| Ingots | Weapon tiers | [The Undying Crucible](#resource-stages), act boss spoils and weekly boss chests |
+| Crests | Ranks | [The Hall of Fallen Houses](#resource-stages), act boss spoils, weekly boss chests, the Daily Challenge and repeat summons |
 | Opals | Nothing. They summon | [Missions and act bosses](#opals-and-earning) |
 
 **One job each, and no more of them than there are jobs.** A new resource needs a purchase the others cannot make, and there is no gold because nothing would ask for it. Opals stay the only premium currency. If they are ever sold, keep paid and earned balances apart in the records, not on screen. All three share one scale: the same Embers buy the same number of each. Saves from before Tomes counted 20 XP to each, rounded up.
@@ -253,16 +254,16 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 | [Weekly Trials](#weekly-trials) (3 stages) | 40 each (120 total) | First clear per week |
 | First clear of an act | 40 | Once |
 
-Act boss chests also hold 10, 20 and 30 each of Tomes, Ingots and Crests by act. The boss of a deeper road guards a second chest with the same three, and no more Opals.
+Act boss chests also hold 10, 20 and 30 each of Tomes, Ingots and Crests by act, on top of the [spoils](#retreat-defeat-and-victory) a boss leaves every time. Spoils hold no Opals, so summons stay limited by time and not by runs. The boss of a deeper road guards a second chest with the same three, and no more Opals.
 
 A full week is worth 1,160 Opals, or 87 pulls over a six-week banner, once Weekly Trials is open. Before that it is 1,040, or 78. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
-**Opals are claimed, not banked.** Equipment arrives as a run ends, and a Resource Stage pays as it is won. Finished missions, act chests and the prize for the Daily Challenge wait on Missions until the player claims them, and never expire: yesterday’s finished mission can still be claimed today. The rules live in `claims.ts`.
+**Opals are claimed, not banked.** Equipment and act boss spoils arrive as a run ends, and a Resource Stage pays as it is won. Finished missions, act chests and the prize for the Daily Challenge wait on Missions until the player claims them, and never expire: yesterday’s finished mission can still be claimed today. The rules live in `claims.ts`.
 
 Missions holds four lists:
 
-- **First Steps** is a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win a Daily Challenge. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes, Ingots and Crests that pay for the step after.
-- **Today** and **This Week** say when they start over. This Week has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
+- **Beginner** holds the First Steps, a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win a Daily Challenge. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes, Ingots and Crests that pay for the step after.
+- **Daily** and **Weekly** say when they start over. Weekly has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
 - **Achievements** pay 20 Opals each, once. Finishing a deeper road pays 40.
 
 First Steps and Achievements come to 920 Opals over a player’s whole time with the game, beside the 1,160 a full week pays. A save from before them receives what it has already earned.
@@ -370,7 +371,7 @@ Each Virtue or Affliction unlocks on its first verdict. Replay shows the origina
 **Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. Copy Last Report puts a written account of the latest run on the clipboard. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed.
 
 - Ownership reveals a hero, their abilities and signature weapon together. Shared charms appear in color once owned. Older saves inherit these discoveries.
-- Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because landscapes are drawn independently. Only static kits and general habits appear here.
+- Meeting an enemy reveals its abilities. Each individual counts once toward encounters and once if defeated. Enemy and location pages link actual sightings because an act’s battles share a few landscapes. Only static kits and general habits appear here.
 - Visit an event or location to reveal it. Acquire a curio to reveal it, including event grants. A run ending or being abandoned never erases a discovery. Historical visits and kills before the journal existed cannot be reconstructed.
 - Locked entries stay inspectable in grayscale with a lock beside the name and a source on the detail page. Opening a new discovery clears its glint across related artwork. Completion counts confer no rewards.
 
@@ -379,7 +380,7 @@ Each Virtue or Affliction unlocks on its first verdict. Replay shows the origina
 These answer cross-cutting design decisions. Revisit them in playtests.
 
 - **Every hero has a leader trait,** shown when choosing a leader beside their Health and one line on what they do. It shapes the run more than it adds power, such as tilting forks or the curios on offer. Some add a small Battle Start effect. A trait works only for the leader, so it can lift a hero who struggles in front without making every party that recruits them stronger. Flora’s 2 Burn on all enemies does this: it takes her from the weakest leader to an average one. Rook’s 2 Block for himself and 1 for the others does the same.
-- **A run offers four to six curios.** The first comes after the first recruit, each elite guarantees one, the second act boss offers one and some events trade for one. Curios are not tied to heroes at first.
+- **A run offers three to eight curios,** by how many Elites it seeks. The first comes after the first recruit, each Elite offers one or a join, the second act boss offers one and one event a run may trade for one. Curios are not tied to heroes at first.
 - **No Merchant and no gold during a run** at launch. Recovery comes from spoils and Camps.
 - **Retreat from any Camp,** whether it falls between acts or along a route.
 - **Battle pass seasons last six weeks** to match limited banners. They give Opals, materials and cosmetics, never a hero.

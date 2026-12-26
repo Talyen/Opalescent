@@ -6,7 +6,7 @@ import { heroFigure } from '../heroFigure';
 import { type Change, isStory, otherWay, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
-  type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, ALTAR_SHARE, BELL_COST, canPay, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, ALTAR_SHARE, CURIO_COST, CURIO_LONE, canPay, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
   getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, isForm, LONE_HEALTH, LONE_SANITY, payerOf,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
@@ -17,7 +17,7 @@ import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { actName, NUMERALS } from '../../numerals';
-import { bestWin, heroLevel, type SaveState } from '../../progression';
+import { bestWin, bossSpoils, heroLevel, type SaveState } from '../../progression';
 import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
 import { begin, type Mode, type ModeOffer, modeOffers } from '../modes';
 import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, curioArt, familyOf, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
@@ -260,6 +260,7 @@ const CAMP: EventDefinition = {
     const dark = engine.weights.includes('lantern');
     const sleepless = dark ? undefined : engine.heroes.find((h) => h.burden === 'lantern' && h.currentHP > 0);
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
+    const { held, ifLost } = bossSpoils(engine);
     return [
       {
         id: 'brazier', art: PLACES.camp, title: 'Sit by the Fire', cta: 'Rest',
@@ -283,7 +284,7 @@ const CAMP: EventDefinition = {
       },
       {
         id: 'retreat', art: PLACES.camp, title: 'Take the Road Home', cta: 'Retreat',
-        detail: 'End the run and keep what you have found'
+        detail: held ? `End the run with ${held} Tomes, Ingots and Crests\nA later defeat would keep only ${ifLost}` : 'End the run and keep what you have found'
       }
     ];
   },
@@ -329,11 +330,11 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Reliquary',
     offer: () => ({
       id: 'shatter', title: 'Shatter the Reliquary', cta: 'Shatter',
-      detail: `${CROWN_DESCRIPTION}\nHeroes lose 2 Sanity`
+      detail: `${CROWN_DESCRIPTION}\nHeroes lose ${CURIO_COST} Sanity`
     }),
     other: (engine) => ({
       id: 'pry', title: 'Pry It Open by Hand', cta: 'Pry',
-      detail: `${CROWN_DESCRIPTION}\n${lonePrice('pry', LONE_HEALTH, 'Health', engine)}`
+      detail: `${CROWN_DESCRIPTION}\n${lonePrice('pry', CURIO_LONE, 'Health', engine)}`
     })
   },
   font: {
@@ -366,11 +367,11 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Cracked Bell',
     offer: () => ({
       id: 'ring', title: 'Ring the Bell', cta: 'Ring',
-      detail: `${SALT_WARD_DESCRIPTION}\nHeroes lose ${BELL_COST} Health`
+      detail: `${SALT_WARD_DESCRIPTION}\nHeroes lose ${CURIO_COST} Health`
     }),
     other: (engine) => ({
       id: 'toll', title: 'Let One Hero Hear It Alone', cta: 'Listen',
-      detail: `${SALT_WARD_DESCRIPTION}\n${lonePrice('toll', LONE_SANITY, 'Sanity', engine)}`
+      detail: `${SALT_WARD_DESCRIPTION}\n${lonePrice('toll', CURIO_LONE, 'Sanity', engine)}`
     })
   },
   altar: {
@@ -390,11 +391,11 @@ export const EVENTS: Record<EventId, Encounter> = {
     heading: 'The Iron Cairn',
     offer: () => ({
       id: 'vow', title: 'Rob the Cairn', cta: 'Rob',
-      detail: `${CINDER_LENS_DESCRIPTION}\nHeroes lose 2 Sanity`
+      detail: `${CINDER_LENS_DESCRIPTION}\nHeroes lose ${CURIO_COST} Sanity`
     }),
     other: (engine) => ({
       id: 'lift', title: 'Let One Hero Lift the Stones', cta: 'Lift',
-      detail: `${CINDER_LENS_DESCRIPTION}\n${lonePrice('lift', LONE_HEALTH, 'Health', engine)}`
+      detail: `${CINDER_LENS_DESCRIPTION}\n${lonePrice('lift', CURIO_LONE, 'Health', engine)}`
     })
   }
 };
@@ -509,7 +510,7 @@ const SPOILS: EventDefinition = {
 
 const CURIO: EventDefinition = {
   ...SPOILS,
-  heading: () => 'Claim a Curio'
+  heading: (engine) => engine.rewardOffers.includes('joined') ? 'Claim a Prize' : 'Claim a Curio'
 };
 
 /** What the party already holds, beside the heading, so a new curio can be weighed against it. */

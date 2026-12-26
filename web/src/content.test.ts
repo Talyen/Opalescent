@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUDIO_FILES } from './audio';
 import {
-  BATTLE_BACKGROUNDS, HERO_ROLES, heroArt, LANDSCAPES, MAIN_HERO, makeActBoss, makeAllHeroes,
+  ACT_LANDSCAPES, BATTLE_BACKGROUNDS, FINAL_LANDSCAPE, HERO_ROLES, strengthen, heroArt, LANDSCAPES, MAIN_HERO, makeActBoss, makeAllHeroes,
   makeEnemy, makeEncounter, makeHero, painting, ROSTER, small, STACKS, SUMMONABLE, weaponArt
 } from './content';
 import basics from './basicMotion.json';
@@ -85,10 +85,10 @@ describe('roster content', () => {
 
   it('ends the run on the largest fight: the final boss and its attendants have more Health than any Act III Elite', () => {
     const health = (pack: { maxHP: number }[]) => pack.reduce((sum, e) => sum + e.maxHP, 0);
-    const final = health(makeActBoss(FINAL_ACT));
+    const final = health(strengthen(makeActBoss(FINAL_ACT), ACTS[FINAL_ACT - 1].health.boss));
     for (const pool of ['procession', 'choir'] as const) {
       for (let i = 0; i < PACKS[pool].length; i++) {
-        const elite = makeEncounter(pool, (i + 0.5) / PACKS[pool].length, true, 3, ACTS[FINAL_ACT - 1].health);
+        const elite = makeEncounter(pool, (i + 0.5) / PACKS[pool].length, true, 3, ACTS[FINAL_ACT - 1].health.elite);
         expect(health(elite), elite.map((e) => e.name).join(', ')).toBeLessThan(final);
       }
     }
@@ -368,6 +368,9 @@ describe('assets', () => {
     expect(new Set(placePaths).size).toBe(placePaths.length);
     for (const bg of LANDSCAPES) expect(shippedAssets.has(bg), `missing public/${bg}`).toBe(true);
     expect(BATTLE_BACKGROUNDS).not.toContain(STACKS);
+    // Every landscape belongs to one act, or to the last battle.
+    expect([...ACT_LANDSCAPES.flat(), FINAL_LANDSCAPE].sort()).toEqual([...BATTLE_BACKGROUNDS].sort());
+    for (const deep of Object.values(DEEPS)) for (const art of [deep.art, deep.known.art]) expect(ACT_LANDSCAPES[deep.act - 1]).toContain(art);
     for (const deep of Object.values(DEEPS)) {
       expect(shippedAssets.has(deep.art), `missing public/${deep.art}`).toBe(true);
       expect(shippedAssets.has(deep.known.art), `missing public/${deep.known.art}`).toBe(true);

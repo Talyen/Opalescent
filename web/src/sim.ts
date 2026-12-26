@@ -16,14 +16,23 @@ import type { AbilityKind, BurdenId, DeepId, RewardId } from './types';
 export type CampChoice = 'brazier' | 'rations';
 export type PolicyName = 'greedy' | 'basic' | 'tactical';
 
-/** Roads the scripted player prefers, best first: pushing on while healthy, resting when hurt. */
+/** Roads the scripted player prefers, best first: seeking curios while strong, resting when hurt. */
 const ROUTE_PRIORITY: Record<'strong' | 'healthy' | 'hurt', RouteKind[]> = {
-  strong: ['elite', 'battle', 'event', 'camp'],
-  healthy: ['battle', 'event', 'elite', 'camp'],
+  strong: ['elite', 'event', 'battle', 'camp'],
+  healthy: ['event', 'battle', 'elite', 'camp'],
   hurt: ['camp', 'event', 'battle', 'elite']
 };
+/** One kind of road taken whenever it is offered, to check that none of them is the answer to every fork. */
+export const ROUTE_LEANS: Record<'elite' | 'event' | 'battle', RouteKind[]> = {
+  elite: ['elite', 'event', 'camp', 'battle'],
+  event: ['event', 'camp', 'battle', 'elite'],
+  battle: ['battle', 'elite', 'camp', 'event']
+};
+export type RouteLean = keyof typeof ROUTE_LEANS;
 /** Below this share of the party's Health the scripted player looks for rest. */
 const HURT = 0.55;
+/** Curios the scripted player gathers before it takes a join from an Elite instead. */
+const ENOUGH_CURIOS = 4;
 /** A full party above this share of its Health seeks out elites. */
 const STRONG = 0.75;
 
@@ -106,6 +115,8 @@ export interface SimOptions {
   /** The hero who leads the run. Defaults to the first in the roster. */
   leader?: HeroId;
   policy?: PolicyName;
+  /** A road to favor at every fork. Without one, the party's Health decides. */
+  lean?: RouteLean;
   /** Permanent progress. Defaults to none. */
   upgrades?: Upgrades;
   /** Deeper roads already open. The run takes each one it reaches. */
@@ -221,7 +232,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     if (engine.screen === 'route') {
       screens += 1;
       const health = partyHealth(engine);
-      const order = ROUTE_PRIORITY[health < HURT ? 'hurt' : health > STRONG && engine.heroes.length === 3 ? 'strong' : 'healthy'];
+      const order = options.lean ? ROUTE_LEANS[options.lean] : ROUTE_PRIORITY[health < HURT ? 'hurt' : health > STRONG && engine.heroes.length === 3 ? 'strong' : 'healthy'];
       engine.chooseRoute(order.find((k) => engine.routeOffers.includes(k)) ?? engine.routeOffers[0]);
       continue;
     }
@@ -263,7 +274,9 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     }
     if (engine.screen === 'reward' || engine.screen === 'curio') {
       screens += 1;
-      const pick = engine.screen === 'reward' ? neededSpoil(engine) : REWARD_PRIORITY.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
+      // Once a build has its curios, what adds to it is worth more than another.
+      const joins = engine.rewardOffers.includes('joined') && engine.curios.length >= ENOUGH_CURIOS;
+      const pick = engine.screen === 'reward' ? neededSpoil(engine) : joins ? 'joined' : REWARD_PRIORITY.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
       engine.chooseReward(pick);
       engine.continueFromReward();
       continue;

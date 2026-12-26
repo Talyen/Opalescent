@@ -5,8 +5,8 @@ test('a personal encounter names its speaker, previews exact costs and keeps the
   await page.evaluate(() => {
     const engine = window.__OPALESCENT_ENGINE__;
     engine.heroes[0].sanity = 6;
-    // Draw the first personal event from the eligible pool.
-    for (let i = 0; i < 16 && engine.speech?.cue !== 'story'; i++) engine.jumpTo('event');
+    // Draw events until the apprentice's own comes up, whatever order the seed gives them.
+    for (let i = 0; i < 16 && engine.eventId !== 'challenge'; i++) engine.jumpTo('event');
   });
   await expect(page.locator('.party-quote')).toContainText('Oriel');
   await expect(page.locator('#offer-detail .offer-name')).toHaveText('Let Her Apprentice Draw First Blood');

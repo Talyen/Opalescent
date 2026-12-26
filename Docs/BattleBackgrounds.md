@@ -4,18 +4,18 @@ Judge a location with the party in it. Cover the skyline and look at the soles f
 
 ## In-game landscapes
 
-The current pool uses the original 2720 × 1530 downloads in `RawAssets/` and matching WebPs in `web/public/assets/bg/`. Each encounter draws independently, so a repeat is possible. To inspect the opening battle, append the query below to the local game URL. Seeds describe the current pool order in `web/src/content.ts`.
+The current pool uses the original 2720 × 1530 downloads in `RawAssets/` and matching WebPs in `web/public/assets/bg/`. Each act keeps to its own set, `ACT_LANDSCAPES` in `web/src/content.ts`, so a run is a journey through changing country, and no battle stands where the last one did. The final boss alone fights at the Ash Toll. A [deeper road](CoreLoop.md#burdens-and-deeper-roads) keeps to one landscape of the act it replaces, and a Daily Challenge to one of its act’s. A new landscape joins one act. To inspect a battle, append the query below to the local game URL.
 
-| Flow study | Asset stem | Opening battle |
-| --- | --- | --- |
-| Ash Toll I | bg_ash_toll | `?battle=1&seed=4` |
-| Last Orchard II | bg_last_orchard | `?battle=1&seed=8` |
-| Moonwake Pass I | bg_moonwake_pass | `?battle=1&seed=1` |
-| Hollow Choir I | bg_hollow_choir | `?battle=1&seed=0` |
-| Widow’s Haven I | bg_widows_haven | `?battle=1&seed=15` |
-| Saffron Downs I | bg_saffron_downs | `?battle=1&seed=6` |
-| Glass Kilns I | bg_glass_kilns | `?battle=1&seed=29` |
-| Drowned Kings II | bg_drowned_kings | `?battle=1&seed=2` |
+| Where | Flow study | Asset stem | Battle |
+| --- | --- | --- | --- |
+| Act I | Saffron Downs I | bg_saffron_downs | `?battle=1&seed=1` |
+| Act I | Widow’s Haven I | bg_widows_haven | `?battle=1&seed=0` |
+| Act I | Glass Kilns I | bg_glass_kilns | `?battle=1&seed=2` |
+| Act II | Last Orchard II | bg_last_orchard | `?qa&stop=battle&act=2&seed=2` |
+| Act II | Drowned Kings II | bg_drowned_kings | `?qa&stop=battle&act=2&seed=1` |
+| Act III | Moonwake Pass I | bg_moonwake_pass | `?qa&stop=battle&act=3&seed=2` |
+| Act III | Hollow Choir I | bg_hollow_choir | `?qa&stop=battle&act=3&seed=1` |
+| Final boss | Ash Toll I | bg_ash_toll | `?boss=1` |
 
 The Whispering Stacks (`bg_whispering_stacks`) belongs to one [Resource Stage](CoreLoop.md#resource-stages) and stays out of that pool. [compose_stacks.py](../Scripts/compose_stacks.py) builds it from the Archive’s shelves and the Glass Kilns flagstones, because the Archive has furniture where fighters stand.
 

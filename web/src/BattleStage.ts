@@ -11,12 +11,12 @@ import { CombatantActor, STRIKE_IMPACT, type VFXSpriteParticle } from './Combata
 import { approach } from './easing';
 import { HitStop } from './hitStop';
 import { createCharacterGIFilter, createGroundedShadowFilter } from './shaders';
-import { BATTLE_BACKGROUNDS, LANDSCAPE_LIGHTS, makeStartingParty, small } from './content';
+import { ACT_LANDSCAPES, BATTLE_BACKGROUNDS, FINAL_LANDSCAPE, LANDSCAPE_LIGHTS, makeStartingParty, small } from './content';
 import { battleArt } from './heroScale';
 import { prepareMask } from './alphaMask';
 import { loadMotion, motionClips, type MotionSet, MotionWindow } from './motion';
 import type { Rng } from './rng';
-import type { CombatEngine } from './engine';
+import { type CombatEngine, FINAL_ACT } from './engine';
 import type { AbilityKind, BattleAnimationEvent, Combatant, FloatingTextSpec, VFXStyle } from './types';
 import { buildStylisedVFXTextures, makeRadialCanvasTexture, type StylisedVFXTextures } from './vfxTextures';
 import { pixi } from './palette';
@@ -102,7 +102,7 @@ export class BattleStage {
   private camScale = 1;
   private backdropEnemies: Combatant[] | null = null;
   /** The deeper or daily road the backdrop was chosen for. */
-  private backdropRoad: string | null = null;
+  private backdropRoad: string;
   private backdropPath: string;
   private pendingBackdrop: string | null = null;
   private preparedHudPaths = new Set<string>();
@@ -112,6 +112,7 @@ export class BattleStage {
   constructor(engine: CombatEngine, private readonly sceneryRng: Rng) {
     this.engine = engine;
     this.backdropPath = this.pickBackdrop();
+    this.backdropRoad = this.place();
   }
 
   onBackdropReady?: (path: string) => void;
@@ -149,9 +150,24 @@ export class BattleStage {
   /** QA only: every battle from now on is fought here. */
   fixedBackdrop: string | null = null;
 
+  /** Whether this is the last battle of a run on the road everyone knows. */
+  private atFinale() {
+    return this.engine.act === FINAL_ACT && this.engine.currentStop.kind === 'boss';
+  }
+
+  /** What decides the landscape. While it holds, the next battle can load before its road is chosen. */
+  private place() {
+    const { act, deep, daily, road } = this.engine;
+    return road?.id ?? daily ?? deep ?? (this.atFinale() ? 'finale' : `act ${act}`);
+  }
+
   private pickBackdrop() {
-    const { deep, daily, road } = this.engine;
-    return this.fixedBackdrop ?? (road ? EMBER_ROADS[road.id].art : daily ? dailyPlan(daily).art : deep ? DEEPS[deep].art : null) ?? BATTLE_BACKGROUNDS[Math.floor(this.sceneryRng() * BATTLE_BACKGROUNDS.length)];
+    const { act, deep, daily, road } = this.engine;
+    const set = this.fixedBackdrop ?? (road ? EMBER_ROADS[road.id].art : daily ? dailyPlan(daily).art : deep ? DEEPS[deep].art : this.atFinale() ? FINAL_LANDSCAPE : null);
+    if (set) return set;
+    // An act keeps to its own country, and no battle stands where the last one did.
+    const fresh = ACT_LANDSCAPES[act - 1].filter((path) => path !== this.backdropPath);
+    return fresh[Math.floor(this.sceneryRng() * fresh.length)];
   }
 
   private async changeBackdrop(path = this.pickBackdrop()) {
@@ -462,7 +478,7 @@ export class BattleStage {
     // Load behind the Pick 3 or result screen. A menu restart skips those
     // screens, but a new battle still replaces the enemy roster.
     const roster = isBattle ? this.engine.enemies : null;
-    const road = this.engine.road?.id ?? this.engine.daily ?? this.engine.deep;
+    const road = this.place();
     if (this.backdropEnemies && this.backdropEnemies !== roster) {
       // Release each departing pack's decoders and shared compressed strips.
       for (const { id, spritePath } of this.backdropEnemies) {

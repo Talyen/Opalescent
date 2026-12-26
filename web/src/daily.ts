@@ -1,7 +1,7 @@
 // Today's Road: one act with a set party and set curios, the same for everyone that day. Nothing bought or opened
 // between runs applies, so only the way it is played differs.
 import { closedOffers } from './achievements';
-import { BATTLE_BACKGROUNDS, type HeroId, ROSTER } from './content';
+import { ACT_LANDSCAPES, type HeroId, ROSTER } from './content';
 import { dateKey } from './goals';
 import { defaultSave } from './progression';
 import { REWARDS } from './rewards';
@@ -34,11 +34,11 @@ export function dailyPlan(day: string): DailyPlan {
   // What a new player has not opened stays closed for everyone. Meeting it here would open it early.
   const closed = closedOffers(defaultSave());
   const curios = REWARDS.flatMap((r) => (r.curio && !closed.includes(r.id) ? [r.curio] : []));
+  const act = rng() < 0.5 ? 2 : 3;
   return {
-    day, seed, closed,
-    act: rng() < 0.5 ? 2 : 3,
+    day, seed, closed, act,
     party: draw(ROSTER, 3, rng),
     curios: draw(curios, 2, rng),
-    art: draw(BATTLE_BACKGROUNDS, 1, rng)[0]
+    art: draw(ACT_LANDSCAPES[act - 1], 1, rng)[0]
   };
 }

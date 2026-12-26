@@ -1046,7 +1046,7 @@ describe('events', () => {
     engine.heroes[0].sanity = 0;
     engine.heroes[1].sanity = 2;
     engine.chooseEvent('vow');
-    expect(engine.heroes.map((h) => h.sanity)).toEqual([0, 1, 8]);
+    expect(engine.heroes.map((h) => h.sanity)).toEqual([0, 1, 7]);
     expect(engine.hasCurio('cinder_lens')).toBe(true);
     expect(engine.stats.resolveChecks).toBe(0);
   });
@@ -1138,6 +1138,9 @@ describe('the run', () => {
     engine.act = 1;
     engine.path.push({ kind: 'elite', act: 1 });
     for (let i = 0; i < 30; i++) expect(freshFork(engine)).not.toContain('elite');
+    // With the act's Camp and Event spent too, one more Elite stands beside the battle.
+    engine.path.push({ kind: 'camp', act: 1 }, { kind: 'event', act: 1 }, { kind: 'battle', act: 1 });
+    expect(freshFork(engine)).toEqual(['battle', 'elite']);
     engine.act = 2;
     expect(ELITES_PER_ACT).toEqual([1, 2, 1]);
     const leads: string[] = [];
@@ -1157,6 +1160,8 @@ describe('the run', () => {
       const engine = new CombatEngine({ ...runRng(seed), delay: () => new Promise(() => {}) });
       engine.startWithParty('route', 2);
       while (engine.forksTaken < engine.forks) {
+        // However much of an act is spent, a fork is still a choice.
+        expect(engine.routeOffers).toHaveLength(2);
         const kind = engine.routeOffers[seed % engine.routeOffers.length];
         const promised = engine.routesAhead[kind];
         // The last fork of an act leads to its boss.
@@ -1170,7 +1175,7 @@ describe('the run', () => {
         kept += 1;
       }
       const act = engine.path.filter((stop) => stop.act === 2);
-      expect(act.filter((stop) => stop.kind === 'elite').length).toBeLessThanOrEqual(ELITES_PER_ACT[1]);
+      expect(act.filter((stop) => stop.kind === 'event').length).toBeLessThanOrEqual(1);
       expect(act.filter((stop) => stop.kind === 'camp').length).toBeLessThanOrEqual(1);
     }
     expect(kept).toBeGreaterThan(100);
@@ -1263,6 +1268,29 @@ describe('the run', () => {
     expect(engine.screen).toBe('route');
   });
 
+  it('meets one event that gives a curio, and no more', () => {
+    const engine = setup();
+    const open = () => (engine as unknown as { eventsWorthTaking(): string[] }).eventsWorthTaking().filter((id) => id in EVENT_CURIOS);
+    expect(open()).toHaveLength(3);
+    (engine as unknown as { visited: Set<string> }).visited.add('bell');
+    expect(open()).toEqual([]);
+  });
+
+  it('offers a join beside the curios of an Elite, and only there', () => {
+    const engine = setup();
+    engine.path.push({ kind: 'elite', act: 1 });
+    openReward(engine, 'curio');
+    expect(engine.screen).toBe('curio');
+    expect(engine.rewardOffers).toHaveLength(3);
+    expect(engine.rewardOffers.at(-1)).toBe('joined');
+    engine.chooseReward('joined');
+    expect(engine.heroes.some((h) => h.abilities.some((a) => a.joined))).toBe(true);
+    expect(engine.curios).toEqual([]);
+    engine.path.push({ kind: 'boss', act: 2 });
+    openReward(engine, 'curio');
+    expect(engine.rewardOffers).not.toContain('joined');
+  });
+
   it('offers a curio after an elite, never one already held', async () => {
     const engine = setup();
     goTo(engine, 'elite');
@@ -1273,7 +1301,7 @@ describe('the run', () => {
     await castAndFinish(engine);
     expect(engine.screen).toBe('curio');
     expect(engine.rewardOffers).toHaveLength(3);
-    expect(engine.rewardOffers.every((id) => REWARDS.find((r) => r.id === id)?.curio)).toBe(true);
+    expect(engine.rewardOffers.filter((id) => REWARDS.find((r) => r.id === id)?.curio)).toHaveLength(2);
     expect(engine.rewardOffers).not.toContain('whetstone');
   });
 });

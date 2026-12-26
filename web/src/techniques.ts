@@ -34,7 +34,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'forge', amount: 1, target: 'self' },
       { type: 'riposte' }
     ]],
-    ['Open Vein', 'Sever deals 1 more damage but leaves Bleed to run', 'Deal 3 Bleed damage to all enemies', [
+    ['Open Vein', 'Sever deals 1 more damage but does not detonate Bleed', 'Deal 3 Bleed damage to all enemies', [
       { type: 'damage', amount: 3, damageType: 'bleed' }
     ]]
   ),
@@ -75,7 +75,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'heal', amount: 1, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets', frayedBonus: 1 }
     ]],
-    ['Last Ember', 'Pyre leaves Burn to run and restores 1 Sanity to every hero', 'Deal 2 Burn damage to all enemies\nEvery hero restores 1 Sanity', [
+    ['Last Ember', 'Pyre does not detonate Burn, and restores 1 Sanity to every hero', 'Deal 2 Burn damage to all enemies\nEvery hero restores 1 Sanity', [
       { type: 'damage', amount: 2, damageType: 'burn' },
       { type: 'sanity', amount: 1, target: 'side' }
     ]]
@@ -105,7 +105,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'damage', amount: 1, damageType: 'poison' },
       { type: 'shield', amount: 1, target: 'side' }
     ]],
-    ['Bitter Bloom', 'Blight leaves Poison to run and grants 1 Thorns to every hero', 'Deal 2 Poison damage to all enemies\nEvery hero gains 1 Thorns', [
+    ['Bitter Bloom', 'Blight does not detonate Poison, and grants 1 Thorns to every hero', 'Deal 2 Poison damage to all enemies\nEvery hero gains 1 Thorns', [
       { type: 'damage', amount: 2, damageType: 'poison' },
       { type: 'thorns', amount: 1, target: 'side' }
     ]]
@@ -150,7 +150,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'shield', amount: 2, target: 'targets' },
       { type: 'haste', steps: 1, target: 'targets' }
     ]],
-    ['White Light', 'Prism leaves Bleed, Burn and Poison to run and grants 1 Forge to every hero', 'Deal 3 Holy damage to all enemies\nEvery hero gains 1 Forge', [
+    ['White Light', 'Prism does not detonate, and grants 1 Forge to every hero', 'Deal 3 Holy damage to all enemies\nEvery hero gains 1 Forge', [
       { type: 'damage', amount: 3, damageType: 'holy' },
       { type: 'forge', amount: 1, target: 'side' }
     ]]
@@ -202,21 +202,23 @@ const deals = (kind: AbilityKind, ability: string, name: string, needs: Exclude<
  * trades one strength for another. A join adds to a plan the party has begun, so each leads to another.
  */
 export const JOINS: Record<HeroId, readonly Join[]> = {
-  hero_duelist: [detonates('ultimate', 'Sever', 'Cinder Cut', 'burn'), detonates('ultimate', 'Sever', 'Lanced Wound', 'poison')],
-  hero_crimson: [deals('ultimate', 'Communion', 'Tainted Cup', 'poison', true), deals('basic', 'Siphon', 'Heavy Draught', 'stun')],
+  hero_duelist: [detonates('ultimate', 'Sever', 'Cinder Cut', 'burn'), detonates('ultimate', 'Sever', 'Lanced Wound', 'poison'), deals('basic', 'Lunge', 'Rimed Edge', 'freeze')],
+  hero_crimson: [deals('ultimate', 'Communion', 'Tainted Cup', 'poison', true), deals('basic', 'Siphon', 'Heavy Draught', 'stun'), deals('basic', 'Siphon', 'Mulled Blood', 'burn')],
   hero_bodyguard: [
     { kind: 'ultimate', name: 'Briar Wall', needs: 'thorns', detail: 'Aegis also grants every hero 1 Thorns', line: 'Every hero gains 1 Thorns', effect: { type: 'thorns', amount: 1, target: 'side' } },
-    deals('basic', 'Rebuke', 'Cold Iron', 'freeze')
+    deals('basic', 'Rebuke', 'Cold Iron', 'freeze'),
+    deals('basic', 'Rebuke', 'Branding Iron', 'burn')
   ],
-  hero_flora: [detonates('ultimate', 'Pyre', 'Blood Candle', 'bleed'), detonates('ultimate', 'Pyre', 'Bitter Smoke', 'poison')],
-  hero_melanthe: [deals('ultimate', 'Winterfall', 'Black Ice', 'stun', true), deals('basic', 'Hoarfrost', 'Frosted Nettle', 'poison')],
-  hero_ysabel: [detonates('ultimate', 'Blight', 'Red Harvest', 'bleed'), detonates('ultimate', 'Blight', 'Stubble Fire', 'burn')],
-  hero_sevra: [deals('basic', 'Pommel', 'Winter Drill', 'freeze'), deals('basic', 'Pommel', 'Open Guard', 'bleed')],
+  hero_flora: [detonates('ultimate', 'Pyre', 'Blood Candle', 'bleed'), detonates('ultimate', 'Pyre', 'Bitter Smoke', 'poison'), deals('basic', 'Tallow', 'Snuffed Wick', 'stun')],
+  hero_melanthe: [deals('ultimate', 'Winterfall', 'Black Ice', 'stun', true), deals('basic', 'Hoarfrost', 'Frosted Nettle', 'poison'), deals('basic', 'Hoarfrost', 'Ice Splinters', 'bleed')],
+  hero_ysabel: [detonates('ultimate', 'Blight', 'Red Harvest', 'bleed'), detonates('ultimate', 'Blight', 'Stubble Fire', 'burn'), deals('basic', 'Nightshade', 'Frostbitten Root', 'freeze')],
+  hero_sevra: [deals('basic', 'Pommel', 'Winter Drill', 'freeze'), deals('basic', 'Pommel', 'Open Guard', 'bleed'), deals('basic', 'Pommel', 'Banked Coals', 'burn')],
   hero_ondine: [
     { kind: 'skill', name: 'Barbed Tide', needs: 'thorns', detail: 'Waxing also grants 1 Thorns', line: 'They gain 1 Thorns', effect: { type: 'thorns', amount: 1, target: 'targets' } },
-    deals('basic', 'Crescent', 'Lantern Moon', 'burn')
+    deals('basic', 'Crescent', 'Lantern Moon', 'burn'),
+    deals('basic', 'Crescent', 'Spring Tide', 'stun')
   ],
-  hero_morrow: [deals('basic', 'Splinter', 'Smoked Glass', 'burn'), deals('basic', 'Splinter', 'Red Glass', 'bleed')]
+  hero_morrow: [deals('basic', 'Splinter', 'Smoked Glass', 'burn'), deals('basic', 'Splinter', 'Red Glass', 'bleed'), deals('ultimate', 'Prism', 'Black Prism', 'freeze', true)]
 };
 
 /** Curios that bring a status without a hero to cause it. */

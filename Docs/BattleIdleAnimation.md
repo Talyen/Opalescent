@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All nine heroes and all 22 enemies have idles. All nine heroes have a basic attack. Oriel also has Riposte. A load or decode failure leaves the affected actor on static art.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?qa&stop=battle&act=2&seed=2) or [the pale salt flat](http://127.0.0.1:5173/?qa&stop=battle&act=2&seed=1). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All nine heroes and all 22 enemies have idles. All nine heroes have a basic attack. Oriel also has Riposte. A load or decode failure leaves the affected actor on static art.
 
 ## 1. Make a key frame
 

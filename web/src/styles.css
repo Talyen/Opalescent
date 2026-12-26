@@ -2663,7 +2663,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 /* A page of the menu where something can be spent now. */
 .btn-quiet .hub-dot { inset: -3px -3px auto auto; width: 11px; height: 11px; }
 
-.result-spoils {
+:is(.result-spoils, .result-kept) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 18px;
@@ -2673,14 +2673,16 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   font-size: var(--fs-md);
   text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
 }
-.result-spoils span { display: flex; align-items: center; gap: 6px; }
+:is(.result-spoils, .result-kept) span { display: flex; align-items: center; gap: 6px; }
 /* The more a run brought home, the lower the words start, so the outcome never leaves the screen. */
 /* For testers, so it stands apart from the ways on. */
 #r-report { position: absolute; z-index: 3; top: 16px; right: max(24px, env(safe-area-inset-right) / var(--menu)); zoom: var(--menu); }
+/* What came home sits with what waits to be claimed. */
+.result-kept:has(+ .result-spoils) { margin-bottom: 10px; }
 .result-center:has(.result-opened) { bottom: 56px; }
 .result-center:has(.result-opened) > b { font-size: 96px; }
-.result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 20px; }
-.result-opened { display: flex; flex-wrap: wrap; gap: 10px 26px; max-width: 820px; margin: 0 0 28px; padding: 0; list-style: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
+.result-center:has(.result-opened) :is(.result-spoils, .result-kept, .result-opened) { margin-bottom: 20px; }
+.result-opened { display: flex; flex-wrap: wrap; gap: 10px 26px; max-width: 1120px; margin: 0 0 28px; padding: 0; list-style: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
 .result-opened li { display: flex; align-items: center; gap: 12px; }
 .result-opened img { width: 66px; height: 88px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
 .result-opened small { display: block; font: italic var(--fs-body)/1.2 var(--serif); color: var(--text); }
@@ -2688,7 +2690,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 /* Still to open: the same picture, waiting in the dark. */
 .result-opened .ahead img { filter: grayscale(1) brightness(.6); }
 
-.result-spoils strong {
+:is(.result-spoils, .result-kept) strong {
   color: var(--gold-pale);
   font-weight: 600;
 }
@@ -3456,7 +3458,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .result-path:has(.result-fell) { display: flex; align-items: center; gap: 22px; }
   .result-path > .result-fell { margin: 0; }
   .result-fell + span { display: none; }
-  .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 12px; }
+  .result-center:has(.result-opened) :is(.result-spoils, .result-kept, .result-opened) { margin-bottom: 12px; }
   /* One line to swipe along, so a run that opens a great deal still leaves room for its outcome. */
   .result-opened { gap: 18px; flex-wrap: nowrap; max-width: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / var(--ui) - 84px); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, black var(--before), black calc(100% - var(--after)), transparent); }
   .result-opened li { flex: none; }

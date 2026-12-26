@@ -53,7 +53,9 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     if (!u) return;
     profileId = id;
     const st = statuses(u);
-    const habit = u.targeting && HABIT[u.targeting];
+    // Guarded enemies strike anyone when Rook is not there to draw them.
+    const drawn = u.targeting !== 'guarded' || engine.heroes.some((h) => h.id === 'hero_bodyguard' && h.currentHP > 0);
+    const habit = u.targeting && drawn && HABIT[u.targeting];
     // Only turns already taken, latest first. What comes next is never here.
     const past = u.isHero ? [] : engine.pastMoves.filter((move) => move.foe === id).slice(-PAST_TURNS).reverse();
 

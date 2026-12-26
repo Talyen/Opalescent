@@ -11,7 +11,7 @@ import { featuredHero } from './banners';
 import { type HeroId, MAIN_HERO, ROSTER, STARTER_ROSTER, SUMMONABLE } from './content';
 import { type Look, readLook } from './look';
 import { BURDENS, DEEPS, readDeeps, readWeights } from './deeps';
-import { CHEST_ITEMS, CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
+import { CHEST_ITEMS, CHEST_OPALS, SPOIL_ITEMS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import { playedMinutes } from './runReport';
@@ -314,6 +314,8 @@ export interface PullResult {
 
 export interface RunSpoilsSummary {
   outcome: 'victory' | 'defeat' | 'retreat';
+  /** Tomes, Ingots and Crests its act bosses left, of each, already paid. */
+  spoils: number;
   /** Rewards this run left to claim on Goals. */
   claims: Claim[];
   chests: number[];
@@ -790,6 +792,12 @@ export function averageHeroRate(): number {
 /** Tomes, Ingots and Crests in an act boss's weekly chest, the same of each. */
 export const chestItems = (act: number) => ({ tomes: CHEST_ITEMS[act - 1], ingots: CHEST_ITEMS[act - 1], crests: CHEST_ITEMS[act - 1] });
 
+/** What the act bosses beaten so far have left, of each of Tomes, Ingots and Crests, and what a defeat would leave of it. */
+export function bossSpoils({ daily, stats }: Pick<CombatEngine, 'daily' | 'stats'>) {
+  const held = daily ? 0 : stats.bossesDefeated.reduce((sum, act) => sum + SPOIL_ITEMS[act - 1], 0);
+  return { held, ifLost: held / 2 };
+}
+
 /** Today's Road and the Ember Roads open with the first act boss, when a player knows how an act goes. */
 export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
 /** Paid once a day, for the first win. */
@@ -800,7 +808,7 @@ const BURDEN_AFTER = 2;
 /** It stops once its road is open. */
 export const openWays = (save: SaveState): Ways => ({ burden: save.clearedActs.includes(BURDEN_AFTER), deeps: [...save.deepsOpen] });
 
-/** Banks a finished run. Goals, boss chests and achievements wait to be claimed, and only a boss beaten this week for the first time pays Tomes, Ingots and Crests. */
+/** Banks a finished run. What act bosses left is paid at once, and half as much after a defeat. Goals, weekly chests and achievements wait to be claimed and never shrink. */
 export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng = Math.random, now = new Date()): RunSpoilsSummary {
   const outcome: RunSpoilsSummary['outcome'] =
     engine.screen === 'victory' ? 'victory' : engine.screen === 'retreat' ? 'retreat' : 'defeat';
@@ -853,6 +861,12 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     save.ownedCharms.push(charmFound);
   }
 
+  const { held, ifLost } = bossSpoils(engine);
+  const spoils = outcome === 'defeat' ? ifLost : held;
+  save.tomes += spoils;
+  save.ingots += spoils;
+  save.crests += spoils;
+
   save.runsCompleted += 1;
   for (const [pair, bosses] of Object.entries(engine.stats.bonds ?? {})) save.bonds[pair] = (save.bonds[pair] ?? 0) + bosses;
   const party = engine.heroes.map((h) => h.id as HeroId);
@@ -871,5 +885,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
   syncClaims(save);
   const claims = save.claims.ready.filter((c) => !waiting.includes(c));
-  return { outcome, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  return { outcome, spoils, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }

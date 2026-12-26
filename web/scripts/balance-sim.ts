@@ -1,10 +1,10 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden] [--weights sword|lantern|both]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--lean elite|event|battle] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden] [--weights sword|lantern|both]
 //        npm run sim -- --roads [--runs 200] [--policy …] [--upgrades …] for the Ember Roads
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
 import { BURDENS, DEEPS, readDeeps, readWeights } from '../src/deeps';
-import { type CampChoice, type PolicyName, simulateRoads, simulateRun, summarize, type Upgrades } from '../src/sim';
+import { type CampChoice, type PolicyName, simulateRoads, ROUTE_LEANS, type RouteLean, simulateRun, summarize, type Upgrades } from '../src/sim';
 import type { DeepId } from '../src/types';
 
 // One process at low priority, so a long benchmark leaves the machine usable.
@@ -16,6 +16,7 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '1' },
     policy: { type: 'string', default: 'greedy' },
     choice: { type: 'string' },
+    lean: { type: 'string' },
     leader: { type: 'string', default: ROSTER[0] },
     all: { type: 'boolean', default: false },
     upgrades: { type: 'string', default: 'none' },
@@ -44,6 +45,7 @@ if (!UPGRADES.includes(values.upgrades as Upgrades)) fail(`--upgrades must be ${
 if (values.choice !== undefined && !CHOICES.includes(values.choice as CampChoice)) {
   fail(`--choice must be ${CHOICES.join(' or ')}, not "${values.choice}".`);
 }
+if (values.lean !== undefined && !(values.lean in ROUTE_LEANS)) fail(`--lean must be ${Object.keys(ROUTE_LEANS).join(', ')}, not "${values.lean}".`);
 if (!values.all && !ROSTER.includes(values.leader as HeroId)) {
   fail(`--leader must be ${ROSTER.join(', ')}, not "${values.leader}".`);
 }
@@ -66,7 +68,7 @@ const rows = [];
 for (const leader of leaders) {
   for (const campChoice of choices) {
     const results = [];
-    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades, deeps, weights, burden: values.burden }));
+    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, lean: values.lean as RouteLean | undefined, upgrades, deeps, weights, burden: values.burden }));
     const s = summarize(campChoice, results);
     rows.push({
       ...(values.all ? { leader: leader.replace('hero_', '') } : {}),
@@ -89,5 +91,5 @@ for (const leader of leaders) {
     });
   }
 }
-console.log(`policy=${policy} upgrades=${upgrades} leaders=${leaders.length} seeds ${firstSeed}..${firstSeed + runs - 1}`);
+console.log(`policy=${policy} upgrades=${upgrades}${values.lean ? ` lean=${values.lean}` : ''} leaders=${leaders.length} seeds ${firstSeed}..${firstSeed + runs - 1}`);
 console.table(rows);

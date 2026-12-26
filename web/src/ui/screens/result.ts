@@ -103,6 +103,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     opened.push(found(`${next.how}${of > 1 ? `, ${done} of ${of}` : ''}`, name, picture, true));
   }
   const openedHtml = spoils && opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '';
+  // What the bosses left came home with the party, or half of it did.
+  const kept = spoils?.spoils ?? 0;
+  const keptHtml = kept ? `<div class="result-kept">${(['tomes', 'ingots', 'crests'] as const).map((key) => earned(key, kept)).join('')}${win || left ? '' : '<span class="spent">half was lost in defeat</span>'}</div>` : '';
   const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}<span class="spent">to claim on Missions</span></div>` : '';
 
   const { battlesWon } = engine.stats;
@@ -123,7 +126,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}${fell ? `<span class="result-fell">${highlightKeywords(fell)}</span>` : ''}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      <div class="result-held">${partyHtml(engine, save)}${carried}</div>
+      <div class="result-held">${partyHtml(engine, save, kept)}${carried}</div>
+      ${keptHtml}
       ${spoilsHtml}
       ${openedHtml}
       <div class="actions">

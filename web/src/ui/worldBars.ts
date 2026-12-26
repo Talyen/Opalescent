@@ -82,7 +82,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         p && (p.predictedDamage || p.predictedHeal || p.selfCost || targets.has(id))
       );
       const isAnimated = flash.has(id);
-      const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
+      // A hurt hero is the player's to mend, so any wound shows. An enemy shows once it is close to falling.
+      const isInjured = u.isHero ? u.currentHP < u.maxHP : u.currentHP / Math.max(1, u.maxHP) < 0.5;
       // A boss is the measure of its fight, so its bar never leaves.
       const showBar = u.isBoss || isPreviewed || isAnimated || isInjured || peeked === id || surveying || settings.healthBars;
       const unitStatuses = statuses(u);

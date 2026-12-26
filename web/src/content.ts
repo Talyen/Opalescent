@@ -22,6 +22,15 @@ export const LANDSCAPE_LIGHTS: Record<string, LandscapeLight> = {
 export const LANDSCAPES = Object.keys(LANDSCAPE_LIGHTS);
 /** Where the battles of a run can fall. */
 export const BATTLE_BACKGROUNDS = LANDSCAPES.filter((path) => path !== STACKS);
+const bg = (name: string) => `assets/bg/bg_${name}.webp`;
+/** Each act has its own country: the lived-in lowlands, Gallows Wood and its grave-salt, then the high road of the Procession. */
+export const ACT_LANDSCAPES: readonly (readonly string[])[] = [
+  [bg('saffron_downs'), bg('widows_haven'), bg('glass_kilns')],
+  [bg('last_orchard'), bg('drowned_kings')],
+  [bg('moonwake_pass'), bg('hollow_choir')]
+];
+/** The burning gate where every known road ends. No other battle of a run is fought here. */
+export const FINAL_LANDSCAPE = bg('ash_toll');
 
 export const emptyStatus = (): CombatantStatus => ({
   armor: 0, forge: 0, thorns: 0, burn: 0, poison: 0, bleed: 0,
@@ -776,7 +785,7 @@ export function makeHero(id: HeroId, slotIndex: number): Combatant {
 }
 
 export const HABIT: Record<EnemyTargeting, string> = {
-  guarded: '',
+  guarded: 'Often strikes Rook',
   weakest: 'Hunts the hero with the least Health',
   frayed: 'Hunts the hero with the least Sanity'
 };
@@ -847,7 +856,7 @@ export function makeEnemy(key: EnemyKey, slotIndex: number): Combatant {
   };
 }
 
-const strengthen = (enemies: Combatant[], bonus: number) => {
+export const strengthen = (enemies: Combatant[], bonus: number) => {
   for (const e of enemies) {
     e.maxHP += bonus;
     e.currentHP = e.maxHP;
