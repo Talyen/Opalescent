@@ -243,8 +243,7 @@ export const ACT_ROADS: readonly Readonly<Record<'elite' | 'event' | 'camp', num
 const LEADER_ROADS: Partial<Record<HeroId, readonly [RouteKind, RouteKind]>> = {
   hero_flora: ['event', 'elite'],
   hero_bodyguard: ['camp', 'elite'],
-  hero_crimson: ['event', 'elite'],
-  hero_sevra: ['elite', 'event']
+  hero_crimson: ['event', 'elite']
 };
 /** How long an act boss's arrival banner holds before the first turn. */
 export const BOSS_ARRIVAL_MS = 1550;
@@ -1808,9 +1807,10 @@ export class CombatEngine {
       plan = Array.from({ length: forks }, (_, i) => [order[i], 'battle']);
       if (fits(plan)) break;
     }
-    // Morrow's roads hold one battle fewer: a Camp or event stands against an Elite instead.
-    const quiet = plan.find((fork) => fork.includes('camp') || fork.includes('event'));
-    if (quiet && this.leaderId === 'hero_morrow') quiet[1] = 'elite';
+    // Morrow meets one battle fewer and Sevra one Elite more: it takes a battle's place beside a quiet stop, so neither loses the rest.
+    const quiet = this.leaderId === 'hero_morrow' ? plan.find((fork) => fork.includes('camp') || fork.includes('event'))
+      : this.leaderId === 'hero_sevra' ? plan.find((fork) => fork.includes('event')) : undefined;
+    if (quiet) quiet[1] = 'elite';
     // Fixed order keeps each road in the same place on every fork.
     return plan.map(inRouteOrder);
   }

@@ -79,7 +79,7 @@ A new player's runs draw from 8 curios and 13 events. Playing opens the rest for
 | Carry the Witness’s Lantern from the Drowned Kings past the final boss | [The Hollow Choir](#burdens-and-deeper-roads) |
 
 - **The first finished run always opens something,** won or lost. A run counts once it has won a battle.
-- Opened things widen what a run can offer. They never make it easier or harder: new and complete pools should win within 3 points of each other. When one drifts, measure each opening alone. The Reliquary once lifted wins from 47% to 64% by itself.
+- Opened things widen what a run can offer. They never make it easier or harder: new and complete pools should win within 3 points of each other. They last measured 4 apart, 52% to 48%, so a new opening should not add power. When one drifts, measure each opening alone. The Reliquary once lifted wins from 47% to 64% by itself.
 - Keep at least 8 curios open from the start, so a full party of curios still leaves three to choose from. Keep an event a healthy party can take.
 - A result shows what the run opened with its painting. If it opened nothing, one line names the nearest thing left and how far along it is. Collections shows every one.
 - What is closed is fixed as a run sets out, so a resumed run draws what it would have. Anything already met stays open.
@@ -147,7 +147,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, beside a [join](CombatDesignPrinciples.md#1c-the-run) for another hero. Levels and Ranks make the choice permanent and let a run start with it.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 47% wins to about 90% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **Everything bought together moves the scripted player from about 47% wins to about 80% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 add only a little of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
 - **Levels 6 and 7 are honors, never power.** They cost 40 and 80 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 

@@ -2013,6 +2013,8 @@ describe('leader traits', () => {
     };
     const battles = (id: HeroId) => at(id).roads.flat().filter((kind) => kind === 'battle').length;
     expect(battles('hero_morrow')).toBe(battles('hero_duelist') - 1);
+    // Sevra's extra Elite stands against the act's event, never in its place.
+    expect(at('hero_sevra').roads).toContainEqual(['elite', 'event']);
     const saved = readRun(JSON.parse(JSON.stringify(at('hero_duelist').checkpoint)))!;
     const engine = new CombatEngine();
     engine.resumeRun({ ...saved, roads: Array.from({ length: 4 }, () => ['camp', 'battle', 'event', 'elite'] as RouteKind[]) });
