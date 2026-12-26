@@ -1,7 +1,11 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { heroArt, MAIN_HERO, makeActBoss, makeAllHeroes, makeEnemy, makeEncounter, makeHero, painting } from './content';
+import { AUDIO_FILES } from './audio';
+import {
+  BATTLE_BACKGROUNDS, heroArt, LANDSCAPES, MAIN_HERO, makeActBoss, makeAllHeroes,
+  makeEnemy, makeEncounter, makeHero, painting, ROSTER, small, STACKS, SUMMONABLE, weaponArt
+} from './content';
 import basics from './basicMotion.json';
 import duelist from './duelistMotion.json';
 import enemyIdles from './enemyMotion.json';
@@ -12,12 +16,15 @@ import { battleArt, heroMeasurements } from './heroScale';
 import { dress, LOOKS, morrowArt, setLook } from './look';
 import { motionClips } from './motion';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
-import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, REWARDS } from './rewards';
+import { CHARMS, charmArt, WEAPON_PASSIVES } from './progression';
+import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, familyOf, RESONANCES, REWARDS } from './rewards';
+import { TECHNIQUES } from './techniques';
 import { closeupOf } from './ui/closeup';
 import { abilityText, statuses } from './ui/combatantInfo';
 import { PLACES } from './discoveries';
+import { GLOSSARY } from './ui/guide';
 import { itemArt, offerArt, roadArt } from './ui/screens/event';
-import { KEYWORDS } from './keywords';
+import { extractKeywordIds, KEYWORDS } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
 
@@ -26,9 +33,15 @@ const shippedAssets = new Set(
   Object.keys(import.meta.glob('../public/assets/**/*.{png,jpg,webp}')).map((k) => k.replace('../public/', ''))
 );
 const sources = import.meta.glob<string>(['./**/*.ts', './*.css', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
-// Vitest stubs CSS modules (even ?raw) as empty, so read the stylesheet from disk.
-const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
-sources['./styles.css'] = css;
+const testSources = import.meta.glob<string>(['./**/*.test.ts', '../e2e/**/*.ts'], { query: '?raw', import: 'default', eager: true });
+// Vitest stubs CSS modules (even ?raw) as empty, so read all stylesheets from disk.
+const stylesheets: Record<string, string> = {};
+for (const file of ['styles.css', 'scenes.css', 'choices.css', 'collections.css']) {
+  const text = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+  stylesheets[file] = text;
+  sources[`./${file}`] = text;
+}
+const css = stylesheets['styles.css'];
 const heroes = makeAllHeroes();
 const enemies = (Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0));
 const roster: Combatant[] = [...heroes, ...enemies];
@@ -172,6 +185,15 @@ describe('roster content', () => {
       expect(a.targetScope.endsWith('Enemy') || a.targetScope === 'allEnemies', a.id).toBe(hitsFoes);
     }
   });
+
+  it('gives each Act I pack a distinct minion, keeps Morrow out of summons, and assigns every curio to a family', () => {
+    const vigilMinions = PACKS.vigil.map(([, follower]) => follower);
+    expect(new Set(vigilMinions).size).toBe(vigilMinions.length);
+    expect(SUMMONABLE).not.toContain(MAIN_HERO);
+    for (const curio of [...REWARDS.flatMap((r) => (r.curio ? [r.curio] : [])), ...Object.values(EVENT_CURIOS)]) {
+      expect(familyOf(curio.id), curio.id).toBeTruthy();
+    }
+  });
 });
 
 describe('assets', () => {
@@ -296,23 +318,66 @@ describe('assets', () => {
   it('gives every hero card art', () => {
     for (const a of heroes.flatMap((h) => h.abilities)) expect(a.cardArt, a.id).not.toBe('');
   });
+
+  it('ships every Resolve, weapon, charm, landscape and sound asset (with card thumbnails)', () => {
+    const cards = [
+      ...VIRTUES.map((v) => `assets/cards/resolve_${v.id}.webp`),
+      ...AFFLICTIONS.map((a) => `assets/cards/resolve_${a.id}.webp`),
+      ...ROSTER.map(weaponArt),
+      ...CHARMS.map(charmArt)
+    ];
+    for (const p of cards) {
+      expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
+      expect(shippedAssets.has(small(p)), `missing public/${small(p)}`).toBe(true);
+    }
+    for (const bg of LANDSCAPES) expect(shippedAssets.has(bg), `missing public/${bg}`).toBe(true);
+    expect(BATTLE_BACKGROUNDS).not.toContain(STACKS);
+    for (const [cue, rel] of Object.entries(AUDIO_FILES)) {
+      expect(existsSync(`public/${rel}`), `missing audio for ${cue}: public/${rel}`).toBe(true);
+    }
+  });
 });
 
 describe('copy rules', () => {
+  const mechanicalCopy: [string, string][] = [
+    ...roster.flatMap((unit) => unit.abilities.map((a) => [a.id, a.description] as [string, string])),
+    ...heroes.flatMap((h) => (h.leaderTrait ? [[`${h.id}:leader`, h.leaderTrait.description] as [string, string]] : [])),
+    ...Object.values(TECHNIQUES).flat().map((t) => [t.name, t.description] as [string, string]),
+    ...REWARDS.map((r) => [r.id, r.detail] as [string, string]),
+    ...Object.values(EVENT_CURIOS).map((c) => [c.id, c.description] as [string, string]),
+    ...RESONANCES.map((r) => [r.id, r.description] as [string, string]),
+    ...CHARMS.map((c) => [c.id, c.detail] as [string, string]),
+    ...Object.entries(WEAPON_PASSIVES).map(([k, v]) => [k, v.detail] as [string, string]),
+    ...VIRTUES.map((v) => [v.id, v.desc] as [string, string]),
+    ...AFFLICTIONS.map((a) => [a.id, a.desc] as [string, string])
+  ];
+
   it('keeps tooltip effects on separate lines without periods', () => {
     const descriptions = [
-      ...roster.flatMap(unit => unit.abilities.map(ability => ability.description)),
-      ...heroes.flatMap(h => h.leaderTrait ? [h.leaderTrait.description] : []),
+      ...mechanicalCopy.map(([, text]) => text),
       ...Object.values(KEYWORDS).map(keyword => keyword.description),
-      ...VIRTUES.map(virtue => virtue.desc),
-      ...AFFLICTIONS.map(affliction => affliction.desc),
-      ...REWARDS.map(reward => reward.detail),
       CROWN_DESCRIPTION,
       ...statuses({ ...heroes[0], riposte: true, shield: 2, sanity: 3 }).map(status => status.desc)
     ];
     for (const text of descriptions) {
       expect(text, text).not.toContain('.');
       for (const line of text.split('\n')) expect(line.trim(), text).not.toBe('');
+    }
+  });
+
+  it('lists every live keyword used in mechanical copy in the Keywords glossary', () => {
+    const glossary = new Set(GLOSSARY);
+    for (const [id, text] of mechanicalCopy) {
+      for (const kw of extractKeywordIds(text)) {
+        expect(glossary.has(kw), `keyword "${kw}" used in ${id} is missing from GLOSSARY in ui/guide.ts`).toBe(true);
+      }
+    }
+  });
+
+  it('avoids retired keywords and "relic" terminology in mechanical copy', () => {
+    for (const [id, text] of mechanicalCopy) {
+      expect(text, id).not.toMatch(/\b(Strike|Foes?|All(y|ies)|Guard|Marked?|Crit|Execute|Ward|Lifesteal|Composure)\b/);
+      expect(text, id).not.toMatch(/\brelics?\b/i);
     }
   });
 
@@ -323,7 +388,7 @@ describe('copy rules', () => {
 
   it('uses no middle dots in source copy', () => {
     expect(Object.keys(sources)).toContain('./main.ts');
-    for (const [file, text] of Object.entries(sources)) expect(text.includes('·'), file).toBe(false);
+    for (const [file, text] of Object.entries(sources)) expect(text.includes('\u00b7'), file).toBe(false);
   });
 
   it('uses no em dashes in source copy', () => {
@@ -338,9 +403,59 @@ describe('palette', () => {
     }
   });
 
-  it('keeps raw colors out of rules: only palette tokens, black shadows and keyword vars', () => {
-    const rules = css.slice(css.indexOf('/* Motion & Scale */'));
-    expect(rules.match(/#[0-9a-fA-F]{6}\b/g) ?? []).toEqual([]);
-    expect((rules.match(/rgba\([^)]*\)/g) ?? []).filter((c: string) => !c.startsWith('rgba(0, 0, 0,'))).toEqual([]);
+  it('keeps raw colors out of rules across all stylesheets: only palette tokens, black/white lights and keyword vars', () => {
+    for (const [file, text] of Object.entries(stylesheets)) {
+      const rules = file === 'styles.css' ? text.slice(text.indexOf('/* Motion & Scale */')) : text;
+      expect((rules.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).filter((c) => !/^#000[0-9a-fA-F]?$/.test(c)), file).toEqual([]);
+      expect((rules.match(/rgba\([^)]*\)/g) ?? []).filter((c) => !c.startsWith('rgba(0, 0, 0,')), file).toEqual([]);
+      expect((rules.match(/rgb\([^)]*\)/g) ?? []).filter((c) => !/^rgb\((0 0 0|255 255 255)\b/.test(c)), file).toEqual([]);
+      expect(rules.match(/hsla?\([^)]*\)/g) ?? [], file).toEqual([]);
+    }
+  });
+});
+
+describe('architecture invariants', () => {
+  const HEADLESS_MODULES = [
+    './engine.ts', './keywordRules.ts', './autoplay.ts', './sim.ts', './deeps.ts',
+    './daily.ts', './sanctum.ts', './stories.ts', './enemies.ts', './rewards.ts',
+    './afflictions.ts', './techniques.ts'
+  ];
+  const DETERMINISTIC_MODULES = [
+    ...HEADLESS_MODULES, './banners.ts', './content.ts', './voices.ts', './synergies.ts',
+    './bonds.ts', './goals.ts', './claims.ts', './achievements.ts', './embers.ts',
+    './emberRoads.ts', './trial.ts', './runSave.ts', './lessons.ts'
+  ];
+
+  it('reads reduced motion only through settings.ts, never direct matchMedia', () => {
+    for (const [file, text] of Object.entries(sources)) {
+      if (file === './settings.ts' || file.endsWith('.css')) continue;
+      expect(text, file).not.toMatch(/matchMedia\([^)]*prefers-reduced-motion/);
+    }
+  });
+
+  it('keeps gameplay and simulation modules deterministic (no direct Math.random() calls)', () => {
+    for (const file of DETERMINISTIC_MODULES) {
+      const text = sources[file];
+      expect(text, `missing ${file}`).toBeTruthy();
+      // engine.ts defaults its injected rng option to Math.random when callers omit it.
+      const stripped = file === './engine.ts' ? text.replace('options.rng ?? (() => Math.random())', '') : text;
+      expect(stripped, file).not.toMatch(/Math\.random\s*\(/);
+    }
+  });
+
+  it('keeps engine and core rules independent of Pixi and the DOM', () => {
+    for (const file of HEADLESS_MODULES) {
+      const text = sources[file];
+      expect(text, `missing ${file}`).toBeTruthy();
+      expect(text, file).not.toMatch(/from\s+['"]pixi\.js['"]/);
+      expect(text, file).not.toMatch(/from\s+['"]\.\/ui\//);
+      expect(text, file).not.toMatch(/\b(document|window)\./);
+    }
+  });
+
+  it('never reads RawAssets from app code or tests (CI does not fetch RawAssets)', () => {
+    for (const [file, text] of [...Object.entries(sources), ...Object.entries(testSources)]) {
+      expect(text, file).not.toContain('RawAssets');
+    }
   });
 });

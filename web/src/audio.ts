@@ -32,7 +32,7 @@ const ONE_PRESS = 0.045;
 
 // Recorded effects from the shared sound library, cut and leveled by Scripts/sound_library.py.
 // Missing entries and failed file decodes fall back to a synthesized sound.
-const files: Partial<Record<Cue, string>> = {
+export const AUDIO_FILES: Partial<Record<Cue, string>> = {
   tab: 'audio/tab.mp3',
   toggle: 'audio/toggle.mp3',
   depart: 'audio/depart.mp3',
@@ -72,7 +72,7 @@ const files: Partial<Record<Cue, string>> = {
 };
 
 async function prepareCue(ctx: AudioContext, cue: Cue) {
-  const path = files[cue];
+  const path = AUDIO_FILES[cue];
   if (path) {
     try {
       const response = await fetch(path);

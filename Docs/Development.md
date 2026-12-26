@@ -16,7 +16,7 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm run desktop` | Builds the game and plays that build in its own window |
 | `npm run perf` | Measures frame rate and late frames in the desktop window, out of sight. See [Performance](#performance) |
 | `npm run sim` | Runs the headless balance simulator (`scripts/balance-sim.ts`). See [Balance changes](#balance-changes) |
-| `npm run lint` | Biome lint (warnings fail) plus the repo-wide em-dash check (`scripts/check-no-emdash.mjs`) |
+| `npm run lint` | Biome lint (warnings fail) plus the repo-wide banned-punctuation check for em-dashes and middle dots (`scripts/check-no-emdash.mjs`) |
 | `npm run lint:fix` | Apply safe Biome fixes. Formatting is off, so match nearby code. |
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
 | `npm run e2e` | Builds the app, then runs Playwright tests in installed Google Chrome against that build on port 4317. Runs alongside `npm run dev`. |
@@ -58,7 +58,7 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 - `runSave.ts` defines the saved run. The engine publishes a `checkpoint` at each stop and after each choice, and `resumeRun` restores it with its random streams at the same position. New run state must join the snapshot or a resumed run will differ. Raise `RUN_VERSION` when an old snapshot can no longer be read. `runReport.ts` writes the text behind Copy Report from notes the engine keeps on each stop. `goals.ts` owns daily and weekly Opals. Pass `now` in tests instead of reading the clock.
 - `autoplay.ts` chooses an ability and target from visible previews. [Auto Battle](CombatDesignPrinciples.md#auto-battle) and the simulator's `tactical` policy share it, so a change to it needs a [balance check](#balance-changes).
 - `lessons.ts` decides which [first-run lesson](CombatDesignPrinciples.md#first-run-lessons) applies and `ui/lessonLine.ts` shows it. Clear `lessons` in the save to see them again. Debug addresses never teach.
-- Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability descriptions and referenced art paths.
+- Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability and curio copy, `GLOSSARY` coverage, referenced art and sound paths, stylesheet palette tokens, and architecture invariants (headless engine, deterministic gameplay, `reducedMotion()` usage and no `RawAssets` reads).
 
 ### Progression, modes and meta
 

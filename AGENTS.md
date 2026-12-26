@@ -6,8 +6,8 @@ Opalescent is a turn-based dark-fantasy game. The playable project lives in `web
 
 - **Never reveal enemy intent.** Do not show or hint at a chosen move, target or incoming damage before the enemy acts, including through curios, abilities, statuses, tooltips, QA tools or Profile. Keep enemy decisions private to the engine. See [combat design](Docs/CombatDesignPrinciples.md#1-never-reveal-enemy-intent).
 - **Interface design.** Show what matters for the current decision. Prefer cues in the world, reveal precise details on demand and make consequences clear before commitment. Before adding a label, meter or panel, check whether an existing cue can answer the question better.
-- **No em-dashes or middle dots.** Never use em-dashes (`U+2014`) or middle dots (`·`) anywhere in code, comments, UI copy or docs (`npm run lint` checks em-dashes repo-wide; `content.test.ts` checks both in `web/src/`).
-- **Determinism and tokens.** Use injected `rng` streams instead of `Math.random()` in gameplay code. Read reduced motion through `reducedMotion()` in `settings.ts`, never `matchMedia`. Use palette tokens from `palette.ts` and `styles.css`, never raw CSS colors (`content.test.ts` checks this).
+- **No em-dashes or middle dots.** Never use em-dashes (`U+2014`) or middle dots (`U+00B7`) anywhere in code, comments, UI copy or docs (`npm run lint` checks both repo-wide).
+- **Determinism and tokens.** Use injected `rng` streams instead of `Math.random()` in gameplay code. Read reduced motion through `reducedMotion()` in `settings.ts`, never `matchMedia`. Use palette tokens from `palette.ts` and `styles.css`, never raw CSS colors (`content.test.ts` checks all three).
 
 ## Before editing
 

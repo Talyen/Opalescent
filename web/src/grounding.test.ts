@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LANDSCAPE_LIGHTS, makeEnemy, makeStartingParty } from './content';
+import { LANDSCAPE_LIGHTS, makeAllHeroes, makeEnemy } from './content';
 import { ENEMIES, type EnemyKey } from './enemies';
 import { castProfile, contactPoints, FOOTING, projectShadow } from './grounding';
 
 describe('ground contact', () => {
   it('covers each grounded combatant with ordered, distinct contacts', () => {
     const encounters = (Object.keys(ENEMIES) as EnemyKey[]).map(key => makeEnemy(key, 0));
-    for (const unit of [...makeStartingParty(), ...encounters]) {
+    for (const unit of [...makeAllHeroes(), ...encounters]) {
       expect(FOOTING, unit.id).toHaveProperty([unit.spritePath]);
       const { contacts, hoverHeight } = FOOTING[unit.spritePath];
       if (hoverHeight && !contacts.length) continue;
