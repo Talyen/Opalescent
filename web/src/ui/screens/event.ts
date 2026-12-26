@@ -756,8 +756,6 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelector<HTMLElement>('.shrine')!.dataset.at = String(index);
     host.querySelector<HTMLElement>('.shrine-cap')!.style.setProperty('--slot', String(slotOf(index, offers.length)));
     detail.innerHTML = offerDetail(offer);
-    // The road past this choice: taking the act's one Camp closes the others, so the path answers to what is chosen.
-    if (event === ROUTE) host.querySelector('.path-marks')?.replaceWith(htmlToElement(pathMarks(engine, undefined, engine.routesAhead[offer.id as RouteKind])));
     if (gathered) {
       host.querySelector('.leader-figure')!.innerHTML = heroFigure(offer.art, offer.title);
       host.querySelectorAll('.offer')[index]?.scrollIntoView({ block: 'nearest' });
@@ -889,7 +887,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, chosen ? [] : offers)}
       <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${crammed ? 'five' : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}${shared.length ? `<div class="event-shared">${formatLines(shared.join('\n'))}</div>` : ''}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine, undefined, engine.roads.slice(engine.forksTaken + 1))}</div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}${shared.length ? `<div class="event-shared">${formatLines(shared.join('\n'))}</div>` : ''}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result

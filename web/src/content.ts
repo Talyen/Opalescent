@@ -275,7 +275,7 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'last_vigil',
       name: 'Guiding Flame',
-      description: 'Forks: More Events and Camps\nBattle Start: All enemies take 2 Burn'
+      description: 'Forks: More Events\nBattle Start: All enemies take 2 Burn'
     },
     ultTrigger: 'Burn ticks, once a round: Charge 1 turn',
     synergyHook: 'Another hero Burns or Detonates, once a round: Least steady hero restores 1 Sanity',

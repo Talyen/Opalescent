@@ -226,16 +226,26 @@ export function actStopCount(act: number): number {
   return (act === 1 ? 1 : 0) + ACTS[act - 1].forks + 1 + (act < FINAL_ACT ? 1 : 0);
 }
 
-/** Stop kinds a fork can offer, with their draw weights. */
+/** Stop kinds a fork can offer. */
 export type RouteKind = 'battle' | 'elite' | 'event' | 'camp';
-const ROUTE_WEIGHTS: Readonly<Record<RouteKind, number>> = { battle: 3, elite: 1.5, event: 2, camp: 1 };
-const inRouteOrder = (kinds: readonly RouteKind[]) => (Object.keys(ROUTE_WEIGHTS) as RouteKind[]).filter((k) => kinds.includes(k));
+const inRouteOrder = (kinds: readonly RouteKind[]) => (['battle', 'elite', 'event', 'camp'] as const).filter((k) => kinds.includes(k));
 /** Forks offer this many roads. */
 const ROUTE_CHOICES = 2;
 /** Events in the order the stream draws them. */
 const EVENTS: readonly EventId[] = ['reliquary', 'font', 'hearth', 'bell', 'altar', 'cairn'];
-/** Elite roads an act offers. One more stands beside a battle when nothing else is left, so a fork is always a choice. */
-export const ELITES_PER_ACT = [1, 2, 1];
+/** What each act's roads hold besides battles: one for each fork. */
+export const ACT_ROADS: readonly Readonly<Record<'elite' | 'event' | 'camp', number>>[] = [
+  { elite: 2, event: 1, camp: 1 },
+  { elite: 3, event: 1, camp: 1 },
+  { elite: 3, event: 1, camp: 2 }
+];
+/** The road a leader's trait adds to every act, and the one it takes the place of. */
+const LEADER_ROADS: Partial<Record<HeroId, readonly [RouteKind, RouteKind]>> = {
+  hero_flora: ['event', 'elite'],
+  hero_bodyguard: ['camp', 'elite'],
+  hero_crimson: ['event', 'elite'],
+  hero_sevra: ['elite', 'event']
+};
 /** How long an act boss's arrival banner holds before the first turn. */
 export const BOSS_ARRIVAL_MS = 1550;
 /** Health taken from the opening skirmish's lone minion, so the leader is not mauled before the first recruit. */
@@ -489,10 +499,8 @@ export class CombatEngine {
   heroOffers: HeroId[] = [];
   /** Roads offered at a fork. */
   routeOffers: RouteKind[] = [];
-  /** Every later fork of the act as it would stand after each road on offer. A Camp or Elite taken closes the others past its limit. */
-  routesAhead: Partial<Record<RouteKind, RouteKind[][]>> = {};
-  /** The act's forks, drawn as it begins: each kind of stop in the order that fork would offer it. A fork already met keeps what it offered. */
-  private roads: RouteKind[][] = [];
+  /** The act's forks, laid out as it begins. No choice changes what lies further on, so a party can plan its whole road. */
+  roads: RouteKind[][] = [];
   /** The event at the current event stop. */
   eventId: EventId = 'reliquary';
   /** Saint's Knucklebone: whether it has spared a hero this battle. */
@@ -1310,7 +1318,8 @@ export class CombatEngine {
     this.path = saved.path;
     this.forksTaken = saved.forksTaken;
     this.visited = new Set(saved.visited);
-    this.roads = saved.roads ?? [];
+    // A run saved before roads were fixed kept every kind of stop in order. The first two still make a fork.
+    this.roads = (saved.roads ?? []).map((fork) => inRouteOrder(fork.slice(0, ROUTE_CHOICES)));
     this.packsMet = saved.packsMet;
     this.curios = saved.curios.map(currentCurio);
     this.reach = saved.reach;
@@ -1368,7 +1377,6 @@ export class CombatEngine {
     this.rewardOffers = [];
     this.heroOffers = [];
     this.routeOffers = [];
-    this.routesAhead = {};
     this.roads = [];
     this.pastMoves = [];
     this.ground = null;
@@ -1765,67 +1773,46 @@ export class CombatEngine {
 
   private showRoute() {
     this.clearScreen();
-    if (this.roads.length !== this.forks) this.drawRoads();
-    const at = this.forksTaken;
-    // An act opens after a Camp, so its first fork offers something else.
-    const offers = this.fixed.roads ?? this.forkAt(at, this.roads[at - 1] ?? [this.currentStop.kind], undefined, this.currentStop.kind);
-    this.roads[at] = offers;
+    if (this.roads.length !== this.forks) this.roads = this.fixed.roads ? Array.from({ length: this.forks }, () => [...this.fixed.roads!]) : this.layRoads();
+    const planned = this.roads[this.forksTaken];
+    // Only an event nobody could gain from gives way, to whichever fight the fork does not already hold.
+    const offers = planned.includes('event') && !this.fixed.roads && !this.eventsWorthTaking().length
+      ? inRouteOrder([...planned.filter((kind) => kind !== 'event'), planned.includes('battle') ? 'elite' : 'battle'])
+      : planned;
+    this.roads[this.forksTaken] = offers;
     this.routeOffers = offers;
-    this.routesAhead = Object.fromEntries(offers.map((kind) => {
-      const ahead: RouteKind[][] = [];
-      for (let i = at + 1; i < this.forks; i++) ahead.push(this.forkAt(i, ahead.at(-1) ?? offers, kind, i === at + 1 ? kind : undefined));
-      return [kind, ahead];
-    }));
     this.screen = 'route';
     this.emit();
   }
 
-  /** Route weights adjusted by the leader's trait. */
-  private routeWeights(): Record<RouteKind, number> {
-    const w: Record<RouteKind, number> = { ...ROUTE_WEIGHTS };
-    if (this.leaderId === 'hero_flora') {
-      w.event = 3.5;
-      w.camp = 2;
-    } else if (this.leaderId === 'hero_bodyguard') {
-      w.camp = 2.5;
-    } else if (this.leaderId === 'hero_crimson') {
-      w.event = 3.5;
-    } else if (this.leaderId === 'hero_sevra') {
-      w.elite = 3;
-    } else if (this.leaderId === 'hero_morrow') {
-      w.battle = 1.8;
+  /**
+   * Lays out every fork of the act as a pair of roads. Kinds only, never which enemies wait. Each sets a rarer
+   * stop against a battle, and Camps and events never stand at two forks running.
+   */
+  private layRoads(): RouteKind[][] {
+    const { forks } = this;
+    const rare: RouteKind[] = (['elite', 'event', 'camp'] as const).flatMap((kind) => Array<RouteKind>(ACT_ROADS[this.act - 1][kind]).fill(kind));
+    const [more, less] = LEADER_ROADS[this.leaderId as HeroId] ?? [];
+    if (more && less) rare[rare.indexOf(less)] = more;
+    // The Camp or event the act opens from counts as the stop before its first fork.
+    const opening = this.currentStop.kind;
+    const fits = (plan: RouteKind[][]) => plan.every((fork, i) => new Set(fork).size === fork.length && !(fork.includes('camp') && fork.includes('event')) &&
+      (['camp', 'event'] as const).every((kind) => !fork.includes(kind) || !(i ? plan[i - 1].includes(kind) : opening === kind)));
+    let plan: RouteKind[][] = [];
+    for (let tries = 0; tries < 200; tries++) {
+      const order = [...rare];
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(this.packRng() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      plan = Array.from({ length: forks }, (_, i) => [order[i], 'battle']);
+      if (fits(plan)) break;
     }
-    return w;
-  }
-
-  /** Draws the whole act's forks at once, so a party can plan its road from the first. Kinds only, never which enemies wait. */
-  private drawRoads() {
-    const weights = this.routeWeights();
-    this.roads = Array.from({ length: this.forks }, () => {
-      const pool = Object.keys(ROUTE_WEIGHTS) as RouteKind[];
-      const order: RouteKind[] = [];
-      while (pool.length) order.push(drawWeighted(pool, (kind) => weights[kind], this.packRng));
-      return order;
-    });
-  }
-
-  /** The two roads a fork offers: the first of its order still open. One Camp and one Event an act at most, since both pass a fight by. `after` looks past a road not yet taken. `last` is the stop it follows, once that is known. */
-  private forkAt(index: number, before: readonly StopKind[], after?: RouteKind, last?: StopKind): RouteKind[] {
-    const inAct = (kind: StopKind) => this.path.filter((stop) => stop.act === this.act && stop.kind === kind).length + (after === kind ? 1 : 0);
-    const open: Record<RouteKind, boolean> = {
-      battle: true,
-      elite: inAct('elite') < ELITES_PER_ACT[this.act - 1],
-      event: inAct('event') === 0 && this.eventsWorthTaking().length > 0,
-      camp: inAct('camp') === 0
-    };
-    if (!open.event && !open.camp) open.elite = true;
-    const drawn = this.roads[index].filter((kind) => open[kind]);
-    // Rest and events never follow themselves, so an act cannot be walked past without a fight. Nor do they follow a fork
-    // that offered them, so the plan holds whichever road is taken, unless that leaves too little to choose from.
-    const varied = (past: readonly StopKind[]) => drawn.filter((kind) => (kind !== 'event' && kind !== 'camp') || !past.includes(kind));
-    const pool = [varied(before), varied(last ? [last] : [])].find((kinds) => kinds.length >= ROUTE_CHOICES) ?? drawn;
+    // Morrow's roads hold one battle fewer: a Camp or event stands against an Elite instead.
+    const quiet = plan.find((fork) => fork.includes('camp') || fork.includes('event'));
+    if (quiet && this.leaderId === 'hero_morrow') quiet[1] = 'elite';
     // Fixed order keeps each road in the same place on every fork.
-    return inRouteOrder(pool.slice(0, ROUTE_CHOICES));
+    return plan.map(inRouteOrder);
   }
 
   /** Only the Elite road strains the party before combat. */

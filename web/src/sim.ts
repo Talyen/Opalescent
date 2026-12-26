@@ -30,11 +30,11 @@ export const ROUTE_LEANS: Record<'elite' | 'event' | 'battle', RouteKind[]> = {
 };
 export type RouteLean = keyof typeof ROUTE_LEANS;
 /** Below this share of the party's Health the scripted player looks for rest. */
-const HURT = 0.55;
+const HURT = 0.85;
 /** Curios the scripted player gathers before it takes a join from an Elite instead. */
 const ENOUGH_CURIOS = 4;
 /** A full party above this share of its Health seeks out elites. */
-const STRONG = 0.75;
+const STRONG = 0.85;
 
 const partyHealth = (engine: CombatEngine) =>
   engine.heroes.reduce((s, h) => s + Math.max(0, h.currentHP), 0) / engine.heroes.reduce((s, h) => s + h.maxHP, 0);

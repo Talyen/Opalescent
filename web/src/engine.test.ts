@@ -1,6 +1,7 @@
 import { EVENT_CURIOS, REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTS, actStopCount, canPay, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, payerOf, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
+import { readRun } from './runSave';
+import { type RouteKind, ACTS, actStopCount, canPay, CombatEngine, ACT_ROADS, BOSS_ARRIVAL_MS, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, payerOf, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 import { type HeroId, makeEncounter, makeHero, ROSTER } from './content';
 import { runRng } from './rng';
@@ -35,11 +36,11 @@ async function setupBoss(act = FINAL_ACT): Promise<CombatEngine> {
   return engine;
 }
 
-type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; drawRoads(): void; showRoute(): void };
+type Internals = { enterStop(kind: StopKind): void; showReward(screen: 'reward' | 'curio'): void; layRoads(): RouteKind[][]; showRoute(): void };
 /** The two roads a fresh fork would offer. */
 function freshFork(engine: CombatEngine) {
   engine.forksTaken = 0;
-  internals(engine).drawRoads();
+  engine.roads = internals(engine).layRoads();
   internals(engine).showRoute();
   return engine.routeOffers;
 }
@@ -1149,16 +1150,8 @@ describe('the run', () => {
     expect(engine.enemies).toHaveLength(2);
   });
 
-  it('offers each act a limited number of Elite roads and never the same pack twice running', () => {
+  it('never meets the same pack twice running', () => {
     const engine = setup();
-    engine.act = 1;
-    engine.path.push({ kind: 'elite', act: 1 });
-    for (let i = 0; i < 30; i++) expect(freshFork(engine)).not.toContain('elite');
-    // With the act's Camp and Event spent too, one more Elite stands beside the battle.
-    engine.path.push({ kind: 'camp', act: 1 }, { kind: 'event', act: 1 }, { kind: 'battle', act: 1 });
-    expect(freshFork(engine)).toEqual(['battle', 'elite']);
-    engine.act = 2;
-    expect(ELITES_PER_ACT).toEqual([1, 2, 1]);
     const leads: string[] = [];
     for (let i = 0; i < 12; i++) {
       goTo(engine, 'battle', 2);
@@ -1170,31 +1163,33 @@ describe('the run', () => {
     expect(new Set(leads.slice(4, 7)).size).toBe(3);
   });
 
-  it('shows every fork left in the act and keeps its word', () => {
+  it('lays out every fork of an act as it opens and keeps its word whatever is taken', () => {
     let kept = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const act = 1 + (seed % 3);
       const engine = new CombatEngine({ ...runRng(seed), delay: () => new Promise(() => {}) });
-      engine.startWithParty('route', 2);
-      while (engine.forksTaken < engine.forks) {
-        // However much of an act is spent, a fork is still a choice.
-        expect(engine.routeOffers).toHaveLength(2);
-        const kind = engine.routeOffers[seed % engine.routeOffers.length];
-        const promised = engine.routesAhead[kind];
-        // The last fork of an act leads to its boss.
-        expect(promised, `${seed}`).toHaveLength(engine.forks - engine.forksTaken - 1);
-        // Rest and events never follow themselves, unless only a battle is left beside an event.
-        if (kind === 'camp' || (kind === 'event' && promised![0]?.join() !== 'battle,event')) expect(promised![0] ?? []).not.toContain(kind);
-        engine.chooseRoute(kind);
-        if (!promised?.length) break;
-        internals(engine).showRoute();
-        expect(engine.routeOffers).toEqual(promised[0]);
-        kept += 1;
+      engine.startWithParty('route', act);
+      const plan = engine.roads.map((fork) => [...fork]);
+      expect(plan).toHaveLength(engine.forks);
+      const held = (kind: RouteKind) => plan.flat().filter((road) => road === kind).length;
+      for (const kind of ['elite', 'event', 'camp'] as const) expect(held(kind), `${seed} ${kind}`).toBeGreaterThanOrEqual(ACT_ROADS[act - 1][kind]);
+      for (const [i, fork] of plan.entries()) {
+        // A fork is always a choice, and never one that lets a party walk on without a fight on offer.
+        expect(new Set(fork).size, `${seed}`).toBe(2);
+        expect(fork.some((kind) => kind === 'battle' || kind === 'elite')).toBe(true);
+        // Rest and events never stand at two forks running.
+        for (const kind of ['camp', 'event'] as const) if (fork.includes(kind)) expect(plan[i + 1] ?? []).not.toContain(kind);
       }
-      const act = engine.path.filter((stop) => stop.act === 2);
-      expect(act.filter((stop) => stop.kind === 'event').length).toBeLessThanOrEqual(1);
-      expect(act.filter((stop) => stop.kind === 'camp').length).toBeLessThanOrEqual(1);
+      while (engine.forksTaken < engine.forks) {
+        const { forksTaken } = engine;
+        internals(engine).showRoute();
+        // Only an event nobody could gain from may give way on arrival.
+        if (engine.routeOffers.join() !== plan[forksTaken].join()) expect(plan[forksTaken]).toContain('event');
+        else kept += 1;
+        engine.chooseRoute(engine.routeOffers[seed % 2]);
+      }
     }
-    expect(kept).toBeGreaterThan(100);
+    expect(kept).toBeGreaterThan(250);
   });
 
   it('offers only events worth meeting, and the Still Font trades Health for Sanity', () => {
@@ -2002,12 +1997,26 @@ describe('leader traits', () => {
   const count = (hit: (seed: number) => boolean) => Array.from({ length: 200 }, (_, i) => i + 1).filter(hit).length;
 
   it('leads Vespera past more events', () => {
-    const events = (id: HeroId) => count((seed) => {
-      const engine = led(seed, id);
+    const events = (id: HeroId) => {
+      const engine = led(1, id);
       engine.jumpTo('route');
-      return engine.routeOffers.includes('event');
-    });
-    expect(events('hero_crimson')).toBeGreaterThan(events('hero_duelist') + 15);
+      return engine.roads.flat().filter((kind) => kind === 'event').length;
+    };
+    expect(events('hero_crimson')).toBe(events('hero_duelist') + 1);
+  });
+
+  it('leads Morrow past fewer battles, and reads a plan saved in full as its first two roads', () => {
+    const at = (id: HeroId) => {
+      const engine = led(1, id);
+      engine.jumpTo('route');
+      return engine;
+    };
+    const battles = (id: HeroId) => at(id).roads.flat().filter((kind) => kind === 'battle').length;
+    expect(battles('hero_morrow')).toBe(battles('hero_duelist') - 1);
+    const saved = readRun(JSON.parse(JSON.stringify(at('hero_duelist').checkpoint)))!;
+    const engine = new CombatEngine();
+    engine.resumeRun({ ...saved, roads: Array.from({ length: 4 }, () => ['camp', 'battle', 'event', 'elite'] as RouteKind[]) });
+    expect(engine.roads).toEqual(Array.from({ length: 4 }, () => ['battle', 'camp']));
   });
 
   it('offers Ysabel more Thorns curios', () => {
