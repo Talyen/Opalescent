@@ -63,7 +63,7 @@ export interface SanctumProgress {
   fresh: number[];
 }
 
-const ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[] = [
+export const SANCTUM_ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[] = [
   [
     {
       stage: 1, name: 'I: The Ashen Threshold', ruleId: 'detonate_haste',
@@ -125,7 +125,7 @@ export function sanctumStages(now = new Date()): readonly [SanctumStage, Sanctum
   const wk = weekKey(now);
   let hash = 0;
   for (let i = 0; i < wk.length; i++) hash = (hash * 31 + wk.charCodeAt(i)) | 0;
-  return ROTATIONS[Math.abs(hash) % ROTATIONS.length];
+  return SANCTUM_ROTATIONS[Math.abs(hash) % SANCTUM_ROTATIONS.length];
 }
 
 export function sanctumProgress(save: SaveState, now = new Date()): SanctumProgress {

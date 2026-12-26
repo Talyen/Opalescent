@@ -1,6 +1,6 @@
 # Palette
 
-`web/src/palette.ts` is the single source for Opalescent's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if any stylesheet rule (`styles.css`, `scenes.css`, `choices.css`, `collections.css`) uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
+`web/src/palette.ts` is the single source for Opalescent's interface colors. `web/src/styles.css` mirrors every entry in `:root` as a kebab-case custom property (`goldBase` → `--gold-base`), and `content.test.ts` fails if the two drift or if any stylesheet rule (`styles.css`, `scenes.css`, `choices.css`, `collections.css`) or UI TypeScript module (outside `summonRift.ts`) uses a raw color. TypeScript uses `PALETTE.goldLight` for DOM strings and `pixi('floatHeal')` for Pixi color numbers.
 
 The structure follows Alchemy's: one named gold family with fixed jobs, and content-owned colors that stay out of the interface palette. Panels, wells and tooltips use warm charcoal, so the HUD holds up on both warm and cool battle backgrounds. The page and letterbox stay a cool near-black so the edges of the screen still sit in the night.
 

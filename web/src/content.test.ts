@@ -3,28 +3,32 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUDIO_FILES } from './audio';
 import {
-  BATTLE_BACKGROUNDS, heroArt, LANDSCAPES, MAIN_HERO, makeActBoss, makeAllHeroes,
+  BATTLE_BACKGROUNDS, HERO_ROLES, heroArt, LANDSCAPES, MAIN_HERO, makeActBoss, makeAllHeroes,
   makeEnemy, makeEncounter, makeHero, painting, ROSTER, small, STACKS, SUMMONABLE, weaponArt
 } from './content';
 import basics from './basicMotion.json';
 import duelist from './duelistMotion.json';
 import enemyIdles from './enemyMotion.json';
+import { BURDENS, DEEPS } from './deeps';
 import { ENEMIES, PACKS, type EnemyKey } from './enemies';
-import { ACTS, FINAL_ACT } from './engine';
+import { ACTS, CombatEngine, FINAL_ACT } from './engine';
 import { FOOTING } from './grounding';
 import { battleArt, heroMeasurements } from './heroScale';
 import { dress, LOOKS, morrowArt, setLook } from './look';
 import { motionClips } from './motion';
+import { TRACKS } from './music';
 import { AFFLICTIONS, VIRTUES } from './afflictions';
 import { CHARMS, charmArt, WEAPON_PASSIVES } from './progression';
 import { CROWN_DESCRIPTION, curioArt, EVENT_CURIOS, familyOf, RESONANCES, REWARDS } from './rewards';
+import { seededRng } from './rng';
+import { SANCTUM_ROTATIONS } from './sanctum';
 import { TECHNIQUES } from './techniques';
 import { closeupOf } from './ui/closeup';
 import { abilityText, statuses } from './ui/combatantInfo';
 import { PLACES } from './discoveries';
 import { GLOSSARY } from './ui/guide';
-import { itemArt, offerArt, roadArt } from './ui/screens/event';
-import { extractKeywordIds, KEYWORDS } from './keywords';
+import { eventArt, EVENTS, itemArt, offerArt, roadArt } from './ui/screens/event';
+import { extractKeywordIds, KEYWORDS, type KeywordId } from './keywords';
 import { cssVar, PALETTE, type PaletteToken } from './palette';
 import type { Ability, Combatant } from './types';
 
@@ -190,8 +194,30 @@ describe('roster content', () => {
     const vigilMinions = PACKS.vigil.map(([, follower]) => follower);
     expect(new Set(vigilMinions).size).toBe(vigilMinions.length);
     expect(SUMMONABLE).not.toContain(MAIN_HERO);
+    expect(sources['./banners.ts']).not.toMatch(/\bROSTER\b/);
     for (const curio of [...REWARDS.flatMap((r) => (r.curio ? [r.curio] : [])), ...Object.values(EVENT_CURIOS)]) {
       expect(familyOf(curio.id), curio.id).toBeTruthy();
+    }
+  });
+
+  it('gives every hero a leader trait, role, and second forms for Basic, Skill and Ultimate', () => {
+    for (const id of ROSTER) {
+      expect(HERO_ROLES[id], id).toBeTruthy();
+      expect(TECHNIQUES[id].map((t) => t.kind), id).toEqual(['basic', 'skill', 'ultimate']);
+    }
+    for (const h of heroes) expect(h.leaderTrait, h.id).toBeTruthy();
+  });
+
+  it('keeps Sanity drain off pack minion Basics (except Funeral Shade) and caps Basic drain at 1 (except Red Duelist and Witch vs Frayed)', () => {
+    const packMinions = new Set<EnemyKey>(Object.values(PACKS).flat().map(([, follower]) => follower));
+    for (const key of Object.keys(ENEMIES) as EnemyKey[]) {
+      const basic = makeEnemy(key, 0).abilities[0];
+      const dmg = basic.effects.find((e) => e.type === 'damage');
+      const drain = dmg?.type === 'damage' ? (dmg.sanityDrain ?? 0) : 0;
+      const frayedDrain = dmg?.type === 'damage' ? (dmg.frayedDrain ?? 0) : 0;
+      if (packMinions.has(key) && key !== 'shade') expect(drain, key).toBe(0);
+      if (key !== 'duelist') expect(drain, key).toBeLessThanOrEqual(1);
+      if (key !== 'witch') expect(frayedDrain, key).toBe(0);
     }
   });
 });
@@ -319,21 +345,53 @@ describe('assets', () => {
     for (const a of heroes.flatMap((h) => h.abilities)) expect(a.cardArt, a.id).not.toBe('');
   });
 
-  it('ships every Resolve, weapon, charm, landscape and sound asset (with card thumbnails)', () => {
+  it('ships every Resolve, weapon, charm, event, deep, burden, trial, landscape, music and sound asset (with card thumbnails)', () => {
     const cards = [
       ...VIRTUES.map((v) => `assets/cards/resolve_${v.id}.webp`),
       ...AFFLICTIONS.map((a) => `assets/cards/resolve_${a.id}.webp`),
       ...ROSTER.map(weaponArt),
-      ...CHARMS.map(charmArt)
+      ...CHARMS.map(charmArt),
+      ...(Object.keys(EVENTS) as (keyof typeof EVENTS)[]).map(eventArt)
     ];
     for (const p of cards) {
       expect(shippedAssets.has(p), `missing public/${p}`).toBe(true);
       expect(shippedAssets.has(small(p)), `missing public/${small(p)}`).toBe(true);
     }
+    // Every full-size card painting ships a 480x640 thumbnail under assets/cards/small/.
+    for (const p of shippedAssets) {
+      if (/^assets\/cards\/[^/]+\.webp$/.test(p)) {
+        expect(shippedAssets.has(small(p)), `missing thumbnail public/${small(p)}`).toBe(true);
+      }
+    }
+    // Every menu/screen place uses its own room painting.
+    const placePaths = Object.values(PLACES);
+    expect(new Set(placePaths).size).toBe(placePaths.length);
     for (const bg of LANDSCAPES) expect(shippedAssets.has(bg), `missing public/${bg}`).toBe(true);
     expect(BATTLE_BACKGROUNDS).not.toContain(STACKS);
+    for (const deep of Object.values(DEEPS)) {
+      expect(shippedAssets.has(deep.art), `missing public/${deep.art}`).toBe(true);
+      expect(shippedAssets.has(deep.known.art), `missing public/${deep.known.art}`).toBe(true);
+    }
+    for (const burden of Object.values(BURDENS)) expect(shippedAssets.has(burden.art), `missing public/${burden.art}`).toBe(true);
+    for (const stage of SANCTUM_ROTATIONS.flat()) expect(shippedAssets.has(stage.art), `missing public/${stage.art}`).toBe(true);
     for (const [cue, rel] of Object.entries(AUDIO_FILES)) {
       expect(existsSync(`public/${rel}`), `missing audio for ${cue}: public/${rel}`).toBe(true);
+    }
+    for (const track of Object.keys(TRACKS)) {
+      expect(existsSync(`public/audio/music/${track}.mp3`), `missing music track: public/audio/music/${track}.mp3`).toBe(true);
+    }
+  });
+
+  it('ships battle idle strips for every hero and act boss in motionClips', () => {
+    for (const sprite of [...heroMeasurements.keys(), ...enemies.filter((e) => e.isBoss).map((e) => e.spritePath)]) {
+      const set = motionClips.get(sprite);
+      expect(set?.idle, `missing idle clip for ${sprite}`).toBeTruthy();
+      expect(set!.idle.paths.length, sprite).toBeGreaterThan(0);
+    }
+    for (const [sprite, set] of motionClips) {
+      for (const clip of Object.values(set)) {
+        for (const path of clip.paths) expect(shippedAssets.has(path), `${sprite}: missing public/${path}`).toBe(true);
+      }
     }
   });
 });
@@ -349,10 +407,17 @@ describe('copy rules', () => {
     ...CHARMS.map((c) => [c.id, c.detail] as [string, string]),
     ...Object.entries(WEAPON_PASSIVES).map(([k, v]) => [k, v.detail] as [string, string]),
     ...VIRTUES.map((v) => [v.id, v.desc] as [string, string]),
-    ...AFFLICTIONS.map((a) => [a.id, a.desc] as [string, string])
+    ...AFFLICTIONS.map((a) => [a.id, a.desc] as [string, string]),
+    ...Object.entries(DEEPS).map(([k, d]) => [`deep:${k}`, d.rule] as [string, string]),
+    ...Object.entries(BURDENS).flatMap(([k, b]) => [
+      [`burden:${k}:shared`, b.shared],
+      [`burden:${k}:weight`, b.weight],
+      [`burden:${k}:carry`, b.carry('Oriel')]
+    ] as [string, string][]),
+    ...SANCTUM_ROTATIONS.flat().map((s) => [`sanctum:${s.name}`, s.rule] as [string, string])
   ];
 
-  it('keeps tooltip effects on separate lines without periods', () => {
+  it('keeps tooltip effects on separate lines without periods, "living hero", "up to" or "down to 1"', () => {
     const descriptions = [
       ...mechanicalCopy.map(([, text]) => text),
       ...Object.values(KEYWORDS).map(keyword => keyword.description),
@@ -361,12 +426,19 @@ describe('copy rules', () => {
     ];
     for (const text of descriptions) {
       expect(text, text).not.toContain('.');
-      for (const line of text.split('\n')) expect(line.trim(), text).not.toBe('');
+      expect(text, text).not.toMatch(/\b(up to|down to 1)\b/i);
+      for (const line of text.split('\n')) {
+        expect(line.trim(), text).not.toBe('');
+        if (!/\b(fallen|revive)\b/i.test(line)) expect(line, text).not.toMatch(/\bliving hero(es)?\b/i);
+      }
     }
   });
 
-  it('lists every live keyword used in mechanical copy in the Keywords glossary', () => {
+  it('lists every live keyword used in mechanical copy in GLOSSARY and omits unshipped stubs', () => {
     const glossary = new Set(GLOSSARY);
+    expect(glossary.size).toBe(GLOSSARY.length);
+    const stubs: KeywordId[] = ['dodge', 'archery', 'companion', 'consume', 'gold', 'wish'];
+    for (const stub of stubs) expect(glossary.has(stub), `unshipped stub keyword "${stub}" should not be in GLOSSARY`).toBe(false);
     for (const [id, text] of mechanicalCopy) {
       for (const kw of extractKeywordIds(text)) {
         expect(glossary.has(kw), `keyword "${kw}" used in ${id} is missing from GLOSSARY in ui/guide.ts`).toBe(true);
@@ -374,10 +446,12 @@ describe('copy rules', () => {
     }
   });
 
-  it('avoids retired keywords and "relic" terminology in mechanical copy', () => {
+  it('avoids retired keywords in mechanical copy and "relic" terminology across all source files', () => {
     for (const [id, text] of mechanicalCopy) {
       expect(text, id).not.toMatch(/\b(Strike|Foes?|All(y|ies)|Guard|Marked?|Crit|Execute|Ward|Lifesteal|Composure)\b/);
-      expect(text, id).not.toMatch(/\brelics?\b/i);
+    }
+    for (const [file, text] of Object.entries(sources)) {
+      expect(text, file).not.toMatch(/\brelics?\b/i);
     }
   });
 
@@ -410,6 +484,16 @@ describe('palette', () => {
       expect((rules.match(/rgba\([^)]*\)/g) ?? []).filter((c) => !c.startsWith('rgba(0, 0, 0,')), file).toEqual([]);
       expect((rules.match(/rgb\([^)]*\)/g) ?? []).filter((c) => !/^rgb\((0 0 0|255 255 255)\b/.test(c)), file).toEqual([]);
       expect(rules.match(/hsla?\([^)]*\)/g) ?? [], file).toEqual([]);
+    }
+  });
+
+  it('keeps raw CSS colors out of UI TypeScript modules (except summonRift.ts and pure black masks)', () => {
+    for (const [file, text] of Object.entries(sources)) {
+      if (!file.startsWith('./ui/') || !file.endsWith('.ts') || file === './ui/summonRift.ts') continue;
+      expect((text.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).filter((c) => !/^#000[0-9a-fA-F]?$/.test(c)), file).toEqual([]);
+      expect((text.match(/rgba\([^)]*\)/g) ?? []).filter((c) => !c.startsWith('rgba(0, 0, 0,')), file).toEqual([]);
+      expect((text.match(/rgb\([^)]*\)/g) ?? []).filter((c) => !/^rgb\((0 0 0|255 255 255)\b/.test(c)), file).toEqual([]);
+      expect(text.match(/hsla?\([^)]*\)/g) ?? [], file).toEqual([]);
     }
   });
 });
@@ -457,5 +541,22 @@ describe('architecture invariants', () => {
     for (const [file, text] of [...Object.entries(sources), ...Object.entries(testSources)]) {
       expect(text, file).not.toContain('RawAssets');
     }
+  });
+
+  it('keeps enemy intent private to CombatEngine and off shared state, UI, Auto Battle and QA', () => {
+    const engineSrc = sources['./engine.ts'];
+    expect(engineSrc).toMatch(/private\s+chooseEnemyAbility\s*\(/);
+    expect(engineSrc).toMatch(/private\s+pickEnemyTarget\s*\(/);
+    for (const [file, text] of Object.entries(sources)) {
+      if (file === './engine.ts') continue;
+      expect(text, file).not.toMatch(/\b(chooseEnemyAbility|pickEnemyTarget)\b/);
+    }
+    const intentKey = /intent|nextAbility|chosenAbility|plannedAction|nextTarget/i;
+    for (const unit of roster) {
+      for (const key of Object.keys(unit)) expect(key, `${unit.id}.${key}`).not.toMatch(intentKey);
+    }
+    const engine = new CombatEngine({ rng: seededRng(1) });
+    engine.startWithParty('battle', 1);
+    for (const key of Object.keys(engine.checkpoint ?? {})) expect(key, `checkpoint.${key}`).not.toMatch(intentKey);
   });
 });
