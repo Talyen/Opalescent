@@ -83,7 +83,7 @@ const FORMS: Record<HeroId, readonly [basic: Form, skill: Form, ultimate: Form]>
       { type: 'delay', steps: 1 }
     ]],
     ['Quiet Snowfall', 'Every hero gains 2 Block', 'Every hero restores 1 Sanity', [
-      { type: 'damage', amount: 2, damageType: 'freeze', against: { state: 'delayed', amount: 2 } },
+      { type: 'damage', amount: 1, damageType: 'freeze', against: { state: 'delayed', amount: 3 } },
       { type: 'sanity', amount: 1, target: 'side' }
     ]]
   ],
@@ -111,7 +111,7 @@ const FORMS: Record<HeroId, readonly [basic: Form, skill: Form, ultimate: Form]>
       { type: 'sanity', amount: 1, target: 'targets', frayedOnly: true }
     ]],
     ['Commander’s Seal', 'Gain 2 Armor', 'Every hero gains 1 Forge', [
-      { type: 'damage', amount: 2, damageType: 'stun', against: { state: 'delayed', amount: 2 } },
+      { type: 'damage', amount: 1, damageType: 'stun', against: { state: 'delayed', amount: 3 } },
       { type: 'forge', amount: 1, target: 'side' }
     ]]
   ],
