@@ -22,6 +22,11 @@ test('Camp previews revival, applies the chosen offering and reaches the next fo
 test('fork, event and curio advance the run cleanly', async ({ page }) => {
   await open(page, '?route=1');
   await expect(page.locator('.path-marks i')).toHaveCount(7);
+  await page.locator('#s-road').click();
+  const road = page.getByRole('dialog', { name: 'Act I Road' });
+  await expect(road.locator('li')).toHaveCount(7);
+  await page.keyboard.press('Escape');
+  await expect(road).toHaveCount(0);
   const elite = await page.locator('.offer.sel').getAttribute('data-id') === 'elite';
   await page.locator('#s-confirm').click();
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen !== 'route');
@@ -37,6 +42,11 @@ test('fork, event and curio advance the run cleanly', async ({ page }) => {
 
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('curio'));
   await expect(page.locator('.shrine-cap h2')).toHaveText('Claim a Curio');
+  // Inspect says what every keyword in the choice in hand means.
+  await page.keyboard.press('p');
+  await expect(page.locator('#kw-tip')).toHaveClass(/\bon\b/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#kw-tip')).not.toHaveClass(/\bon\b/);
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.curios.length)).toBe(1);
   await page.locator('#s-go').click();

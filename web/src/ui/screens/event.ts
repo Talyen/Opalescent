@@ -13,7 +13,8 @@ import {
 import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER, small } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
 import { dialogOpen } from '../dialogs';
-import { effectLine } from '../effects';
+import { changeHtml, effectLine, roleMarks } from '../effects';
+import { openRoadMap, roadArt, STOP_MARKS } from '../roadMap';
 import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
@@ -44,7 +45,7 @@ interface EventOffer {
   note?: string;
   /** The ability a form replaces or a join adds to, shown above what it becomes. */
   change?: { hero: Combatant; ability: Ability; added: boolean };
-  /** Everything a recruit can do, on their card, so all of them can be compared. */
+  /** Everything a recruit can do, on their card once they are chosen. The others show only what they are for. */
   kit?: string;
   /** A recruit's Health, beside their level. */
   health?: number;
@@ -126,7 +127,7 @@ const RECRUIT: EventDefinition = {
 };
 
 export const offerArt = (id: RewardId) => `assets/cards/offer_${rewardById(id).artId ?? id}.webp`;
-export const roadArt = (kind: RouteKind) => `assets/bg/road_${kind}.webp`;
+export { roadArt };
 /** The same reward as an object that can lie on the ground. */
 export const itemArt = (id: RewardId) => `assets/items/${rewardById(id).artId ?? id}.webp`;
 
@@ -541,15 +542,6 @@ const definitionFor = (engine: CombatEngine) => DEFINITIONS[engine.screen] ?? CA
 /** A card's place in the row, centered on the middle whatever the number of cards. */
 const slotOf = (index: number, count: number) => index - (count - 1) / 2;
 
-const STOP_MARKS: Record<StopKind, { icon: IconName; name: string }> = {
-  skirmish: { icon: 'swords', name: 'Skirmish' },
-  battle: { icon: 'swords', name: 'Battle' },
-  elite: { icon: 'flagBanner', name: 'Elite' },
-  event: { icon: 'eye', name: 'Event' },
-  camp: { icon: 'campfire', name: 'Camp' },
-  boss: { icon: 'skull', name: 'Boss' }
-};
-
 /**
  * The current act's map: stops passed are gold, the current one lit, and roads not yet chosen
  * are quiet dots, or their two kinds of stop when seen from a fork. The act boss and the Camp after it are always known.
@@ -671,14 +663,17 @@ function sharedLines(offers: readonly EventOffer[]): string[] {
   return ways[0].slice(0, Math.max(differs, 0));
 }
 
-/** Whose ability it is, and what it does now, so the new one is weighed against the old. */
-const changeWords = ({ change }: EventOffer) => change
-  ? `<span class="offer-was${change.added ? ' kept' : ''}"><img class="note-face" src="${change.hero.portraitPath}" alt="${change.hero.name}"/>${formatLines(change.ability.description)}</span><i class="fx-becomes">${change.added ? '+' : iconSvg('arrowDown', { size: ICON_SM })}</i>` : '';
+/** Whose ability it is, and only what would change about it. */
+const changeWords = ({ change, detail }: EventOffer) => change
+  && `<span class="offer-change"><img class="note-face" src="${change.hero.portraitPath}" alt="${change.hero.name}"/>${changeHtml(change.added ? '' : change.ability.description, detail)}</span>`;
 
-/** Every choice says what it is and what it does where it stands, so all of them can be compared at once. A hero adds their level. */
+/** A recruit's card keeps room for the whole kit, so choosing another moves nothing. */
+const kitWords = ({ id, kit }: EventOffer) => kit && `<span class="offer-kit"><span class="offer-role">${roleMarks(HERO_ROLES[id as HeroId])}</span>${kit}</span>`;
+
+/** Every choice says what it is and what it does where it stands: marks and amounts, with keywords named on the one in hand. A hero adds their level. */
 function offerWords(offer: EventOffer, save: SaveState, told = 0) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${changeWords(offer)}${offer.kit ?? formatLines(offer.detail.split('\n').slice(told).join('\n'))}</span>${noteLine(offer)}</span>`;
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${changeWords(offer) || kitWords(offer) || formatLines(offer.detail.split('\n').slice(told).join('\n'))}</span>${noteLine(offer)}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
@@ -779,6 +774,20 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       bar.style.width = `${100 * Math.max(0, health - h.currentHP) / h.maxHP}%`;
     });
   }
+
+  /** Keywords are named only on the card in hand. Each card keeps the room its words will need, so nothing moves as the choice does. */
+  function keepRoom() {
+    if (gathered || !['field', 'spoils', 'event', 'gate'].includes(event.scene)) return;
+    const cards = [...host.querySelectorAll<HTMLElement>('.offer')];
+    const words = cards.map((card) => card.querySelector<HTMLElement>('.offer-text'));
+    for (const text of words) text?.style.removeProperty('min-height');
+    const chosen = cards.map((card) => card.classList.contains('sel'));
+    for (const card of cards) card.classList.add('sel');
+    const heights = words.map((text) => text?.offsetHeight ?? 0);
+    cards.forEach((card, i) => { card.classList.toggle('sel', chosen[i]); });
+    words.forEach((text, i) => { if (text) text.style.minHeight = `${heights[i]}px`; });
+  }
+  window.addEventListener('resize', () => { if (isPickScreen(engine.screen) && !engine.choiceResult) keepRoom(); });
 
   /** The seat beside the leader: who the first recruit offer is sure to hold. */
   function companion() {
@@ -887,7 +896,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, chosen ? [] : offers)}
       <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${crammed ? 'five' : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine, undefined, engine.roads.slice(engine.forksTaken + 1))}</div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}${shared.length ? `<div class="event-shared">${formatLines(shared.join('\n'))}</div>` : ''}
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2><button type="button" class="road-open" id="s-road" aria-haspopup="dialog">${pathMarks(engine, undefined, engine.roads.slice(engine.forksTaken + 1))}</button></div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}${shared.length ? `<div class="event-shared">${formatLines(shared.join('\n'))}</div>` : ''}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result
@@ -930,7 +939,9 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         { title: 'First Recruit', subtitle: 'Guaranteed to appear in your first recruit offer', allowRandom: true }
       );
     });
+    host.querySelector('#s-road')?.addEventListener('click', () => { sound.unlock(); openRoadMap(engine); });
     if (result) return;
+    keepRoom();
 
     // Going home is no help. A party with nothing to gain moves on, and never has ending the run chosen for it.
     const first = offers.findIndex((offer) => !offer.unavailable && offer.id !== 'retreat');
@@ -1031,12 +1042,18 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
       // The menu, the Embers purse and the filters answer for themselves.
       if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu, #s-embers, .pick-filter button')) { e.target.click(); return; }
-      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-companion, #s-reroll')) { e.target.click(); return; }
+      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-companion, #s-reroll, #s-road')) { e.target.click(); return; }
       host.querySelector<HTMLButtonElement>(event === MODES && !(e.target instanceof Element && e.target.closest('#s-confirm')) ? '.offer.sel' : '#s-confirm, #s-go')?.click();
       return;
     }
     if (engine.choiceResult) return;
     const action = actionFor(e.key);
+    // At a fork, looking closer opens the road.
+    if (action === 'profile' && event.scene === 'road' && !e.repeat) {
+      e.preventDefault();
+      openRoadMap(engine);
+      return;
+    }
     // Faces, words and ways to play also stand one above another. In a grid of faces a row is as wide as it is drawn.
     const stacked = gathered || event === MODES || event.scene === 'event';
     const tops = stacked && (e.key === 'ArrowDown' || e.key === 'ArrowUp') ? [...host.querySelectorAll<HTMLElement>('.offer:not([hidden])')].map((card) => card.offsetTop) : [];

@@ -31,6 +31,8 @@ import './ui/painting';
 import { isPaused, onPause } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
 import { playEnding } from './ui/opening';
+import { actionFor } from './settings';
+import { createLookup } from './ui/lookup';
 import { createOverlays } from './ui/overlays';
 import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
@@ -308,7 +310,18 @@ async function bootstrap() {
     });
   }
 
+  // Sanity also tells when a long battle starts to wear on the party.
+  const lookup = createLookup(ui, (id) => id === 'sanity' && engine.screen === 'battle'
+    ? `${KEYWORDS.sanity.description}\nLose 1 each round from round ${engine.fatigueRound}` : KEYWORDS[id].description);
+  let looking = engine.screen;
+  engine.subscribe(() => { if (engine.screen !== looking) { looking = engine.screen; lookup.hide(); } });
   bindKeyboard(engine, battleHud, modals, screens);
+  // Away from battle, Inspect says what every keyword in the choice in hand means.
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || engine.screen === 'battle' || dialogOpen() || actionFor(e.key) !== 'profile') return;
+    const part = screens.querySelector<HTMLElement>('.offer.sel .offer-text') ?? screens.querySelector<HTMLElement>('#offer-detail, .hub-panel, .roads-plan');
+    if (part) lookup.showAll(part);
+  });
   bindGamepad(engine, battleHud, modals, screens, root);
   bindLight(ui);
   engine.subscribe(renderUI);

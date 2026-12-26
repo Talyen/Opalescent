@@ -22,7 +22,8 @@ const SUBJECTS: readonly (readonly [RegExp, string])[] = [
   [/^(they|target)\b/i, '']
 ];
 const TO = '<i class="fx-to"></i>';
-const fx = (id: KeywordId | null, words: string) => `<span class="fx">${id ? glyph(id) : ''}${words}</span>`;
+/** A keyword with a mark can stand by the mark alone, on every choice but the one in hand. */
+const fx = (id: KeywordId | null, words: string) => `<span class="fx${id && GLYPHS[id] ? ' marked' : ''}"${id ? ` data-kw="${id}"` : ''}>${id ? glyph(id) : ''}${words}</span>`;
 const word = (id: KeywordId) => highlightKeywords(KEYWORDS[id].label);
 
 interface Drawing { parts: string[]; sign: string; last: boolean }
@@ -30,6 +31,10 @@ interface Drawing { parts: string[]; sign: string; last: boolean }
 const PHRASES: readonly (readonly [RegExp, (d: Drawing, m: RegExpMatchArray) => unknown])[] = [
   [/^(,\s*and|,|and)\s+(?!or\b)/i, () => true],
   [/^(Deal|deals|takes?|Call a|calls a)\b/i, (d) => { d.sign = ''; }],
+  // What a burden takes away: a turn more on the hourglass, and Sanity struck out at the fire.
+  [/^(Every )?Ultimate charges (\d+) turns? slower\b/i, (d, m) => d.parts.push(m[1] ? who('users', 'ally') : '', fx(null, `${iconSvg('hourglass', { size: SIZE, color: 'var(--foe-bright)' })}<span class="n">+${m[2]}</span> Ultimate`))],
+  [/^(?:(Nobody) restores|restores no) Sanity( at Camp)?/i, (d, m) =>
+    d.parts.push(m[1] ? who('users', 'ally') : '', m[2] ? fx(null, iconSvg('campfire', { size: SIZE, color: 'var(--copper)' })) : '', `<span class="fx-no">${fx('sanity', word('sanity'))}</span>`)],
   [/^(gains?|restores?|grants?)\b/i, (d) => { d.sign = '+'; }],
   [/^(pay|loses?|drains?)\b/i, (d) => { d.sign = '−'; }],
   [/^Parry the next attack and counter with Bleed\b/i, (d) => d.parts.push(fx(null, `${iconSvg('swords', { size: SIZE })}Parry`), TO, fx('bleed', word('bleed')))],
@@ -61,7 +66,7 @@ const PHRASES: readonly (readonly [RegExp, (d: Drawing, m: RegExpMatchArray) => 
 /** One sentence as marks, or null when it says something marks cannot. */
 function draw(sentence: string): string | null {
   let rest = sentence.trim();
-  const named = rest.match(/^[A-Z][a-z]+(?= (?:loses|restores|gains)\b)/);
+  const named = rest.match(/^(?!Nobody)[A-Z][a-z]+(?= (?:loses|restores|gains)\b)/);
   const subject = SUBJECTS.find(([pattern]) => pattern.test(rest)) ?? (named && ([/^\S+/, `<span class="n">${named[0]}</span>`] as const));
   if (subject) rest = rest.replace(subject[0], '').trim();
   const drawing: Drawing = { parts: [], sign: '', last: false };
@@ -96,6 +101,17 @@ export function effectLine(line: string): string {
   return drawn
     ? `<div class="tip-line drawn"><span class="spoken">${line}</span><span aria-hidden="true">${trigger}${drawn}</span></div>`
     : `<div class="tip-line">${trigger ? `${trigger.replace(TO, `<span class="spoken">:</span>${TO}`)} ` : ''}${written(then)}</div>`;
+}
+
+/** What an ability loses and gains when it changes. A line both forms share is no part of the choice, so it stays unsaid. */
+export function changedLines(before: string, after: string) {
+  const [old, now] = [before.split('\n').filter(Boolean), after.split('\n')];
+  return { lost: old.filter((line) => !now.includes(line)), gained: now.filter((line) => !old.includes(line)) };
+}
+export function changeHtml(before: string, after: string): string {
+  const { lost, gained } = changedLines(before, after);
+  const lines = (all: readonly string[], cls: string) => all.length ? `<span class="fx-lines ${cls}">${all.map(effectLine).join('')}</span>` : '';
+  return `<span class="fx-change">${lines(lost, 'was')}<span class="fx-after">${lost.length ? '<i class="fx-to" role="img" aria-label="becomes"></i>' : '<i class="fx-becomes">+</i>'}${lines(gained, 'now')}</span></span>`;
 }
 
 /** What a hero is for, as a row of marks. */

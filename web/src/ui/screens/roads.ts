@@ -37,16 +37,15 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
         <nav class="roads-places" aria-label="Resource Stages">${ROAD_IDS.map((id) => {
           const { name: place, item } = EMBER_ROADS[id];
           return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
-            ${resourceIcon(item, 30)}<span>${place}<small>${amount(save[item])} ${RESOURCES[item].name} held</small></span></button>`;
+            ${resourceIcon(item, 30)}<span>${place}<small aria-label="${amount(save[item])} ${RESOURCES[item].name} held">${amount(save[item])}</small></span></button>`;
         }).join('')}</nav>
         <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'roads')}</div><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
-            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small><span class="roads-swap">Swap</span></button>`;
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
         }).join('')}</div></div>
         <section class="roads-plan">
           <div class="roads-group">
-            <span class="roads-label">Difficulty</span>
             <div class="roads-choice" role="group" aria-label="Tier">${NUMERALS.map((numeral, i) => {
               const open = tierOpen(save, i + 1);
               const active = open && plan.tier === i + 1;
@@ -55,7 +54,6 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
             }).join('')}</div>
           </div>
           <div class="roads-group">
-            <span class="roads-label">Reward Multiplier</span>
             <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
               `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
           </div>

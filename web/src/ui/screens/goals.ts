@@ -42,6 +42,25 @@ const pays = (pay: Pay) => `<span class="goal-pay">${(['tomes', 'ingots', 'crest
   `<strong data-pays="${key}" role="img" aria-label="${amount(pay[key]!)} ${RESOURCES[key].name}">${resourceIcon(key, 26)}${amount(pay[key]!)}</strong>`).join('')}</span>`;
 const DONE = `<span class="goal-check" role="img" aria-label="Claimed">${iconSvg('check', { size: 26 })}</span>`;
 
+/** Every achievement as it stands for this player, those to claim first. */
+function featRows(save: SaveState) {
+  return ACHIEVEMENTS.map((feat) => {
+    const claim = save.claims.ready.find((c) => c.id === `feat:${feat.id}`);
+    const done = claimed(save, `feat:${feat.id}`);
+    const [progress, target] = feat.steps?.(save) ?? [0, 1];
+    return { ...feat, claim, done, progress, target, rank: claim ? 0 : done ? 2 : 1 };
+  }).sort((a, b) => a.rank - b.rank);
+}
+
+/** The name of the one pressed, how it is earned and what it opens. */
+export function featTold(save: SaveState, id?: string): string {
+  const rows = featRows(save);
+  const { name, how, opens, claim, done } = rows.find((row) => row.id === id) ?? rows[0];
+  const face = opens && openingFace({ opens });
+  return `${face ? `<img src="${small(face.art)}" alt="" draggable="false"/>` : ''}<div><b>${name}</b><small>${how}${face ? `<em>${done || claim ? 'Opened' : 'Opens'} ${face.name}</em>` : ''}</small></div>${
+    claim ? `<button type="button" class="btn goal-claim" data-claim="${save.claims.ready.indexOf(claim)}">Claim</button>` : done ? DONE : ''}`;
+}
+
 interface Row { title: string; note?: string; art?: string; face?: string; pay: Pay; claim?: Claim; done?: boolean; progress?: number; target?: number; way?: Way }
 
 /** Each goal shows the thing it is about, so the list reads before its words do. */
@@ -60,7 +79,7 @@ function goalArt(save: SaveState, id: string, now: Date): string {
   return art[id.replace(/^(step|goal):/, '')]();
 }
 
-export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): string {
+export function renderGoals(save: SaveState, tab: GoalTab, now = new Date(), feat?: string): string {
   const { ready } = save.claims;
   const act = (row: Pick<Row, 'claim' | 'done' | 'way'>) =>
     row.claim ? `<button type="button" class="btn goal-claim" data-claim="${ready.indexOf(row.claim)}">Claim</button>`
@@ -130,13 +149,13 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date()): st
       return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, goal('boss'), leaders, trial, ...deeps])}<h3 class="goal-subhead">Weekly Boss Chests</h3><ul class="goal-bosses">${bosses}</ul>`;
     },
     feats: () => {
-      const rows = ACHIEVEMENTS.map(({ id, name, how, art, opens, steps }): Row & { rank: number } => {
-        const claim = ready.find((c) => c.id === `feat:${id}`);
-        const done = claimed(save, `feat:${id}`);
-        const [progress, target] = steps?.(save) ?? [0, 1];
-        return { title: name, note: `${how}${opens ? `<em>${done || claim ? 'Opened' : 'Opens'} ${openingFace({ opens }).name}</em>` : ''}`, art, pay: featPay(id), claim, done, progress, target, rank: claim ? 0 : done ? 2 : 1 };
-      });
-      return head(`${save.achievements.length} of ${ACHIEVEMENTS.length} earned`) + list(rows.sort((a, b) => a.rank - b.rank), 'feats');
+      const rows = featRows(save);
+      const shown = rows.some(({ id }) => id === feat) ? feat : rows[0].id;
+      return `${head(`${save.achievements.length} of ${ACHIEVEMENTS.length} earned`)}<ul class="feats">${rows.map(({ id, name, how, art, claim, done, progress, target }) =>
+        `<li class="${claim ? 'ready' : done ? 'done' : ''}"><button type="button" class="${id === shown ? 'sel' : ''}" data-feat="${id}" aria-pressed="${id === shown}" aria-label="${name}: ${how}${claim ? ', to claim' : done ? ', claimed' : ''}">
+          <full-painting src="${small(art)}"></full-painting>${pays(featPay(id))}${claim ? '<i class="hub-dot"></i>' : done ? DONE : ''}${
+          !claim && !done && target > 1 ? `<span class="goal-bar" style="--done:${100 * progress / target}%"><i></i>${progress}/${target}</span>` : ''}</button></li>`).join('')}</ul>
+        <div class="feat-told" aria-live="polite">${featTold(save, shown)}</div>`;
     }
   };
 

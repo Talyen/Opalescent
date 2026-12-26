@@ -4,7 +4,8 @@ import { outcomes, resolveArt } from '../afflictions';
 import { resolveReveal } from './resolveReveal';
 import type { BattleStage } from '../BattleStage';
 import { type CombatEngine, SANITY_LUCID } from '../engine';
-import { painting } from '../content';
+import { painting, small } from '../content';
+import { curioArt } from '../rewards';
 import { cap, el } from './dom';
 
 const MINOR_WORDS = new Set(['of', 'the', 'a', 'an', 'and', 'in']);
@@ -18,6 +19,19 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
   let shownResolve: CombatEngine['activeResolveEvent'] = null;
   let warmed = false;
   let phaseFor: unknown = null;
+  let curiosFor = engine.latestCurios;
+
+  /** A curio that has just acted shows its picture for a moment. The rest of the time nothing says it is there. */
+  function flashCurios() {
+    const latest = engine.latestCurios;
+    if (latest === curiosFor) return;
+    curiosFor = latest;
+    if (engine.screen !== 'battle' || !latest) return;
+    layer.querySelector('.curio-flash')?.remove();
+    const flash = el('div', 'curio-flash z', engine.curios.filter((c) => latest.ids.includes(c.id)).map((c) => `<img src="${small(curioArt(c.id))}" alt="${c.name}"/>`).join(''));
+    layer.append(flash);
+    window.setTimeout(() => flash.remove(), 1300);
+  }
 
   const dismissOverlay = (selector: string) => {
     const reduced = reducedMotion();
@@ -32,6 +46,7 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
   };
 
   return function render() {
+    flashCurios();
     const ult = engine.activeUltimateBanner;
     if (ult && !ultShown) {
       ultShown = true;

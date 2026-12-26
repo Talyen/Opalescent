@@ -65,7 +65,7 @@ test('tapping a hero or turn coin opens Profile and keeps enemy intent hidden', 
   await expect(enemyDialog.locator('.profile-ab')).toHaveCount(2);
   const keyword = enemyDialog.locator('.profile-ab .kw').first();
   await keyword.focus();
-  await expect(enemyDialog.getByRole('tooltip')).toHaveText(KEYWORDS[(await keyword.innerText()).toLowerCase() as KeywordId].description);
+  await expect(page.locator('#kw-tip.on')).toContainText(KEYWORDS[(await keyword.innerText()).toLowerCase() as KeywordId].description);
   await page.mouse.click(8, 360);
   await expect(enemyDialog).toBeHidden();
   expect((await state(page)).player).toBe(true);

@@ -1432,27 +1432,34 @@ button:focus-visible {
   text-decoration-color: currentColor;
 }
 
-.enemy-keyword-tip {
-  bottom: auto;
-  translate: 0 4px;
-  scale: 0.97;
-  transform-origin: 50% 100%;
+/* What a keyword means, beside the word that was asked about (ui/lookup.ts). */
+.kw-tip {
+  position: absolute;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: max-content;
+  max-width: 400px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  font: var(--fs-body)/1.3 var(--serif);
+  text-align: left;
+  text-wrap: pretty;
+  white-space: pre-line;
   color: var(--text);
-  z-index: 1;
+  background: var(--ink-2);
+  border-radius: var(--cut-sm);
+  box-shadow: var(--contour), 0 4px 14px color-mix(in srgb, var(--ink-deep) 70%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .12s var(--ease), visibility 0s linear .12s;
 }
-
-.enemy-keyword-tip.below {
-  translate: 0 -4px;
-  transform-origin: 50% 0%;
-}
-
-.enemy-keyword-tip.on {
-  opacity: 1;
-  visibility: visible;
-  translate: 0 0;
-  scale: 1;
-  transition: opacity .12s var(--ease), translate .12s var(--ease), scale .12s var(--ease), visibility 0s linear 0s;
-}
+.kw-tip.on { opacity: 1; visibility: visible; transition: opacity .12s var(--ease), visibility 0s; }
+.kw-tip.many { max-width: 460px; }
+.kw-tip > div > strong { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
+.fx[data-kw], .kw { cursor: help; }
+button :is(.fx[data-kw], .kw) { cursor: inherit; }
 
 /* ---------- Pause ----------
    Set like the title: large italics and plain words over the scene, with no box around them. */
@@ -2662,7 +2669,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 /* A page of the menu where something can be spent now. */
 .btn-quiet .hub-dot { inset: -3px -3px auto auto; width: 11px; height: 11px; }
 
-:is(.result-spoils, .result-kept) {
+.result-spoils {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 18px;
@@ -2672,15 +2679,17 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   font-size: var(--fs-md);
   text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep);
 }
-:is(.result-spoils, .result-kept) span { display: flex; align-items: center; gap: 6px; }
+.result-spoils > span { display: flex; align-items: center; gap: 6px; }
+/* What waits on Missions, set apart from what is already home. */
+.result-spoils .waits { position: relative; padding-right: 12px; }
+.result-spoils .hub-dot { top: 2px; right: 0; width: 9px; height: 9px; }
+.result-rule { width: 1px; background: var(--gold-mid); }
 /* The more a run brought home, the lower the words start, so the outcome never leaves the screen. */
 /* For testers, so it stands apart from the ways on. */
 #r-report { position: absolute; z-index: 3; top: 16px; right: max(24px, env(safe-area-inset-right) / var(--menu)); zoom: var(--menu); }
-/* What came home sits with what waits to be claimed. */
-.result-kept:has(+ .result-spoils) { margin-bottom: 10px; }
 .result-center:has(.result-opened) { bottom: 56px; }
 .result-center:has(.result-opened) > b { font-size: 96px; }
-.result-center:has(.result-opened) :is(.result-spoils, .result-kept, .result-opened) { margin-bottom: 20px; }
+.result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 20px; }
 .result-opened { display: flex; flex-wrap: wrap; gap: 10px 26px; max-width: 1120px; margin: 0 0 28px; padding: 0; list-style: none; text-shadow: 0 1px 3px var(--ink-deep), 0 0 14px var(--ink-deep); }
 .result-opened li { display: flex; align-items: center; gap: 12px; }
 .result-opened img { width: 66px; height: 88px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
@@ -2689,7 +2698,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 /* Still to open: the same picture, waiting in the dark. */
 .result-opened .ahead img { filter: grayscale(1) brightness(.6); }
 
-:is(.result-spoils, .result-kept) strong {
+.result-spoils strong {
   color: var(--gold-pale);
   font-weight: 600;
 }
@@ -2960,16 +2969,22 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .hub-stats em { font-style: normal; color: var(--ally-hi); }
 .hub-stats em::before { content: '→'; margin: 0 8px; color: var(--text-muted); }
 
-.hub-track { margin: 0; padding: 0; list-style: none; }
-.hub-track li { position: relative; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 4px 0; opacity: .6; }
-.hub-track li:is(.on, .next) { opacity: 1; }
-.hub-track li > b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: var(--ink-well); font: 600 var(--fs-xs) var(--serif); color: var(--text-muted); }
-.hub-track .on > b { background: var(--opal-rim) border-box; border-color: transparent; color: var(--ink-deep); }
-/* Small steady gains read as a line of text. Only a step that changes how the hero fights gets a ring. */
-.hub-track .minor { min-height: 40px; }
-.hub-track .minor:not(.on) > b { border-color: transparent; background: none; }
-.hub-track .next > b { border-color: var(--opal); color: var(--text-bright); }
-.hub-track strong:not(.kw) { font: 600 var(--fs-sm)/1.2 var(--serif); color: var(--text-bright); }
+/* The whole path as one row of pictures. The words under it belong to one step at a time. */
+.hub-track { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 0; padding: 0 0 8px; list-style: none; }
+.hub-track button { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--text-dim); background: var(--ink-well); cursor: pointer; }
+.hub-track img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.hub-track li:not(.on, .next) :is(img, svg) { filter: grayscale(1) brightness(.62); }
+.hub-track .next button { border-color: var(--gold-light); }
+.hub-track .on button { border-color: transparent; background: linear-gradient(var(--ink-well), var(--ink-well)) padding-box, var(--opal-rim) border-box; }
+.hub-track button:hover { filter: brightness(1.15); }
+.hub-track .sel { box-shadow: 0 0 0 3px var(--ink-page), 0 0 0 5px var(--text-bright); }
+.hub-track b { position: absolute; left: 50%; bottom: -10px; translate: -50% 0; min-width: 24px; box-sizing: border-box; padding: 0 5px; border-radius: var(--r-pill); font: 600 var(--fs-xs)/1.2 var(--serif); text-align: center; color: var(--text-muted); background: var(--ink-deep); }
+.hub-track :is(.on, .next) b { color: var(--text-bright); }
+.hub-track, .hub-step { flex: none; }
+.hub-step { display: flex; align-items: center; gap: 16px; min-height: 84px; }
+.hub-step > div { flex: 1; min-width: 0; font: var(--fs-body)/1.3 var(--serif); }
+.hub-step strong:not(.kw) { display: block; font: 600 var(--fs-md)/1.3 var(--serif); color: var(--text-bright); }
+.hub-step > .hub-chip { flex: none; }
 
 .hub-shell :is(.hub-panel, .hub-banner-actions, .hub-goals) .btn:not(:disabled) {
   color: var(--text-bright);
@@ -3011,7 +3026,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .hub-skills article > div { flex: 1; }
 .hub-skills header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .hub-forms { display: flex; gap: 14px; }
-.hub-later > span { text-wrap: balance; }
 .hub-later > b { flex: none; color: var(--gold-light); font-weight: 600; }
 .hub-trait { padding-top: 12px; border-top: 1px solid var(--hairline); }
 .hub-trait strong:not(.kw) { font: 600 var(--fs-md)/1.2 var(--serif); color: var(--text-bright); }
@@ -3108,7 +3122,25 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .goal-rows > li > full-painting { flex: none; position: relative; width: 74px; height: 74px; overflow: hidden; border-radius: var(--cut-sm); box-shadow: var(--contour); }
 /* The middle of this landscape is bare salt, so a narrow crop keeps the fallen king on the left. */
 :is(.result-opened, .goal-rows, .offer) img[src*="bg_drowned_kings"] { object-position: 4% 50%; }
-.goal-rows.feats > li:not(.ready, .done) > full-painting { filter: grayscale(1) brightness(.6); }
+/* Achievements are a wall of pictures. The one pressed says its name, how it is earned and what it opens. */
+.hub-goals .feats { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; align-content: start; padding: 6px 10px 20px 6px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.feats button { position: relative; display: block; width: 100%; height: 132px; padding: 0; overflow: hidden; border-radius: var(--cut-md); border: 3px solid transparent; background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, linear-gradient(var(--hairline), var(--hairline)) border-box; cursor: pointer; }
+.feats .sel { background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, var(--opal-rim) border-box; }
+.feats full-painting { position: absolute; inset: 0; overflow: hidden; }
+.feats li:not(.ready, .done) full-painting { filter: grayscale(1) brightness(.6); }
+.feats button::after { content: ''; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 92%, transparent) 70%); }
+.feats :is(.goal-pay, .goal-bar) { position: absolute; z-index: 1; left: 8px; margin: 0; }
+.feats .goal-pay { bottom: 7px; }
+.feats .goal-bar { right: 8px; top: 6px; justify-content: flex-end; font-size: var(--fs-xs); color: var(--text-bright); text-shadow: 0 1px 3px var(--ink-deep), 0 0 8px var(--ink-deep); }
+.feats .goal-bar i { display: none; }
+.feats .goal-check { position: absolute; z-index: 1; right: 8px; bottom: 7px; }
+.feats .hub-dot { top: 7px; right: 7px; z-index: 1; }
+.feat-told { flex: none; display: flex; align-items: center; gap: 18px; min-height: 88px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.feat-told > div { flex: 1; min-width: 0; }
+.feat-told > img { width: 62px; height: 72px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
+.feat-told b { display: block; font: 600 var(--fs-lg)/1.15 var(--serif); color: var(--text-bright); }
+.feat-told small { display: block; margin-top: 2px; font-size: var(--fs-body); line-height: 1.25; color: var(--text-muted); }
+.feat-told em { display: block; color: var(--gold-light); }
 .goal-rows > li > div { flex: 1; min-width: 0; }
 .hub-goals li b { display: block; text-wrap: balance; font: 600 var(--fs-lg)/1.15 var(--serif); color: var(--text-bright); }
 .goal-rows small { display: block; margin-top: 2px; font-size: var(--fs-body); line-height: 1.25; color: var(--text-muted); }
@@ -3422,7 +3454,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .result-hero.gilded img { box-shadow: none; border: 2px solid var(--gold); box-sizing: border-box; }
 .result-hero:hover img { filter: brightness(1.12); }
 .result-hero.fallen img { filter: grayscale(1) brightness(.6); }
-.result-hero span { position: absolute; right: auto; left: 0; bottom: 12px; padding: 0 7px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; color: var(--gold-pale); background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }
+.result-hero > span { position: absolute; right: auto; left: 0; bottom: 12px; padding: 0 7px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; color: var(--gold-pale); background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }
 @property --done { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 .xp { display: block; height: 6px; margin-top: 6px; border-radius: var(--cut-bar); background: linear-gradient(90deg, var(--sapphire) var(--done), var(--ink-deep) var(--done)); box-shadow: var(--contour); transition: --done .9s var(--ease); }
 
@@ -3457,7 +3489,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .result-path:has(.result-fell) { display: flex; align-items: center; gap: 22px; }
   .result-path > .result-fell { margin: 0; }
   .result-fell + span { display: none; }
-  .result-center:has(.result-opened) :is(.result-spoils, .result-kept, .result-opened) { margin-bottom: 12px; }
+  .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 12px; }
   /* One line to swipe along, so a run that opens a great deal still leaves room for its outcome. */
   .result-opened { gap: 18px; flex-wrap: nowrap; max-width: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / var(--ui) - 84px); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, black var(--before), black calc(100% - var(--after)), transparent); }
   .result-opened li { flex: none; }
@@ -3597,7 +3629,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   /* The hero stands clear of their name. */
   .hub-figure { translate: 16% 0; }
   .hub-stage::after { left: 66%; }
-  .hub-track:has(.next) .on { display: none; }
+  .hub-track button { width: 52px; height: 52px; }
+  .hub-step { min-height: 0; }
   .hub-weapon img { height: 116px; }
   .hub-skills article > img { width: 56px; height: 56px; }
   .hub-gain > strong { font-size: 58px; }
@@ -3740,8 +3773,60 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .profile-ab .cd-tag:not(.ready) { color: var(--gold-light); }
 .note-face { width: 38px; height: 46px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
 .synergy { display: inline-flex; align-items: center; gap: 10px; font-style: normal; }
-.offer-was { display: flex; align-items: center; gap: 12px; opacity: .62; font-size: .9em; }
-.offer-was.kept { opacity: 1; }
+/* Marks and amounts carry a choice. The one in hand also names its keywords. */
+.shrine .offer:not(.sel) .fx.marked .kw { display: none; }
+.fx-no { display: inline-flex; position: relative; }
+.fx-no::after { content: ''; position: absolute; inset: 50% -2px auto; height: 2px; rotate: -8deg; background: var(--foe-bright); }
+.fx-change { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.fx-lines { display: block; min-width: 0; text-align: left; }
+.fx-lines.was { opacity: .6; }
+.fx-after { display: flex; align-items: center; gap: 12px; }
+.fx-after > i { flex: none; margin: 0; }
+.offer-change { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.offer-change .note-face { flex: none; margin: 0; }
+.offer-kit { display: grid; }
+.offer-kit > * { grid-area: 1 / 1; }
+.offer-role { justify-self: center; font-size: var(--fs-lg); transition: opacity .18s; }
+.offer.sel .offer-role, .offer:not(.sel) .offer-kit > .leader-kit { opacity: 0; }
+.offer.sel .offer-role { visibility: hidden; }
+.offer:not(.sel) .offer-kit > .leader-kit { visibility: hidden; }
+/* The road's marks open the road itself. */
+.road-open { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; margin-inline: -12px; border-radius: var(--r-pill); cursor: pointer; pointer-events: auto; transition: background .16s; }
+.road-open:hover { background: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+.road-map { position: relative; width: min(1180px, calc(100vw / var(--ui) - 32px)); }
+/* Nothing behind it is read while it is open. */
+#ui-layer:has(.backdrop:not(.closing) > .road-map) :is(.shrine > .z, .pause) { visibility: hidden; }
+.road-map ol { display: flex; gap: 10px; height: min(430px, calc(100vh / var(--ui) - 120px)); margin: 0; padding: 0; list-style: none; }
+.road-map li { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.road-map li:has(.boss) { flex-grow: 1.7; }
+.road-map span { position: relative; overflow: hidden; display: grid; place-items: end center; border-radius: var(--cut-md); border: 3px solid transparent; background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, linear-gradient(var(--hairline), var(--hairline)) border-box; }
+.road-map full-painting { position: absolute; inset: 0; overflow: hidden; }
+.road-map span::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 88%, transparent)); }
+.road-map b { position: relative; z-index: 1; display: grid; margin-bottom: 12px; color: var(--text-bright); }
+/* Its kind is not known until the act's first fork. */
+.road-map .unknown { place-items: center; }
+.road-map .unknown b { margin: 0; color: var(--text-dim); }
+.road-map .boss b { color: var(--ruby); }
+.road-map .camp b { color: var(--copper); }
+.road-map .elite b { color: var(--gold-light); }
+.road-map .done full-painting { filter: grayscale(.8) brightness(.45); }
+.road-map .here span { background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, var(--opal-rim) border-box; }
+.road-map .sheet-close { top: -60px; right: 0; }
+@media (max-width: 659px) and (orientation: portrait) {
+  .road-map ol { flex-direction: column; height: calc(100dvh / var(--ui) - 150px); }
+  .road-map li { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .road-map li:has(.boss) { flex-grow: 1.4; }
+}
+/* A curio that has just acted. */
+.curio-flash { position: absolute; top: 104px; left: 50%; translate: -50% 0; display: flex; gap: 10px; pointer-events: none; }
+.curio-flash img { width: 60px; height: 78px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour), 0 0 22px color-mix(in srgb, var(--opal-glow) 55%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .curio-flash { animation: curio-flash 1.3s var(--ease) both; } }
+@keyframes curio-flash {
+  0% { opacity: 0; scale: .8; }
+  14% { opacity: 1; scale: 1.08; }
+  26%, 72% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
 .fx-becomes { display: block; margin: 2px 0 2px 9px; font-style: normal; font-weight: 700; color: var(--gold-light); }
 .leader-stats { display: flex; align-items: center; gap: 18px; }
 .leader-trait > strong svg, .hub-trait > strong svg { display: inline-block; margin-right: 8px; vertical-align: -.15em; color: var(--gold-light); }
@@ -3753,4 +3838,3 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .hub-story > summary svg { color: var(--gold-light); }
 .hub-story > .hub-chronicles { margin-top: 0; border-top: 0; }
 .profile-right .habit > svg { display: inline-block; margin-right: 6px; vertical-align: -.2em; }
-.hub-track li > .hub-chip { flex: none; align-self: center; margin-left: auto; }

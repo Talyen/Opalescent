@@ -14,7 +14,7 @@ import type { RoadItem } from '../../emberRoads';
 import { iconSvg } from '../../icons';
 import { BOND_STEPS, bondKey, bondLines, bondsOf } from '../../bonds';
 import { CHRONICLES } from '../../chronicles';
-import { highlightKeywords, KEYWORDS } from '../../keywords';
+import { extractKeywordIds, highlightKeywords, KEYWORDS } from '../../keywords';
 import {
   applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
@@ -30,10 +30,11 @@ import { begin, play } from '../modes';
 import { playOpening } from '../opening';
 import { land as landClaims, lift } from '../flight';
 import { crowded, inOrder, openRoster } from '../heroPicker';
-import { firstTab, type GoalTab, goalTabs, renderGoals, type Way } from './goals';
+import { featTold, firstTab, type GoalTab, goalTabs, renderGoals, type Way } from './goals';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
-import { effectLine, roleMarks } from '../effects';
+import { changeHtml, effectLine, roleMarks } from '../effects';
+import { GLYPHS } from '../glyphs';
 import { amount, type Resource, RESOURCES, resourceIcon } from '../resources';
 import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
 
@@ -66,6 +67,10 @@ export function createHubScreen(
   /** The last summons, while their outcome still stands on the page. */
   let landed: readonly PullResult[] = [];
   let section: Section = 'level';
+  /** The step of the path being read, when it is not the next one. */
+  let stepShown: number | null = null;
+  /** The achievement last pressed. */
+  let featShown: string | undefined;
   let goalTab: GoalTab = 'daily';
   /** The order heroes stand in, kept while the page is open so a level gained never moves one. */
   let order: HeroId[] = [];
@@ -94,12 +99,26 @@ export function createHubScreen(
     }).join('');
   }
 
-  /** Every step a hero can still climb, with those already taken lit. */
+  /** What a step gives, as a picture: the ability it changes, the thing it opens or the mark of its keyword. */
+  function stepFace({ at, name, detail, icon }: Growth): string {
+    const picture = (src: string) => `<img src="${small(src)}" alt="" draggable="false"/>`;
+    const form = TECHNIQUES[selectedHero].find((t) => t.name === name);
+    if (form) return picture(makeHero(selectedHero, 0).abilities.find((a) => a.kind === form.kind)!.cardArt);
+    if (icon) return iconSvg(icon, { size: 28, color: 'var(--gold-light)' });
+    // The keyword it gives, rather than the one that sets it off.
+    const id = extractKeywordIds(detail.split(': ').pop()!).find((word) => GLYPHS[word]);
+    if (id) return iconSvg(GLYPHS[id]!, { size: 28, color: KEYWORDS[id].color });
+    return picture(section === 'level' && at === CHARM_LEVEL ? charmArt(CHARMS[0]) : weaponArt(selectedHero));
+  }
+
+  /** Every step a hero can climb, as a row of pictures with those already taken lit. Only the next one, or the one pressed, has words. */
   function track(steps: readonly Growth[], reached: number, label: string, pick?: (at: number) => string): string {
-    return `<ol class="hub-track">${steps.map(({ at, name, detail }) => `<li class="${at <= reached ? 'on' : at === reached + 1 ? 'next' : ''}${name ? '' : ' minor'}">
-      <b aria-label="${label} ${at}${at <= reached ? ', reached' : ''}">${at}</b>
-      <div>${name ? `<strong>${name}</strong>` : ''}${formatLines(detail)}</div>${pick?.(at) ?? ''}
-    </li>`).join('')}</ol>`;
+    const shown = steps.find(({ at }) => at === stepShown) ?? steps.find(({ at }) => at > reached) ?? steps[steps.length - 1];
+    return `<ol class="hub-track">${steps.map((step) => {
+      const { at, name, detail } = step;
+      return `<li class="${at <= reached ? 'on' : at === reached + 1 ? 'next' : ''}"><button type="button" data-step="${at}" class="${step === shown ? 'sel' : ''}" aria-pressed="${step === shown}" aria-label="${label} ${at}${at <= reached ? ', reached' : ''}: ${name ? `${name}: ` : ''}${detail.replaceAll('\n', ', ')}">${stepFace(step)}<b>${at}</b></button></li>`;
+    }).join('')}</ol>
+    <div class="hub-step"><div><strong>${label} ${shown.at}${shown.name ? `: ${shown.name}` : ''}</strong>${formatLines(shown.detail)}</div>${pick?.(shown.at) ?? ''}</div>`;
   }
 
   /** What each page can spend, held once in the corner where players of the genre look for it. */
@@ -226,7 +245,7 @@ export function createHubScreen(
           <img src="${small(a.cardArt)}" alt="" draggable="false"/>
           <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
             ${formatLines(a.description)}
-            ${open ? '' : `<div class="hub-later"><b>${form.gate}</b>${formatLines(form.description)}</div>`}</div>
+            ${open ? '' : `<div class="hub-later"><b>${form.gate}</b>${changeHtml(a.description, form.description)}</div>`}</div>
         </article>`;
       }).join('')}</div>
       ${hero.leaderTrait ? `<div class="hub-trait"><strong>${iconSvg('crown', { size: 24 })}${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
@@ -234,8 +253,7 @@ export function createHubScreen(
 
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
-    return `${owns(selectedHero) ? `<p class="hub-note">Current Rank: <strong>${rank}</strong> / ${MAX_HERO_RANK}</p>` : ''}
-      ${track(rankGrowth(selectedHero), rank, 'Rank')}
+    return `${track(rankGrowth(selectedHero), rank, 'Rank')}
       ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summon again: Rank +1</p>`}
       ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'crests', rank >= MAX_HERO_RANK)}`;
   }
@@ -311,6 +329,7 @@ export function createHubScreen(
 
   function grow(upgraded: boolean, worn = false) {
     if (!upgraded) return;
+    stepShown = null;
     if (worn) sound.playToggle();
     else sound.playGrow();
     onSaveChanged();
@@ -326,6 +345,7 @@ export function createHubScreen(
     if (id === selectedHero) return;
     sound.playTargetTick();
     selectedHero = id;
+    stepShown = null;
     render();
     host.querySelector<HTMLButtonElement>('.hub-hero.sel')?.focus({ preventScroll: true });
   }
@@ -333,6 +353,7 @@ export function createHubScreen(
   function chooseSection(id: Section) {
     sound.playTab();
     section = id;
+    stepShown = null;
     refresh();
     host.querySelector<HTMLButtonElement>('.hub-sections .on')?.focus({ preventScroll: true });
   }
@@ -396,6 +417,14 @@ export function createHubScreen(
       sound.playTab();
       bannerKind = selectedHero === featuredHero() ? 'limited' : 'standard';
       openTab('banner');
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stepShown = Number(btn.dataset.step);
+        sound.playTargetTick();
+        refresh();
+        host.querySelector<HTMLButtonElement>('.hub-track .sel')?.focus({ preventScroll: true });
+      });
     });
     host.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -486,12 +515,27 @@ export function createHubScreen(
       host.querySelector<HTMLButtonElement>('.goal-tabs .on')?.focus({ preventScroll: true });
     });
     press('[data-way]', (btn) => follow(btn.dataset.way as Way));
-    press('[data-claim]', (btn) => claim([save.claims.ready[Number(btn.dataset.claim)]], btn.closest('li')!.querySelectorAll('[data-pays] svg')));
+    // An achievement is claimed beside its words, and its reward flies from its picture.
+    const claimFrom = (btn: HTMLButtonElement) =>
+      claim([save.claims.ready[Number(btn.dataset.claim)]], (btn.closest('li') ?? host.querySelector('.feats li:has(.sel)')!).querySelectorAll('[data-pays] svg'));
+    press('[data-claim]', claimFrom);
+    press('[data-feat]', (btn) => {
+      featShown = btn.dataset.feat;
+      sound.playTargetTick();
+      for (const face of host.querySelectorAll<HTMLButtonElement>('[data-feat]')) {
+        face.classList.toggle('sel', face === btn);
+        face.setAttribute('aria-pressed', String(face === btn));
+      }
+      const told = host.querySelector<HTMLElement>('.feat-told')!;
+      told.innerHTML = featTold(save, featShown);
+      const pay = told.querySelector<HTMLButtonElement>('[data-claim]');
+      pay?.addEventListener('click', () => claimFrom(pay));
+    });
     press('#g-all', () => claim([...save.claims.ready], host.querySelectorAll('.ready [data-pays] svg')));
   }
 
   function redrawGoals() {
-    host.querySelector('.hub-body')!.innerHTML = renderGoals(save, goalTab);
+    host.querySelector('.hub-body')!.innerHTML = renderGoals(save, goalTab, undefined, featShown);
     bindGoals();
   }
 

@@ -9,11 +9,17 @@ test('a run survives a reload, can be continued from the title and abandoned cle
   await waitForPlayerTurn(page, 'hero_morrow');
   const opening = await state(page);
   await page.waitForLoadState('networkidle');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.isBusy);
 
-  // Reloading restores the interrupted battle at its checkpoint.
-  await page.reload();
+  // Reloading mid-action restores the battle at its checkpoint. The page reloads itself, since a slow runner could
+  // otherwise finish the turn first and save the next one.
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.evaluate(() => {
+      void window.__OPALESCENT_ENGINE__.confirmSelectedAbility();
+      if (!window.__OPALESCENT_ENGINE__.isBusy) throw new Error('The action did not start');
+      location.reload();
+    })
+  ]);
   await expect(page.locator('#t-go')).toHaveText('Continue');
   await page.keyboard.press('Enter');
   await waitForPlayerTurn(page, 'hero_morrow');

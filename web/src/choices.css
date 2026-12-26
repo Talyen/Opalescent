@@ -65,6 +65,10 @@
 .screen.shrine .offer-text .leader-kit img { width: 44px; height: 44px; min-height: 0; margin-top: 0; box-shadow: none; }
 .screen.shrine .offer-text .leader-kit div { font-size: 18px; line-height: 1.2; color: var(--text); }
 
+/* What a recruit would do with the party stands on one line, however long the kit above it. */
+.screen.shrine[data-scene="field"] .offer-text { display: flex; flex-direction: column; }
+.screen.shrine[data-scene="field"] .offer-text > .offer-note { margin-top: auto; padding-top: 6px; }
+
 /* Curios already held, weighed against the ones on offer. */
 .held-curios { position: absolute; z-index: 3; top: 20px; right: calc(var(--side) + 72px); display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .held-curios li { position: relative; }
@@ -315,6 +319,8 @@
   }
 }
 @media not (min-aspect-ratio: 5/4) {
+  .screen.shrine .offer-role { justify-self: start; }
+  .screen.shrine .offer-change { justify-content: flex-start; }
   .screen.shrine {
     --act: 100px;
     --dock: 206px;

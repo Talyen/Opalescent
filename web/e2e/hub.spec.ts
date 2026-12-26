@@ -134,6 +134,17 @@ test('a finished run leaves rewards to claim on Missions, and dots clear after c
 
   await page.locator('[data-goals="feats"]').click();
   await expect(page.locator('.feats li')).toHaveCount(21);
+  // The one pressed says its name. The others are pictures.
+  const other = page.locator('[data-feat]').nth(3);
+  await other.click();
+  await expect(other).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.feat-told b')).toHaveText((await other.getAttribute('aria-label'))!.split(': ')[0]);
+
+  // An upgrade path reads one step at a time.
+  await page.locator('[data-tab="roster"]').click();
+  await page.locator('[data-section="weapon"]').click();
+  await page.locator('[data-step="5"]').click();
+  await expect(page.locator('.hub-step')).toContainText('Tier 5');
 });
 
 test('the featured hero can be tried first, and the first win leaves Opals to claim', async ({ page }) => {

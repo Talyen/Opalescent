@@ -16,6 +16,7 @@ import type { CombatEngine } from './engine';
 import { type RunSnapshot, readRun } from './runSave';
 import { playedMinutes } from './runReport';
 import { isCurio } from './rewards';
+import type { IconName } from './icons';
 import { QA } from './qa/mode';
 import type { Rng } from './rng';
 import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
@@ -49,6 +50,8 @@ export interface Growth {
   at: number;
   name?: string;
   detail: string;
+  /** Its mark on the path, for a step whose words name no keyword to take one from. */
+  icon?: IconName;
 }
 
 export function levelGrowth(id: HeroId): Growth[] {
@@ -56,10 +59,10 @@ export function levelGrowth(id: HeroId): Growth[] {
   return [
     { at: CHARM_LEVEL, detail: 'Wear a charm' },
     { at: 3, name: basic.name, detail: basic.description },
-    { at: SCOUT_LEVEL, detail: 'As leader: 1 more recruit to choose from' },
+    { at: SCOUT_LEVEL, detail: 'As leader: 1 more recruit to choose from', icon: 'users' },
     { at: PROVEN_LEVEL, name: skill.name, detail: skill.description },
-    { at: GILDED_LEVEL, detail: 'Gilded portrait' },
-    { at: TITLE_LEVEL, detail: 'Title screen' }
+    { at: GILDED_LEVEL, detail: 'Gilded portrait', icon: 'crown' },
+    { at: TITLE_LEVEL, detail: 'Title screen', icon: 'flagBanner' }
   ];
 }
 
@@ -67,9 +70,9 @@ export function rankGrowth(id: HeroId): Growth[] {
   const ultimate = TECHNIQUES[id][2];
   return [
     { at: 2, name: ultimate.name, detail: ultimate.description },
-    { at: SEEKER_RANK, detail: 'As leader: 1 more curio to choose from' },
-    { at: SCHOLAR_RANK, detail: 'As leader: 1 more form in spoils' },
-    { at: CHOOSER_RANK, detail: 'As leader, each act: 1 more curio Reroll' },
+    { at: SEEKER_RANK, detail: 'As leader: 1 more curio to choose from', icon: 'cards' },
+    { at: SCHOLAR_RANK, detail: 'As leader: 1 more form in spoils', icon: 'sparkles' },
+    { at: CHOOSER_RANK, detail: 'As leader, each act: 1 more curio Reroll', icon: 'reroll' },
     { at: 6, detail: 'Boss Battle Start: Restore 1 Sanity' }
   ];
 }

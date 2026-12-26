@@ -386,17 +386,6 @@
 }
 .roads-party b { font: 500 var(--fs-lg) / 1.2 var(--serif); }
 .roads-party small { font-size: var(--fs-xs); color: var(--gold-pale); }
-.roads-swap {
-  margin-top: 4px;
-  padding: 1px 10px;
-  border-radius: var(--r-pill);
-  border: var(--gem-edge);
-  background: color-mix(in srgb, var(--ink-deep) 74%, transparent);
-  font-size: 14px;
-  color: var(--text-muted);
-  transition: color .16s, border-color .16s;
-}
-.roads-party button:hover .roads-swap { color: var(--text-bright); border-color: var(--opal); }
 .roads-figure { position: relative; width: 100%; min-height: 0; container-type: size; transition: filter .18s; }
 .roads-figure .hero-frame { position: absolute; inset: 0; overflow: visible; }
 .roads-figure .hero-frame > img { --body: min(86cqh, 190cqw); top: calc(98% + var(--body) * var(--dy)); }
@@ -412,7 +401,6 @@
   box-shadow: var(--gem-rim), 0 14px 36px rgba(0, 0, 0, 0.72);
 }
 .roads-group { display: grid; gap: 8px; }
-.roads-label { font-size: var(--fs-xs); color: var(--text-muted); }
 .roads-rule {
   margin: 0;
   padding: 12px 14px;
@@ -424,11 +412,15 @@
   color: var(--text-bright);
 }
 .roads-foes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.roads-foes li { position: relative; }
+.roads-foes .fx { position: absolute; left: 50%; bottom: -6px; translate: 24px 0; padding: 4px; border-radius: 50%; background: var(--ink-deep); }
 .roads-foes img { display: block; width: 72px; height: 72px; margin: 0 auto 4px; object-fit: cover; object-position: top; border-radius: var(--cut-sm); border: 1px solid color-mix(in srgb, var(--foe) 45%, transparent); }
 .roads-foes small, .roads-fresh { font-size: var(--fs-xs); line-height: 1.25; color: var(--text); }
 .roads-fresh { margin: 0; }
-.roads-medals { display: grid; gap: 2px; margin: 0; font-size: var(--fs-xs); line-height: 1.25; color: var(--text); }
-.roads-medals b { font-weight: 600; color: var(--gold-pale); }
+:is(.roads-fresh, .roads-places small) svg { display: inline-block; margin: 0 5px; vertical-align: -5px; }
+.roads-medals { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-size: var(--fs-xs); line-height: 1.25; color: var(--text); }
+.roads-medals > span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.roads-medals b { margin-right: 6px; font-weight: 600; color: var(--gold-pale); }
 .roads-lock {
   display: flex;
   align-items: center;
@@ -453,6 +445,11 @@
 .roads-plan footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 6px; border-top: 1px solid var(--hairline); }
 .roads-plan footer .btn { min-height: 54px; white-space: nowrap; }
 @media (max-height: 520px) {
+  .roads-plan { grid-template-columns: minmax(0, 1fr); }
+  .roads-foes .fx { translate: 10px 0; }
+  .roads-medals, .roads-medals > span { gap: 3px; }
+  .roads-medals b { margin-right: 2px; }
+  .roads-medals svg { width: 22px; height: 22px; }
   .roads-page { grid-template-columns: 250px minmax(0, 1fr) 340px; padding-block: 62px 12px; }
   .roads-plan { gap: 8px; padding-inline: 12px; }
   .roads-choice { gap: 5px; }

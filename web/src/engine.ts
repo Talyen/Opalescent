@@ -703,6 +703,16 @@ export class CombatEngine {
     return gen === this.runGeneration;
   }
 
+  /** Curios that have acted since the last were shown. Told only with what they did, so they never run ahead of it. */
+  private readonly sprung = new Set<string>();
+  /** The curios that last acted, for the flash over the battle. A new object each time. */
+  latestCurios: { readonly ids: readonly string[] } | null = null;
+  private spring(id: string) { this.sprung.add(id); }
+  private showCurios() {
+    if (this.sprung.size) this.latestCurios = { ids: [...this.sprung] };
+    this.sprung.clear();
+  }
+
   hasCurio(id: string): boolean {
     return this.curios.some((r) => r.id === id);
   }
@@ -905,6 +915,10 @@ export class CombatEngine {
     this.ashenUsed = false;
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
+    this.sprung.clear();
+    if (crown) this.spring('crown_gilded_thorns');
+    if (saltWard) this.spring('salt_ward');
+    this.showCurios();
     this.knuckleboneSpent = false;
     this.lensFocus = null;
     this.pastMoves = [];
@@ -2256,6 +2270,7 @@ export class CombatEngine {
     if (h.currentHP <= 0 || (!this.hasCurio('salt_ward') && h.charmId !== 'salt_charm') || drain <= 0 || remaining <= 0) return drain;
     const absorbed = Math.min(h.shield, drain, remaining);
     h.shield -= absorbed;
+    if (absorbed && this.hasCurio('salt_ward')) this.spring('salt_ward');
     return drain - absorbed;
   }
 
@@ -2264,7 +2279,10 @@ export class CombatEngine {
     const veiled = this.hasCurio('mourning_veil');
     const grief = veiled ? 0 : this.wardSanity(h, fallen, Math.max(0, h.sanity - drain));
     this.strain(ctx, h, drain + grief);
-    if (veiled && fallen) this.restoreSanity(ctx, h, fallen * VEIL_SANITY);
+    if (veiled && fallen) {
+      if (h.currentHP > 0) this.spring('mourning_veil');
+      this.restoreSanity(ctx, h, fallen * VEIL_SANITY);
+    }
   }
 
   private restoreSanity(ctx: Resolution, h: Combatant, amount: number) {
@@ -2287,6 +2305,7 @@ export class CombatEngine {
       this.stats.resolveChecks += 1;
       const fixed = this.fixedResolve;
       const isVirtuous = fixed ? VIRTUES.some((v) => v.id === fixed) : this.rng() < (this.hasCurio('valor_medal') ? 0.5 : 0.3);
+      if (isVirtuous && !fixed && this.hasCurio('valor_medal')) this.spring('valor_medal');
       sound.playResolveBell(isVirtuous);
       let outcome: (typeof VIRTUES)[number] | (typeof AFFLICTIONS)[number];
       if (isVirtuous) {
@@ -2301,6 +2320,7 @@ export class CombatEngine {
         outcome = AFFLICTIONS.find((a) => a.id === fixed) ?? AFFLICTIONS[Math.floor(this.rng() * AFFLICTIONS.length)];
         rh.affliction = outcome.id;
         if (this.hasCurio('vigil_bell')) {
+          this.spring('vigil_bell');
           for (const ally of this.heroes) if (ally !== rh && ally.currentHP > 0) ally.shield += 3;
         }
       }
@@ -2311,6 +2331,7 @@ export class CombatEngine {
         outcomeId: outcome.id,
         subtitle: this.speech ? `“${this.speech.text}”` : outcome.subtitle
       };
+      this.showCurios();
       this.emit();
       if (!(await this.wait(RESOLVE_MS, gen))) return false;
       this.activeResolveEvent = null;
@@ -2442,7 +2463,9 @@ export class CombatEngine {
    */
   private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean; hurt: boolean } {
     // The Bulwark Charm: hero Block holds instead of halving.
-    if (!(unit.isHero && this.hasCurio('bulwark_charm'))) unit.shield = decayBlock(unit.shield);
+    const held = unit.isHero && this.hasCurio('bulwark_charm');
+    if (!held) unit.shield = decayBlock(unit.shield);
+    else if (decayBlock(unit.shield) < unit.shield) this.spring('bulwark_charm');
     const ctx = this.liveResolution();
     let hurt = false;
     for (const dot of DOT_ORDER) {
@@ -2530,6 +2553,7 @@ export class CombatEngine {
     ev: Omit<BattleAnimationEvent, 'id' | 'floatingTexts' | 'bossPhaseShift'>
   ): BattleAnimationEvent {
     this.stats.totalDamageDealt += ctx.damageDealt;
+    this.showCurios();
     return { id: this.animCounter++, ...ev, floatingTexts: ctx.floats, bossPhaseShift: ctx.bossPhaseShift };
   }
 
@@ -2662,6 +2686,7 @@ export class CombatEngine {
           target.skipCause = type;
           ctx.floats.push({ targetId: target.id, text: type === 'stun' ? 'Stunned' : 'Frozen', colorHex: pixi('floatHurt'), isLarge: false });
           if (!target.isHero && ctx.heroes === this.heroes) {
+            if (this.hasCurio('warden_seal')) this.spring('warden_seal');
             const chargerId = type === 'freeze' ? 'hero_melanthe' : 'hero_sevra';
             const charger = this.heroes.find((h) => h.id === chargerId && h.currentHP > 0);
             if (charger) this.chargeUltimate(charger, 1);
@@ -2676,6 +2701,7 @@ export class CombatEngine {
               this.triggerAssist(ctx, charger, target, 2);
             }
             if (type === 'stun' && this.hasCurio('quickstep') && this.activeHero) {
+              this.spring('quickstep');
               this.shiftTurn(this.activeHero.id, -1);
             }
             if (this.sanctumRule === 'cc_assist' && this.activeHero) {
@@ -2703,6 +2729,7 @@ export class CombatEngine {
     const spared = target.isHero && dealt === target.currentHP && ctx.heroes === this.heroes && this.hasCurio('saints_knucklebone') && !this.knuckleboneSpent;
     if (spared) {
       this.knuckleboneSpent = true;
+      this.spring('saints_knucklebone');
       dealt -= 1;
     }
     target.currentHP -= dealt;
@@ -2743,6 +2770,7 @@ export class CombatEngine {
   private rollHookBleed(ctx: Resolution, target: Combatant, dealt: number, type: DamageType) {
     if (type !== 'physical' || dealt <= 0 || target.currentHP <= 0 || ctx.enemies !== this.enemies) return;
     if (!this.hasCurio('bloodletters_hook') || this.rng() >= HOOK_BLEED_CHANCE) return;
+    this.spring('bloodletters_hook');
     target.status.bleed += dealt;
   }
 
@@ -2752,7 +2780,10 @@ export class CombatEngine {
    */
   private focusLens(ctx: Resolution, struck: Combatant[]) {
     const only = struck.length === 1 ? struck[0] : null;
-    if (only && only.currentHP > 0 && only.id === this.lensFocus && this.hasCurio('cinder_lens')) only.status.burn += LENS_BURN;
+    if (only && only.currentHP > 0 && only.id === this.lensFocus && this.hasCurio('cinder_lens')) {
+      only.status.burn += LENS_BURN;
+      if (ctx.enemies === this.enemies) this.spring('cinder_lens');
+    }
     if (ctx.enemies === this.enemies) this.lensFocus = only?.id ?? null;
   }
 
@@ -2825,6 +2856,7 @@ export class CombatEngine {
           const struck = enemyTargets();
           // The Whetstone: a Basic passes Block and Armor.
           const pierce = ability.kind === 'basic' && this.hasCurio('whetstone');
+          if (pierce && ctx.heroes === this.heroes && struck.some((e) => e.shield > 0 || e.status.armor > 0)) this.spring('whetstone');
           for (const e of struck) {
             const wasAlive = e.currentHP > 0;
             const amount = eff.amount + (eff.against && this.isIn(e, eff.against.state) ? eff.against.amount : 0);
@@ -2892,6 +2924,7 @@ export class CombatEngine {
             this.dealDirect(ctx, e, remainingDotDamage(eff.status, stacks) + bonus);
           }
           if (detonated && this.hasCurio('echo_bell') && firstStruck && firstStruck.currentHP > 0) {
+            if (ctx.heroes === this.heroes) this.spring('echo_bell');
             this.triggerAssist(ctx, hero, firstStruck, 2);
           }
           if (detonated && ctx.heroes === this.heroes) {
@@ -2954,7 +2987,10 @@ export class CombatEngine {
               }
             }
           }
-          if (healedOther && this.hasCurio('thurible')) hero.shield += 1;
+          if (healedOther && this.hasCurio('thurible')) {
+            hero.shield += 1;
+            if (ctx.heroes === this.heroes) this.spring('thurible');
+          }
           if (triggeredOndine && ctx.heroes === this.heroes && hero.id === 'hero_ondine') {
             this.chargeUltimate(hero, 1);
           }
@@ -3070,7 +3106,10 @@ export class CombatEngine {
       if (morrow) this.shiftTurn(hero.id, -1);
     }
     if (ability.kind === 'skill' && this.hasCurio('ashen_seal') && !this.ashenUsed) {
-      if (ctx.heroes === this.heroes) this.ashenUsed = true;
+      if (ctx.heroes === this.heroes) {
+        this.ashenUsed = true;
+        this.spring('ashen_seal');
+      }
       for (const e of ctx.enemies.filter((x) => x.currentHP > 0)) this.hit(ctx, e, 1, 'burn');
     }
   }
@@ -3194,7 +3233,10 @@ export class CombatEngine {
       if (parry.id === 'hero_duelist' && weaponPassive(parry) === 'second') {
         for (const h of this.heroes) if (h.currentHP > 0) h.shield += 1;
       } else if (parry.id === 'hero_duelist' && weaponPassive(parry)) parry.status.forge += 1;
-      if (this.hasCurio('quickstep')) this.shiftTurn(parry.id, -1);
+      if (this.hasCurio('quickstep')) {
+        this.spring('quickstep');
+        this.shiftTurn(parry.id, -1);
+      }
       const counter = this.liveResolution();
       counter.by = parry.id;
       if (isFrayed(parry)) this.restoreSanity(counter, parry, 1);
@@ -3222,6 +3264,7 @@ export class CombatEngine {
     const reflected = (this.hasCurio('mirror_shard') ? drained : 0) + blockCounterDamage + mirrorPinDamage;
     if ((thorns.length > 0 || reflected > 0) && enemy.currentHP > 0) {
       const reaction = this.liveResolution();
+      if (this.hasCurio('mirror_shard') && drained > 0) this.spring('mirror_shard');
       const briarPact = this.hasResonance('briar_pact');
       for (const h of thorns) {
         if (enemy.currentHP <= 0) break;
@@ -3229,16 +3272,23 @@ export class CombatEngine {
         reaction.by = h.id;
         // The Thornwreath: Thorns strike in full but lose only 1 stack.
         h.status.thorns = this.hasCurio('thornwreath') ? spent - 1 : 0;
+        if (h.status.thorns) this.spring('thornwreath');
         this.hit(reaction, enemy, spent + (briarPact ? 1 : 0), 'nature');
         if (briarPact || h.charmId === 'thorn_brooch') h.shield += 1;
-        if (this.hasCurio('iron_rose')) h.status.forge += 1;
+        if (this.hasCurio('iron_rose')) {
+          this.spring('iron_rose');
+          h.status.forge += 1;
+        }
         if (h.charmId === 'briar_ring' || this.sanctumRule === 'thorns_mend') this.heal(reaction, h, 1);
         if (h.id === 'hero_ysabel' && weaponPassive(h) === 'second') this.restoreSanity(reaction, h, 1);
         else if (h.id === 'hero_ysabel' && weaponPassive(h) && enemy.currentHP > 0) {
           this.hit(reaction, enemy, 1, 'poison');
         }
         // The Crown hastens an Ultimate, but a Despairing hero's never charges.
-        if (this.hasCurio('crown_gilded_thorns')) this.chargeUltimate(h, 1, false);
+        if (this.hasCurio('crown_gilded_thorns')) {
+          this.spring('crown_gilded_thorns');
+          this.chargeUltimate(h, 1, false);
+        }
         if (h.id === 'hero_ysabel') this.chargeUltimate(h, 1);
       }
       reaction.by = struck[0]?.id;

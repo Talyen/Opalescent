@@ -48,6 +48,8 @@ import gemSvg from '@phosphor-icons/core/assets/fill/sketch-logo-fill.svg?raw';
 import crestSvg from '@phosphor-icons/core/assets/fill/shield-star-fill.svg?raw';
 import dotSvg from '@phosphor-icons/core/assets/fill/dot-fill.svg?raw';
 
+import rerollSvg from '@phosphor-icons/core/assets/fill/arrows-clockwise-fill.svg?raw';
+import cardsSvg from '@phosphor-icons/core/assets/fill/cards-three-fill.svg?raw';
 import heartSvg from '@phosphor-icons/core/assets/fill/heart-fill.svg?raw';
 import heartHalfSvg from '@phosphor-icons/core/assets/fill/heart-half-fill.svg?raw';
 import arrowDownSvg from '@phosphor-icons/core/assets/fill/arrow-fat-down-fill.svg?raw';
@@ -60,6 +62,9 @@ import usersSvg from '@phosphor-icons/core/assets/fill/users-three-fill.svg?raw'
 const burstSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="m128 16 22 58 50-38-20 60 60 12-54 30 38 50-60-10-8 62-28-54-28 54-8-62-60 10 38-50-54-30 60-12-20-60 50 38Z"/></svg>';
 /** A cast bar of metal, drawn here because the icon set has none. */
 const ingotSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M80 66h96a8 8 0 0 1 7 4l22 38H51l22-38a8 8 0 0 1 7-4ZM45 122h166l27 64a8 8 0 0 1-7 11H25a8 8 0 0 1-7-11Z"/></svg>';
+
+/** A coin broken in two, for what a defeat cost. */
+const crackedSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M112 26a103 103 0 0 0-24 199l26-47-28-36 32-44-22-36ZM142 25l-20 65 24 8-32 44 30 34-26 54a103 103 0 0 0 24-205Z"/></svg>';
 
 const RAW_ICONS = {
   lock, axe, handHeart, wine, bell, flower,
@@ -114,7 +119,10 @@ const RAW_ICONS = {
   fist: fistSvg,
   user: userSvg,
   users: usersSvg,
-  burst: burstSvg
+  burst: burstSvg,
+  reroll: rerollSvg,
+  cards: cardsSvg,
+  cracked: crackedSvg
 } as const;
 
 export type IconName = keyof typeof RAW_ICONS;

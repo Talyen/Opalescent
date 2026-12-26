@@ -1697,7 +1697,11 @@ describe('curios from spoils', () => {
     wolf.maxHP = 99;
     forceBasic(wolf, 6, { targeting: 'weakest' });
     duelist.currentHP = 2;
+    // Its picture is told of with the blow it answered, never before the enemy acts or from a preview.
+    expect(engine.targetPreviews.size).toBeGreaterThan(0);
+    expect(engine.latestCurios).toBeNull();
     await castThen(engine, wolf.id, 'hero_bodyguard');
+    expect(engine.latestCurios?.ids).toEqual(['saints_knucklebone']);
     expect(duelist.currentHP).toBe(1);
 
     duelist.currentHP = 20;

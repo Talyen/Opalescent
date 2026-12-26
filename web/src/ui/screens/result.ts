@@ -31,7 +31,12 @@ import type { HubTab } from './hub';
 const PLAYTEST = __VERSION__.startsWith('0.');
 const DOT = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
 const KEYS = ['tomes', 'ingots', 'crests', 'opals'] as const;
-const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
+/** An amount beside its mark. The wallet has already taught which mark is which, so the name is only for a screen reader. */
+const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key, 26)}<strong>+${amount}</strong><span class="spoken"> ${RESOURCES[key].name}</span></span>`;
+/** What waits on Missions wears the same dot as the way there. */
+const waiting = (key: Resource, amount: number) => `<span class="waits">${resourceIcon(key, 26)}<strong>+${amount}</strong><i class="hub-dot" aria-hidden="true"></i><span class="spoken"> ${RESOURCES[key].name} to claim on Missions</span></span>`;
+/** A few words cut down to a mark, with the whole of them for a screen reader. */
+const sign = (icon: string, words: string, note = '') => `<span class="spent">${icon}${note ? `<span aria-hidden="true">${note}</span>` : ''}<span class="spoken">${words}</span></span>`;
 
 /** What a hero did, in the numbers that show how a party worked. A run saved before they were counted shows none. */
 function deedsHtml(engine: CombatEngine, id: string) {
@@ -86,7 +91,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   // Everything a run pays waits on Goals, so it shows what there is to claim.
   const pay = { tomes: 0, ingots: 0, crests: 0, opals: 0 };
   for (const claim of spoils?.claims ?? []) for (const key of KEYS) pay[key] += claim.pay[key] ?? 0;
-  const parts = KEYS.filter((key) => pay[key]).map((key) => earned(key, pay[key]));
+  const parts = KEYS.filter((key) => pay[key]).map((key) => waiting(key, pay[key]));
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>
     `<li${ahead ? ' class="ahead"' : ''}><img src="${small(picture)}" alt="" draggable="false"/><div><small>${note}</small><strong>${name}</strong></div></li>`;
@@ -108,8 +113,10 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const openedHtml = spoils && opened.length ? `<ul class="result-opened">${opened.join('')}</ul>` : '';
   // What the bosses left came home with the party, or half of it did.
   const kept = spoils?.spoils ?? 0;
-  const keptHtml = kept ? `<div class="result-kept">${(['tomes', 'ingots', 'crests'] as const).map((key) => earned(key, kept)).join('')}${win || left ? '' : '<span class="spent">half was lost in defeat</span>'}</div>` : '';
-  const spoilsHtml = parts.length ? `<div class="result-spoils">${parts.join('')}<span class="spent">to claim on Missions</span></div>` : '';
+  const home = kept ? (['tomes', 'ingots', 'crests'] as const).map((key) => earned(key, kept)) : [];
+  // One row: what is already held, what a defeat broke in half, then what waits on Missions.
+  if (kept && !win && !left) home.push(sign(iconSvg('cracked', { size: 26, color: 'var(--foe-bright)' }), 'Half was lost in defeat', '½'));
+  const spoilsHtml = home.length || parts.length ? `<div class="result-spoils">${home.join('')}${home.length && parts.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}${parts.join('')}</div>` : '';
 
   const { battlesWon } = engine.stats;
   const minutes = playedMinutes(engine.stats);
@@ -130,7 +137,6 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}${fell ? `<span class="result-fell">${highlightKeywords(fell)}</span>` : ''}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       <div class="result-held">${partyHtml(engine, save, kept)}${carried}</div>
-      ${keptHtml}
       ${spoilsHtml}
       ${openedHtml}
       <div class="actions">
@@ -188,7 +194,7 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
       <div class="result-path"><span>${name}, Tier ${NUMERALS[road.tier - 1]}${paid ? `, won in ${engine.roundNumber} ${engine.roundNumber === 1 ? 'round' : 'rounds'}` : ''}</span></div>
       ${paid && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml(engine, save, paid?.item === 'tomes' ? paid.amount : 0)}
-      <div class="result-spoils">${paid ? earned(paid.item, paid.amount) : ''}<span class="spent">${embersIcon()}${paid ? `−${paid.embers} Embers` : 'No Embers used'}</span></div>
+      <div class="result-spoils">${paid ? earned(paid.item, paid.amount) : ''}${paid ? `<span class="spent">${embersIcon(26)}−${paid.embers}<span class="spoken"> Embers</span></span>` : sign(embersIcon(26), 'No Embers used', '0')}</div>
       <div class="actions">
         ${again}
         <button type="button" class="btn${again ? ' btn-quiet' : ''}" id="${again ? 'r-roads' : 'r-go'}" data-go="roads">Resource Stages</button>
@@ -257,7 +263,7 @@ export function renderTrial(engine: CombatEngine, host: HTMLElement, battleBackd
       <b>${win ? 'Victory' : 'Defeat'}</b>
       <div class="result-path"><span>${win ? `${trialName(trial)} won in ${rounds} ${rounds === 1 ? 'round' : 'rounds'}` : trialName(trial)}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      ${paid ? `<div class="result-spoils"><span>${resourceIcon('opals')}<strong>${TRIAL_OPALS}</strong> Opals to claim on Missions</span></div>` : ''}
+      ${paid ? `<div class="result-spoils">${waiting('opals', TRIAL_OPALS)}</div>` : ''}
       <div class="actions">
         ${win ? summon('r-go', 'btn') + again('r-again', 'btn btn-quiet') : again('r-go', 'btn') + summon('r-summon', 'btn btn-quiet')}
         <button type="button" class="btn btn-quiet" id="r-goals" data-go="goals">Missions${paid ? DOT : ''}</button>

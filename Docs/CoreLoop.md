@@ -366,7 +366,7 @@ Open **Collections** from the title. It has five tabs, and the sections of a tab
 
 Each Virtue or Affliction unlocks on its first verdict. Replay shows the original description so it works independently of the hero who discovered it. **Artwork** groups individual illustrations, including portraits and ultimate cut-ins. View in Heroes opens the selected hero for management.
 
-**Achievements** lists 21 things to have done, each a painting that takes its color once earned. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play. Each pays a few Opals once, claimed on [Missions](#opals-and-earning), where the list stands. They live in `achievements.ts`.
+**Achievements** lists 21 things to have done, each a painting that takes its color once earned, with its reward and progress on it. Pressing one says its name, how it is earned and what it opens. Those that come from simply playing [open something](#opening-curios-and-events). The rest ask for a particular way to play. Each pays a few Opals once, claimed on [Missions](#opals-and-earning), where the list stands. They live in `achievements.ts`.
 
 **Runs** keeps the last 50 finished runs: how each ended, who went, the curios they held, battles won and time played. Copy Last Report puts a written account of the latest run on the clipboard. A daily run is marked Daily and never counts as the fastest win. Runs finished before this existed cannot be reconstructed.
 

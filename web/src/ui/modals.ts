@@ -2,7 +2,7 @@
 import { DAILY_NAME } from '../daily';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../deeps';
 import { pathMarks } from './screens/event';
-import { KEYWORDS, extractKeywordIds, highlightKeywords } from '../keywords';
+import { highlightKeywords } from '../keywords';
 import { small } from '../content';
 import { heroMeasurements } from '../heroScale';
 import { sound } from '../audio';
@@ -21,6 +21,7 @@ import { SANCTUM_NAME, sanctumStages } from '../sanctum';
 import { closeDialogs, type Dialog, dialogOpen, fadeOut, openDialog } from './dialogs';
 import { setPaused } from './pause';
 import { openKeywords } from './guide';
+import { openRoadMap } from './roadMap';
 import { openSettings } from './settingsSheet';
 
 /** How many of an enemy's last turns Profile recalls. */
@@ -138,7 +139,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       layer.appendChild(profileWrap);
     }
     profileWrap.setAttribute('aria-label', u.name);
-    profileWrap.querySelector('#enemy-keyword-tip')?.remove();
     const section = profileWrap.querySelector<HTMLElement>('.profile')!;
     section.classList.remove('step-next', 'step-prev');
     section.innerHTML = innerHtml;
@@ -147,7 +147,11 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       section.classList.add(step > 0 ? 'step-next' : 'step-prev');
     }
 
-    if (!u.isHero) bindEnemyKeywords(profileWrap, engine.fatigueRound);
+    // Each keyword can be stepped to, and says what it means there (ui/lookup.ts).
+    for (const word of profileWrap.querySelectorAll<HTMLElement>('.profile-ab .kw')) {
+      word.tabIndex = 0;
+      word.setAttribute('aria-describedby', 'kw-tip');
+    }
     profileWrap.querySelector('.profile-close')?.addEventListener('click', () => {
       sound.playModalClose();
       closeProfile();
@@ -204,7 +208,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       html: `<section class="pause z">
         <div class="pause-menu">
           <h2>${trial ? trialName(trial) : road ? EMBER_ROADS[road.id].name : engine.sanctum ? SANCTUM_NAME : engine.daily ? DAILY_NAME : actName(Math.min(engine.act, FINAL_ACT))}</h2>
-          ${engine.outing ? '' : pathMarks(engine)}
+          ${engine.outing ? '' : `<button type="button" class="road-open" id="m-road" aria-haspopup="dialog">${pathMarks(engine)}</button>`}
           <div class="menu-actions">
             <button type="button" id="m-resume" data-close data-autofocus>Resume</button>
             <button type="button" id="m-settings">Settings</button>
@@ -228,6 +232,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       button?.addEventListener('click', () => act(button));
     };
     press('#m-settings', () => { sound.playModal(); openSettings(save); });
+    press('#m-road', () => openRoadMap(engine));
     press('#m-words', () => { sound.playModal(); openKeywords(); });
     // The run is saved, so leaving for the menu needs no question.
     press('#m-title', () => {
@@ -289,39 +294,4 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       closeDialogs();
     }
   };
-}
-
-// Anchor outside the scrolling ability column so even the last line has room.
-function bindEnemyKeywords(dialog: HTMLElement, fatigueRound: number) {
-  const tip = el('div', 'status-tip enemy-keyword-tip z');
-  tip.id = 'enemy-keyword-tip';
-  tip.setAttribute('role', 'tooltip');
-  dialog.appendChild(tip);
-  const hide = () => { tip.classList.remove('on'); };
-  dialog.querySelector('.profile-right')?.addEventListener('scroll', hide);
-  for (const word of dialog.querySelectorAll<HTMLElement>('.profile-ab .kw')) {
-    const [id] = extractKeywordIds(word.textContent ?? '');
-    if (!id) continue;
-    word.tabIndex = 0;
-    word.setAttribute('aria-describedby', tip.id);
-    const show = () => {
-      tip.innerHTML = highlightKeywords(id === 'sanity'
-        ? `${KEYWORDS.sanity.description}\nLose 1 each round from round ${fatigueRound}`
-        : KEYWORDS[id].description);
-      const box = word.getBoundingClientRect();
-      const { width, height } = tip.getBoundingClientRect();
-      const scale = Number(getComputedStyle(dialog).getPropertyValue('--ui')) || 1;
-      const x = Math.min(innerWidth - width - 8, Math.max(8, box.left + (box.width - width) / 2));
-      const below = box.top <= height + 12;
-      tip.classList.toggle('below', below);
-      tip.style.left = `${x / scale}px`;
-      tip.style.top = `${(below ? box.bottom + 8 : box.top - height - 8) / scale}px`;
-      tip.classList.add('on');
-    };
-    word.addEventListener('pointerenter', show);
-    word.addEventListener('pointerleave', hide);
-    word.addEventListener('focus', show);
-    word.addEventListener('blur', hide);
-    word.addEventListener('click', show);
-  }
 }
