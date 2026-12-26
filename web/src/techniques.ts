@@ -29,7 +29,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'damage', amount: 1, damageType: 'physical' },
       { type: 'shield', amount: 2, target: 'self' }
     ]],
-    ['Keen Riposte', 'Riposte grants 1 Forge in place of 1 Block', 'Gain 1 Block and 1 Forge\nParry the next attack and counter with Bleed\nFrayed: Restore 1 Sanity on parry', [
+    ['Keen Riposte', 'Riposte grants 1 Forge in place of 1 Block', 'Gain 1 Block and 1 Forge\nParry the next attack and counter with Bleed\nFrayed, on parry: Restore 1 Sanity', [
       { type: 'shield', amount: 1, target: 'self' },
       { type: 'forge', amount: 1, target: 'self' },
       { type: 'riposte' }
@@ -186,7 +186,7 @@ interface Join {
   effect: AbilityEffect;
 }
 /** A join on offer, with who would learn it and whose work it builds on. */
-export interface Joined extends Join { hero: HeroId; builds: string }
+export interface Joined extends Join { hero: HeroId; builds: string; /** The portrait or the curio's id it builds on. */ from: string }
 
 const detonates = (kind: AbilityKind, ability: string, name: string, needs: 'burn' | 'bleed' | 'poison'): Join => ({
   kind, name, needs, detail: `${ability} also detonates ${KEYWORDS[needs].label}`, line: `Detonate all enemy ${KEYWORDS[needs].label}`,
@@ -237,7 +237,7 @@ export function openJoins(heroes: readonly Combatant[], curios: readonly Curio[]
     const ally = living.find((h) => h !== hero && brings(h, join.needs));
     const curio = curios.find((c) => CURIO_SOURCES[join.needs]?.includes(c.id));
     if (!ally && !curio) return [];
-    return [{ ...join, hero: hero.id as HeroId, builds: ally ? `${ally.name}’s ${KEYWORDS[join.needs].label}` : curio!.name }];
+    return [{ ...join, hero: hero.id as HeroId, builds: ally ? `${ally.name}’s ${KEYWORDS[join.needs].label}` : curio!.name, from: ally ? ally.portraitPath : curio!.id }];
   }));
 }
 

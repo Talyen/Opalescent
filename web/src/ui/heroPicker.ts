@@ -1,5 +1,6 @@
 // A roster of any size: the order heroes are listed in, the words they can be narrowed by, and one tile for each.
 import { heroDot } from '../attention';
+import { roleMarks } from './effects';
 import { HERO_ROLES, type HeroId, makeHero, ROSTER } from '../content';
 import { iconSvg } from '../icons';
 import { highlightKeywords, type KeywordId, KEYWORDS } from '../keywords';
@@ -44,7 +45,7 @@ export function heroTile(save: SaveState, id: HeroId, dot = false) {
 /** A hero to be chosen by what they do. */
 const heroCard = (save: SaveState, id: HeroId) => {
   const { name, portraitPath } = makeHero(id, 0);
-  return `<img src="${portraitPath}" alt="" draggable="false" loading="lazy"/><div><b>${name}</b> <small>Lv ${heroLevel(save, id)}</small><p>${highlightKeywords(HERO_ROLES[id])}</p></div>`;
+  return `<img src="${portraitPath}" alt="" draggable="false" loading="lazy"/><div><b>${name}</b> <small>Lv ${heroLevel(save, id)}</small><p>${roleMarks(HERO_ROLES[id])}</p></div>`;
 };
 
 /** Words to narrow a long list by. Nothing while the list is short enough to read. */

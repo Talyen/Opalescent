@@ -23,13 +23,13 @@ test('first Play tells the opening story, applies the chosen look and only plays
   await expect(story.getByRole('heading', { name: 'Vespera' })).toBeVisible();
   await page.waitForTimeout(400);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   expect(await page.evaluate(seen)).toBe(true);
   await expect(page.locator('.offer.sel img').first()).toHaveAttribute('src', /hero_morrow_man/);
 
   await open(page, '', { opening: true });
   await page.locator('#t-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
 });
 
 test('the opening can be skipped and rewatched, and the first full win shows the ending once', async ({ page }) => {
@@ -37,7 +37,7 @@ test('the opening can be skipped and rewatched, and the first full win shows the
   await page.locator('#t-go').click();
   await expect(page.locator('.opening-story')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
 
   await open(page, '?boss=1');
   await page.evaluate(() => {

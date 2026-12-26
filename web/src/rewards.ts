@@ -23,29 +23,29 @@ const curioReward = (id: RewardId, title: string, curioId: string, detail: strin
   ...(artId ? { artId } : {})
 });
 
-export const CROWN_DESCRIPTION = 'Battle Start: Every hero gains 2 Thorns\nA hero’s Thorns also charge their Ultimate 1 turn';
+export const CROWN_DESCRIPTION = 'Battle Start: Every hero gains 2 Thorns\nThorns strike: Ultimate charges 1 turn';
 export const SALT_WARD_DESCRIPTION = 'Battle Start: Every hero gains 2 Block\nBlock also absorbs Sanity drain';
-export const CINDER_LENS_DESCRIPTION = 'Hitting the same enemy twice in a row adds 2 Burn';
+export const CINDER_LENS_DESCRIPTION = 'Same enemy hit twice in a row: Deal 2 Burn';
 
 // Keep the order stable for seeded replays.
 export const REWARDS: readonly RewardDef[] = [
   curioReward('whetstone', 'Whetstone', 'whetstone', 'Basics ignore Block and Armor'),
-  curioReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Hero Block no longer halves'),
-  curioReward('medal', 'Medal of Valor', 'valor_medal', 'Resolve succeeds 50% of the time, up from 30%'),
-  curioReward('veil', 'Mourning Veil', 'mourning_veil', 'When a hero falls, others restore 3 Sanity instead of losing 1'),
-  curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns lose only 1 stack when they strike'),
-  curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical hits have a 20% chance to cause Bleed'),
-  curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'The first hero to fall each battle revives at 1 Health'),
-  curioReward('hourglass', 'Slow Hourglass', 'still_hourglass', 'Long battles drain Sanity 2 rounds later'),
+  curioReward('bulwark', 'Bulwark Charm', 'bulwark_charm', 'Hero Block never halves'),
+  curioReward('medal', 'Medal of Valor', 'valor_medal', 'Resolve: 50% Virtue, not 30%'),
+  curioReward('veil', 'Mourning Veil', 'mourning_veil', 'Hero falls: Other heroes restore 3 Sanity'),
+  curioReward('thornwreath', 'Thornwreath', 'thornwreath', 'Thorns strike: Lose only 1 Thorns'),
+  curioReward('hook', 'Bloodletter’s Hook', 'bloodletters_hook', 'Physical hits: 20% chance of Bleed'),
+  curioReward('knucklebone', 'Saint’s Knucklebone', 'saints_knucklebone', 'First hero to fall each battle: Revive at 1 Health'),
+  curioReward('hourglass', 'Slow Hourglass', 'still_hourglass', 'Long battles: Sanity drain starts 2 rounds later'),
   curioReward('cinder_lens', 'Cinder Lens', 'cinder_lens', CINDER_LENS_DESCRIPTION),
-  curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'When an enemy drains Sanity, it takes that much Holy damage'),
+  curioReward('mirror_shard', 'Mirror Shard', 'mirror_shard', 'Sanity drained: Deal that much Holy damage back'),
   curioReward('warden_seal', 'Warden’s Seal', 'warden_seal', 'Enemies can be Stunned or Frozen again after 1 turn, not 3'),
-  curioReward('iron_rose', 'Iron Rose', 'iron_rose', 'When a hero’s Thorns strike, they gain 1 Forge'),
-  curioReward('vigil_bell', 'Vigil Bell', 'vigil_bell', 'When a hero becomes Afflicted, other heroes gain 3 Block'),
-  curioReward('echo_bell', 'Echo Bell', 'echo_bell', 'When a hero detonates a status, another hero makes a 2 Physical follow-up'),
-  curioReward('quickstep', 'Quickstep Ribbon', 'quickstep', 'When a hero parries or Stuns an enemy, hasten them 1 step'),
-  curioReward('ashen_seal', 'Ashen Seal', 'ashen_seal', 'First Skill each battle also deals 1 Burn damage to all enemies'),
-  curioReward('thurible', 'Gilded Thurible', 'thurible', 'When a hero heals another hero, both gain 1 Block'),
+  curioReward('iron_rose', 'Iron Rose', 'iron_rose', 'Thorns strike: Gain 1 Forge'),
+  curioReward('vigil_bell', 'Vigil Bell', 'vigil_bell', 'Hero Afflicted: Other heroes gain 3 Block'),
+  curioReward('echo_bell', 'Echo Bell', 'echo_bell', 'On Detonate: Call a 2 Physical follow-up'),
+  curioReward('quickstep', 'Quickstep Ribbon', 'quickstep', 'On Parry or Stun: Hasten 1 step'),
+  curioReward('ashen_seal', 'Ashen Seal', 'ashen_seal', 'First Skill each battle: Deal 1 Burn damage to all enemies'),
+  curioReward('thurible', 'Gilded Thurible', 'thurible', 'Heal another hero: Both gain 1 Block'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Heroes restore 4 Sanity\nCure Afflictions' },
   { id: 'dressing', title: 'Field Dressing', detail: 'Heroes restore 3 Health\nFallen heroes revive at 5' },
   { id: 'tonic', title: 'Restorative Tonic', detail: 'Heroes restore 2 Health and 2 Sanity' }
@@ -66,35 +66,35 @@ export const RESONANCES: readonly Resonance[] = [
     id: 'briar_pact',
     name: 'Briar Pact',
     icon: 'leaf',
-    description: 'When Thorns strike, they deal 1 more damage and grant 1 Block',
+    description: 'Thorns strike: Deal 1 more damage, gain 1 Block',
     curios: ['thornwreath', 'iron_rose', 'crown_gilded_thorns']
   },
   {
     id: 'blood_ash',
     name: 'Blood and Ash',
     icon: 'fire',
-    description: 'Detonating a status deals 2 more damage and hastens the caster 1 step',
+    description: 'On Detonate: Deal 2 more damage, Hasten 1 step',
     curios: ['bloodletters_hook', 'cinder_lens', 'ashen_seal', 'echo_bell']
   },
   {
     id: 'unbroken_vigil',
     name: 'Unbroken Vigil',
     icon: 'moon',
-    description: 'Absorbing a full hit with Block restores 1 Sanity',
+    description: 'Block absorbs a full hit: Restore 1 Sanity',
     curios: ['bulwark_charm', 'salt_ward', 'vigil_bell', 'thurible']
   },
   {
     id: 'lucid_edge',
     name: 'Lucid Edge',
     icon: 'sparkles',
-    description: 'Restoring Sanity in battle grants 1 Block once per round',
+    description: 'Restore Sanity, once a round: Gain 1 Block',
     curios: ['valor_medal', 'mourning_veil', 'still_hourglass', 'mirror_shard', 'saints_knucklebone']
   },
   {
     id: 'swift_blade',
     name: 'Swift Blade',
     icon: 'knife',
-    description: 'Every 3rd hero attack calls a 2 Physical follow-up',
+    description: 'Every 3rd attack: Call a 2 Physical follow-up',
     curios: ['whetstone', 'warden_seal', 'quickstep']
   }
 ];

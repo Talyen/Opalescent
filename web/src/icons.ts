@@ -48,12 +48,23 @@ import gemSvg from '@phosphor-icons/core/assets/fill/sketch-logo-fill.svg?raw';
 import crestSvg from '@phosphor-icons/core/assets/fill/shield-star-fill.svg?raw';
 import dotSvg from '@phosphor-icons/core/assets/fill/dot-fill.svg?raw';
 
+import heartSvg from '@phosphor-icons/core/assets/fill/heart-fill.svg?raw';
+import heartHalfSvg from '@phosphor-icons/core/assets/fill/heart-half-fill.svg?raw';
+import arrowDownSvg from '@phosphor-icons/core/assets/fill/arrow-fat-down-fill.svg?raw';
+import hastenSvg from '@phosphor-icons/core/assets/fill/arrow-fat-left-fill.svg?raw';
+import fistSvg from '@phosphor-icons/core/assets/fill/hand-fist-fill.svg?raw';
+import userSvg from '@phosphor-icons/core/assets/fill/user-fill.svg?raw';
+import usersSvg from '@phosphor-icons/core/assets/fill/users-three-fill.svg?raw';
+
+/** A burst, for a status that goes off all at once. */
+const burstSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="m128 16 22 58 50-38-20 60 60 12-54 30 38 50-60-10-8 62-28-54-28 54-8-62-60 10 38-50-54-30 60-12-20-60 50 38Z"/></svg>';
 /** A cast bar of metal, drawn here because the icon set has none. */
 const ingotSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M80 66h96a8 8 0 0 1 7 4l22 38H51l22-38a8 8 0 0 1 7-4ZM45 122h166l27 64a8 8 0 0 1-7 11H25a8 8 0 0 1-7-11Z"/></svg>';
 
 const RAW_ICONS = {
   lock, axe, handHeart, wine, bell, flower,
   arrowUp: arrowUpSvg,
+  arrowDown: arrowDownSvg,
   brain: brainSvg,
   check: checkSvg,
   delay: delaySvg,
@@ -96,7 +107,14 @@ const RAW_ICONS = {
   gem: gemSvg,
   crest: crestSvg,
   ingot: ingotSvg,
-  dot: dotSvg
+  dot: dotSvg,
+  heart: heartSvg,
+  heartHalf: heartHalfSvg,
+  hasten: hastenSvg,
+  fist: fistSvg,
+  user: userSvg,
+  users: usersSvg,
+  burst: burstSvg
 } as const;
 
 export type IconName = keyof typeof RAW_ICONS;

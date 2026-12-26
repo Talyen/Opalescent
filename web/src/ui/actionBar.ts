@@ -3,10 +3,9 @@ import { small } from '../content';
 import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import type { AbilityKind, Combatant } from '../types';
-import { abilityText, canUse, cooldownOf } from './combatantInfo';
+import { abilityText, canUse, cooldownOf, fullCooldown } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, holdable, ICON_SM } from './dom';
-import { PALETTE } from '../palette';
 
 const KINDS: AbilityKind[] = ['basic', 'skill', 'ultimate'];
 
@@ -82,10 +81,11 @@ export function createActionBar({ engine, gate }: UiContext) {
       return;
     }
     const cd = cooldownOf(hero, a.kind);
-    const cdHtml =
-      cd > 0
-        ? `<span class="cd-pill">${iconSvg('hourglass', { size: ICON_SM, color: PALETTE.goldLight })}${cd}</span>`
-        : '';
+    // How long it takes to come back is part of choosing it, so it shows before use too, quieter than a count under way.
+    const full = fullCooldown(hero, a);
+    const cdHtml = full
+      ? `<span class="cd-pill${cd ? '' : ' ready'}" role="img" aria-label="${cd ? `Ready in ${cd}` : `Cooldown ${full}`}">${iconSvg('hourglass', { size: ICON_SM, color: 'currentColor' })}${cd || full}</span>`
+      : '';
     // Snap horizontal placement when opening fresh; glide gently when scrubbing between medallions.
     const centerX = (button ? interruptRow.offsetLeft : 0) + slot.offsetLeft + slot.offsetWidth / 2;
     const wasOn = cardTip.classList.contains('on');
@@ -198,7 +198,7 @@ export function createActionBar({ engine, gate }: UiContext) {
         if ((c.kind === 'skill' || c.kind === 'ultimate') && c.charge) {
           const cd = cooldownOf(hero, c.kind);
           const cdKey = `${hero.id}:${c.kind}`;
-          const max = Math.max(cdMax.get(cdKey) ?? 0, cd, a.cooldownTurns ?? (c.kind === 'skill' ? 2 : 4));
+          const max = Math.max(cdMax.get(cdKey) ?? 0, cd, fullCooldown(hero, a));
           cdMax.set(cdKey, max);
           const sameHero = c.lastCd !== null;
           if (swappedHero) c.charge.classList.add('snap');

@@ -1,6 +1,6 @@
 import { sound } from '../audio';
-import { highlightKeywords } from '../keywords';
 import type { Combatant } from '../types';
+import { effectLine } from './effects';
 
 /** Standardized icon sizes (at 1280x720 design px, scaled with --ui; 24px strict floor). */
 export const ICON_SM = 24;
@@ -17,9 +17,6 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html
 };
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const pct = (u: Combatant) => Math.max(0, Math.min(100, (u.currentHP / Math.max(1, u.maxHP)) * 100));
-
-/** A curio's trigger opens its line, such as `On Kill:`. */
-const TRIGGER = /^(On Kill|Battle Start|Boss Battle Start):/;
 
 /** Copies text. Pages served over plain HTTP have no clipboard API, so fall back to a selection. */
 export async function copyText(text: string): Promise<boolean> {
@@ -39,14 +36,8 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Bold and color-code combat keywords (keywords.ts) across tooltips, Profile modal, and pause menu. */
-export function formatLines(desc: string): string {
-  return desc
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => `<div class="tip-line">${highlightKeywords(line).replace(TRIGGER, '<span class="trigger">$1:</span>')}</div>`)
-    .join('');
-}
+/** Every effect in the game is drawn here, a line at a time: tooltips, cards, Profile, Pause and the hub. */
+export const formatLines = (desc: string): string => desc.split('\n').filter(Boolean).map(effectLine).join('');
 
 /**
  * Shared across every pressable surface: after a hold or peek ends, taps are ignored

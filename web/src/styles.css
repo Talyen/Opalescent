@@ -617,7 +617,6 @@ button:focus-visible {
   font-weight: 600;
 }
 
-.hub-bonds-title { margin: 18px 0 0; font: 600 var(--fs-md)/1.2 var(--serif); color: var(--text-bright); }
 .hub-bonds { margin-top: 8px; padding-top: 0; border-top: 0; gap: 12px; }
 .hub-bonds li { flex-direction: row; gap: 12px; }
 .hub-bonds img { flex: none; width: 48px; height: 48px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); }
@@ -2964,12 +2963,12 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .hub-track { margin: 0; padding: 0; list-style: none; }
 .hub-track li { position: relative; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 4px 0; opacity: .6; }
 .hub-track li:is(.on, .next) { opacity: 1; }
-.hub-track b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: var(--ink-well); font: 600 var(--fs-xs) var(--serif); color: var(--text-muted); }
-.hub-track .on b { background: var(--opal-rim) border-box; border-color: transparent; color: var(--ink-deep); }
+.hub-track li > b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: var(--ink-well); font: 600 var(--fs-xs) var(--serif); color: var(--text-muted); }
+.hub-track .on > b { background: var(--opal-rim) border-box; border-color: transparent; color: var(--ink-deep); }
 /* Small steady gains read as a line of text. Only a step that changes how the hero fights gets a ring. */
 .hub-track .minor { min-height: 40px; }
-.hub-track .minor:not(.on) b { border-color: transparent; background: none; }
-.hub-track .next b { border-color: var(--opal); color: var(--text-bright); }
+.hub-track .minor:not(.on) > b { border-color: transparent; background: none; }
+.hub-track .next > b { border-color: var(--opal); color: var(--text-bright); }
 .hub-track strong:not(.kw) { font: 600 var(--fs-sm)/1.2 var(--serif); color: var(--text-bright); }
 
 .hub-shell :is(.hub-panel, .hub-banner-actions, .hub-goals) .btn:not(:disabled) {
@@ -3721,3 +3720,36 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .goal-pay { gap: 10px; }
   .goal-rows > li > :is(.goal-claim, .goal-go, .goal-check) { width: 96px; padding-inline: 8px; }
 }
+
+/* ---------- Effects as marks, amounts and keywords ---------- */
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tip-line { position: relative; }
+.tip-line svg { display: inline-block; vertical-align: -.22em; width: 1.15em; height: 1.15em; margin-right: .22em; }
+.tip-line.drawn .fx-to { margin: 0; }
+.tip-line.drawn > [aria-hidden] { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .1em .7em; }
+.fx { display: inline-flex; align-items: center; gap: .28em; white-space: nowrap; }
+.fx svg { display: inline-block; width: 1.15em; height: 1.15em; margin: 0 !important; }
+.tip-line .n, .fx .n { font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
+.tip-line .fx-or { margin-left: -.3em; opacity: .8; }
+.fx-who { display: inline-flex; align-items: center; font-style: normal; }
+.fx-who svg { margin: 0; }
+.fx-who.ally { color: var(--ally-hi); }
+.fx-who.foe { color: var(--foe-bright); }
+.fx-to { display: inline-block; margin: 0 .15em 0 .35em; width: 0; height: 0; border: .3em solid transparent; border-left-color: var(--gold-light); border-right: 0; }
+.card-tip .cd-pill.ready, .profile-ab .cd-tag.ready { color: var(--text-muted); }
+.profile-ab .cd-tag:not(.ready) { color: var(--gold-light); }
+.note-face { width: 38px; height: 46px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
+.synergy { display: inline-flex; align-items: center; gap: 10px; font-style: normal; }
+.offer-was { display: flex; align-items: center; gap: 12px; opacity: .62; font-size: .9em; }
+.offer-was.kept { opacity: 1; }
+.fx-becomes { display: block; margin: 2px 0 2px 9px; font-style: normal; font-weight: 700; color: var(--gold-light); }
+.leader-stats { display: flex; align-items: center; gap: 18px; }
+.leader-trait > strong svg, .hub-trait > strong svg { display: inline-block; margin-right: 8px; vertical-align: -.15em; color: var(--gold-light); }
+.fx-row { display: inline-flex; flex-wrap: wrap; gap: .2em .8em; }
+.deeds > span { display: flex; align-items: center; gap: 6px; }
+.hub-story { border-top: 1px solid var(--hairline); padding-top: 10px; }
+.hub-story > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; font: 600 var(--fs-md)/1.2 var(--serif); color: var(--text-bright); }
+.hub-story > summary::-webkit-details-marker { display: none; }
+.hub-story > summary svg { color: var(--gold-light); }
+.hub-story > .hub-chronicles { margin-top: 0; border-top: 0; }
+.profile-right .habit > svg { display: inline-block; margin-right: 6px; vertical-align: -.2em; }

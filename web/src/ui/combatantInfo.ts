@@ -1,6 +1,7 @@
 // What the HUD says about a combatant: active statuses and cooldowns.
 import { afflictionById, resolveArt, virtueById } from '../afflictions';
-import { AFFLICTION_RELIEF, getEffectiveSanityTier, hpCostOf, isFrayed, outgoingDamage } from '../engine';
+import { HABIT } from '../content';
+import { AFFLICTION_RELIEF, enemySkillCooldown, getEffectiveSanityTier, hpCostOf, isFrayed, outgoingDamage } from '../engine';
 import { BURDENS } from '../deeps';
 import type { IconName } from '../icons';
 import { ccThreshold } from '../keywordRules';
@@ -62,6 +63,18 @@ export function statuses(u: Combatant): Status[] {
   }
   return out;
 }
+
+/** Who an enemy tends to go for, as Profile and the survey say it. Guarded enemies strike anyone once Rook is not there to draw them. */
+export function habitOf(heroes: readonly Combatant[], u: Combatant): { icon: IconName; color: string; text: string } | null {
+  if (u.isHero || !u.targeting) return null;
+  const text = HABIT[u.targeting];
+  if (u.targeting === 'guarded') return heroes.some((h) => h.id === 'hero_bodyguard' && h.currentHP > 0) ? { icon: 'shield', color: KEYWORDS.block.color, text } : null;
+  return u.targeting === 'weakest' ? { icon: 'heartHalf', color: KEYWORDS.health.color, text } : { icon: 'brain', color: KEYWORDS.sanity.color, text };
+}
+
+/** Turns an ability takes to come back once used. */
+export const fullCooldown = (unit: Combatant, a: Ability) =>
+  a.kind === 'basic' ? 0 : unit.isHero ? a.cooldownTurns ?? (a.kind === 'skill' ? 2 : 4) : enemySkillCooldown(unit);
 
 /** Unified cooldowns (no SP): Basics are always ready. */
 export const cooldownOf = (hero: Combatant, kind: AbilityKind) =>

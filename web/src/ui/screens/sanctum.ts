@@ -10,6 +10,7 @@ import { crowded, inOrder, openRoster, teamChips } from '../heroPicker';
 import { roadParty } from '../../emberRoads';
 import { keepTeam, teamFor } from '../../teams';
 import { resourceIcon } from '../resources';
+import { formatLines } from '../dom';
 
 export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
   let stage: 1 | 2 | 3 = 1;
@@ -57,18 +58,18 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         <section class="roads-plan">
           <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) =>
             `<li><img src="${foe.portraitPath}" alt="${foe.name}" draggable="false"/><small>${highlightKeywords(foe.familyTrait!.name)}</small></li>`).join('')}</ul>
-          <p class="roads-rule">${current.rule}</p>
+          <div class="roads-rule">${formatLines(current.rule)}</div>
           <p class="roads-pay" aria-live="polite">${
             cleared
               ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'}`
               : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests</span>`
           }</p>
-          ${progress.medals[stage] === 'gold' ? '' : `<p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : `<span><b>Silver</b> within ${SILVER_ROUNDS} rounds: +${MEDAL_CRESTS.silver} Crests</span>`}<span><b>Gold</b> within ${GOLD_ROUNDS} rounds: +${MEDAL_CRESTS.gold} Crests</span></p>`}
+          ${progress.medals[stage] === 'gold' ? '' : `<p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : `<span><b>Silver</b> ${SILVER_ROUNDS} rounds ${resourceIcon('crests')}+${MEDAL_CRESTS.silver}</span>`}<span><b>Gold</b> ${GOLD_ROUNDS} rounds ${resourceIcon('crests')}+${MEDAL_CRESTS.gold}</span></p>`}
           ${progress.fresh.includes(stage) ? '' : `<p class="roads-fresh">${repeats.length
             ? `${names} won another stage this week<br>Swap for +${FRESH_CRESTS} Crests`
-            : `No repeated heroes this week: +${FRESH_CRESTS} Crests`}</p>`}
+            : `No repeated heroes ${resourceIcon('crests')}+${FRESH_CRESTS}`}</p>`}
           <footer>
-            <span class="hub-cost"><span>Free to challenge<small>Full upgrades active</small></span></span>
+            <span class="hub-cost"><span>Free<small>Full upgrades</small></span></span>
             <button type="button" class="btn" id="r-out">Start Battle</button>
           </footer>
         </section>

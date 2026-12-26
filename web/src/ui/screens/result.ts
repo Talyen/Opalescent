@@ -7,7 +7,8 @@ import { nextOpening, OPENINGS } from '../../achievements';
 import { heroDot, menuDots } from '../../attention';
 import { reducedMotion } from '../../settings';
 import { heroArt, type HeroId, painting, small } from '../../content';
-import { highlightKeywords } from '../../keywords';
+import { highlightKeywords, KEYWORDS } from '../../keywords';
+import { type IconName, iconSvg } from '../../icons';
 import { copyText } from '../dom';
 import { dailyResult, defeatLine, playedMinutes } from '../../runReport';
 import { NUMERALS } from '../../numerals';
@@ -37,7 +38,9 @@ function deedsHtml(engine: CombatEngine, id: string) {
   const { deeds } = engine.stats;
   if (!deeds) return '';
   const { damage = 0, healing = 0, block = 0 } = deeds[id] ?? {};
-  return `<em class="deeds"><b>${damage}</b> Damage${healing ? `<br><b>${healing}</b> Healing` : ''}${block ? `<br><b>${block}</b> Block` : ''}</em>`;
+  const deed = (icon: IconName, amount: number, name: string, color: string) =>
+    amount || name === 'Damage' ? `<span role="img" aria-label="${amount} ${name}">${iconSvg(icon, { size: 24, color })}<b>${amount}</b></span>` : '';
+  return `<em class="deeds">${deed('swords', damage, 'Damage', KEYWORDS.physical.color)}${deed('heart', healing, 'Healing', KEYWORDS.health.color)}${deed('shield', block, 'Block', KEYWORDS.block.color)}</em>`;
 }
 
 /** Who fought, and how far the Tomes held carry each toward the next level. A diamond marks an upgrade ready now. */

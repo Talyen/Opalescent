@@ -228,7 +228,7 @@
   .hub[data-page="roster"] .key { object-position: 14% 50%; }
 }
 
-/* ---------- Starting Hero ----------
+/* ---------- Choose a Leader ----------
    Faces to choose from, the chosen one at the gate, and all they bring beside them. */
 .leader-figure { position: relative; min-height: 0; }
 .leader-figure .hero-frame { position: absolute; inset: 0; overflow: visible; }
@@ -248,7 +248,7 @@
 .leader-kit { display: grid; gap: 12px; margin: 14px 0; padding: 0; list-style: none; }
 .leader-kit li { display: flex; align-items: center; gap: 16px; text-align: left; }
 .leader-kit img { flex: none; width: 66px; height: 66px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--ink-deep); }
-.leader-kit strong, .leader-trait strong { font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
+.leader-kit li > div > strong, .leader-trait > strong { font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
 .leader-kit .tip-line, .leader-trait .tip-line { color: var(--text); }
 .leader-best { margin: 10px 0 0; font-style: italic; color: var(--gold-pale); }
 .leader-trait { padding-top: 12px; border-top: 1px solid var(--hairline); }

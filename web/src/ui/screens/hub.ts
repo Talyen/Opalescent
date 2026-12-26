@@ -32,6 +32,7 @@ import { crowded, inOrder, openRoster } from '../heroPicker';
 import { firstTab, type GoalTab, goalTabs, renderGoals, type Way } from './goals';
 import { openingFace } from '../openings';
 import { formatLines } from '../dom';
+import { effectLine, roleMarks } from '../effects';
 import { amount, type Resource, RESOURCES, resourceIcon } from '../resources';
 import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
 
@@ -148,7 +149,7 @@ export function createHubScreen(
     const now = preview(selectedHero);
     const start = now.battleStartBonus;
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
-    if (start?.othersSanity) gains.push(`${start.othersSanity} Sanity to other heroes`);
+    if (start?.othersSanity) gains.push(`Other heroes restore ${start.othersSanity} Sanity`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
     const chronicles = CHRONICLES[selectedHero]
       .filter((c) => owns(selectedHero) && lv >= c.at)
@@ -168,11 +169,11 @@ export function createHubScreen(
     return `<dl class="hub-stats">
         <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
-        ${gains.length ? `<div><dt>Battle Start</dt><dd>${highlightKeywords(gains.join(', '))}</dd></div>` : ''}
+        ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
       </dl>
       ${track(levelGrowth(selectedHero).filter(({ at }) => lv < PROVEN_LEVEL ? at <= PROVEN_LEVEL : at > CHARM_LEVEL), lv, 'Level')}
-      ${chronicles ? `<ul class="hub-chronicles" aria-label="Chronicles">${chronicles}</ul>` : ''}
-      ${bonds ? `<h5 class="hub-bonds-title">Bonds</h5><ul class="hub-chronicles hub-bonds">${bonds}</ul>` : ''}
+      ${chronicles ? `<details class="hub-story"><summary>${iconSvg('book', { size: 24 })}Story</summary><ul class="hub-chronicles">${chronicles}</ul></details>` : ''}
+      ${bonds ? `<details class="hub-story"><summary>${iconSvg('handHeart', { size: 24 })}Bonds</summary><ul class="hub-chronicles hub-bonds">${bonds}</ul></details>` : ''}
       ${canHoldTitle(save, selectedHero)
         ? `<footer><button type="button" class="btn btn-quiet" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button></footer>`
         : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'tomes', maxed)}`;
@@ -217,17 +218,17 @@ export function createHubScreen(
           <img src="${small(a.cardArt)}" alt="" draggable="false"/>
           <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
             ${formatLines(a.description)}
-            ${open ? '' : `<div class="hub-later"><b>${form.gate}</b><span>${highlightKeywords(form.detail)}</span></div>`}</div>
+            ${open ? '' : `<div class="hub-later"><b>${form.gate}</b>${formatLines(form.description)}</div>`}</div>
         </article>`;
       }).join('')}</div>
-      ${hero.leaderTrait ? `<div class="hub-trait"><strong>Leader: ${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
+      ${hero.leaderTrait ? `<div class="hub-trait"><strong>${iconSvg('crown', { size: 24 })}${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
   }
 
   function rankPanel(): string {
     const rank = owns(selectedHero) ? heroRank(save, selectedHero) : 0;
     return `${owns(selectedHero) ? `<p class="hub-note">Current Rank: <strong>${rank}</strong> / ${MAX_HERO_RANK}</p>` : ''}
       ${track(rankGrowth(selectedHero), rank, 'Rank')}
-      ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summoning ${makeHero(selectedHero, 0).name} again also raises Rank by 1</p>`}
+      ${selectedHero === MAIN_HERO ? '' : `<p class="hub-note">Summon again: Rank +1</p>`}
       ${action('h-rank', 'Raise Rank', RANK_COSTS[rank] ?? 0, 'crests', rank >= MAX_HERO_RANK)}`;
   }
 
@@ -261,7 +262,7 @@ export function createHubScreen(
         <div class="hub-detail-title">
           <h3>${hero.name}</h3>
           <p>${hero.title}</p>
-          <p class="hub-role">${highlightKeywords(HERO_ROLES[selectedHero])}</p>
+          <p class="hub-role">${roleMarks(HERO_ROLES[selectedHero])}</p>
           ${selectedHero === MAIN_HERO ? '<button type="button" class="hub-chip" id="h-look">Change Look</button>' : ''}
         </div>
         <div class="hub-figure">${heroFigure(hero.spritePath, hero.name)}</div>
@@ -516,7 +517,7 @@ export function createHubScreen(
           <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
         <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
-        ${isLimited ? `<p class="hub-leaves"><span>${highlightKeywords(HERO_ROLES[featured.id as HeroId])}</span> <span>Ends in ${resetsIn('weekly', new Date())}</span></p>` : ''}
+        ${isLimited ? `<p class="hub-leaves">${roleMarks(HERO_ROLES[featured.id as HeroId])} <span>Ends in ${resetsIn('weekly', new Date())}</span></p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;

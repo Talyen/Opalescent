@@ -49,10 +49,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'sharp_eye',
       name: 'Sharp Eye',
-      description: 'Elites offer offensive curios more often\nReroll a curio offer once per act'
+      description: 'Elites: More offensive curios\nEach act: 1 curio Reroll'
     },
-    ultTrigger: 'Parrying with Riposte charges Sever 1 turn faster',
-    synergyHook: 'When an ally applies Bleed, Oriel gains 1 Block once per round',
+    ultTrigger: 'On Parry: Charge 1 turn',
+    synergyHook: 'Another hero Bleeds an enemy, once a round: Gain 1 Block',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -82,7 +82,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'duelist_skill',
         name: 'Riposte',
         kind: 'skill',
-        description: 'Gain 2 Block\nParry the next attack and counter with Bleed\nFrayed: Restore 1 Sanity on parry',
+        description: 'Gain 2 Block\nParry the next attack and counter with Bleed\nFrayed, on parry: Restore 1 Sanity',
         cardArt: 'assets/cards/card_duelist_skill.webp',
         targetScope: 'self',
         cooldownTurns: 3,
@@ -124,10 +124,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'blood_price',
       name: 'Blood Price',
-      description: 'Events appear more often on forks\nOn Kill: Leader restores 1 Health'
+      description: 'Forks: More Events\nOn Kill: Restore 1 Health'
     },
-    ultTrigger: 'Paying Health charges Communion 1 turn faster',
-    synergyHook: 'When an ally detonates Bleed, Vespera restores 1 Health',
+    ultTrigger: 'Pay Health: Charge 1 turn',
+    synergyHook: 'Another hero Detonates Bleed: Restore 1 Health',
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 11,
@@ -196,10 +196,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'watchmans_pace',
       name: 'Night Watch',
-      description: 'Camps appear more often on forks\nBattle Start: Leader gains 2 Block, other heroes 1'
+      description: 'Forks: More Camps\nBattle Start: Every hero gains 1 Block\nBattle Start: Gain 1 more Block'
     },
-    ultTrigger: 'Absorbing a blow with Block or Armor charges Aegis 1 turn faster',
-    synergyHook: 'When an ally parries or absorbs a full hit with Block, Rook gains 1 Forge once per round',
+    ultTrigger: 'Block or Armor absorbs a hit: Charge 1 turn',
+    synergyHook: 'Another hero parries or Blocks a full hit, once a round: Gain 1 Forge',
     slotIndex: 2,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 16,
@@ -275,10 +275,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'last_vigil',
       name: 'Guiding Flame',
-      description: 'Events and Camps appear more often on forks\nBattle Start: All enemies take 2 Burn'
+      description: 'Forks: More Events and Camps\nBattle Start: All enemies take 2 Burn'
     },
-    ultTrigger: 'Enemy Burn ticks charge Pyre 1 turn faster once per round',
-    synergyHook: 'When an ally deals Burn or detonates a status, restore 1 Sanity to the least steady hero once per round',
+    ultTrigger: 'Burn ticks, once a round: Charge 1 turn',
+    synergyHook: 'Another hero Burns or Detonates, once a round: Least steady hero restores 1 Sanity',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
@@ -350,10 +350,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'cold_trail',
       name: 'Winter Stores',
-      description: 'Elites offer defensive curios more often\nBattle Start: Front enemy takes 1 Freeze'
+      description: 'Elites: More defensive curios\nBattle Start: Front enemy takes 1 Freeze'
     },
-    ultTrigger: 'Freezing an enemy charges Winterfall 1 turn faster',
-    synergyHook: 'When an ally Freezes or Stuns an enemy, Melanthe gains 1 Block and delays that enemy 1 step',
+    ultTrigger: 'On Freeze: Charge 1 turn',
+    synergyHook: 'Another hero Freezes or Stuns: Gain 1 Block, Delay target 1 step',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -425,10 +425,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'bitter_harvest',
       name: 'Bitter Harvest',
-      description: 'Elites offer Thorns curios more often\nBattle Start: Every hero gains 1 Thorns'
+      description: 'Elites: More Thorns curios\nBattle Start: Every hero gains 1 Thorns'
     },
-    ultTrigger: 'Thorns striking an enemy charges Blight 1 turn faster',
-    synergyHook: 'When an ally gains Thorns, Ysabel also gains 1 Thorns',
+    ultTrigger: 'Thorns strike: Charge 1 turn',
+    synergyHook: 'Another hero gains Thorns: Gain 1 Thorns',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 13,
@@ -500,10 +500,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'marching_orders',
       name: 'Marching Orders',
-      description: 'Elite roads appear more often on forks\nBattle Start: Leader acts first'
+      description: 'Forks: More Elites\nBattle Start: Act first'
     },
-    ultTrigger: 'Stunning an enemy charges Verdict 1 turn faster',
-    synergyHook: 'When an ally casts an Ultimate, Sevra calls a 2 Physical follow-up once per round',
+    ultTrigger: 'On Stun: Charge 1 turn',
+    synergyHook: 'Another hero’s Ultimate, once a round: Call a 2 Physical follow-up',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 15,
@@ -579,10 +579,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'moonlit_road',
       name: 'Moonlit Mind',
-      description: 'Elites offer Sanity and Resolve curios more often\nBattle Start: Least steady hero restores 1 Sanity'
+      description: 'Elites: More Sanity and Resolve curios\nBattle Start: Least steady hero restores 1 Sanity'
     },
-    ultTrigger: 'Healing a wounded or Frayed hero charges Eclipse 1 turn faster',
-    synergyHook: 'When an ally heals another hero, Ondine grants that target 1 Block',
+    ultTrigger: 'Mend a wounded or Frayed hero: Charge 1 turn',
+    synergyHook: 'Another hero heals: Target gains 1 Block',
     slotIndex: 0,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 12,
@@ -655,10 +655,10 @@ export function makeAllHeroes(): Combatant[] {
     leaderTrait: {
       id: 'open_road',
       name: 'Open Road',
-      description: 'Battles appear less often on forks\nRecruits restore 1 more Health'
+      description: 'Forks: Fewer Battles\nRecruit: Heroes restore 1 more Health'
     },
-    ultTrigger: 'Another hero detonating a status or casting an Ultimate charges Prism 1 turn faster',
-    synergyHook: 'When an ally casts an Ultimate, Morrow hastens them 1 step',
+    ultTrigger: 'Another hero Detonates or uses an Ultimate: Charge 1 turn',
+    synergyHook: 'Another hero’s Ultimate: Hasten them 1 step',
     slotIndex: 1,
     baseHeight: HERO_BODY_HEIGHT,
     maxHP: 14,
@@ -754,15 +754,15 @@ export const SUMMONABLE: readonly HeroId[] = ROSTER.filter((id) => id !== MAIN_H
 
 /** What each hero does for a party, for choosing between them before reading a kit. */
 export const HERO_ROLES: Record<HeroId, string> = {
-  hero_duelist: 'Counters attacks and spreads Bleed',
-  hero_crimson: 'Pays Health to spread Bleed, then Leeches',
-  hero_bodyguard: 'Stuns enemies and shields other heroes',
-  hero_flora: 'Spreads Burn and restores Sanity',
-  hero_melanthe: 'Freezes all enemies and grants Block',
-  hero_ysabel: 'Spreads Poison and grants Thorns',
-  hero_sevra: 'Stuns enemies and grants Forge and Block',
-  hero_ondine: 'Restores Health and Sanity',
-  hero_morrow: 'Mends a hero and detonates Bleed, Burn and Poison'
+  hero_duelist: 'Parry, Bleed',
+  hero_crimson: 'Bleed, Leech',
+  hero_bodyguard: 'Stun, Block',
+  hero_flora: 'Burn, Sanity',
+  hero_melanthe: 'Freeze, Block',
+  hero_ysabel: 'Poison, Thorns',
+  hero_sevra: 'Stun, Forge',
+  hero_ondine: 'Health, Sanity',
+  hero_morrow: 'Health, Detonate'
 };
 
 /** Five heroes unlocked on a new account, enough for a leader and two full recruit offers. */

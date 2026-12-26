@@ -67,51 +67,51 @@ export const SANCTUM_ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, 
   [
     {
       stage: 1, name: 'I: The Ashen Threshold', ruleId: 'detonate_haste',
-      rule: 'Detonating a status hastens the caster 1 step',
+      rule: 'On Detonate: Hasten 1 step',
       art: 'assets/bg/bg_ash_toll.webp', foes: ['coalhorn', 'boar', 'aurochs'], health: 8, opals: 40, crests: 10
     },
     {
       stage: 2, name: 'II: The Silent Vigil', ruleId: 'block_counter',
-      rule: 'Absorbing a full hit with Block deals 2 Holy damage back',
+      rule: 'Block absorbs a full hit: Deal 2 Holy damage',
       art: 'assets/bg/bg_moonwake_pass.webp', foes: ['duelist', 'champion', 'bowman'], health: 10, opals: 40, crests: 15
     },
     {
       stage: 3, name: 'III: Throne of the Choir', ruleId: 'frayed_surge',
-      rule: 'Frayed heroes gain 1 Forge at turn start and charge Ultimates 1 turn faster',
+      rule: 'Frayed, at turn start: Gain 1 Forge, Ultimate charges 1 turn',
       art: 'assets/bg/bg_hollow_choir.webp', foes: ['bearer', 'seraph', 'fallen'], health: 6, opals: 40, crests: 20
     }
   ],
   [
     {
       stage: 1, name: 'I: The Frozen Hunt', ruleId: 'cc_assist',
-      rule: 'Freezing or Stunning an enemy calls a 2 Physical follow-up',
+      rule: 'On Freeze or Stun: Call a 2 Physical follow-up',
       art: 'assets/bg/bg_drowned_kings.webp', foes: ['wolf', 'hart', 'wolf'], health: 10, opals: 40, crests: 10
     },
     {
       stage: 2, name: 'II: The Watching Wood', ruleId: 'thorns_mend',
-      rule: 'When Thorns strike, their bearer restores 1 Health',
+      rule: 'Thorns strike: Restore 1 Health',
       art: 'assets/bg/bg_last_orchard.webp', foes: ['reach', 'witness', 'witch'], health: 8, opals: 40, crests: 15
     },
     {
       stage: 3, name: 'III: Eclipse of the Sun', ruleId: 'holy_steady',
-      rule: 'Holy hits restore 1 Sanity to the least steady hero',
+      rule: 'Holy hits: Least steady hero restores 1 Sanity',
       art: 'assets/bg/bg_saffron_downs.webp', foes: ['fallen', 'seraph', 'shade'], health: 6, opals: 40, crests: 20
     }
   ],
   [
     {
       stage: 1, name: 'I: The Briar Court', ruleId: 'thorns_mend',
-      rule: 'When Thorns strike, their bearer restores 1 Health',
+      rule: 'Thorns strike: Restore 1 Health',
       art: 'assets/bg/bg_widows_haven.webp', foes: ['adder', 'weaver', 'palace_moth'], health: 9, opals: 40, crests: 10
     },
     {
       stage: 2, name: 'II: The Moonless Gate', ruleId: 'detonate_haste',
-      rule: 'Detonating a status hastens the caster 1 step',
+      rule: 'On Detonate: Hasten 1 step',
       art: 'assets/bg/bg_glass_kilns.webp', foes: ['veil_moth', 'revenant', 'hollow_moon'], health: 9, opals: 40, crests: 15
     },
     {
       stage: 3, name: 'III: The Last Reckoning', ruleId: 'block_counter',
-      rule: 'Absorbing a full hit with Block deals 2 Holy damage back',
+      rule: 'Block absorbs a full hit: Deal 2 Holy damage',
       art: 'assets/bg/bg_hollow_choir.webp', foes: ['duelist', 'seraph', 'bearer'], health: 6, opals: 40, crests: 20
     }
   ]

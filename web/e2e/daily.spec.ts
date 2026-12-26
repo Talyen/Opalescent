@@ -9,7 +9,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await expect(page.locator('.shrine-cap h2')).toHaveText('Game Modes');
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'descent');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.keyboard.press('Enter');
   await expect(page.locator('.shrine-cap h2')).toHaveText('Morrow Leads');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());

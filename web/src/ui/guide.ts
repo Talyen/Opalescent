@@ -1,14 +1,10 @@
 // Keywords: what each word in use means, from Pause and from Collections. The game teaches everything else as it comes up.
 // Explains rules only. Never what an enemy is about to do.
-import { type IconName, iconSvg } from '../icons';
+import { iconSvg } from '../icons';
 import { KEYWORDS, type KeywordId } from '../keywords';
 import { CLOSE, openDialog } from './dialogs';
 import { formatLines } from './dom';
-
-/** The mark each keyword wears over a combatant, so it is known when it appears in battle. */
-export const GLYPHS: Partial<Record<KeywordId, IconName>> = {
-  block: 'shield', armor: 'shieldChevron', sanity: 'brain', forge: 'hammer', thorns: 'cactus', bleed: 'drop', burn: 'flame', poison: 'flask', freeze: 'snowflake', stun: 'spiral', holy: 'sunHorizon', delay: 'delay'
-};
+import { GLYPHS } from './glyphs';
 
 /** Keywords a player can meet today. The rest of the registry waits on mechanics that are not in the game. */
 export const GLOSSARY: readonly KeywordId[] = [

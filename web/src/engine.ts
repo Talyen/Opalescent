@@ -249,7 +249,7 @@ const FORMS_SHOWN = 2;
 export type FormOffer = 'form' | 'form2' | 'form3' | 'joined';
 export const isForm = (id: RewardId): id is FormOffer => id === 'joined' || (FORM_OFFERS as readonly RewardId[]).includes(id);
 /** A form on offer: who would learn it, which ability it changes and how, in the words of its card. */
-export interface FormOnOffer { hero: Combatant; kind: AbilityKind; name: string; detail: string; builds?: string }
+export interface FormOnOffer { hero: Combatant; kind: AbilityKind; name: string; detail: string; /** What the ability will read, or the line a join adds. */ line: string; builds?: string; from?: string }
 
 /** What a battle remembers of what has already been spent, by who or what spent it. */
 const SPENT = ['ultCharged', 'locketUsed', 'weaponUsed', 'emberBroochUsed', 'mirrorPinUsed', 'roundFlags', 'reacted'] as const;
@@ -1867,7 +1867,7 @@ export class CombatEngine {
     }
     const technique = this.offeredTechnique(id);
     const hero = technique && this.heroes.find((h) => h.id === technique.hero);
-    return hero ? { hero, kind: technique.kind, name: technique.name, detail: technique.detail } : null;
+    return hero ? { hero, kind: technique.kind, name: technique.name, detail: technique.detail, line: technique.description } : null;
   }
 
   private offeredTechnique(id: RewardId): (Technique & { hero: HeroId }) | null {

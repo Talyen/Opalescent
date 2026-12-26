@@ -90,7 +90,7 @@ test('Escape opens Pause with party status, Mute stays in sync and Abandon confi
   await page.locator('#m-abandon').click();
   await expect(page.locator('.result-center > b')).toHaveText('Defeat');
   await page.locator('#r-go').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
 });
 
 test('tooltips, blocked hits, status disclosure and Survey reflect live combat state', async ({ page }) => {

@@ -55,7 +55,7 @@ test('saved teams persist across Resource Stages and Weekly Trials', async ({ pa
 
   await page.keyboard.press('Escape');
   await page.locator('.offer[data-id="sanctum"]').click();
-  await expect(page.locator('.roads-medals')).toContainText('Gold within 5 rounds');
+  await expect(page.locator('.roads-medals')).toContainText('Gold 5 rounds');
   await page.locator('[data-team="1"]').click();
   await expect(seat).toContainText('Flora');
 });

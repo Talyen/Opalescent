@@ -55,21 +55,21 @@ export function levelGrowth(id: HeroId): Growth[] {
   const [basic, skill] = TECHNIQUES[id];
   return [
     { at: CHARM_LEVEL, detail: 'Wear a charm' },
-    { at: 3, name: basic.name, detail: basic.detail },
-    { at: SCOUT_LEVEL, detail: 'As leader, choose from 1 more recruit' },
-    { at: PROVEN_LEVEL, name: skill.name, detail: skill.detail },
-    { at: GILDED_LEVEL, detail: 'A gilded portrait' },
-    { at: TITLE_LEVEL, detail: 'Can hold the title screen alone' }
+    { at: 3, name: basic.name, detail: basic.description },
+    { at: SCOUT_LEVEL, detail: 'As leader: 1 more recruit to choose from' },
+    { at: PROVEN_LEVEL, name: skill.name, detail: skill.description },
+    { at: GILDED_LEVEL, detail: 'Gilded portrait' },
+    { at: TITLE_LEVEL, detail: 'Title screen' }
   ];
 }
 
 export function rankGrowth(id: HeroId): Growth[] {
   const ultimate = TECHNIQUES[id][2];
   return [
-    { at: 2, name: ultimate.name, detail: ultimate.detail },
-    { at: SEEKER_RANK, detail: 'As leader, choose from 1 more curio' },
-    { at: SCHOLAR_RANK, detail: 'As leader, spoils offer 1 more form' },
-    { at: CHOOSER_RANK, detail: `As leader, reroll ${id === 'hero_duelist' ? 'a second' : 'a'} curio offer each act` },
+    { at: 2, name: ultimate.name, detail: ultimate.description },
+    { at: SEEKER_RANK, detail: 'As leader: 1 more curio to choose from' },
+    { at: SCHOLAR_RANK, detail: 'As leader: 1 more form in spoils' },
+    { at: CHOOSER_RANK, detail: 'As leader, each act: 1 more curio Reroll' },
     { at: 6, detail: 'Boss Battle Start: Restore 1 Sanity' }
   ];
 }
@@ -105,9 +105,9 @@ export const WEAPON_PASSIVES: Record<HeroId, { name: string; detail: string }> =
   hero_duelist: { name: 'Fencer’s Edge', detail: 'On Parry: Gain 1 Forge' },
   hero_crimson: { name: 'Blood Ward', detail: 'First Health cost each battle: Gain 2 Block' },
   hero_bodyguard: { name: 'Vigil Plate', detail: 'First hit absorbed by Block each battle: Gain 1 Armor' },
-  hero_flora: { name: 'Tallow Grace', detail: 'When enemy Burn ticks: Restore 1 Sanity once per round' },
+  hero_flora: { name: 'Tallow Grace', detail: 'Burn ticks, once a round: Restore 1 Sanity' },
   hero_melanthe: { name: 'Quiet Thaw', detail: 'On Freeze: Least steady hero restores 1 Sanity' },
-  hero_ysabel: { name: 'Nightshade Briar', detail: 'When Thorns strike: Deal 1 Poison to the attacker' },
+  hero_ysabel: { name: 'Nightshade Briar', detail: 'Thorns strike: Deal 1 Poison' },
   hero_sevra: { name: 'Vanguard Call', detail: 'On Stun: Call a 2 Physical follow-up' },
   hero_ondine: { name: 'Tide’s Pull', detail: 'First Heal each battle: Hasten the target 1 step' },
   hero_morrow: { name: 'Opal Prism', detail: 'On Detonate: Every hero gains 1 Block' }
@@ -158,18 +158,18 @@ export const CHARMS: readonly CharmDef[] = [
   { id: 'glass_bead', name: 'Warding Bead', detail: 'Battle Start: Gain 2 Block\nOn Skill: Gain 1 Block', block: 2 },
   { id: 'iron_talisman', name: 'Iron Talisman', detail: 'Battle Start: Gain 1 Armor\nFrayed: Basics grant 1 Block', armor: 1 },
   { id: 'whet_pin', name: 'Whet Pin', detail: 'Battle Start: Gain 1 Forge\nOn Kill: Gain 1 Forge', forge: 1 },
-  { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns\nWhen Thorns strike: Restore 1 Health', thorns: 2 },
+  { id: 'briar_ring', name: 'Briar Ring', detail: 'Battle Start: Gain 2 Thorns\nThorns strike: Restore 1 Health', thorns: 2 },
   { id: 'silver_locket', name: 'Silver Locket', detail: 'Battle Start: Restore 1 Sanity\nFirst Heal each battle: Restore 1 Sanity', sanity: 1 },
   { id: 'spur_clasp', name: 'Spur Clasp', artId: 'offer_quickstep', detail: 'Battle Start: Hasten 1 step\nOn Kill: Hasten 1 step' },
-  { id: 'ember_brooch', name: 'Ember Brooch', artId: 'offer_ashen_seal', detail: 'Battle Start: Gain 1 Forge\nFirst Basic each battle also deals 1 Burn', forge: 1 },
-  { id: 'frost_signet', name: 'Frost Signet', artId: 'offer_hourglass', detail: 'Battle Start: Gain 1 Block\nOn Skill: Delay target 1 step', block: 1 },
+  { id: 'ember_brooch', name: 'Ember Brooch', artId: 'offer_ashen_seal', detail: 'Battle Start: Gain 1 Forge\nFirst Basic each battle: Deal 1 Burn', forge: 1 },
+  { id: 'frost_signet', name: 'Frost Signet', artId: 'offer_hourglass', detail: 'Battle Start: Gain 1 Block\nOn Skill: Delay the target 1 step', block: 1 },
   { id: 'blood_cameo', name: 'Blood Cameo', artId: 'offer_hook', detail: 'Battle Start: Restore 1 Health\nFrayed: Deal 1 more damage', heal: 1 },
   { id: 'bell_pendant', name: 'Bell Pendant', artId: 'offer_echo_bell', detail: 'Battle Start: Gain 1 Block\nOn Ultimate: Call a 2 Physical follow-up', block: 1 },
   { id: 'salt_charm', name: 'Salt Charm', artId: 'salt_ward', detail: 'Battle Start: Restore 1 Sanity\nBlock also absorbs Sanity drain', sanity: 1 },
-  { id: 'thorn_brooch', name: 'Thorn Brooch', artId: 'offer_thornwreath', detail: 'Battle Start: Gain 1 Thorns\nWhen Thorns strike: Gain 1 Block', thorns: 1 },
+  { id: 'thorn_brooch', name: 'Thorn Brooch', artId: 'offer_thornwreath', detail: 'Battle Start: Gain 1 Thorns\nThorns strike: Gain 1 Block', thorns: 1 },
   { id: 'cinder_bead', name: 'Cinder Bead', artId: 'offer_cinder_lens', detail: 'Battle Start: Gain 1 Forge\nOn Detonate: Restore 1 Sanity', forge: 1 },
   { id: 'vesper_seal', name: 'Vesper Seal', artId: 'offer_thurible', detail: 'Battle Start: Restore 1 Sanity\nOn Heal: Hasten the target 1 step', sanity: 1 },
-  { id: 'mirror_pin', name: 'Mirror Pin', artId: 'offer_mirror_shard', detail: 'Battle Start: Gain 1 Armor\nFirst hit taken each battle deals 2 Holy back', armor: 1 }
+  { id: 'mirror_pin', name: 'Mirror Pin', artId: 'offer_mirror_shard', detail: 'Battle Start: Gain 1 Armor\nFirst hit taken each battle: Deal 2 Holy', armor: 1 }
 ];
 
 export const charmById = (id: CharmId) => CHARMS.find((c) => c.id === id);

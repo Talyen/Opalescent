@@ -54,7 +54,7 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await expect(page.locator('.hub-banner-info h3')).toHaveText('Ondine');
 
   await page.locator('#h-play').click();
-  await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.locator('.offer[data-id="hero_duelist"]').click();
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].abilities[0].description)).toBe('Deal 1 Physical damage\nGain 2 Block');

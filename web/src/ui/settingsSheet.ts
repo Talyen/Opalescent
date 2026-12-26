@@ -67,7 +67,7 @@ export function openSettings(save: SaveState) {
     game: () => `
       ${choice('speed', 'Battle Speed', SPEEDS.map((s) => ({ value: String(s), name: `${s}×` })), String(settings.speed))}
       ${choice('textSize', 'Text Size', [{ value: 'standard', name: 'Standard' }, { value: 'large', name: 'Large' }], settings.textSize)}
-      ${toggle('healthBars', 'Always Show Health Bars', settings.healthBars, 'Otherwise they appear on hurt heroes, weakened enemies and anyone aimed at')}
+      ${toggle('healthBars', 'Always Show Hero Health', settings.healthBars)}
       ${toggle('reduceMotion', 'Reduce Motion', reducedMotion(), 'Stills the light, camera and screen changes')}
       ${reducedMotion() ? '' : toggle('shake', 'Screen Shake', settings.shake)}
       ${document.fullscreenEnabled ? toggle('fullscreen', 'Fullscreen', !!document.fullscreenElement) : ''}`,

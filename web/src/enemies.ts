@@ -177,7 +177,7 @@ export interface EnemyFamilyTrait {
 }
 
 const weakTo = (id: EnemyFamilyId, weakness: DamageType, label: string): EnemyFamilyTrait =>
-  ({ id, weakness, name: `Weak to ${label}`, description: 'The first hit each round delays it 1 step, and a Basic charges its hero’s Ultimate 1 turn' });
+  ({ id, weakness, name: `Weak to ${label}`, description: 'Delay 1 step, once a round\nOn a Basic: Ultimate charges 1 turn' });
 
 /** Public family weaknesses, shown in Profile and in the preview. A delay only moves the turn order, so it never reveals intent. */
 export const ENEMY_FAMILIES: Record<EnemyFamilyId, EnemyFamilyTrait> = {

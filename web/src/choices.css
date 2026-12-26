@@ -58,14 +58,12 @@
 .screen.shrine .offer-note svg { display: inline-block; margin: 0 5px 0 4px; vertical-align: -5px; }
 .screen.shrine .offer-note .family:not(.lit) { color: var(--text-muted); }
 .screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
-/* A recruit's whole kit, small enough to set three side by side. Each effect starts on its ability's line. */
-.screen.shrine .offer-text .leader-kit div > :is(strong, .tip-line):nth-child(-n+2) { display: inline; }
-.screen.shrine .offer-text .leader-kit li > div > strong::after { content: ': '; }
-.screen.shrine .offer-text .leader-kit { display: grid; gap: 6px; margin: 8px 0 0; }
-.screen.shrine .offer-text .leader-kit li { gap: 10px; align-items: flex-start; }
-.screen.shrine .offer-text .leader-kit img { width: 40px; height: 40px; min-height: 0; margin-top: 2px; box-shadow: none; }
+/* A recruit's whole kit, small enough to set three side by side. The painting stands for the name, and effects run on beside it. */
+.screen.shrine .offer-text .leader-kit { display: grid; gap: 8px; margin: 10px 0 0; }
+.screen.shrine .offer-text .leader-kit li { gap: 12px; align-items: center; }
+.screen.shrine .offer-text .leader-kit li > div { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.screen.shrine .offer-text .leader-kit img { width: 44px; height: 44px; min-height: 0; margin-top: 0; box-shadow: none; }
 .screen.shrine .offer-text .leader-kit div { font-size: 18px; line-height: 1.2; color: var(--text); }
-.screen.shrine .offer-text .leader-kit strong { font-size: 18px; }
 
 /* Curios already held, weighed against the ones on offer. */
 .held-curios { position: absolute; z-index: 3; top: 20px; right: calc(var(--side) + 72px); display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -216,7 +214,7 @@
   .stander .hero-frame { overflow: visible; }
   .stander .hero-frame > img { --body: 96cqh; top: calc(100% + var(--body) * var(--dy)); }
 
-  /* ---------- Starting Hero ---------- */
+  /* ---------- Choose a Leader ---------- */
   .screen.shrine .shrine-cap[data-gathered] {
     display: grid;
     grid-template: auto minmax(0, 1fr) auto / 112px minmax(0, 1fr) minmax(0, 470px);
@@ -259,11 +257,12 @@
   /* The abilities' pictures give their room to the recruit's face. */
   .screen.shrine[data-scene="field"]:not(.resolved) {
     .offer-text .leader-kit { gap: 3px; margin-top: 4px; }
-    .offer-text .leader-kit img { display: none; }
-    .offer-text .leader-kit li > div { width: 100%; text-align: center; }
+    .offer-text .leader-kit img { width: 34px; height: 34px; }
     .offer-face { min-height: 92px; margin-top: 0; }
-    .offer-figure { inset: 0; }
-    .hero-frame > img { --body: 330cqh; top: calc(6cqh + var(--body) * (1 + var(--dy))); }
+    /* The figure stands on behind the words, so a face never floats without its body. */
+    .offer-figure { inset: 0 0 -190px; mask-image: linear-gradient(black 30%, color-mix(in srgb, black 26%, transparent) 56%, transparent 96%); }
+    .hero-frame > img { --body: 165cqh; top: calc(3cqh + var(--body) * (1 + var(--dy))); }
+    .offer-text { position: relative; z-index: 1; }
     .offer.sel .hero-frame > img { transform: none; }
   }
   .screen.shrine {
@@ -279,11 +278,11 @@
     .run-actions > * { min-height: calc(46px / var(--z)); }
     .offer-tag { font-size: 24px; }
     .offer-effect, .party-quote { font-size: 20px; }
-    /* No height to spare, so numbers stand beside the name and each effect starts on its ability's line. */
+    /* No height to spare, so numbers stand beside the name. */
     #offer-detail .detail-inner { position: relative; }
     .leader-stats { position: absolute; top: 18px; right: 0; }
-    .leader-kit div > :is(strong, .tip-line):nth-child(-n+2) { display: inline; }
-    .leader-kit li > div > strong::after { content: ': '; }
+    .leader-kit li > div { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    .leader-kit li > div > strong { flex-basis: 100%; }
     .leader-kit { gap: 5px; margin: 6px 0; }
     .leader-kit img { width: 46px; height: 46px; }
     .leader-trait { padding-top: 6px; }
@@ -313,7 +312,6 @@
 @media (min-aspect-ratio: 5/4) and (max-width: 760px) {
   .screen.shrine[data-scene="field"]:not(.resolved) {
     .offer-face { min-height: 64px; }
-    .hero-frame > img { --body: 420cqh; }
   }
 }
 @media not (min-aspect-ratio: 5/4) {
@@ -417,8 +415,6 @@
       .offer { grid-template-columns: minmax(0, 24%) minmax(0, 1fr); gap: 14px; }
       .offer-text .leader-kit { gap: 1px; margin-top: 2px; }
       .offer-text .leader-kit img { display: none; }
-      .offer-text .leader-kit .tip-line { display: inline; }
-      .offer-text .leader-kit .tip-line:not(:last-child)::after { content: '. '; }
     }
   }
 

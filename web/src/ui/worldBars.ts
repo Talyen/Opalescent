@@ -1,10 +1,11 @@
 // On-stage health bars and status icons, pinned over each combatant's art.
-// Statuses sit ABOVE bars, icons >= 24px. Bars show when previewed, just struck or injured, or always if the player asks.
+// Statuses sit ABOVE bars, icons >= 24px. An enemy's bar always shows. A hero's shows
+// when previewed, just struck or hurt, or always if the player asks.
 import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
 import { highlightKeywords, KEYWORDS, type KeywordId } from '../keywords';
-import { GLYPHS } from './guide';
-import { statuses } from './combatantInfo';
+import { GLYPHS } from './glyphs';
+import { habitOf, statuses } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, ICON_MD, ICON_SM, pct } from './dom';
 import { PALETTE } from '../palette';
@@ -82,10 +83,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         p && (p.predictedDamage || p.predictedHeal || p.selfCost || targets.has(id))
       );
       const isAnimated = flash.has(id);
-      // A hurt hero is the player's to mend, so any wound shows. An enemy shows once it is close to falling.
-      const isInjured = u.isHero ? u.currentHP < u.maxHP : u.currentHP / Math.max(1, u.maxHP) < 0.5;
-      // A boss is the measure of its fight, so its bar never leaves.
-      const showBar = u.isBoss || isPreviewed || isAnimated || isInjured || peeked === id || surveying || settings.healthBars;
+      // Every plan starts from what an enemy has left, so its bar never leaves. A whole hero needs none, and any wound shows.
+      const showBar = !u.isHero || u.currentHP < u.maxHP || isPreviewed || isAnimated || peeked === id || surveying || settings.healthBars;
       const unitStatuses = statuses(u);
       const statusNames = new Set(unitStatuses.map((st) => st.name));
       const existingRef = bars.get(id);
@@ -113,6 +112,9 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         const { label, color } = KEYWORDS[weakness.weakness as KeywordId];
         chips.push(`<button type="button" class="status-icon weak${engine.weaknessSpent(id) ? ' spent' : ''}" aria-label="Weak to ${label}" style="color:${color}">${iconSvg(GLYPHS[weakness.weakness as KeywordId] ?? 'crosshair', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${weakness.name}</strong><span>${highlightKeywords(weakness.description)}</span></span></button>`);
       }
+      // Who it goes for is a public habit, never this turn's target. It shows only when asked for.
+      const habit = surveying || (player && peeked === id) ? habitOf(engine.heroes, u) : null;
+      if (habit) chips.push(`<button type="button" class="status-icon habit-mark" aria-label="${habit.text}" style="color:${habit.color}">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><span>${highlightKeywords(habit.text)}</span></span></button>`);
       if (p?.delays) chips.push(`<span class="delay" role="img" aria-label="Weakness: Delays 1 step">${iconSvg('delay', { size: ICON_SM, color: PALETTE.goldLight })}</span>`);
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);
