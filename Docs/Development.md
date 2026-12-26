@@ -169,6 +169,13 @@ The game draws once for each refresh of the display, at 60, 120, 144 or 240 Hz a
 
 Play the affected interaction and check the console and asset requests. Open `127.0.0.1`, since `localhost` can reach another project's server on the same port. [QA mode](#qa-mode) reaches any state. Use `/` for the title and the choice of a leader. The older debug addresses below never overwrite a saved run. With the full party, use `/?battle=1` for a first-act battle, `/?spoils=1` for spoils, `/?route=1` for a fork, `/?event=1` for an event, `/?camp=1` for a Camp with an injured party (`/?shrine=1` still works) or `/?boss=1` for the final boss. In the console, `__OPALESCENT_ENGINE__.jumpTo(kind)` moves the current party to any stop, spoils, curio or fork. Append `&seed=42` to a battle URL to replay damage variance and targeting. Keep the page visible while checking: a hidden page pauses animation and throttles timers, which looks like a stalled load or frozen damage numbers.
 
+**A black screenshot means the game has not started yet.** Startup waits for `image.decode()`, which a hidden page can leave unfinished because it draws no frames. The Browser pane is hidden whenever its session is not open in a window, and waiting a few seconds there does not help. Running a script in the page wakes it, so after every navigation run this before the first screenshot:
+
+```js
+while (!window.__OPALESCENT_STAGE__) await new Promise((done) => setTimeout(done, 50));
+await Promise.all([...document.querySelectorAll('full-painting')].map((painting) => painting.shown));
+```
+
 For input or staging changes, repeat at 1280×720 and a resized viewport.
 
 1. Tap to select and confirm via the raised medallion or current target.
