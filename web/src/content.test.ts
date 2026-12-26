@@ -516,6 +516,16 @@ describe('architecture invariants', () => {
     './emberRoads.ts', './trial.ts', './runSave.ts', './lessons.ts'
   ];
 
+  it('draws the loading screen before the stylesheet arrives, in palette colors', () => {
+    const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const own = page.slice(page.indexOf('<style>'), page.indexOf('</style>'));
+    const colors = new Set(own.match(/#[0-9a-f]{6}\b/g));
+    expect(colors.size).toBeGreaterThan(0);
+    for (const color of colors) expect(css, color).toContain(color);
+    // It must not wait for anything but itself.
+    expect(own).not.toMatch(/url\((?!#)|var\(--(?!em)/);
+  });
+
   it('reads reduced motion only through settings.ts, never direct matchMedia', () => {
     for (const [file, text] of Object.entries(sources)) {
       if (file === './settings.ts' || file.endsWith('.css')) continue;

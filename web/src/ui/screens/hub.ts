@@ -2,6 +2,7 @@
 // and how Opals are earned.
 import { closedOffers, openedSince } from '../../achievements';
 import { reducedMotion } from '../../settings';
+import { slideMark, stepAside } from '../choreography';
 import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { featuredHero } from '../../banners';
@@ -338,17 +339,28 @@ export function createHubScreen(
   function chooseHero(id: HeroId) {
     if (id === selectedHero) return;
     sound.playTargetTick();
+    const rail = host.querySelector('.hub-rail')?.scrollTop ?? 0;
+    const onward = order.indexOf(id) > order.indexOf(selectedHero);
+    const follow = stepAside(host.querySelector<HTMLElement>('.hub-figure'));
     selectedHero = id;
     stepShown = null;
     render();
+    follow(host.querySelector<HTMLElement>('.hub-figure'), onward);
+    const list = host.querySelector('.hub-rail');
+    if (list) {
+      list.scrollTop = rail;
+      list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+    }
     host.querySelector<HTMLButtonElement>('.hub-hero.sel')?.focus({ preventScroll: true });
   }
 
   function chooseSection(id: Section) {
     sound.playTab();
+    const from = host.querySelector('.hub-sections .on')?.getBoundingClientRect();
     section = id;
     stepShown = null;
     refresh();
+    slideMark(from, host.querySelector('.hub-sections .on'));
     host.querySelector<HTMLButtonElement>('.hub-sections .on')?.focus({ preventScroll: true });
   }
 
@@ -455,7 +467,10 @@ export function createHubScreen(
   });
   engine.subscribe(() => {
     if (engine.screen === 'hub') return;
-    stopIdle?.();
+    // After the page has been copied with its hero still in it (transitions.ts).
+    const stop = stopIdle;
+    stopIdle = undefined;
+    queueMicrotask(() => stop?.());
     // Heroes is the page to come back to. Summon is opened by name.
     tab = 'roster';
   });

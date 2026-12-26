@@ -22,6 +22,18 @@ test('title screen starts a run into the opening battle with keyboard and HUD in
   await expect(page.locator('#stage-host canvas')).toBeVisible();
 });
 
+test('the loading wordmark comes to rest as the title, and never holds up a press', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#preparing')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('.title-lockup h1')).toHaveCSS('opacity', '1');
+
+  // Pressed the moment the game is ready, while the dark is still opening.
+  await open(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
+  await expect(page.locator('#preparing')).toHaveCount(0);
+});
+
 test('the boss shortcut loads the Seraph and names itself before the first turn', async ({ page }) => {
   await page.goto('./?boss=1');
   await expect(page.locator('.phase-veil')).toContainText('The Weeping Seraph', { ignoreCase: true });

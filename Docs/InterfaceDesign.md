@@ -103,7 +103,9 @@ Menus follow what players know from other games. Save invention for the battle.
   | Same | The next screen stands on the ground already shown, as Spoils do after a battle | Only people and words change |
   | End | Victory, Defeat and Retreat | The color drains from the last scene before the painting comes |
 
-  The new screen takes input from its first frame, and what moves over it is a copy nothing can press. Nobody acts in a battle until it is uncovered. Reduced motion gets a short fade.
+  The way forward opens from the control that was pressed. The new screen takes input from its first frame, and what moves over it is a copy nothing can press. Nobody acts in a battle until it is uncovered. Reduced motion gets a short fade.
+- **The game opens on its own name.** The wordmark stands alone in the dark and opal fills it from the left as the game loads. The dark then opens onto the title's painting and the same wordmark comes to rest where the title keeps it (`ui/curtain.ts`). Add no spinner, percentage or tip. It never holds the player up: any press shows the title at once.
+- **Everything that moves was somewhere.** The line under a tab slides to the next tab, a tile in Collections grows into its page, a switch slides, and one hero steps out as the next steps in (`ui/choreography.ts`). Parts of a page arrive one after another in reading order, a few hundredths of a second apart, and a long list never keeps the player waiting. Motion starts fast and settles slowly, and leaving is quicker than arriving. Movement answers something the player did. At rest a page is still.
 - **A sound matches the control, not the theme.** A tab clicks and a setting switches. Neither turns a page or draws a card. They are short, and the ones heard most are the quietest. Nothing that plays on every press may ring, beep or be louder than a blow in battle. Each kind of action has one sound, listed in `Scripts/sound_library.py`:
 
   | Sound | When |

@@ -1,4 +1,5 @@
 // Settings: game, sound, controls, saved progress and credits, over any screen.
+import { redraw } from './choreography';
 import { sound } from '../audio';
 import { dateKey } from '../goals';
 import { QA } from '../qa/mode';
@@ -103,6 +104,8 @@ export function openSettings(save: SaveState) {
       </div>`
   };
 
+  /** The page now on the sheet. Its own changes are made in place, and another page arrives. */
+  let drawn: SettingsTab | null = null;
   function renderBody() {
     const kept = document.activeElement instanceof HTMLElement && body.contains(document.activeElement)
       ? (['toggle', 'choice', 'key', 'do'] as const).flatMap((name) => {
@@ -117,7 +120,14 @@ export function openSettings(save: SaveState) {
       if (on) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
-    body.innerHTML = PAGES[tab]();
+    if (drawn === tab) redraw(body, PAGES[tab]());
+    else {
+      body.innerHTML = PAGES[tab]();
+      body.classList.remove('turned');
+      void body.offsetWidth;
+      body.classList.add('turned');
+    }
+    drawn = tab;
     if (kept) body.querySelector<HTMLElement>(kept)?.focus({ preventScroll: true });
   }
 

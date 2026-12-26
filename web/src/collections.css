@@ -77,10 +77,12 @@
 .collections nav button:last-child { padding-right: 0; }
 .collections nav [aria-pressed=true] {
   color: var(--text-bright);
-  /* As wide as the word, whatever room stands around it. */
-  background: url('/assets/opal_rim.webp') 0 calc(100% + var(--drop)) / 100% 3px no-repeat;
-  background-origin: content-box;
+  position: relative;
 }
+/* As wide as the word, whatever room stands around it. */
+.collections nav [aria-pressed=true]::after { content: ''; position: absolute; inset: auto 10px 0; height: 3px; background: url('/assets/opal_rim.webp') 0 0 / 100% 3px no-repeat; }
+.collections nav [aria-pressed=true]:first-child::after { left: 0; }
+.collections nav [aria-pressed=true]:last-child::after { right: 0; }
 /* The sections within a tab, quieter than the tabs above them. */
 .collections .sections { display: flex; margin: 0 14px 0 -10px; }
 .collections .sections button { padding-inline: 10px; color: var(--text-muted); font-size: var(--fs-body); }
@@ -258,6 +260,10 @@
 .collections .art-plane code, .collections .entry-id { bottom: 70px; }
 .collections .entry-id { left: auto; right: 0; }
 @media (prefers-reduced-motion: no-preference) {
+  .collections.arrives .shelves .tile { animation: detail-rise .42s var(--ease) calc(min(sibling-index() - 1, 14) * 26ms) backwards; }
+  .collections.arrives :is(.runs li, .glossary > *) { animation: detail-rise .36s var(--ease) calc(min(sibling-index() - 1, 10) * 26ms) backwards; }
+  .collections.arrives article > * { animation: detail-rise .4s var(--ease) calc(60ms + min(sibling-index() - 1, 10) * 30ms) backwards; }
+  .collections.arrives .art-view :is(header, footer) { animation: reveal-fade .3s .16s backwards; }
   .collections .discovered .piece { animation: uncover 1s ease-out both; }
   @keyframes uncover {
     from { filter: grayscale(1) brightness(.7); }
@@ -272,6 +278,7 @@
   .collections nav, .collections footer, .collections .filters { gap: 5px; }
   .collections button { padding: 4px 8px; }
   .collections nav button { --drop: 4px; padding: var(--drop) 8px; }
+  .collections nav [aria-pressed=true]::after { inset-inline: 8px; }
   .collections .shelves { gap: 12px; }
   .collections .inspection { gap: 2vw; grid-template-columns: 2fr 3fr; }
   .collections article { padding-top: 0; }

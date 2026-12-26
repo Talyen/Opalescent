@@ -6,16 +6,24 @@ import { reducedMotion } from '../settings';
 /** Deeper, back out, on the same ground, or the end of a run. */
 export type Passage = 'forward' | 'back' | 'same' | 'end';
 
-const LENGTH: Record<Passage, number> = { forward: 560, back: 380, same: 320, end: 900 };
+const LENGTH: Record<Passage, number> = { forward: 720, back: 480, same: 380, end: 1000 };
 /** The most a leaving screen waits for the next painting. */
 const PATIENCE = 500;
-const SETTLE = 'cubic-bezier(.16, .84, .3, 1)';
-const DEPART = 'cubic-bezier(.45, .02, .7, .5)';
+/** How everything comes to rest: quick to answer, long to settle. */
+export const REST = 'cubic-bezier(.16, .84, .3, 1)';
+const DEPART = 'cubic-bezier(.4, .05, .7, .6)';
 /** What stands in a scene as part of the picture. Everything else is words and controls. */
 const PICTURE = '.key, .dark, .veil, .event-art';
+/** What arrives one after another within a screen, in reading order. Choices, results and dialogs bring their own entrance. */
+const CAST = '.title-lockup h1, .title-lockup .actions > *, .title-run, .hub-top, .hub-side-rail, .hub-stage, .hub-side, .hub-banner-info > *, .goal-tabs, .goal-page > *, .goal-all, .roads-places, .roads-squad, .roads-plan, .collections .tile, .rail .coin, .card-slot';
+/** Past this many the rest come together, so a long list is never waited for. */
+const QUEUE = 12;
+const BEAT = 34;
 
 /** Fine, soft noise that repeats at the seam of a circle, for the torn edge of a spreading stain. */
-function stain(): string {
+let stained = '';
+export function stain(): string {
+  if (stained) return stained;
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -36,12 +44,25 @@ function stain(): string {
     for (let x = 0; x < size; x++) {
       const [dx, dy] = [x / size - 0.5, y / size - 0.5];
       const ragged = noise(x / 74, y / 74) * 0.5 + noise(x / 31 + 9, y / 31 + 5) * 0.3 + noise(x / 12 + 3, y / 12 + 17) * 0.2;
-      const depth = (0.5 - Math.hypot(dx, dy)) - ragged * 0.24;
-      image.data[(y * size + x) * 4 + 3] = 255 * Math.max(0, Math.min(1, depth / 0.17));
+      const depth = Math.max(0, Math.min(1, ((0.5 - Math.hypot(dx, dy)) - ragged * 0.24) / 0.23));
+      image.data[(y * size + x) * 4 + 3] = 255 * depth * depth * (3 - 2 * depth);
     }
   }
   context.putImageData(image, 0, 0);
-  return `url(${canvas.toDataURL()})`;
+  stained = `url(${canvas.toDataURL()})`;
+  return stained;
+}
+
+/** Opens a hole in a sheet from one point, in percent of the window. Everything outside the stain is still the sheet. */
+export function spread(sheet: HTMLElement, at: { x: number; y: number }, mask: string, move: (frames: Keyframe[], options: KeyframeAnimationOptions) => Animation, options: KeyframeAnimationOptions) {
+  const reach = Math.max(innerWidth, innerHeight) * 4.9;
+  const spot = (size: number) => `calc(${at.x}% - ${((0.5 - at.x / 100) * size).toFixed(1)}px) calc(${at.y}% - ${((0.5 - at.y / 100) * size).toFixed(1)}px), 0 0`;
+  sheet.style.maskImage = `${mask}, linear-gradient(#000, #000)`;
+  sheet.style.maskRepeat = 'no-repeat';
+  sheet.style.maskComposite = 'exclude';
+  const frame = (size: number) => ({ maskSize: `${size}px ${size}px, 100% 100%`, maskPosition: spot(size) });
+  // Under way from the start, so it never sits as a small hole in the picture.
+  return move([frame(0), frame(reach)], { easing: 'cubic-bezier(.3, .16, .72, .74)', ...options });
 }
 
 /** The page's styles for a copy kept apart from it, with motion stopped: the copy holds the moment it was made. */
@@ -76,7 +97,8 @@ const painting = (screen: Element | null) => {
   return path ? new URL(path, document.baseURI).href : null;
 };
 
-function copyOf(live: HTMLElement): HTMLElement {
+/** A picture of something on the page, down to the frame its canvases show. */
+export function copyOf(live: HTMLElement): HTMLElement {
   const copy = live.cloneNode(true) as HTMLElement;
   const [from, to] = [live, copy].map((root) => [root, ...root.querySelectorAll<HTMLElement>('*')]);
   from.forEach((node, i) => {
@@ -97,14 +119,23 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
   holder.className = 'passage';
   holder.setAttribute('aria-hidden', 'true');
   const shadow = holder.attachShadow({ mode: 'closed' });
-  let mask = '';
+  let ready = false;
   let origin = { x: 50, y: 50 };
+  /** The control last pressed, by any means. */
+  let pressed = { x: 50, y: 46, at: -Infinity };
+  window.addEventListener('click', (e) => {
+    const control = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!control) return;
+    const box = control.getBoundingClientRect();
+    pressed = { x: (100 * (box.left + box.width / 2)) / innerWidth, y: (100 * (box.top + box.height / 2)) / innerHeight, at: performance.now() };
+  }, { capture: true });
   let running: Animation[] = [];
   let run = 0;
 
   function prepare() {
-    if (mask) return;
-    mask = stain();
+    if (ready) return;
+    ready = true;
+    stain();
     shadow.adoptedStyleSheets = [stillStyles()];
   }
   // Out of the way of the first paint, and before anyone can press anything.
@@ -132,7 +163,7 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
       const box = chosen.getBoundingClientRect();
       // Roads are entered at the vanishing point, a little above their middle.
       aim(box.left + box.width / 2, madeOfRoads(live!) ? innerHeight * 0.42 : box.top + box.height / 2);
-    } else origin = { x: 50, y: 46 };
+    } else origin = performance.now() - pressed.at < 400 ? pressed : { x: 50, y: 46 };
     const sheet = document.createElement('div');
     sheet.id = 'ui-layer';
     sheet.className = 'passing';
@@ -195,8 +226,9 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
     if (mine !== run) return;
 
     const duration = LENGTH[kind];
-    const at = `${origin.x}% ${origin.y}%`;
-    sheet.style.transformOrigin = at;
+    // A road is entered where it leads. From a button the picture is still entered near its middle.
+    const lean = old && madeOfRoads(old) ? 1 : 0.35;
+    sheet.style.transformOrigin = `${50 + (origin.x - 50) * lean}% ${46 + (origin.y - 46) * lean}%`;
     const leaving = kind === 'same'
       ? move(sheet, [{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease-in-out' })
       : kind === 'back'
@@ -206,29 +238,32 @@ export function createTransitions(screens: HTMLElement, stageHost: HTMLElement, 
           : move(sheet, [{ scale: 1, opacity: 1 }, { opacity: 1, offset: 0.8 }, { scale: 1.42, opacity: 0 }], { duration, easing: DEPART });
     if (kind === 'forward') {
       // The way opens from the point walked toward: everything outside the stain is still the old place.
-      const reach = Math.max(innerWidth, innerHeight) * 4.9;
-      const spot = (size: number) => `calc(${origin.x}% - ${((0.5 - origin.x / 100) * size).toFixed(1)}px) calc(${origin.y}% - ${((0.5 - origin.y / 100) * size).toFixed(1)}px), 0 0`;
-      sheet.style.maskImage = `${mask}, linear-gradient(#000, #000)`;
-      sheet.style.maskRepeat = 'no-repeat';
-      sheet.style.maskComposite = 'exclude';
-      move(sheet, [
-        { maskSize: '0px 0px, 100% 100%', maskPosition: spot(0) },
-        { maskSize: `${reach}px ${reach}px, 100% 100%`, maskPosition: spot(reach) }
-      ], { duration: duration * 0.9, delay: duration * 0.1, easing: 'cubic-bezier(.5, 0, .75, .6)' });
+      spread(sheet, origin, stain(), (frames, options) => move(sheet, frames, options), { duration: duration * 0.95 });
     }
 
     // The place ahead is already moving as it appears, and comes to rest.
     const scale = { forward: 1.14, back: 1.07, same: 1, end: 1.05 }[kind];
-    const settle = { duration: duration * (kind === 'end' ? 1.3 : 1.25), delay: kind === 'end' ? duration * 0.4 : 0, easing: SETTLE };
+    const settle = { duration: duration * (kind === 'end' ? 1.3 : 1.25), delay: kind === 'end' ? duration * 0.4 : 0, easing: REST };
     if (scale !== 1) {
       for (const picture of next ? pictures(next) : [stageHost, battleLayers[1]]) move(picture, [{ scale }, { scale: 1 }], settle);
     }
     // A cancelled animation never finishes, so the clean-up below must not wait for one.
     for (const still of hush) still.cancel();
     running = running.filter((animation) => !hush.includes(animation));
-    const pause = { forward: 0.56, back: 0.28, same: 0.3, end: 0.68 }[kind] * duration;
+    const pause = { forward: 0.46, back: 0.28, same: 0.3, end: 0.68 }[kind] * duration;
     for (const part of nextWords) {
-      move(part, [{ opacity: 0, translate: '0 8px', offset: 0 }, { opacity: 1, translate: '0 0' }], { duration: 280, delay: pause, easing: SETTLE, fill: 'backwards' });
+      const cast = [...part.querySelectorAll(CAST)];
+      if (cast.length) move(part, [{ opacity: 0 }, {}], { duration: 200, delay: pause, easing: 'ease-out', fill: 'backwards' });
+      // Each group starts together: the ribbon does not keep the medallions waiting.
+      const queues = new Map<Element | null, number>();
+      for (const one of cast.length ? cast : [part]) {
+        const i = queues.get(one.parentElement) ?? 0;
+        queues.set(one.parentElement, i + 1);
+        const turn = { delay: pause + Math.min(i, QUEUE) * BEAT, fill: 'backwards' } as const;
+        move(one, [{ opacity: 0 }, {}], { duration: 340, easing: 'ease-out', ...turn });
+        // Added to wherever a part already stands, so nothing placed by its own translate jumps.
+        move(one, [{ translate: '0 14px' }, { translate: '0 0' }], { duration: 560, easing: REST, composite: 'add', ...turn });
+      }
       // Its own entrance waits until it can be seen.
       for (const entrance of part.getAnimations({ subtree: true })) {
         if (entrance instanceof CSSAnimation && entrance.timeline instanceof DocumentTimeline && entrance.effect?.getComputedTiming().iterations !== Infinity) entrance.currentTime = -pause;

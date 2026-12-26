@@ -27,7 +27,8 @@ let spare: Painter | null = null;
 
 function makePainter() {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl');
+  // Kept after each frame, so a screen being left is copied with its hero in it.
+  const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {

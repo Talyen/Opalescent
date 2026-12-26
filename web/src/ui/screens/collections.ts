@@ -1,3 +1,4 @@
+import { slideMark, travel } from '../choreography';
 import { reducedMotion } from '../../settings';
 import { heroFigure } from '../heroFigure';
 import { RESOLVE_MS } from '../../afflictions';
@@ -196,7 +197,17 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       <footer>${button('out', '−', 'aria-label="Zoom out"')}${button('in', '+', 'aria-label="Zoom in"')}
         ${motionControl(art)}${arrows(index, list.length)}${button('hide', 'Hide controls')}</footer></div>`;
   }
+  /** What is being looked at. Its own redraws stand still, and anything new arrives. */
+  let looking = '';
   function render(target = '') {
+    const view = viewer ? 'art' : current() ? `entry:${current()!.id}` : `tab:${tab}:${filter}:${sort}`;
+    const arrives = !!looking && looking !== view;
+    // A piece opens out of its tile, and goes back into it.
+    const opens = arrives && looking.split(':')[0] !== view.split(':')[0];
+    const chosen = root.querySelector('.art-plane .piece, .exhibit .piece') ?? (focus ? root.querySelector(`${focus} .piece`) : null);
+    const from = opens ? chosen?.getBoundingClientRect() : undefined;
+    const line = root.querySelector('nav [aria-pressed=true]')?.getBoundingClientRect();
+    looking = view;
     stopMotion?.();
     zoom = undefined;
     const entry = current();
@@ -231,6 +242,9 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     const control = root.querySelector<HTMLElement>(target || '[data-action=back]');
     control?.focus({ preventScroll: true });
     if (control?.classList.contains('tile')) control.scrollIntoView({ block: 'nearest' });
+    root.classList.toggle('arrives', arrives && !(opens && !viewer && !entry));
+    slideMark(line, root.querySelector('nav [aria-pressed=true]'));
+    travel(from, root.querySelector('.art-plane .piece, .exhibit .piece') ?? control?.querySelector('.piece') ?? null);
   }
   function step(delta: number) {
     const entry = current();

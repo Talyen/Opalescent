@@ -99,7 +99,8 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Shared UI context built once in `main.ts` | `ui/context.ts` |
 | Title, modes, Resource Stages, Weekly Trials, between-battle offers and results | `ui/screens/title.ts`, `ui/modes.ts`, `ui/screens/roads.ts`, `ui/screens/sanctum.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Every `EventOffer` needs `art`. |
 | Heroes, Summon, Missions and Collections screens | `ui/screens/hub.ts`, `ui/screens/goals.ts`, `ui/screens/collections.ts`, `ui/heroPicker.ts`, `ui/resources.ts`, `ui/closeup.ts`, `ui/painting.ts` |
-| Screen transitions | `ui/transitions.ts` |
+| Loading screen, drawn by `index.html` before any stylesheet or script and lifted by `ui/curtain.ts`. The build moves the stylesheet below it (`vite.config.ts`) | `ui/curtain.ts` |
+| Screen transitions, and changes within a page | `ui/transitions.ts`, `ui/choreography.ts` |
 | Interface styling and icons | `styles.css`, `scenes.css` for places, `choices.css` for the layout of a run's choices, `collections.css` for Collections, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects, impact timing and sound | `shaders.ts`, `vfxTextures.ts`, `hitStop.ts`, `audio.ts`, `ui/rumble.ts` |
@@ -174,6 +175,7 @@ Play the affected interaction and check the console and asset requests. Open `12
 ```js
 while (!window.__OPALESCENT_STAGE__) await new Promise((done) => setTimeout(done, 50));
 await Promise.all([...document.querySelectorAll('full-painting')].map((painting) => painting.shown));
+document.getElementById('preparing')?.remove(); // The opening may still be playing over the page.
 ```
 
 For input or staging changes, repeat at 1280×720 and a resized viewport.

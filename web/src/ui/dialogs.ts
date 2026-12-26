@@ -43,7 +43,7 @@ export function fadeOut(node: HTMLElement) {
   if (reducedMotion()) { node.remove(); return; }
   node.classList.add('closing');
   node.addEventListener('animationend', (e) => { if (e.target === node) node.remove(); });
-  window.setTimeout(() => node.remove(), 180);
+  window.setTimeout(() => node.remove(), 260);
 }
 
 export const CLOSE = `<button type="button" class="sheet-close" data-close aria-label="Close">×</button>`;

@@ -45,6 +45,7 @@ import { bankSanctum } from './sanctum';
 import { createSanctumScreen } from './ui/screens/sanctum';
 import { renderResult, renderRoad, renderSanctum, renderTrial } from './ui/screens/result';
 import { prepareRift } from './ui/summonRift';
+import { createCurtain } from './ui/curtain';
 import { createTransitions } from './ui/transitions';
 import { createTitleScreen } from './ui/screens/title';
 import { QA } from './qa/mode';
@@ -65,6 +66,7 @@ import { QA } from './qa/mode';
 const MENU_FLOOR = 0.8;
 
 async function bootstrap() {
+  const curtain = createCurtain();
   const params = new URLSearchParams(window.location.search);
   // ?seed=<int> replays the same variance and enemy targeting.
   const seed = seedFromQuery(window.location.search);
@@ -99,12 +101,14 @@ async function bootstrap() {
   // Keyword colors are content-owned (keywords.ts); expose them to CSS as --kw-<id>.
   for (const k of Object.values(KEYWORDS)) root.style.setProperty(`--kw-${k.id}`, k.color);
   // Pixi draws floating numbers in the serif face, so make sure it is ready first.
-  await Promise.all([
+  const preparing = [
     document.fonts.load('700 28px "EB Garamond Variable"').catch(() => undefined),
     sound.prepareBattle(),
     // Prepare motion before the opening battle banner starts its clock.
     stage.mount(stageHost, params.get('battle') === '1' || params.get('boss') === '1')
-  ]);
+  ];
+  curtain.follow(preparing);
+  await Promise.all(preparing);
 
   bindOrientation(stage);
   bindDisplay(root);
@@ -196,6 +200,7 @@ async function bootstrap() {
   function renderUI() {
     if (lastScreen === null || lastScreen === engine.screen) { draw(); return; }
     const from = lastScreen;
+    curtain.drop();
     // Copied before anything moves on: the stage starts loading the next battlefield as soon as it hears of it.
     const held = passages.hold(from === 'battle' ? stage.snapshot() : undefined);
     const ground = from === 'battle' ? new URL(stage.currentBackdrop, document.baseURI).href : held?.from;
@@ -363,9 +368,9 @@ async function bootstrap() {
   ui.append(glyphs);
   glyphs.getBoundingClientRect();
   glyphs.remove();
-  document.getElementById('preparing')?.remove();
   // Debug and e2e hooks.
   Object.assign(window, { __OPALESCENT_ENGINE__: engine, __OPALESCENT_STAGE__: stage });
+  void curtain.lift(engine.screen === 'title' ? screens.querySelector<HTMLElement>('.screen.title') : null);
 }
 
 bootstrap();
