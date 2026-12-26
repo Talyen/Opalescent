@@ -10,7 +10,10 @@ const deals = (hero: Combatant, ...types: string[]) => does(hero, (e) => e.type 
 type Answer = readonly [when: string, gain: string];
 export interface Synergy { acting: Combatant; answering: Combatant; when: string; gain: string }
 
-/** How each hero answers what another does, or null when that hero never sets it off. */
+/**
+ * How each hero answers what another does, or null when that hero never sets it off. Sevra and Morrow answer any
+ * Ultimate, and everyone has one, so that would say the same of every recruit and tell none of them apart.
+ */
 const ANSWERS: Record<HeroId, (other: Combatant) => Answer | null> = {
   hero_duelist: (o) => deals(o, 'bleed') ? ['Bleed', 'Gain 1 Block'] : null,
   hero_crimson: (o) => does(o, (e) => e.type === 'detonate' && e.status === 'bleed') ? ['Detonate', 'Restore 1 Health'] : null,
@@ -21,17 +24,14 @@ const ANSWERS: Record<HeroId, (other: Combatant) => Answer | null> = {
     : deals(o, 'stun') ? ['Stun', 'Delay 1 step'] : null,
   hero_ysabel: (o) => does(o, (e) => e.type === 'thorns') ? ['Thorns', 'Gain 1 Thorns'] : null,
   hero_ondine: (o) => does(o, (e) => e.type === 'heal' && e.target !== 'self') ? ['Heal', 'Gain 1 Block'] : null,
-  // Every hero has an Ultimate, so these two fit any party and are named last.
-  hero_sevra: () => ['Ultimate', 'Call a 2 Physical follow-up'],
-  hero_morrow: () => ['Ultimate', 'Hasten 1 step']
+  hero_sevra: () => null,
+  hero_morrow: () => null
 };
-const ANY_PARTY: readonly string[] = ['hero_sevra', 'hero_morrow'];
 
-/** The best single reason to bring `hero` along, whichever of the two answers the other. */
+/** One particular reason to bring `hero` along, whichever of the two answers the other. */
 export function synergyWith(hero: Combatant, party: readonly Combatant[]): Synergy | null {
   const others = party.filter((h) => h.currentHP > 0 && h.id !== hero.id);
-  const pairs = others.flatMap((other) => [[hero, other], [other, hero]] as const)
-    .sort(([a], [b]) => Number(ANY_PARTY.includes(a.id)) - Number(ANY_PARTY.includes(b.id)));
+  const pairs = others.flatMap((other) => [[hero, other], [other, hero]] as const);
   for (const [answering, acting] of pairs) {
     const answer = ANSWERS[answering.id as HeroId](acting);
     if (answer) return { acting, answering, when: answer[0], gain: answer[1] };

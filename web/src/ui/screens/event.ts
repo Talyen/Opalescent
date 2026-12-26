@@ -80,10 +80,10 @@ const kitList = (hero: Combatant, bare = false) => `<ul class="leader-kit">${her
 const pairNote = ({ name, portraitPath }: Combatant, how: string) =>
   `<span class="synergy pair"><img class="note-face" src="${portraitPath}" alt=""/>Works well with ${name}<span class="held-tip">${how}</span></span>`;
 
-/** Who in the party a recruit works well with. How it works waits behind it, since the names alone settle most choices. */
-const synergyNote = (hero: Combatant, { acting, answering, when, gain }: Synergy) => {
-  const other = acting.id === hero.id ? answering : acting;
-  return pairNote(other, `<strong>When ${acting.name} uses ${highlightKeywords(when)}</strong>${answering.name}: ${effectLine(gain)}`);
+/** What a recruit and someone in the party do for each other: one face sets it off, and the other answers. */
+const synergyNote = ({ acting, answering, when, gain }: Synergy) => {
+  const face = ({ name, portraitPath }: Combatant) => `<img class="note-face" src="${portraitPath}" alt="${name}"/>`;
+  return `<span class="synergy answer">${face(acting)}${highlightKeywords(when)}<i class="fx-to"></i>${face(answering)}${effectLine(gain)}</span>`;
 };
 
 /** A hero offered as a recruit: their full figure, what they do and their Health at a glance. */
@@ -94,7 +94,7 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   return {
     id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health`,
     kit: kitList(hero, true), health: hero.maxHP,
-    ...(synergy && { note: synergyNote(hero, synergy) })
+    ...(synergy && { note: synergyNote(synergy) })
   };
 }
 

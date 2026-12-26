@@ -13,9 +13,13 @@ describe('synergy lines', () => {
     expect(line('hero_duelist', 'hero_bodyguard')).toBe('Oriel Parry: Rook Gain 1 Forge');
   });
 
-  it('prefers a particular pairing to one that fits any party', () => {
+  it('never names a pairing that fits any party, so a first recruit beside Morrow can be told apart', () => {
     expect(line('hero_duelist', 'hero_sevra', 'hero_crimson')).toContain('Vespera');
-    expect(line('hero_ondine', 'hero_sevra')).toBe('Ondine Ultimate: Sevra Call a 2 Physical follow-up');
+    expect(line('hero_ondine', 'hero_sevra')).toBeNull();
+    expect(line('hero_flora', 'hero_morrow')).toBe('Morrow Detonate: Flora Restore 1 Sanity');
+    expect(line('hero_ondine', 'hero_morrow')).toBe('Morrow Heal: Ondine Gain 1 Block');
+    expect(line('hero_bodyguard', 'hero_morrow')).toBeNull();
+    expect(line('hero_melanthe', 'hero_morrow')).toBeNull();
   });
 
   it('says nothing for a pair with no synergy or a fallen hero', () => {

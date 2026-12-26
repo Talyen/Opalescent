@@ -69,10 +69,13 @@
 .screen.shrine[data-scene="field"] .offer-text { display: flex; flex-direction: column; }
 .screen.shrine[data-scene="field"] .offer-text > .offer-note { margin-top: auto; padding-top: 6px; }
 
-/* Who a recruit works well with. How it works shows on a closer look. */
+/* Who a form works well with. How it works shows on a closer look. */
 .synergy.pair { position: relative; pointer-events: auto; }
 .synergy.pair .held-tip { top: auto; bottom: calc(100% + 10px); right: auto; left: 50%; translate: -50% 0; z-index: 4; width: max-content; max-width: 320px; font-style: normal; text-align: left; text-shadow: none; pointer-events: none; }
 .synergy.pair:hover .held-tip, .offer.sel:focus-visible .synergy.pair .held-tip { opacity: 1; visibility: visible; }
+/* What a recruit and a companion do for each other, on one line. */
+.synergy.answer { gap: 8px; white-space: nowrap; }
+.synergy.answer .note-face { width: 32px; height: 39px; }
 /* The place a burden opens. */
 .place { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-style: normal; }
 .place img { flex: none; width: 104px; height: 58px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
