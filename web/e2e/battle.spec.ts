@@ -245,7 +245,7 @@ test('fully blocked hits spare Health and status icons disclose effects on inspe
     e.cycleTarget(-1);
   });
   await expect(page.locator('.wbar.tgt .track .p, .wbar.tgt .dmg')).toHaveCount(0);
-  const icons = page.locator('.wbar.tgt .status-icon');
+  const icons = page.locator('.wbar.tgt .status-icon:not(.weak)');
   await expect(icons).toHaveText(['', ''], { useInnerText: true });
   const bleed = page.getByRole('button', { name: 'Bleed 3' });
   const block = page.getByRole('button', { name: 'Block 20' });
