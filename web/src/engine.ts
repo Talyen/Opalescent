@@ -2698,6 +2698,7 @@ export class CombatEngine {
             if (melanthe) {
               melanthe.shield += 1;
               this.shiftTurn(target.id, 1);
+              this.roundFlags.add(`delayed_${target.id}`);
             }
           }
         }
@@ -2780,6 +2781,16 @@ export class CombatEngine {
     return this.roundFlags.has(`weak_${id}`);
   }
 
+  /** Whether a hero has pushed this enemy back this round, by its weakness or an ability. */
+  wasDelayed(id: string): boolean {
+    return this.weaknessSpent(id) || this.roundFlags.has(`delayed_${id}`);
+  }
+
+  /** Whether an enemy is in the state an ability looks for. */
+  isIn(e: Combatant, state: DotStatus | 'delayed'): boolean {
+    return state === 'delayed' ? this.wasDelayed(e.id) : e.status[state] > 0;
+  }
+
   /** A Basic that finds a weakness not yet spent this round also charges its caster's Ultimate 1 turn. */
   private pressWeakness(ctx: Resolution, hero: Combatant, struck: Combatant[], type: DamageType) {
     if (ctx.charges || hero.ultimateCooldown <= 0 || hasAffliction(hero, 'despairing')) return;
@@ -2823,13 +2834,13 @@ export class CombatEngine {
         case 'damage': {
           let primaryDealt = 0;
           let totalDealt = 0;
-          const raw = outgoingDamage(hero, eff.amount, eff.damageType, eff.frayedDamage);
           const struck = enemyTargets();
           // The Whetstone: a Basic passes Block and Armor.
           const pierce = ability.kind === 'basic' && this.hasCurio('whetstone');
           for (const e of struck) {
             const wasAlive = e.currentHP > 0;
-            const d = this.hit(ctx, e, raw, eff.damageType, pierce);
+            const amount = eff.amount + (eff.against && this.isIn(e, eff.against.state) ? eff.against.amount : 0);
+            const d = this.hit(ctx, e, outgoingDamage(hero, amount, eff.damageType, eff.frayedDamage), eff.damageType, pierce);
             this.rollHookBleed(ctx, e, d, eff.damageType);
             totalDealt += d;
             if (e.id === primary || targetIds.length === 1) primaryDealt += d;
@@ -3001,6 +3012,7 @@ export class CombatEngine {
             const ids = new Set(foes.map((e) => e.id));
             for (let step = 0; step < eff.steps; step++) this.turnQueue = delayedQueue(this.turnQueue, ids).queue;
             for (const e of foes) {
+              this.roundFlags.add(`delayed_${e.id}`);
               ctx.floats.push({ targetId: e.id, text: 'Delayed', colorHex: pixi('floatHurt'), isLarge: false });
             }
           }

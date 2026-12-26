@@ -14,7 +14,7 @@ import type { AbilityKind, BurdenId, DeepId, RewardId } from './types';
 
 /** What the scripted player does at a Camp. It never retreats. */
 export type CampChoice = 'brazier' | 'rations';
-export type PolicyName = 'greedy' | 'basic' | 'tactical';
+export type PolicyName = 'greedy' | 'basic' | 'hasty' | 'tactical';
 
 /** Roads the scripted player prefers, best first: seeking curios while strong, resting when hurt. */
 const ROUTE_PRIORITY: Record<'strong' | 'healthy' | 'hurt', RouteKind[]> = {
@@ -215,7 +215,7 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       screens += 1;
       if (firstBattleRounds === 0) firstBattleRounds = engine.roundNumber;
       // A fixed first pick would give each leader a different, equally fixed party.
-      const pick = policy === 'tactical' ? (seed * 7 + engine.act * 3 + engine.heroes.length) % engine.heroOffers.length : 0;
+      const pick = policy === 'tactical' || policy === 'hasty' ? (seed * 7 + engine.act * 3 + engine.heroes.length) % engine.heroOffers.length : 0;
       engine.chooseHero(engine.heroOffers[pick]);
       engine.continueFromHero();
       continue;
@@ -288,8 +288,9 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     decisions += 1;
     const [ready] = engine.interruptReadyHeroes;
     if (policy === 'greedy' && ready) engine.armUltimate(ready.id);
-    else if (policy === 'tactical') {
-      if (!chooseReadyUltimate(engine)) chooseTactically(engine);
+    else if (policy === 'tactical' || policy === 'hasty') {
+      const hasty = policy === 'hasty';
+      if (!chooseReadyUltimate(engine, hasty)) chooseTactically(engine, hasty);
     } else {
       engine.selectAbility(chooseKind(engine, policy), false);
       chooseTarget(engine);

@@ -616,14 +616,30 @@ describe('hero abilities', () => {
     unit(engine, 'hero_duelist').currentHP = 0;
     crimson.ultimateCooldown = 0;
     engine.selectAbility('ultimate', false);
-    // 3 Bleed damage to each of 3 enemies: 9, half rounded is 5.
-    expect(engine.targetPreviews.get(crimson.id)?.predictedHeal).toBe(5);
+    // 2 Bleed damage to each of 3 enemies: 6, half is 3.
+    expect(engine.targetPreviews.get(crimson.id)?.predictedHeal).toBe(3);
     await castThen(engine, 'hero_bodyguard');
 
-    expect(crimson.currentHP).toBe(8);
-    expect(unit(engine, 'hero_bodyguard').currentHP).toBe(8);
+    expect(crimson.currentHP).toBe(6);
+    expect(unit(engine, 'hero_bodyguard').currentHP).toBe(6);
     expect(unit(engine, 'hero_duelist').currentHP).toBe(0);
-    for (const e of engine.enemies) expect(e.status.bleed).toBe(3);
+    for (const e of engine.enemies) expect(e.status.bleed).toBe(2);
+  });
+
+  it('deals more to an enemy already set up, and previews it', async () => {
+    const engine = setup();
+    const crimson = unit(engine, 'hero_crimson');
+    await castThen(engine, crimson.id);
+    const [bleeding, clean] = engine.enemies;
+    bleeding.status.bleed = 1;
+    crimson.ultimateCooldown = 0;
+    engine.selectAbility('ultimate', false);
+    expect([bleeding, clean].map((e) => engine.targetPreviews.get(e.id)?.predictedDamage)).toEqual([4, 2]);
+    // Each enemy is judged as the hit begins, so the Bleed it brings counts for nothing.
+    crimson.abilities[2].effects = [{ type: 'damage', amount: 2, damageType: 'bleed', against: { state: 'delayed', amount: 2 } }];
+    engine.selectAbility('ultimate', false);
+    expect(engine.wasDelayed(clean.id)).toBe(false);
+    expect(engine.targetPreviews.get(clean.id)?.predictedDamage).toBe(2);
   });
 
   it('grants the party Armor and Sanity with Aegis', async () => {

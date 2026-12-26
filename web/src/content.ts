@@ -157,7 +157,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'crimson_skill',
         name: 'Tithe',
         kind: 'skill',
-        description: 'Pay 2 Health\nDeal 2 Bleed damage to all enemies\nFrayed: Deal 1 more damage',
+        description: 'Pay 2 Health\nDeal 2 Bleed damage to all enemies, or 3 against Bleed\nFrayed: Deal 1 more damage',
         cardArt: 'assets/cards/card_crimson_skill.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 2,
@@ -166,21 +166,21 @@ export function makeAllHeroes(): Combatant[] {
         accentHex: 0xe0213f,
         effects: [
           { type: 'hpCost', amount: 2 },
-          { type: 'damage', amount: 2, damageType: 'bleed', frayedDamage: 1 }
+          { type: 'damage', amount: 2, damageType: 'bleed', frayedDamage: 1, against: { state: 'bleed', amount: 1 } }
         ]
       },
       {
         id: 'crimson_ult',
         name: 'Communion',
         kind: 'ultimate',
-        description: 'Deal 3 Bleed damage to all enemies\nEvery hero Leeches',
+        description: 'Deal 2 Bleed damage to all enemies, or 4 against Bleed\nEvery hero Leeches',
         cardArt: 'assets/cards/card_crimson_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
         initialCooldown: 3,
         vfx: 'crimsonCommunion',
         accentHex: 0xff1e45,
-        effects: [{ type: 'damage', amount: 3, damageType: 'bleed', partyLeech: true }]
+        effects: [{ type: 'damage', amount: 2, damageType: 'bleed', partyLeech: true, against: { state: 'bleed', amount: 2 } }]
       }
     ]
   };
@@ -399,7 +399,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'melanthe_ult',
         name: 'Winterfall',
         kind: 'ultimate',
-        description: 'Deal 3 Freeze damage to all enemies\nEvery hero gains 2 Block',
+        description: 'Deal 2 Freeze damage to all enemies, or 4 against Delayed\nEvery hero gains 2 Block',
         cardArt: 'assets/cards/card_melanthe_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -407,7 +407,7 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'prismaticMantle',
         accentHex: 0xbde6ff,
         effects: [
-          { type: 'damage', amount: 3, damageType: 'freeze' },
+          { type: 'damage', amount: 2, damageType: 'freeze', against: { state: 'delayed', amount: 2 } },
           { type: 'shield', amount: 2, target: 'side' }
         ]
       }
@@ -458,7 +458,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'ysabel_skill',
         name: 'Bramble',
         kind: 'skill',
-        description: 'Deal 1 Poison damage to all enemies\nEvery hero gains 1 Thorns',
+        description: 'Deal 1 Poison damage to all enemies, or 2 against Poison\nEvery hero gains 1 Thorns',
         cardArt: 'assets/cards/card_ysabel_skill.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 2,
@@ -466,7 +466,7 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'sanguineTithe',
         accentHex: 0x52c488,
         effects: [
-          { type: 'damage', amount: 1, damageType: 'poison' },
+          { type: 'damage', amount: 1, damageType: 'poison', against: { state: 'poison', amount: 1 } },
           { type: 'thorns', amount: 1, target: 'side' }
         ]
       },
@@ -553,7 +553,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'sevra_ult',
         name: 'Verdict',
         kind: 'ultimate',
-        description: 'Deal 3 Stun damage to all enemies\nGain 2 Armor',
+        description: 'Deal 2 Stun damage to all enemies, or 4 against Delayed\nGain 2 Armor',
         cardArt: 'assets/cards/card_sevra_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -561,7 +561,7 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'coupDeGrace',
         accentHex: 0xffb885,
         effects: [
-          { type: 'damage', amount: 3, damageType: 'stun' },
+          { type: 'damage', amount: 2, damageType: 'stun', against: { state: 'delayed', amount: 2 } },
           { type: 'armor', amount: 2, target: 'self' }
         ]
       }
@@ -631,7 +631,7 @@ export function makeAllHeroes(): Combatant[] {
         id: 'ondine_ult',
         name: 'Eclipse',
         kind: 'ultimate',
-        description: 'Deal 3 Holy damage to all enemies\nEvery hero restores 2 Health',
+        description: 'Deal 3 Holy damage to all enemies, or 4 against Delayed\nEvery hero restores 2 Health',
         cardArt: 'assets/cards/card_ondine_ult.webp',
         targetScope: 'allEnemies',
         cooldownTurns: 4,
@@ -639,7 +639,7 @@ export function makeAllHeroes(): Combatant[] {
         vfx: 'crimsonCommunion',
         accentHex: 0xfff0c2,
         effects: [
-          { type: 'damage', amount: 3, damageType: 'holy' },
+          { type: 'damage', amount: 3, damageType: 'holy', against: { state: 'delayed', amount: 1 } },
           { type: 'heal', amount: 2, target: 'side' }
         ]
       }

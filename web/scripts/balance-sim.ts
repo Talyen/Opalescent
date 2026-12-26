@@ -1,4 +1,4 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--lean elite|event|battle] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden] [--weights sword|lantern|both]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|hasty|tactical] [--choice brazier|rations] [--lean elite|event|battle] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden] [--weights sword|lantern|both]
 //        npm run sim -- --roads [--runs 200] [--policy …] [--upgrades …] for the Ember Roads
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -27,7 +27,7 @@ const { values } = parseArgs({
   }
 });
 
-const POLICIES: readonly PolicyName[] = ['greedy', 'basic', 'tactical'];
+const POLICIES: readonly PolicyName[] = ['greedy', 'basic', 'hasty', 'tactical'];
 const UPGRADES: readonly Upgrades[] = ['none', 'full', 'forms'];
 const CHOICES: readonly CampChoice[] = ['brazier', 'rations'];
 

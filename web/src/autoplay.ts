@@ -3,6 +3,15 @@
 import { type CombatEngine, hasAffliction } from './engine';
 import type { Ability, AbilityKind, Combatant } from './types';
 
+/** What an ability hopes to find on an enemy, if anything. */
+const state = (a: Ability) => a.effects.flatMap((e) => (e.type === 'damage' && e.against ? [e.against.state] : []))[0];
+/** Whether an ability would find less than half of the enemies as it wants them, so it is better kept. */
+const early = (engine: CombatEngine, a: Ability) => {
+  const wanted = state(a);
+  const living = engine.enemies.filter((e) => e.currentHP > 0);
+  return !!wanted && living.filter((e) => engine.isIn(e, wanted)).length * 2 < living.length;
+};
+
 type Choice = { score: number; kind: AbilityKind; target: string | null };
 
 /** The best target for the ability now selected, scored by its preview. */
@@ -10,6 +19,9 @@ function weigh(engine: CombatEngine, hero: Combatant, ability: Ability): Choice 
   let best: Choice = { score: -Infinity, kind: ability.kind, target: null };
   const pool = ability.targetScope === 'singleEnemy' ? engine.enemies : ability.targetScope === 'singleAlly' ? engine.heroes : [];
   const targets = pool.filter((u) => u.currentHP > 0).map((u) => u.id);
+  // A delayed enemy is worth more while someone holds an ability that looks for one.
+  const follows = engine.heroes.some((h) => h.currentHP > 0 && h.abilities.some((a) =>
+    a !== ability && state(a) === 'delayed' && (a.kind === 'ultimate' ? h.ultimateCooldown === 0 : h.skillCooldown === 0)));
   for (const target of targets.length ? targets : [null]) {
     if (target && engine.selectedTargetId !== target) engine.tapUnit(target);
     let score = ability.effects.some((e) => e.type === 'riposte') ? 2 : 0;
@@ -22,7 +34,7 @@ function weigh(engine: CombatEngine, hero: Combatant, ability: Ability): Choice 
         score += dealt * (lasting && dealt < unit.currentHP ? 1.8 : 1) + p.blockSpent * 0.5;
         score += dealt >= unit.currentHP ? 5 : (dealt / unit.currentHP) * 2;
         // Pushing an enemy back lets a hero act first.
-        if (p.delays) score += 1;
+        if (p.delays) score += follows ? 2 : 1;
         continue;
       }
       const missing = 1 - unit.currentHP / unit.maxHP;
@@ -48,13 +60,16 @@ function weigh(engine: CombatEngine, hero: Combatant, ability: Ability): Choice 
 
 /** Below this an Ultimate is worth more later, such as a detonation with little on the enemies yet. */
 const WORTH_USING = 4;
+/** What it must be worth to be used before its target is set up. */
+const WORTH_RUSHING = 9;
 
 /** Selects the best Ultimate another hero could use without spending this turn, if one is worth using now. */
-export function chooseReadyUltimate(engine: CombatEngine): boolean {
-  let best = { score: WORTH_USING, id: '' };
+export function chooseReadyUltimate(engine: CombatEngine, hasty = false): boolean {
+  let best = { score: hasty ? -Infinity : WORTH_USING, id: '' };
   for (const hero of engine.interruptReadyHeroes) {
     engine.armUltimate(hero.id);
     const { score } = weigh(engine, hero, engine.selectedAbility!);
+    if (!hasty && early(engine, engine.selectedAbility!) && score < WORTH_RUSHING) continue;
     if (score > best.score) best = { score, id: hero.id };
   }
   if (best.id) engine.armUltimate(best.id);
@@ -65,9 +80,9 @@ export function chooseReadyUltimate(engine: CombatEngine): boolean {
 /**
  * Selects the active hero's best ability and target without casting. Weighs every ready ability and target
  * by its preview. Kills count most, then damage, then the Health, Block and Sanity it saves where the party
- * is short of them.
+ * is short of them. A hasty player aims as well but uses whatever is ready, so the two show what timing is worth.
  */
-export function chooseTactically(engine: CombatEngine) {
+export function chooseTactically(engine: CombatEngine, hasty = false) {
   const hero = engine.activeHero;
   if (!hero) return;
   // When another hero acts next, a ready Ultimate can wait for their turn and cost none.
@@ -75,11 +90,12 @@ export function chooseTactically(engine: CombatEngine) {
   let best: Choice = { score: -Infinity, kind: 'basic', target: null };
   for (const ability of hero.abilities) {
     if (ability.kind === 'skill' && hero.skillCooldown > 0) continue;
-    if (ability.kind === 'ultimate' && (hero.ultimateCooldown > 0 || canWait)) continue;
+    if (ability.kind === 'ultimate' && (hero.ultimateCooldown > 0 || (canWait && !hasty))) continue;
     engine.selectAbility(ability.kind, false);
     const choice = weigh(engine, hero, ability);
     // A ready Skill or Ultimate starts its cooldown sooner when cast sooner.
-    choice.score += ability.kind === 'ultimate' ? 2 : ability.kind === 'skill' ? 1 : 0;
+    if (hasty) choice.score = { basic: 0, skill: 1, ultimate: 2 }[ability.kind];
+    else if (!early(engine, ability)) choice.score += ability.kind === 'ultimate' ? 2 : ability.kind === 'skill' ? 1 : 0;
     if (choice.score > best.score) best = choice;
   }
   engine.selectAbility(best.kind, false);

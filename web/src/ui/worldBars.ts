@@ -115,6 +115,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       // Who it goes for is a public habit, never this turn's target. It shows only when asked for.
       const habit = surveying || (player && peeked === id) ? habitOf(engine.heroes, u) : null;
       if (habit) chips.push(`<button type="button" class="status-icon habit-mark" aria-label="${habit.text}" style="color:${habit.color}">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><span>${highlightKeywords(habit.text)}</span></span></button>`);
+      // An enemy pushed back this round is open to whatever looks for it.
+      if (!u.isHero && !p?.delays && engine.wasDelayed(id)) chips.push(`<button type="button" class="status-icon delayed" aria-label="Delayed" style="color:${PALETTE.goldLight}">${iconSvg('delay', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${highlightKeywords('Delayed')}</strong><span>Until next round</span></span></button>`);
       if (p?.delays) chips.push(`<span class="delay" role="img" aria-label="Weakness: Delays 1 step">${iconSvg('delay', { size: ICON_SM, color: PALETTE.goldLight })}</span>`);
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);

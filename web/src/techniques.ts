@@ -42,10 +42,10 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
     ['Crimson Draught', 'Siphon deals 2 Bleed damage instead of 3 Physical', 'Deal 2 Bleed damage\nLeech', [
       { type: 'damage', amount: 2, damageType: 'bleed', leech: true }
     ]],
-    ['Lesser Tithe', 'Tithe costs no Health and deals 1 less damage', 'Deal 1 Bleed damage to all enemies\nFrayed: Deal 1 more damage', [
+    ['Lesser Tithe', 'Tithe costs no Health, deals 1 less damage and gains nothing against Bleed', 'Deal 1 Bleed damage to all enemies\nFrayed: Deal 1 more damage', [
       { type: 'damage', amount: 1, damageType: 'bleed', frayedDamage: 1 }
     ]],
-    ['Red Chalice', 'Communion deals 1 less damage and restores 1 Sanity to every hero', 'Deal 2 Bleed damage to all enemies\nEvery hero Leeches and restores 1 Sanity', [
+    ['Red Chalice', 'Communion restores 1 Sanity to every hero but gains nothing against Bleed', 'Deal 2 Bleed damage to all enemies\nEvery hero Leeches and restores 1 Sanity', [
       { type: 'damage', amount: 2, damageType: 'bleed', partyLeech: true },
       { type: 'sanity', amount: 1, target: 'side' }
     ]]
@@ -91,7 +91,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'armor', amount: 1, target: 'self' },
       { type: 'delay', steps: 1 }
     ]],
-    ['Quiet Snowfall', 'Winterfall restores 1 Sanity to every hero instead of Block', 'Deal 3 Freeze damage to all enemies\nEvery hero restores 1 Sanity', [
+    ['Quiet Snowfall', 'Winterfall deals 1 more damage and restores 1 Sanity to every hero instead of Block, but gains nothing against Delayed', 'Deal 3 Freeze damage to all enemies\nEvery hero restores 1 Sanity', [
       { type: 'damage', amount: 3, damageType: 'freeze' },
       { type: 'sanity', amount: 1, target: 'side' }
     ]]
@@ -101,7 +101,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'damage', amount: 1, damageType: 'poison' },
       { type: 'thorns', amount: 2, target: 'self' }
     ]],
-    ['Briar Mantle', 'Bramble grants Block to every hero instead of Thorns', 'Deal 1 Poison damage to all enemies\nEvery hero gains 1 Block', [
+    ['Briar Mantle', 'Bramble grants Block to every hero instead of Thorns, but gains nothing against Poison', 'Deal 1 Poison damage to all enemies\nEvery hero gains 1 Block', [
       { type: 'damage', amount: 1, damageType: 'poison' },
       { type: 'shield', amount: 1, target: 'side' }
     ]],
@@ -119,7 +119,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'shield', amount: 2, target: 'targets' },
       { type: 'sanity', amount: 1, target: 'targets' }
     ]],
-    ['Commander’s Seal', 'Verdict grants 1 Forge to every hero instead of Armor and calls a follow-up', 'Deal 3 Stun damage to all enemies\nEvery hero gains 1 Forge\nCall a 2 Physical follow-up', [
+    ['Commander’s Seal', 'Verdict deals 1 more damage, grants 1 Forge to every hero instead of Armor and calls a follow-up, but gains nothing against Delayed', 'Deal 3 Stun damage to all enemies\nEvery hero gains 1 Forge\nCall a 2 Physical follow-up', [
       { type: 'damage', amount: 3, damageType: 'stun' },
       { type: 'forge', amount: 1, target: 'side' },
       { type: 'assist', amount: 2, damageType: 'physical' }
@@ -134,7 +134,7 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
       { type: 'heal', amount: 2, target: 'targets' },
       { type: 'shield', amount: 4, target: 'targets' }
     ]],
-    ['New Moon', 'Eclipse restores 1 Sanity to every hero in place of 1 Health', 'Deal 3 Holy damage to all enemies\nEvery hero restores 1 Health and 1 Sanity', [
+    ['New Moon', 'Eclipse restores 1 Sanity to every hero in place of 1 Health, but gains nothing against Delayed', 'Deal 3 Holy damage to all enemies\nEvery hero restores 1 Health and 1 Sanity', [
       { type: 'damage', amount: 3, damageType: 'holy' },
       { type: 'heal', amount: 1, target: 'side' },
       { type: 'sanity', amount: 1, target: 'side' }

@@ -129,6 +129,7 @@ describe('roster content', () => {
             case 'damage': {
               const side = a.targetScope === 'allEnemies' ? (c.isHero ? ' to all enemies' : ' to every hero') : '';
               check(a, `Deal ${eff.amount} ${KEYWORDS[eff.damageType].label} damage${side}`);
+              if (eff.against) check(a, `, or ${eff.amount + eff.against.amount} against ${eff.against.state === 'delayed' ? 'Delayed' : KEYWORDS[eff.against.state].label}`);
               if (eff.leech) check(a, 'Leech');
               if (eff.partyLeech) check(a, 'Every hero Leeches');
               if (eff.sanityDrain) check(a, `Drain ${eff.sanityDrain} Sanity`);
@@ -460,7 +461,9 @@ describe('copy rules', () => {
 
   it('preserves the second effect when Tithe costs no Health', () => {
     const crimson = { ...heroes.find(h => h.id === 'hero_crimson')!, currentHP: 1 };
-    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies\nFrayed: Deal 1 more damage');
+    expect(abilityText(crimson, crimson.abilities[1])).toBe('No cost at 1 Health\nDeal 2 Bleed damage to all enemies, or 3 against Bleed\nFrayed: Deal 1 more damage');
+    const forged = { ...crimson, currentHP: 9, sanity: 1 };
+    expect(abilityText(forged, crimson.abilities[1])).toContain('Deal 3 Bleed damage to all enemies, or 4 against Bleed');
   });
 
   it('uses no middle dots in source copy', () => {

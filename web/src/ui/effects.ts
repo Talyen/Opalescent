@@ -39,6 +39,10 @@ const PHRASES: readonly (readonly [RegExp, (d: Drawing, m: RegExpMatchArray) => 
   [/^(\d+) (more |less )?damage\b/i, (d, m) => d.parts.push(fx(null, `<span class="n">${m[2] === 'less ' ? '−' : '+'}${m[1]}</span> damage`))],
   [/^(\d+) Physical follow-up\b/i, (d, m) => d.parts.push(fx('follow-up', `<span class="n">${m[1]}</span> ${word('follow-up')}`))],
   [/^,?\s*or (\d+) if Frayed/i, (d, m) => d.last && d.parts.push(`<span class="fx fx-or"><span class="n">${d.sign}${m[1]}</span> ${highlightKeywords('Frayed')}</span>`)],
+  [/^,?\s*or (\d+) against ([A-Z][a-z]+)/i, (d, m) => {
+    const [id] = extractKeywordIds(m[2]);
+    return id && d.last && d.parts.push(`<span class="fx fx-or"><span class="n">${m[1]}</span> against ${glyph(id)}${highlightKeywords(m[2])}</span>`);
+  }],
   [/^(\d+%?) (more )?([A-Z][a-z]+)( damage)?/, (d, m) => {
     const [id] = extractKeywordIds(m[3]);
     return id && d.parts.push(fx(id, `<span class="n">${d.sign}${m[1]}</span> ${word(id)}`));

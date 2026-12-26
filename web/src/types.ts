@@ -81,6 +81,8 @@ export type AbilityEffect =
       /** Extra damage from a Frayed caster, or extra drain against a Frayed hero. */
       frayedDamage?: number;
       frayedDrain?: number;
+      /** Extra damage to each enemy already in this state, so setting one up first pays. */
+      against?: { state: DotStatus | 'delayed'; amount: number };
     }
   /** Consume the targets' stacks and deal all of their remaining ticks at once. */
   | { type: 'detonate'; status: DotStatus }

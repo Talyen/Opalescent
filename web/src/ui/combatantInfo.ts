@@ -92,6 +92,7 @@ export function abilityText(unit: Combatant, ability: Ability): string {
         text = text.replace(`Frayed: Deal ${effect.frayedDamage} more damage`, `Includes ${effect.frayedDamage} more from Frayed`);
       }
       text = text.replace(`Deal ${effect.amount} `, `Deal ${damage} `);
+      if (effect.against) text = text.replace(`or ${effect.amount + effect.against.amount} against`, `or ${damage + effect.against.amount} against`);
     } else if (effect.type === 'hpCost') {
       const cost = hpCostOf(unit, effect.amount);
       text = text.replace(`Pay ${effect.amount} Health`, cost ? `Pay ${cost} Health` : 'No cost at 1 Health');
