@@ -57,6 +57,10 @@ export interface SanctumProgress {
   /** Highest round-count medal already paid out this week per stage. */
   medals: Partial<Record<number, SanctumMedal>>;
   party: HeroId[];
+  /** Who last won each stage this week. */
+  winners: Partial<Record<number, HeroId[]>>;
+  /** Stages that have paid for a party new to the week. */
+  fresh: number[];
 }
 
 const ROTATIONS: readonly (readonly [SanctumStage, SanctumStage, SanctumStage])[] = [
@@ -131,13 +135,20 @@ export function sanctumProgress(save: SaveState, now = new Date()): SanctumProgr
     ? prev.party.filter((id) => save.ownedHeroes.includes(id))
     : save.ownedHeroes.slice(0, 3);
   const fullParty = [...new Set([...party, ...save.ownedHeroes])].slice(0, 3);
-  if (prev && prev.week === week) return { ...prev, medals: { ...(prev.medals ?? {}) }, party: fullParty };
-  return { week, cleared: [], best: {}, medals: {}, party: fullParty };
+  if (prev && prev.week === week) return { ...prev, medals: { ...(prev.medals ?? {}) }, party: fullParty, winners: { ...(prev.winners ?? {}) }, fresh: [...(prev.fresh ?? [])] };
+  return { week, cleared: [], best: {}, medals: {}, party: fullParty, winners: {}, fresh: [] };
 }
+
+/** Crests a stage pays once a week when none of the three has won another stage. */
+export const FRESH_CRESTS = 10;
+
+/** Heroes in this party who have already won another stage this week. */
+export const repeatedHeroes = ({ winners }: SanctumProgress, stage: number, party: readonly HeroId[]): HeroId[] =>
+  party.filter((id) => Object.entries(winners).some(([won, heroes]) => Number(won) !== stage && heroes?.includes(id)));
 
 export function readSanctum(raw: unknown): SanctumProgress | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { week, cleared, best, medals, party } = raw as Record<string, unknown>;
+  const { week, cleared, best, medals, party, winners, fresh } = raw as Record<string, unknown>;
   if (typeof week !== 'string' || !Array.isArray(cleared) || !Array.isArray(party)) return null;
   const validParty = ROSTER.filter((h) => party.includes(h)).sort((a, b) => party.indexOf(a) - party.indexOf(b)).slice(0, 3);
   const cleanBest: Partial<Record<number, number>> = {};
@@ -152,12 +163,21 @@ export function readSanctum(raw: unknown): SanctumProgress | null {
       if ([1, 2, 3].includes(Number(k)) && (v === 'bronze' || v === 'silver' || v === 'gold')) cleanMedals[Number(k)] = v;
     }
   }
+  const stages = (list: unknown[]) => list.filter((n): n is number => typeof n === 'number' && [1, 2, 3].includes(n));
+  const cleanWinners: Partial<Record<number, HeroId[]>> = {};
+  if (winners && typeof winners === 'object') {
+    for (const [k, v] of Object.entries(winners as Record<string, unknown>)) {
+      if ([1, 2, 3].includes(Number(k)) && Array.isArray(v)) cleanWinners[Number(k)] = ROSTER.filter((h) => v.includes(h));
+    }
+  }
   return {
     week,
-    cleared: cleared.filter((n): n is number => typeof n === 'number' && [1, 2, 3].includes(n)),
+    cleared: stages(cleared),
     best: cleanBest,
     medals: cleanMedals,
-    party: validParty
+    party: validParty,
+    winners: cleanWinners,
+    fresh: Array.isArray(fresh) ? stages(fresh) : []
   };
 }
 
@@ -168,7 +188,7 @@ export function bankSanctum(
   save: SaveState,
   engine: CombatEngine,
   now = new Date()
-): { stage: SanctumStage; rounds: number; best: number; first: boolean; medal: SanctumMedal; bonusCrests: number } | null {
+): { stage: SanctumStage; rounds: number; best: number; first: boolean; medal: SanctumMedal; bonusCrests: number; freshCrests: number } | null {
   const plan = engine.sanctum;
   if (!plan || engine.screen !== 'victory') return null;
   const progress = sanctumProgress(save, now);
@@ -192,10 +212,17 @@ export function bankSanctum(
     save.opals += stageDef.opals;
     save.crests += stageDef.crests;
   }
+  let freshCrests = 0;
+  if (!progress.fresh.includes(plan.stage) && !repeatedHeroes(progress, plan.stage, plan.party).length) {
+    freshCrests = FRESH_CRESTS;
+    progress.fresh.push(plan.stage);
+    save.crests += freshCrests;
+  }
+  progress.winners[plan.stage] = [...plan.party];
   const prevBest = progress.best[plan.stage];
   const best = prevBest ? Math.min(prevBest, rounds) : rounds;
   progress.best[plan.stage] = best;
   progress.party = [...plan.party];
   save.sanctum = progress;
-  return { stage: stageDef, rounds, best, first, medal, bonusCrests };
+  return { stage: stageDef, rounds, best, first, medal, bonusCrests, freshCrests };
 }

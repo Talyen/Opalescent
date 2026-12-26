@@ -2985,6 +2985,11 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .hub-missing img { display: block; width: 62px; height: 62px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-sm); box-shadow: var(--contour); transition: filter .16s; }
 .hub-missing button:hover img { filter: brightness(1.15); }
 .hub-leaves { margin: 0; font-size: var(--fs-md); color: var(--text); }
+.hub-leaves span { display: block; }
+.hub-leaves span + span { margin-top: 8px; }
+@media (max-height: 520px) {
+  .hub-leaves span { display: inline; margin-right: 14px; }
+}
 /* The road to the next hero, with whoever may stand at the end of it. */
 .hub-pity { display: flex; align-items: center; gap: 16px; width: 400px; margin-top: 8px; }
 .hub-pity > div { flex: 1; }

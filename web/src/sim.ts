@@ -34,7 +34,7 @@ const partyHealth = (engine: CombatEngine) =>
 function neededSpoil(engine: CombatEngine): RewardId {
   const hurt = engine.heroes.some((h) => h.currentHP < h.maxHP * 0.7);
   const shaken = engine.heroes.some((h) => h.currentHP > 0 && (h.sanity <= 5 || h.resolveState === 'afflicted'));
-  const need: RewardId[] = hurt ? ['dressing', 'salts', 'tonic'] : shaken ? ['salts', 'dressing', 'tonic'] : ['tonic', 'dressing', 'salts'];
+  const need: RewardId[] = hurt ? ['dressing', 'salts', 'tonic'] : shaken ? ['salts', 'dressing', 'tonic'] : ['form', 'tonic', 'dressing', 'salts'];
   return need.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
 }
 

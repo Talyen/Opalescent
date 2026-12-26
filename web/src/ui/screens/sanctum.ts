@@ -1,9 +1,10 @@
 // The Sanctum: fixed-party weekly endgame gauntlet. Reuses the clean Ember Roads layout.
 import { sound } from '../../audio';
-import { type HeroId, makeHero, painting } from '../../content';
+import { type HeroId, makeEnemy, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { heroLevel, type SaveState } from '../../progression';
-import { GOLD_ROUNDS, medalLabel, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan } from '../../sanctum';
+import { FRESH_CRESTS, GOLD_ROUNDS, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan } from '../../sanctum';
+import { highlightKeywords } from '../../keywords';
 import { heroFigure } from '../heroFigure';
 import { crowded, inOrder, openRoster } from '../heroPicker';
 import { resourceIcon } from '../resources';
@@ -19,6 +20,10 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
     const current = stages[stage - 1];
     const cleared = progress.cleared.includes(stage);
     const best = progress.best[stage];
+    const repeats = repeatedHeroes(progress, stage, party).map((id) => makeHero(id, 0).name);
+    const names = repeats.length > 1 ? `${repeats.slice(0, -1).join(', ')} and ${repeats.at(-1)}` : repeats[0];
+    // Who waits is part of a handcrafted stage. What they do on their turns stays unsaid.
+    const foes = current.foes.map((key) => makeEnemy(key, 0));
 
     host.innerHTML = `<div class="screen roads">
       ${painting(current.art, 'key')}
@@ -40,15 +45,20 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small><span class="roads-swap">Swap</span></button>`;
         }).join('')}</div>
         <section class="roads-plan">
+          <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) =>
+            `<li><img src="${foe.portraitPath}" alt="${foe.name}" draggable="false"/><small>${highlightKeywords(foe.familyTrait!.name)}</small></li>`).join('')}</ul>
           <p class="roads-rule">${current.rule}</p>
           <p class="roads-pay" aria-live="polite">${
             cleared
               ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'} (Gold in ${GOLD_ROUNDS}, Silver in ${SILVER_ROUNDS})`
               : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests</span>`
           }</p>
+          ${progress.fresh.includes(stage) ? '' : `<p class="roads-fresh">${repeats.length
+            ? `${names} won another stage this week<br>Swap for +${FRESH_CRESTS} Crests`
+            : `No repeated heroes this week: +${FRESH_CRESTS} Crests`}</p>`}
           <footer>
             <span class="hub-cost"><span>Free to challenge<small>Full upgrades active</small></span></span>
-            <button type="button" class="btn" id="r-out">Set Out</button>
+            <button type="button" class="btn" id="r-out">Start Battle</button>
           </footer>
         </section>
       </div>

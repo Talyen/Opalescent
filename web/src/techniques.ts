@@ -155,6 +155,10 @@ export const TECHNIQUES: Record<HeroId, readonly Technique[]> = {
   )
 };
 
+/** Whether a hero already brings this ability in its second form. */
+export const inSecondForm = (hero: Combatant, { kind, description }: Technique) =>
+  hero.abilities.some((a) => a.kind === kind && a.description === description);
+
 /** Puts one ability into its second form. */
 export function applyTechnique(hero: Combatant, { kind, description, effects }: Technique) {
   const ability = hero.abilities.find((a) => a.kind === kind);

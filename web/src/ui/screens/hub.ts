@@ -504,7 +504,7 @@ export function createHubScreen(
           <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
         <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
-        ${isLimited ? `<p class="hub-leaves">Ends in ${resetsIn('weekly', new Date())}</p>` : ''}
+        ${isLimited ? `<p class="hub-leaves"><span>${highlightKeywords(HERO_ROLES[featured.id as HeroId])}</span> <span>Ends in ${resetsIn('weekly', new Date())}</span></p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;

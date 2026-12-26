@@ -45,7 +45,7 @@ export function runReport(engine: CombatEngine, build: string): string {
     return stops.length ? ['', actName(act), ...stops.map(stopLine)] : [];
   });
   return [
-    `Opalescent: ${outcome} ${engine.daily ? `on Today’s Road (${engine.daily})` : `in ${actName(engine.act)}`}`,
+    `Opalescent: ${outcome} ${engine.daily ? `on the Daily Challenge (${engine.daily})` : `in ${actName(engine.act)}`}`,
     `Time: ${stats.playedMs === undefined ? 'unknown' : plural(playedMinutes(stats), 'minute')}`,
     `Build: ${build}`,
     '',

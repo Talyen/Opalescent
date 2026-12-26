@@ -77,7 +77,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       );
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
-      const showBar = isPreviewed || isAnimated || isInjured || peeked === id || settings.healthBars;
+      // A boss is the measure of its fight, so its bar never leaves.
+      const showBar = u.isBoss || isPreviewed || isAnimated || isInjured || peeked === id || settings.healthBars;
       const unitStatuses = statuses(u);
       const statusNames = new Set(unitStatuses.map((st) => st.name));
       const existingRef = bars.get(id);
@@ -98,6 +99,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         if (fill < w) { prevLeft = fill; prevWidth = w - fill; }
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
       }
+      if (p?.delays) chips.push(`<span class="delay" role="img" aria-label="Weakness: Delays 1 step">${iconSvg('delay', { size: ICON_SM, color: PALETTE.goldLight })}</span>`);
       if (p?.selfCost) {
         const after = Math.max(1, u.currentHP - p.selfCost);
         fill = (after / u.maxHP) * 100;

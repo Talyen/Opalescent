@@ -49,7 +49,7 @@ test('the opening can be skipped, and watched again from Settings without starti
   await expect(page.locator('.shrine-cap h2')).toHaveText('Starting Hero');
   await open(page);
   await page.locator('#t-settings').click();
-  await page.locator('[data-tab="progress"]').click();
+  await page.locator('[data-tab="credits"]').click();
   await page.getByRole('button', { name: 'Watch' }).click();
   await expect(page.locator('.opening-story')).toBeVisible();
   await page.locator('#story-skip').click();

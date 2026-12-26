@@ -15,6 +15,7 @@ import { BURDENS, burdenLeft, CHOIR_FATIGUE_ROUND, DEEPS, NO_WAYS, SWORD_TURNS }
 import { DAILY_NAME, type DailyPlan } from './daily';
 import { type Trial, TRIAL_LINES } from './trial';
 import { EMBER_ROADS, type RoadPlan } from './emberRoads';
+import { applyTechnique, inSecondForm, type Technique, TECHNIQUES } from './techniques';
 import { sanctumStages, type SanctumPlan, type SanctumRuleId } from './sanctum';
 import { NO_REACH, type Resume, RUN_VERSION, type RunSnapshot } from './runSave';
 import { dress } from './look';
@@ -165,12 +166,14 @@ export interface ActPlan {
 
 export const ACTS: readonly ActPlan[] = [
   { pool: 'vigil', forks: 4, health: 0 },
-  { pool: 'hunt', forks: 5, health: 2 },
+  { pool: 'hunt', forks: 5, health: 3 },
   { pool: 'procession', forks: 6, health: 6 }
 ];
 export const FINAL_ACT = ACTS.length;
 /** Forks before the boss of a daily run, which is a single act. */
 const DAILY_FORKS = 4;
+/** Health each enemy pack member loses in a daily run, whose party brings no upgrades and only two curios. */
+const DAILY_EASE = 4;
 
 /** Stops in an act, in map order: the opening skirmish, its forks, the boss and the Camp that follows it. */
 export function actStopCount(act: number): number {
@@ -242,6 +245,8 @@ interface Resolution {
   floats: FloatingTextSpec[];
   damageDealt: number;
   bossPhaseShift: boolean;
+  /** Enemies a weakness pushed back, or would in a preview. */
+  delayed?: Set<string>;
 }
 
 /** Deep copy of plain run data. Far cheaper than `structuredClone`, which dominated long simulations. */
@@ -278,8 +283,24 @@ function emptyPreview(targetId: string): TargetPreview {
     predictedHeal: 0,
     predictedShield: 0,
     restoresSanity: false,
-    selfCost: 0
+    selfCost: 0,
+    delays: false
   };
+}
+
+/**
+ * The queue after pushing these units back one step together, and who moved. They keep their order among
+ * themselves, so delaying two neighbors never swaps them back into place.
+ */
+export function delayedQueue(queue: readonly string[], ids: ReadonlySet<string>): { queue: string[]; moved: string[] } {
+  const next = [...queue];
+  const moved: string[] = [];
+  for (let i = next.length - 2; i >= 0; i--) {
+    if (!ids.has(next[i]) || ids.has(next[i + 1])) continue;
+    moved.push(next[i]);
+    [next[i], next[i + 1]] = [next[i + 1], next[i]];
+  }
+  return { queue: next, moved };
 }
 
 /** Health a caster pays for an hpCost effect; never drops them below 1 Health. */
@@ -448,8 +469,8 @@ export class CombatEngine {
   private locketUsed = new Set<string>();
   /** Acts where Oriel's leader reroll has been spent. */
   private rerolledAct = 0;
-  /** Temporary boon for the next battle (Opal Draught). */
-  actBoon = false;
+  /** The second form the last battle's spoils offer, for the rest of the run. */
+  formOffer: { hero: HeroId; kind: AbilityKind } | null = null;
   /** Optional companion guaranteed in the first recruit offer. */
   swornCompanionId: HeroId | null = null;
   private ashenUsed = false;
@@ -736,6 +757,7 @@ export class CombatEngine {
       if (!u.isHero) {
         p.blockSpent = Math.max(0, -blockDelta);
         p.predictedDamage = Math.max(0, -hpDelta) + p.blockSpent;
+        p.delays = after.currentHP > 0 && !!sandbox.delayed?.has(u.id);
       } else {
         if (hpDelta > 0) p.predictedHeal = hpDelta;
         else if (hpDelta < 0) p.selfCost = -hpDelta;
@@ -759,8 +781,6 @@ export class CombatEngine {
     this.roundFlags.clear();
     this.swiftAttacks = 0;
     this.ashenUsed = false;
-    const boon = this.actBoon;
-    this.actBoon = false;
     const crown = this.hasCurio('crown_gilded_thorns');
     const saltWard = this.hasCurio('salt_ward');
     this.knuckleboneSpent = false;
@@ -780,7 +800,7 @@ export class CombatEngine {
         thorns: (crown ? 2 : 0) + start('thorns')
       };
       // A boss's opening Block is a floor for what a hero always brings. What they bring only for a boss goes on top.
-      const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0) + (boon && h.id === this.leaderId ? 2 : 0);
+      const block = (saltWard ? 2 : 0) + (bonus?.block ?? 0);
       h.shield = h.currentHP <= 0 ? 0 : boss ? Math.max(block, BOSS_OPENING_BLOCK) + (bonus?.boss?.block ?? 0) : block;
       if (h.currentHP > 0) {
         const given = hasAffliction(h, 'paranoid') ? 0 : this.heroes
@@ -1067,7 +1087,6 @@ export class CombatEngine {
       ways: this.ways,
       deep: this.deep,
       daily: this.daily,
-      actBoon: this.actBoon,
       rerolledAct: this.rerolledAct,
       swornCompanionId: this.swornCompanionId,
       heroes: this.heroes,
@@ -1112,7 +1131,6 @@ export class CombatEngine {
     this.ways = saved.ways;
     this.deep = saved.deep;
     this.daily = saved.daily;
-    this.actBoon = saved.actBoon === true;
     this.rerolledAct = saved.rerolledAct ?? 0;
     this.swornCompanionId = saved.swornCompanionId ?? null;
     this.heroes = saved.heroes.map(dress);
@@ -1141,7 +1159,7 @@ export class CombatEngine {
     this.ways = NO_WAYS;
     this.deep = null;
     this.daily = null;
-    this.actBoon = false;
+    this.formOffer = null;
     this.rerolledAct = 0;
     this.swornCompanionId = null;
     this.trial = null;
@@ -1227,7 +1245,7 @@ export class CombatEngine {
       return;
     }
     const pool = this.deep ? DEEPS[this.deep].pool : ACTS[this.act - 1].pool;
-    const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health;
+    const health = kind === 'skirmish' ? SKIRMISH_HEALTH : ACTS[this.act - 1].health - (this.daily ? DAILY_EASE : 0);
     const { foes } = this.fixed;
     const enemies =
       this.sanctum ? this.sanctumFoes(this.sanctum)
@@ -1584,10 +1602,26 @@ export class CombatEngine {
     return new Set();
   }
 
-  /** Spoils restore the party. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
+  /** The form on offer, with the hero who would learn it. */
+  get offeredForm(): { hero: Combatant; technique: Technique } | null {
+    const offer = this.formOffer;
+    const hero = offer && this.heroes.find((h) => h.id === offer.hero);
+    const technique = offer && TECHNIQUES[offer.hero].find((t) => t.kind === offer.kind);
+    return hero && technique ? { hero, technique } : null;
+  }
+
+  /** Draws one second form a living hero does not bring yet. */
+  private drawForm(): boolean {
+    const open = this.heroes.filter((h) => h.currentHP > 0).flatMap((h) =>
+      TECHNIQUES[h.id as HeroId].filter((t) => !inSecondForm(h, t)).map(({ kind }) => ({ hero: h.id as HeroId, kind })));
+    this.formOffer = open.length ? open[Math.floor(this.rng() * open.length)] : null;
+    return !!this.formOffer;
+  }
+
+  /** Spoils restore the party or teach a second form. Curios offer three the party does not hold. Uses the combat stream so seeds replay. */
   private drawRewardOffers(curios: boolean): RewardId[] {
     const pool = REWARDS.filter((r) => (curios ? !!r.curio && !this.hasCurio(r.curio.id) && !this.closed.includes(r.id) : !r.curio)).map((r) => r.id);
-    if (!curios) return pool;
+    if (!curios) return this.drawForm() ? [...pool, 'form'] : pool;
     const favored = this.favoredCurios();
     const picks: RewardId[] = [];
     while (picks.length < 3 + this.reach.curios && pool.length > 0) picks.push(drawWeighted(pool, (id) => (favored.has(id) ? 2.5 : 1), this.rng));
@@ -1598,7 +1632,8 @@ export class CombatEngine {
     if ((this.screen !== 'reward' && this.screen !== 'curio') || this.choiceResult !== null || !this.rewardOffers.includes(id)) return;
     this.speech = null;
     this.takenOffer = id;
-    const def = rewardById(id);
+    const def = id === 'form' ? null : rewardById(id);
+    const title = def?.title ?? this.offeredForm?.technique.name ?? '';
     const living = this.heroes.filter((h) => h.currentHP > 0);
     switch (id) {
       case 'salts':
@@ -1621,15 +1656,17 @@ export class CombatEngine {
           h.currentHP = healthAfterOffer(h, id);
         }
         break;
-      case 'boon':
-        this.actBoon = true;
+      case 'form': {
+        const form = this.offeredForm;
+        if (form) applyTechnique(form.hero, form.technique);
         break;
+      }
       default:
         break;
     }
-    if (def.curio) this.curios.push(def.curio);
-    this.choiceResult = def.curio ? 'Curio Claimed' : 'Spoils Taken';
-    this.recordChoice(def.title);
+    if (def?.curio) this.curios.push(def.curio);
+    this.choiceResult = def?.curio ? 'Curio Claimed' : id === 'form' ? 'Form Learned' : 'Spoils Taken';
+    this.recordChoice(title);
     this.mark('proceed');
     this.emit();
   }
@@ -2381,20 +2418,9 @@ export class CombatEngine {
    */
   private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType, pierce = false): number {
     if (target.currentHP <= 0 || raw <= 0) return 0;
-    // Public enemy family traits: deterministic counterplay, exact in both previews and live casts.
-    const family = !target.isHero ? target.familyTrait?.id : undefined;
-    const effectivePierce =
-      pierce ||
-      (family === 'winter_hunt' && type === 'burn') ||
-      (family === 'ashwood' && type === 'freeze') ||
-      (family === 'gallows' && type === 'bleed') ||
-      (family === 'moon_court' && type === 'poison') ||
-      (family === 'dead_sun' && type === 'holy');
-    const res = resolveHit(raw, type, target.shield, target.status.armor, effectivePierce);
+    const res = resolveHit(raw, type, target.shield, target.status.armor, pierce);
     target.shield = res.blockLeft;
-    target.status.armor = family === 'silent_court' && type === 'stun' && res.healthDamage > 0
-      ? Math.max(0, res.armorLeft - 1)
-      : res.armorLeft;
+    target.status.armor = res.armorLeft;
     const hpBefore = target.currentHP;
     const dealt = this.dealDirect(ctx, target, res.healthDamage);
     if (dealt > 0 && target.currentHP > 0) {
@@ -2503,6 +2529,25 @@ export class CombatEngine {
     ctx.floats.push({ targetId: h.id, text: `+${healed}`, colorHex: pixi('floatHeal'), isLarge: false });
   }
 
+  /**
+   * The first ability hit of the type an enemy is weak to each round pushes it back 1 step. An enemy that has acted, or
+   * has nobody left to fall behind, keeps its weakness for a later hit. A preview only notes who would move.
+   */
+  private strikeWeakness(ctx: Resolution, struck: Combatant[], type: DamageType) {
+    const ids = new Set(struck
+      .filter((e) => e.currentHP > 0 && e.familyTrait?.weakness === type && !this.roundFlags.has(`weak_${e.id}`))
+      .map((e) => e.id));
+    if (!ids.size) return;
+    const { queue, moved } = delayedQueue(this.turnQueue, ids);
+    ctx.delayed = new Set([...(ctx.delayed ?? []), ...moved]);
+    if (ctx.enemies !== this.enemies) return;
+    this.turnQueue = queue;
+    for (const id of moved) {
+      this.roundFlags.add(`weak_${id}`);
+      ctx.floats.push({ targetId: id, text: 'Delayed', colorHex: pixi('floatHurt'), isLarge: false });
+    }
+  }
+
   /** Resolves a hero ability against `ctx`, the live battle or a preview copy. Rolls only on a live cast. */
   private applyAbility(ctx: Resolution, hero: Combatant, ability: Ability, targetIds: string[], primary: string | null) {
     const enemyTargets = () => targetIds.map((id) => ctx.enemies.find((e) => e.id === id && e.currentHP > 0)).filter((e) => e !== undefined);
@@ -2538,6 +2583,7 @@ export class CombatEngine {
               }
             }
           }
+          this.strikeWeakness(ctx, struck, eff.damageType);
           if (ctx.heroes === this.heroes && totalDealt > 0) {
             if (eff.damageType === 'holy' && this.sanctumRule === 'holy_steady') {
               const weary = this.leastSteadyHero(ctx.heroes);
@@ -2687,8 +2733,10 @@ export class CombatEngine {
           break;
         case 'delay':
           if (ctx.enemies === this.enemies) {
-            for (const e of enemyTargets()) {
-              this.shiftTurn(e.id, eff.steps);
+            const foes = enemyTargets();
+            const ids = new Set(foes.map((e) => e.id));
+            for (let step = 0; step < eff.steps; step++) this.turnQueue = delayedQueue(this.turnQueue, ids).queue;
+            for (const e of foes) {
               ctx.floats.push({ targetId: e.id, text: 'Delayed', colorHex: pixi('floatHurt'), isLarge: false });
             }
           }

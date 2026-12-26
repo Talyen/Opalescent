@@ -156,7 +156,7 @@ export interface Combatant {
   /** Signature weapon tier (0..5) for Tier 1 kit-specific passives. */
   weaponTier?: number;
   /** Enemies only: public family trait that rewards specific tactical answers (never reveals intent). */
-  familyTrait?: { id: string; name: string; description: string };
+  familyTrait?: { id: string; name: string; description: string; weakness: DamageType };
   /** Shown with a gilded portrait. */
   gilded?: boolean;
   /** Carries an act boss's burden. See `deeps.ts`. */
@@ -230,6 +230,8 @@ export interface TargetPreview {
   predictedShield: number;
   restoresSanity: boolean;
   selfCost: number;
+  /** Hits a weakness that would push this enemy back in the turn order. */
+  delays: boolean;
 }
 
 export interface FloatingTextSpec {
@@ -330,7 +332,7 @@ export type RewardId =
   | 'salts'
   | 'dressing'
   | 'tonic'
-  | 'boon';
+  | 'form';
 
 export interface RunStats {
   totalRounds: number;

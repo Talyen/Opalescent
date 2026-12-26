@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHRONICLES } from './chronicles';
-import { makeActBoss, makeEnemy, makeHero, ROSTER } from './content';
-import { CombatEngine, outgoingDamage } from './engine';
+import { type HeroId, makeActBoss, makeEnemy, makeHero, ROSTER } from './content';
+import { CombatEngine, delayedQueue, outgoingDamage } from './engine';
 import { ENEMIES, ENEMY_FAMILIES, ENEMY_FAMILY_MAP, type EnemyKey } from './enemies';
 import { applyHeroProgression, CHARMS, charmArt, defaultSave, weaponGrowth, WEAPON_PASSIVES } from './progression';
 import { activeResonances, resonanceCompletedBy, rewardById } from './rewards';
 import { seededRng } from './rng';
-import { bankSanctum, MEDAL_CRESTS, sanctumMedal, sanctumOpen, sanctumStages } from './sanctum';
+import { bankSanctum, FRESH_CRESTS, MEDAL_CRESTS, readSanctum, sanctumMedal, sanctumOpen, sanctumStages } from './sanctum';
 import { storyFor, storyIds } from './stories';
+import { applyTechnique, inSecondForm, TECHNIQUES } from './techniques';
 import { TRIAL_LINES, trialPlan } from './trial';
 import { Voices } from './voices';
 
@@ -51,26 +52,54 @@ describe('combat depth & timeline mechanics', () => {
     expect(choirBoss.bossPhase?.drain).toBe(1);
   });
 
-  it('gives every enemy a public family trait that previews and resolves deterministically', async () => {
+  it('delays an enemy on the first hit it is weak to each round, and previews it', async () => {
     vi.useFakeTimers();
     for (const key of Object.keys(ENEMIES) as EnemyKey[]) {
-      const trait = ENEMY_FAMILIES[ENEMY_FAMILY_MAP[key]];
-      expect(trait).toBeDefined();
-      expect(makeEnemy(key, 0).familyTrait).toEqual(trait);
+      expect(makeEnemy(key, 0).familyTrait).toEqual(ENEMY_FAMILIES[ENEMY_FAMILY_MAP[key]]);
     }
     const engine = new CombatEngine({ rng: seededRng(2) });
     engine.startWithParty('battle', 1);
     await vi.runAllTimersAsync();
-    const hart = makeEnemy('hart', 1); // winter_hunt: Burn hits ignore Block
-    hart.shield = 4;
-    engine.heroes = [makeHero('hero_flora', 1)];
+    const hart = makeEnemy('hart', 1); // Winter Hunt: weak to Burn
+    const flora = makeHero('hero_flora', 1);
+    const rook = makeHero('hero_bodyguard', 0);
+    const ready = () => {
+      engine.activeUnitId = flora.id;
+      engine.turnQueue = [hart.id, rook.id];
+      engine.selectedAbilityKind = 'basic';
+      engine.selectedTargetId = hart.id;
+    };
+    engine.heroes = [rook, flora];
     engine.enemies = [hart];
-    engine.activeUnitId = engine.heroes[0].id;
-    engine.selectedAbilityKind = 'basic';
-    engine.selectedTargetId = hart.id;
-    const preview = engine.targetPreviews.get(hart.id);
-    expect(preview?.predictedDamage).toBe(2);
-    expect(preview?.blockSpent).toBe(0);
+    ready();
+    expect(engine.targetPreviews.get(hart.id)?.delays).toBe(true);
+    expect(engine.turnQueue).toEqual([hart.id, rook.id]);
+    void engine.confirmSelectedAbility();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(engine.turnQueue).toEqual([rook.id, hart.id]);
+    await vi.runAllTimersAsync();
+    // Rook acts before the delayed enemy, and the weakness is spent until the next round.
+    expect(engine.activeUnitId).toBe(rook.id);
+    ready();
+    expect(engine.targetPreviews.get(hart.id)?.delays).toBe(false);
+  });
+
+  it('keeps delayed neighbors in order and moves nobody past the end', () => {
+    expect(delayedQueue(['a', 'b', 'h'], new Set(['a', 'b']))).toEqual({ queue: ['h', 'a', 'b'], moved: ['b', 'a'] });
+    expect(delayedQueue(['h', 'a'], new Set(['a']))).toEqual({ queue: ['h', 'a'], moved: [] });
+  });
+
+  it('teaches a second form for the rest of the run, until there is none left to learn', () => {
+    const engine = new CombatEngine({ rng: seededRng(4) });
+    engine.startWithParty('battle', 1);
+    engine.jumpTo('spoils');
+    const { hero, technique } = engine.offeredForm!;
+    engine.chooseReward('form');
+    expect(inSecondForm(hero, technique)).toBe(true);
+    expect(engine.choiceResult).toBe('Form Learned');
+    for (const h of engine.heroes) for (const t of TECHNIQUES[h.id as HeroId]) applyTechnique(h, t);
+    engine.jumpTo('spoils');
+    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'tonic']);
   });
 
   it('gives every hero a Tier-1 signature weapon passive and 15 handcrafted charms', () => {
@@ -132,12 +161,29 @@ describe('The Sanctum fixed-party gauntlet', () => {
     expect(sanctumMedal(7)).toBe('silver');
     expect(sanctumMedal(10)).toBe('bronze');
     expect(save.opals).toBe(beforeOpals + sanctumStages(now)[0].opals);
-    expect(save.crests).toBe(beforeCrests + sanctumStages(now)[0].crests + MEDAL_CRESTS.silver + MEDAL_CRESTS.gold);
+    expect(save.crests).toBe(beforeCrests + sanctumStages(now)[0].crests + MEDAL_CRESTS.silver + MEDAL_CRESTS.gold + FRESH_CRESTS);
 
     const second = bankSanctum(save, engine, now);
     expect(second?.first).toBe(false);
     expect(second?.bonusCrests).toBe(0);
     expect(save.opals).toBe(beforeOpals + sanctumStages(now)[0].opals);
+  });
+
+  it('pays each stage once for heroes who have won no other stage this week', () => {
+    const save = defaultSave();
+    save.ownedHeroes = [...ROSTER];
+    const now = new Date(2026, 11, 24, 12);
+    const win = (stage: 1 | 2, party: HeroId[]) => {
+      const engine = new CombatEngine({ rng: seededRng(3) });
+      engine.startSanctum({ week: '2026-12-21', stage, party });
+      engine.screen = 'victory';
+      return bankSanctum(save, engine, now)!.freshCrests;
+    };
+    expect(win(1, ['hero_duelist', 'hero_crimson', 'hero_bodyguard'])).toBe(FRESH_CRESTS);
+    expect(win(2, ['hero_flora', 'hero_morrow', 'hero_duelist'])).toBe(0);
+    expect(win(2, ['hero_morrow', 'hero_flora', 'hero_ondine'])).toBe(FRESH_CRESTS);
+    expect(win(2, ['hero_morrow', 'hero_flora', 'hero_ondine'])).toBe(0);
+    expect(readSanctum(JSON.parse(JSON.stringify(save.sanctum)))).toEqual(save.sanctum);
   });
 });
 

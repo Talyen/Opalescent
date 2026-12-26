@@ -20,7 +20,9 @@ export function chooseTactically(engine: CombatEngine) {
     const targets = pool.filter((u) => u.currentHP > 0).map((u) => u.id);
     for (const target of targets.length ? targets : [null]) {
       if (target && engine.selectedTargetId !== target) engine.tapUnit(target);
-      let score = ability.effects.some((e) => e.type === 'riposte') ? 2 : 0;
+      // A ready Skill or Ultimate starts its cooldown sooner when cast sooner.
+      let score = ability.kind === 'ultimate' ? 2 : ability.kind === 'skill' ? 1 : 0;
+      if (ability.effects.some((e) => e.type === 'riposte')) score += 2;
       for (const [id, p] of engine.targetPreviews) {
         const unit = engine.unitById(id)!;
         if (!unit.isHero) {
@@ -29,10 +31,12 @@ export function chooseTactically(engine: CombatEngine) {
           const lasting = ability.effects.some((e) => e.type === 'damage' && ['burn', 'poison', 'bleed'].includes(e.damageType));
           score += dealt * (lasting && dealt < unit.currentHP ? 1.8 : 1) + p.blockSpent * 0.5;
           score += dealt >= unit.currentHP ? 5 : (dealt / unit.currentHP) * 2;
+          // Pushing an enemy back lets a hero act first.
+          if (p.delays) score += 1;
           continue;
         }
         const missing = 1 - unit.currentHP / unit.maxHP;
-        score += p.predictedHeal * (0.5 + missing) + p.predictedShield * (0.3 + missing * 0.5) - p.selfCost * (0.5 + missing);
+        score += p.predictedHeal * (0.5 + missing) + p.predictedShield * (0.6 + missing * 0.5) - p.selfCost * (0.5 + missing);
         if (p.restoresSanity) score += unit.sanity <= 2 ? 4 : unit.sanity < 6 ? 2 : 0.5;
       }
       for (const e of ability.effects) {
@@ -43,7 +47,7 @@ export function chooseTactically(engine: CombatEngine) {
             ? (target ? [engine.unitById(target)!] : [])
             : engine.heroes.filter((h) => h.currentHP > 0);
         const count = recipients.filter((h) => h.currentHP > 0 && (h === hero || !hasAffliction(h, 'paranoid'))).length;
-        score += e.amount * (e.type === 'forge' ? 0.8 : 0.5) * count;
+        score += e.amount * 0.8 * count;
       }
       if (score > best.score) best = { score, kind: ability.kind, target };
     }

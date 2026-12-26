@@ -58,13 +58,13 @@ export function modeOffers(save: SaveState): ModeOffer[] {
   const cards: ModeOffer[] = [
     { id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run', detail: run, line: run },
     {
-      id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Set Out',
+      id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Start Run',
       detail: `One act with ${party}, the same for everyone\n${won || `First win today: ${DAILY_PRIZE.tomes} Tomes and ${DAILY_PRIZE.crests} Crests`}`,
       line: savedDaily(save) ? 'Continue today’s run' : won || party,
       ...(!best && { pays: pay([['tomes', DAILY_PRIZE.tomes], ['crests', DAILY_PRIZE.crests]]) })
     },
     {
-      id: 'roads', title: 'Resource Stages', art: EMBER_ROADS.stacks.art, cta: 'Choose',
+      id: 'roads', title: 'Resource Stages', art: EMBER_ROADS.stacks.art, cta: 'Open',
       detail: 'One battle with your chosen squad\nSpend Embers for Tomes, Ingots or Crests',
       line: 'Tomes, Ingots or Crests'
     }
@@ -74,7 +74,7 @@ export function modeOffers(save: SaveState): ModeOffer[] {
     const stages = sanctumStages();
     const left = stages.filter(({ stage }) => !cleared.includes(stage)).reduce((sum, { opals }) => sum + opals, 0);
     cards.push({
-      id: 'sanctum', title: SANCTUM_NAME, art: stages[0].art, cta: 'Challenge',
+      id: 'sanctum', title: SANCTUM_NAME, art: stages[0].art, cta: 'Open',
       detail: `Hand-pick three heroes at full strength\n${cleared.length} of 3 stages cleared this week`,
       line: `${cleared.length} of 3 cleared this week`,
       ...(left && { pays: pay([['opals', left]]) })

@@ -32,7 +32,7 @@ export const STEPS: readonly { id: StepId; title: string; pay: Pay; met: (save: 
   { id: 'charm', title: 'Give a hero a charm', pay: { opals: 80 }, met: (s) => Object.keys(s.equippedCharms).length > 0 },
   { id: 'form', title: 'Choose a second form of an ability', pay: { crests: 10 }, met: (s) => Object.values(s.techniques).some((kinds) => kinds.length > 0) },
   { id: 'boss', title: 'Defeat an act boss', pay: { opals: 160 }, met: (s) => s.clearedActs.length > 0 },
-  { id: 'road', title: 'Win Today’s Road', pay: { opals: 160 }, met: (s) => s.daily.rounds !== null }
+  { id: 'road', title: 'Win a Daily Challenge', pay: { opals: 160 }, met: (s) => s.daily.rounds !== null }
 ];
 
 const FEAT_OPALS = 20;

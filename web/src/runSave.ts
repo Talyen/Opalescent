@@ -29,8 +29,6 @@ export interface RunSnapshot {
   deep: DeepId | null;
   /** The day whose road this is, for a daily run. */
   daily: string | null;
-  /** Temporary boon for the next battle (Opal Draught). */
-  actBoon?: boolean;
   /** Act where Oriel's leader reroll was spent. */
   rerolledAct?: number;
   /** Optional companion guaranteed in the first recruit offer. */
@@ -59,7 +57,6 @@ export function readRun(raw: unknown): RunSnapshot | null {
     deep: readDeeps([run.deep])[0] ?? null,
     heroes: party.map((h) => ({ ...h, burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
     daily: typeof run.daily === 'string' ? run.daily : null,
-    actBoon: run.actBoon === true,
     rerolledAct: typeof run.rerolledAct === 'number' ? run.rerolledAct : 0,
     swornCompanionId: (ROSTER as readonly string[]).includes(run.swornCompanionId as string) ? (run.swornCompanionId as HeroId) : null,
     reach: { recruits: wider(run.reach?.recruits), curios: wider(run.reach?.curios) }

@@ -242,7 +242,7 @@ describe('run flow', () => {
     expect(engine.screen).toBe('reward');
     expect(engine.stopNumber).toBe(1);
     expect(engine.stats.battlesWon).toBe(1);
-    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'tonic', 'boon']);
+    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'tonic', 'form']);
     engine.continueFromReward();
     expect(engine.screen).toBe('route');
     takeRoad(engine);

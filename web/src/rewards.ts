@@ -47,8 +47,7 @@ export const REWARDS: readonly RewardDef[] = [
   curioReward('thurible', 'Gilded Thurible', 'thurible', 'When a hero heals another hero, both gain 1 Block'),
   { id: 'salts', title: 'Smelling Salts', detail: 'Heroes restore 4 Sanity\nCure Afflictions' },
   { id: 'dressing', title: 'Field Dressing', detail: 'Heroes restore 3 Health\nFallen heroes revive at 5' },
-  { id: 'tonic', title: 'Restorative Tonic', detail: 'Heroes restore 2 Health and 2 Sanity' },
-  { id: 'boon', title: 'Opal Draught', detail: 'Next battle: Leader gains 2 Block' }
+  { id: 'tonic', title: 'Restorative Tonic', detail: 'Heroes restore 2 Health and 2 Sanity' }
 ];
 
 export interface Resonance {

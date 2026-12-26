@@ -55,7 +55,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     skill: { name: 'Quake', damage: 2, type: 'stun', area: true, armor: 1, cooldown: 3 }
   },
   champion: {
-    name: 'The Last Champion', title: 'Silent Court', height: 306, hp: 22, speed: 99, targeting: 'guarded', accent: 0xc04449,
+    name: 'The Last Champion', title: 'Silent Court', height: 306, hp: 24, speed: 99, targeting: 'guarded', accent: 0xc04449,
     basic: { name: 'Hew', damage: 3, type: 'physical', armor: 1 },
     skill: { name: 'Sentence', damage: 4, type: 'stun', drain: 1, cooldown: 3, opening: 1 },
     phase: { arrival: 'The last knight of the Silent Court bars the road.', title: 'Last Oath', subtitle: 'He plants his blade and will not yield.', status: 'Oathbound', armor: 2 }
@@ -72,7 +72,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
   },
   witch: {
     name: 'Blackthorn Witch', title: 'Mistress of Briars', height: 311, hp: 16, speed: 101, targeting: 'frayed', accent: 0xc9a4ff,
-    basic: { name: 'Hex', damage: 2, type: 'nature', drain: 1, frayedDrain: 1 },
+    basic: { name: 'Hex', damage: 3, type: 'nature', drain: 1, frayedDrain: 1 },
     skill: { name: 'Briars', damage: 2, type: 'bleed', area: true, cooldown: 3 }
   },
   adder: {
@@ -81,54 +81,54 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     skill: { name: 'Venom', damage: 2, type: 'poison', block: 2, cooldown: 2, opening: 1 }
   },
   witness: {
-    name: 'The Hollow Witness', title: 'Gallows Wood', height: 264, hp: 30, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
+    name: 'The Hollow Witness', title: 'Gallows Wood', height: 264, hp: 34, speed: 96, targeting: 'frayed', accent: 0xffbd4d,
     basic: { name: 'Stare', damage: 3, type: 'holy', drain: 1 },
     skill: { name: 'Inquest', damage: 2, type: 'stun', area: true, drain: 1, frayedDrain: 1, cooldown: 3, opening: 1 },
     phase: { arrival: 'Something in the Gallows Wood has been watching.', title: 'All Eyes Open', subtitle: 'Every hero feels the weight of its stare.', status: 'Unblinking', armor: 0 }
   },
   reach: {
     name: 'Long Reach', title: 'Gallows Wood', height: 168, hp: 10, speed: 111, targeting: 'weakest', accent: 0xdc9247,
-    basic: { name: 'Rake', damage: 2, type: 'bleed' },
+    basic: { name: 'Rake', damage: 3, type: 'bleed' },
     skill: { name: 'Drag', damage: 3, type: 'physical', drain: 2, cooldown: 3, opening: 1 }
   },
   weaver: {
     name: 'Veil Weaver', title: 'Bridal Court', height: 262, hp: 16, speed: 101, targeting: 'weakest', accent: 0xd275eb,
-    basic: { name: 'Pierce', damage: 1, type: 'poison' },
-    skill: { name: 'Cocoon', damage: 2, type: 'stun', block: 1, side: true, cooldown: 3 }
+    basic: { name: 'Pierce', damage: 2, type: 'poison' },
+    skill: { name: 'Cocoon', damage: 3, type: 'stun', block: 1, side: true, cooldown: 3 }
   },
   palace_moth: {
     name: 'Palace Moth', title: 'Bridal Court', height: 184, hp: 10, speed: 107, targeting: 'frayed', accent: 0xda77ae,
-    basic: { name: 'Flutter', damage: 1, type: 'nature' },
+    basic: { name: 'Flutter', damage: 2, type: 'nature' },
     skill: { name: 'Eyespot', damage: 2, type: 'nature', area: true, drain: 1, cooldown: 3, opening: 1 }
   },
   revenant: {
     name: 'Moon Revenant', title: 'Moonless Court', height: 313, hp: 17, speed: 99, targeting: 'frayed', accent: 0xb9c6ff,
-    basic: { name: 'Chill', damage: 2, type: 'freeze', drain: 1 },
+    basic: { name: 'Chill', damage: 3, type: 'freeze', drain: 1 },
     skill: { name: 'Moonfall', drain: 1, damage: 2, type: 'holy', area: true, cooldown: 3 }
   },
   hollow_moon: {
     name: 'Hollow Moon', title: 'Moonless Court', height: 298, hp: 16, speed: 109, targeting: 'weakest', accent: 0xa4c3eb,
-    basic: { name: 'Reap', damage: 1, type: 'bleed' },
+    basic: { name: 'Reap', damage: 2, type: 'bleed' },
     skill: { name: 'Wane', damage: 2, type: 'freeze', area: true, drain: 1, cooldown: 3 }
   },
   veil_moth: {
     name: 'Veil Moth', title: 'Moonless Court', height: 193, hp: 10, speed: 108, targeting: 'frayed', accent: 0x9098db,
-    basic: { name: 'Hush', damage: 1, type: 'freeze' },
+    basic: { name: 'Hush', damage: 2, type: 'freeze' },
     skill: { name: 'Lull', damage: 3, type: 'freeze', drain: 1, frayedDrain: 1, cooldown: 3, opening: 1 }
   },
   fallen: {
     name: 'Fallen Seraph', title: 'Dead Sun', height: 321, hp: 17, speed: 103, targeting: 'guarded', accent: 0xffdd88,
-    basic: { name: 'Scourge', damage: 3, type: 'holy' },
+    basic: { name: 'Scourge', damage: 4, type: 'holy' },
     skill: { name: 'Corona', damage: 2, type: 'burn', area: true, block: 2, cooldown: 3 }
   },
   shade: {
     name: 'Funeral Shade', title: 'Dead Sun', height: 262, hp: 10, speed: 106, targeting: 'frayed', accent: 0xfad071,
-    basic: { name: 'Mourn', damage: 1, type: 'holy', drain: 1 },
+    basic: { name: 'Mourn', damage: 2, type: 'holy', drain: 1 },
     skill: { name: 'Shroud', damage: 2, type: 'holy', drain: 1, block: 2, cooldown: 3 }
   },
   scarab: {
     name: 'Eclipse Scarab', title: 'Dead Sun', height: 179, hp: 10, speed: 109, targeting: 'guarded', accent: 0xeab352,
-    basic: { name: 'Pinch', damage: 1, type: 'nature', armor: 1 },
+    basic: { name: 'Pinch', damage: 2, type: 'nature', armor: 1 },
     skill: { name: 'Entomb', drain: 1, damage: 2, type: 'stun', armor: 2, cooldown: 3 }
   },
   bearer: {
@@ -172,16 +172,21 @@ export interface EnemyFamilyTrait {
   id: EnemyFamilyId;
   name: string;
   description: string;
+  /** The first ability hit of this type each round delays the enemy. */
+  weakness: DamageType;
 }
 
-/** Public family traits shown in Enemy Profile. Deterministic and exact in damage previews; never reveals intent. */
+const weakTo = (id: EnemyFamilyId, weakness: DamageType, label: string): EnemyFamilyTrait =>
+  ({ id, weakness, name: `Weak to ${label}`, description: 'The first hit each round delays it 1 step' });
+
+/** Public family weaknesses, shown in Profile and in the preview. A delay only moves the turn order, so it never reveals intent. */
 export const ENEMY_FAMILIES: Record<EnemyFamilyId, EnemyFamilyTrait> = {
-  winter_hunt: { id: 'winter_hunt', name: 'Brittle Frost', description: 'Burn hits ignore Block' },
-  ashwood: { id: 'ashwood', name: 'Smoldering Hide', description: 'Freeze hits ignore Block and Armor' },
-  silent_court: { id: 'silent_court', name: 'Tempered Plate', description: 'Stun hits strip 1 extra Armor' },
-  gallows: { id: 'gallows', name: 'Hollow Husk', description: 'Bleed hits ignore Block' },
-  moon_court: { id: 'moon_court', name: 'Pale Veil', description: 'Poison hits ignore Block' },
-  dead_sun: { id: 'dead_sun', name: 'Gilded Shell', description: 'Holy hits ignore Block' }
+  winter_hunt: weakTo('winter_hunt', 'burn', 'Burn'),
+  ashwood: weakTo('ashwood', 'freeze', 'Freeze'),
+  silent_court: weakTo('silent_court', 'stun', 'Stun'),
+  gallows: weakTo('gallows', 'bleed', 'Bleed'),
+  moon_court: weakTo('moon_court', 'poison', 'Poison'),
+  dead_sun: weakTo('dead_sun', 'holy', 'Holy')
 };
 
 export const ENEMY_FAMILY_MAP: Record<EnemyKey, EnemyFamilyId> = {

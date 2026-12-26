@@ -9,7 +9,7 @@ This guide owns the shape of the game outside a single battle. The playable prot
 | | Between runs (permanent) | During a run (temporary) |
 | --- | --- | --- |
 | **Numbers** | Hero level and equipment | None |
-| **Rules** | A second form for each ability, opened by levels and ranks | Curios that change how the run plays |
+| **Rules** | A second form for each ability, opened by levels and ranks | Curios that change how the run plays, and second forms borrowed from spoils |
 | **Resources** | Tomes, Ingots, Crests, equipment, Opals | Health, Sanity |
 
 Permanent progression makes a hero more flexible and a little stronger. Curios make a run different. Keep that split. A curio that only adds a number belongs on equipment instead, and equipment should not rewrite the rules of a run. Curios follow the [curio rules](CombatDesignPrinciples.md#1c-the-run): short text, an opening trigger and an effect that changes a decision.
@@ -141,7 +141,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 | 6 | A gilded portrait, in every place it appears |
 | 7 | Can hold the title screen alone |
 
-- **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`.
+- **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not. Levels and Ranks make the choice permanent and let a run start with it.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
 - **Everything bought together moves the scripted player from about 40% wins to about 86%.** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
@@ -202,7 +202,7 @@ Three places to go for one resource at a time, each a single battle of about 3 t
 - **One win can be spent on up to 5 rewards,** so saved Embers never mean repeating the same fight. Auto Battle works.
 - **They pay on the spot.** A win counts as one battle toward the daily goal.
 - **A hero who is short of something leads straight there.** The button on their page names what is missing.
-- With no upgrades the scripted players win about 99%, 96% and 89% by tier. Check with `npm run sim -- --roads` before changing a pack or its Health.
+- With no upgrades the scripted players win about 98%, 96% and 86% by tier. Check with `npm run sim -- --roads` before changing a pack or its Health.
 - A day’s Embers spent at Tier I finish all nine heroes, without Levels 6 and 7, in about 12 weeks, or 6 at Tier III.
 - **They wait for the first act boss,** so First Steps must carry a new player that far.
 
@@ -250,17 +250,17 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 
 Act boss chests also hold 10, 20 and 30 each of Tomes, Ingots and Crests by act. The boss of a deeper road guards a second chest with the same three, and no more Opals.
 
-A full week is worth 1,040 Opals, or 78 pulls over a six-week banner. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
+A full week is worth 1,160 Opals, or 87 pulls over a six-week banner, once Weekly Trials is open. Before that it is 1,040, or 78. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
 **Opals are claimed, not banked.** Equipment arrives as a run ends, and an Ember Road pays as it is won. Goals, act chests and the prize for Today’s Road wait on Goals until the player claims them, and never expire: yesterday’s finished goal can still be claimed today. The rules live in `claims.ts`.
 
 Goals holds four lists:
 
-- **First Steps** is a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win Today’s Road. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes, Ingots and Crests that pay for the step after.
+- **First Steps** is a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win a Daily Challenge. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes, Ingots and Crests that pay for the step after.
 - **Today** and **This Week** say when they start over. This Week has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
 - **Achievements** pay 20 Opals each, once. Finishing a deeper road pays 40.
 
-First Steps and Achievements come to 920 Opals over a player’s whole time with the game, beside the 1,040 a full week pays. A save from before them receives what it has already earned.
+First Steps and Achievements come to 920 Opals over a player’s whole time with the game, beside the 1,160 a full week pays. A save from before them receives what it has already earned.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -306,6 +306,9 @@ The title is the home screen. **Play**, **Heroes**, **Summon**, **Goals** and **
 
 A fixed-party weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each week rotates through three handcrafted stages (across three weekly rotations), each with its own mechanical stage rule enforced in combat. The player chooses all three heroes at full permanent strength, with no Ember cost. First clears each week pay 40 Opals and 10–20 Crests per stage, and clearing within round thresholds awards weekly Silver (≤ 8 rounds, +10 Crests) and Gold (≤ 5 rounds, +15 Crests) medals.
 
+- **A varied roster pays.** Each stage pays 10 more Crests once a week when none of its three heroes has won another stage that week. Repeating a hero is never blocked. The page names who repeats.
+- **The enemies are shown before the party is chosen,** each with its weakness, so a loss teaches what to bring. Nothing says what they will do.
+
 ### Hero Chronicles
 
 Each hero unlocks three short personal chronicles at Levels 3, 5 and 7 (`chronicles.ts`), readable on the Level tab in Heroes and in Collections, giving players a character reward alongside honor levels. Specific hero pairs also share pair-specific banter when resting together at Camp (`PAIR_BANTER` in `voices.ts`).
@@ -319,9 +322,9 @@ A short run for a day without 40 minutes: one act of four forks and a boss, abou
 - It counts toward the daily goals. It opens no weekly act chest, clears no act, proves no leader and earns no feat for winning a run, so it never replaces the Descent.
 - It offers only what every player has, so meeting something there never opens it early.
 - A daily run left overnight is over, since its road has changed. The Descent waiting beside it is untouched.
-- The scripted player wins about 85% of Act II days and half of Act III days.
+- The scripted player wins about 85% of Act II days and a little over half of Act III days. Its packs have 4 less Health than the Descent’s (`DAILY_EASE`), since the party brings no upgrades.
 
-Say **run** for one attempt and **Set Out** to begin it. The game's words for buttons are plain verbs: Play, Summon, Level Up.
+Say **run** for one attempt. **Start Run** begins one, **Start Battle** begins a single fight and **Open** leads to a page. The game's words for buttons are plain verbs: Play, Summon, Level Up.
 
 ## Heroes
 

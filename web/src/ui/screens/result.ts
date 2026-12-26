@@ -193,8 +193,8 @@ export function renderSanctum(engine: CombatEngine, host: HTMLElement, battleBac
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${partyHtml(engine, save, 0)}
       <div class="result-spoils">${
-        paid?.first || (paid?.bonusCrests ?? 0) > 0
-          ? `${paid?.first ? earned('opals', stageDef.opals) : ''}${earned('crests', (paid?.first ? stageDef.crests : 0) + (paid?.bonusCrests ?? 0))}`
+        paid?.first || (paid?.bonusCrests ?? 0) + (paid?.freshCrests ?? 0) > 0
+          ? `${paid?.first ? earned('opals', stageDef.opals) : ''}${earned('crests', (paid?.first ? stageDef.crests : 0) + (paid?.bonusCrests ?? 0) + (paid?.freshCrests ?? 0))}`
           : win ? `<span class="spent">Fastest this week: ${paid.best} ${paid.best === 1 ? 'round' : 'rounds'}</span>` : ''
       }</div>
       <div class="actions">

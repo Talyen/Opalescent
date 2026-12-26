@@ -35,7 +35,7 @@ interface EmberRoad {
 export const EMBER_ROADS: Record<RoadId, EmberRoad> = {
   // What reads in the dark: moths, a witch and the mourners.
   stacks: {
-    name: 'The Whispering Stacks', item: 'tomes', art: STACKS, health: [8, 13, 18],
+    name: 'The Whispering Stacks', item: 'tomes', art: STACKS, health: [7, 11, 13],
     packs: [
       [['palace_moth', 'witch', 'palace_moth'], ['veil_moth', 'weaver', 'veil_moth']],
       [['shade', 'hollow_moon', 'shade'], ['veil_moth', 'revenant', 'veil_moth']],
@@ -53,7 +53,7 @@ export const EMBER_ROADS: Record<RoadId, EmberRoad> = {
   },
   // The guards of a silent court, and its dead.
   houses: {
-    name: 'The Hall of Fallen Houses', item: 'crests', art: 'assets/bg/bg_ash_toll.webp', health: [6, 9, 11],
+    name: 'The Hall of Fallen Houses', item: 'crests', art: 'assets/bg/bg_ash_toll.webp', health: [6, 8, 8],
     packs: [
       [['bowman', 'hart', 'duelist'], ['wolf', 'hart', 'wolf']],
       [['bowman', 'revenant', 'duelist'], ['shade', 'revenant', 'shade']],

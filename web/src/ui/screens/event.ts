@@ -374,11 +374,20 @@ export const REWARD_ICONS: Record<RewardId, IconName> = {
   salts: 'brain',
   dressing: 'firstAid',
   tonic: 'drop',
-  boon: 'sparkles'
+  form: 'sparkles'
 };
 
 function rewardOffers(engine: CombatEngine): EventOffer[] {
   return engine.rewardOffers.map((id) => {
+    if (id === 'form') {
+      const { hero, technique } = engine.offeredForm!;
+      return {
+        id, title: technique.name, cta: 'Learn',
+        art: hero.abilities.find((a) => a.kind === technique.kind)!.cardArt,
+        detail: `This run: ${hero.name}’s ${technique.detail}`,
+        outcome: `${hero.name} learned ${technique.name} for this run`
+      };
+    }
     const r = rewardById(id);
     let detail = r.detail;
     let outcome: string | undefined;
@@ -602,7 +611,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     scene: 'modes',
     backdrop: PLACES.gate,
     heading: () => 'Game Modes',
-    continueLabel: 'Set Out',
+    continueLabel: 'Start Run',
     offers: () => (modes = modeOffers(save)),
     choose: (_, id) => (id === 'roads' ? openRoads() : id === 'sanctum' ? openSanctum() : begin(engine, save, id as 'descent' | 'daily')),
     finish: () => undefined

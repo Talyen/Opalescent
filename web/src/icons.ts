@@ -5,6 +5,7 @@ import axe from '@phosphor-icons/core/assets/fill/axe-fill.svg?raw';
 import handHeart from '@phosphor-icons/core/assets/fill/hand-heart-fill.svg?raw';
 import wine from '@phosphor-icons/core/assets/fill/wine-fill.svg?raw';
 import arrowUpSvg from '@phosphor-icons/core/assets/fill/arrow-fat-up-fill.svg?raw';
+import delaySvg from '@phosphor-icons/core/assets/fill/arrow-fat-right-fill.svg?raw';
 import checkSvg from '@phosphor-icons/core/assets/fill/check-fat-fill.svg?raw';
 import brainSvg from '@phosphor-icons/core/assets/fill/brain-fill.svg?raw';
 import crosshairSvg from '@phosphor-icons/core/assets/fill/crosshair-fill.svg?raw';
@@ -55,6 +56,7 @@ const RAW_ICONS = {
   arrowUp: arrowUpSvg,
   brain: brainSvg,
   check: checkSvg,
+  delay: delaySvg,
   crosshair: crosshairSvg,
   crown: crownSvg,
   firstAid,

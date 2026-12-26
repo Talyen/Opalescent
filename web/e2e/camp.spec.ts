@@ -234,8 +234,8 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await expect(page.locator('.detail')).not.toContainText('Rook');
 });
 
-test('a fully recovered party still has Opal Draught when recovery spoils cannot help', async ({ page }) => {
-  // Smelling Salts, Field Dressing and Restorative Tonic cannot help a full party; Opal Draught remains available.
+test('a fully recovered party can still learn a second form when recovery spoils cannot help', async ({ page }) => {
+  // Smelling Salts, Field Dressing and Restorative Tonic cannot help a full party. A second form can.
   await open(page, '?battle=1');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
@@ -243,12 +243,11 @@ test('a fully recovered party still has Opal Draught when recovery spoils cannot
     e.jumpTo('spoils');
   });
   await expect(page.locator('.offer[data-unavailable="true"]')).toHaveCount(3);
-  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'boon');
-  await expect(page.locator('#s-confirm')).toHaveText('Loot');
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'form');
+  await expect(page.locator('#s-confirm')).toHaveText('Learn');
   await page.keyboard.press('Enter');
+  await expect(page.locator('.detail')).toContainText('for this run');
   await page.locator('#s-go').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Act I');
   expect((await state(page)).screen).toBe('route');
-  // The draught waits for the next battle.
-  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.actBoon)).toBeTruthy();
 });

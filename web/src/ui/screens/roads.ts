@@ -62,7 +62,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
           ${tierOpen(save, plan.tier) ? '' : `<p class="roads-lock">${iconSvg('lock', { size: 16 })} Clear Act ${NUMERALS[plan.tier - 1]} in Descent to unlock Tier ${NUMERALS[plan.tier - 1]}</p>`}
           <footer>
             <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers<small>${short > 0 ? `${amount(short)} more needed` : 'Only if you win'}</small></span></span>
-            <button type="button" class="btn" id="r-out"${ready ? '' : ' disabled'}>Set Out</button>
+            <button type="button" class="btn" id="r-out"${ready ? '' : ' disabled'}>Start Battle</button>
           </footer>
         </section>
       </div>
