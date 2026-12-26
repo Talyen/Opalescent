@@ -15,6 +15,7 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm run dev:desktop` | Opens [QA mode](#qa-mode) in its own macOS or Windows window, with live reload |
 | `npm run desktop` | Builds the game and plays that build in its own window |
 | `npm run perf` | Measures frame rate and late frames in the desktop window, out of sight. See [Performance](#performance) |
+| `npm run sim` | Runs the headless balance simulator (`scripts/balance-sim.ts`). See [Balance changes](#balance-changes) |
 | `npm run lint` | Biome lint (warnings fail) plus the repo-wide em-dash check (`scripts/check-no-emdash.mjs`) |
 | `npm run lint:fix` | Apply safe Biome fixes. Formatting is off, so match nearby code. |
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
@@ -59,6 +60,17 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 - `lessons.ts` decides which [first-run lesson](CombatDesignPrinciples.md#first-run-lessons) applies and `ui/lessonLine.ts` shows it. Clear `lessons` in the save to see them again. Debug addresses never teach.
 - Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster rules, ability descriptions and referenced art paths.
 
+### Progression, modes and meta
+
+| Area | Files in `web/src/` |
+| --- | --- |
+| Permanent save, hero levels, weapons, charms and summons | `progression.ts`, `techniques.ts`, `look.ts` |
+| Keywords and pure mechanical rule functions | `keywords.ts`, `keywordRules.ts` |
+| Deeper roads, burdens and gate weights | `deeps.ts` |
+| Daily Challenge, Weekly Trials, Embers, Resource Stages and saved teams | `daily.ts`, `sanctum.ts`, `embers.ts`, `emberRoads.ts`, `teams.ts` |
+| Missions, claims, achievements, discoveries and attention dots | `goals.ts`, `claims.ts`, `achievements.ts`, `discoveries.ts`, `attention.ts` |
+| Hero bonds, chronicles and recruit synergy lines | `bonds.ts`, `chronicles.ts`, `synergies.ts` |
+
 ### Balance changes
 
 Compare 500 runs per leader **before and after** changing balance, with the [Balance workflow](#continuous-integration) on `main` and on a temporary pushed branch that holds the change. Keep the seed, policy, leader and Camp choices identical. The simulator is headless and runs in one process at low priority. Run one at a time: starting a copy per leader saturates a laptop. Try ideas locally with `npm run sim -- --runs 100` and leave the final comparison to the workflow. Report the share of runs that clear each act, win rates, round counts for the skirmish and final boss, and the minutes a winning run takes. Resolve, Afflicted and Virtue percentages count runs with at least one such result. A run can include both outcomes. Checks per run includes repeats and runs with zero checks. The [CLI](../web/scripts/balance-sim.ts) runs whole games through `sim.ts`. It accepts `--seed <n>`, `--policy greedy|basic|tactical`, `--leader <hero_id>`, `--all`, `--upgrades none|full|forms`, `--deep all|drowned_kings|hollow_choir` for the deeper roads, `--roads` for the three [Resource Stages](CoreLoop.md#resource-stages) at every tier, `--burden` to carry what an act boss leaves, `--weights sword|lantern|both` with `--deep all` for burdens taken at the gate and `--choice brazier|rations` for Camps. `full` gives every hero every level and Rank, a finished weapon and the five charms, and `forms` also puts every Basic and Skill in its second form. The workflow runs `none` and `full`. Omit the choice to compare both. `greedy` uses the strongest ready ability and `tactical` weighs every ready ability and target by its preview, as a careful player would. Check both: a kit that only `greedy` plays badly is hard to use, not weak. `tactical` varies its recruits by seed. The others take the first offered. None of them retreats. It takes Elite roads only with a full party above 75% Health and looks for Camps and events below 55%. It drinks from the Still Font at 65% party Health or more and takes the Iron Cairn’s vow when offered. It takes personal encounters and party crises when no Health payment leaves its payer below 4 Health. It takes the spoil the party needs most and the first curio in `REWARD_PRIORITY`. Minutes add the animation the engine waits for to 8 seconds for each hero action and 15 for each screen between battles.
@@ -85,9 +97,10 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
 | Landscape-only touch play: the rotate prompt, fullscreen and the pause while portrait | `ui/orientation.ts` |
 | Shared UI context built once in `main.ts` | `ui/context.ts` |
-| Title, modes, Resource Stages, between-battle offers and results | `ui/screens/title.ts`, `ui/modes.ts`, `ui/screens/roads.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Every `EventOffer` needs `art`. |
+| Title, modes, Resource Stages, Weekly Trials, between-battle offers and results | `ui/screens/title.ts`, `ui/modes.ts`, `ui/screens/roads.ts`, `ui/screens/sanctum.ts`, `ui/screens/event.ts`, `ui/screens/result.ts`. The leader, recruit, fork, spoils, curio, event and Camp screens (`leader`, `recruit`, `route`, `reward`, `curio`, `event` and `camp`) share the [Pick 3](CombatDesignPrinciples.md#pick-3) card row and outcome screen. `pathMarks` draws the act's path. Every `EventOffer` needs `art`. |
+| Heroes, Summon, Missions and Collections screens | `ui/screens/hub.ts`, `ui/screens/goals.ts`, `ui/screens/collections.ts`, `ui/heroPicker.ts`, `ui/resources.ts`, `ui/closeup.ts`, `ui/painting.ts` |
 | Screen transitions | `ui/transitions.ts` |
-| Interface styling and icons | `styles.css`, `scenes.css` for places, `choices.css` for the layout of a run's choices, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
+| Interface styling and icons | `styles.css`, `scenes.css` for places, `choices.css` for the layout of a run's choices, `collections.css` for Collections, `icons.ts`, [palette](Palette.md) and [keyword colors](Keywords.md) |
 | Scene, actors, fixed formation, footing, idles and hit testing | `BattleStage.ts`, `CombatantActor.ts`, `staging.ts`, `grounding.ts`, `motion.ts`, `alphaMask.ts` |
 | Rendering effects, impact timing and sound | `shaders.ts`, `vfxTextures.ts`, `hitStop.ts`, `audio.ts`, `ui/rumble.ts` |
 | Install manifest and app icons, PNG because iOS needs it | `../public/manifest.webmanifest`, `../public/icons/` |

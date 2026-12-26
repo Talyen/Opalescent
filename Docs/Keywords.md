@@ -65,7 +65,7 @@ Five words describe what an ability does to the turn order or to a status. They 
 
 1. Add or change the row in `keywords.ts`, and its words in `KEYWORD_WORDS`. Keep the Alchemy keywords in step with Alchemy's `src/lib/game-data/keywords.ts` and `src/lib/keyword-text.ts`.
 2. Put the rule in `keywordRules.ts` as a pure function, with a test in `keywords.test.ts`.
-3. When an ability uses it for real, add an `AbilityEffect` in `types.ts`, resolve it in `engine.ts` with `this.rng()` for any randomness, describe it in the ability text with the keyword's label, and update this table.
+3. When an ability uses it for real, add an `AbilityEffect` in `types.ts`, resolve it in `engine.ts` with `this.rng()` for any randomness, describe it in the ability text with the keyword's label, add it to `GLOSSARY` (and `GLYPHS` if it wears a status icon) in `web/src/ui/guide.ts`, and update this table.
 
 ## Enemy Profiles
 

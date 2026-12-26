@@ -29,10 +29,10 @@ Each act ends with its own boss, at the front between its attendants:
 | Act | Boss | Attendants |
 | --- | --- | --- |
 | I | The Last Champion | Red Duelist or Veiled Bowman |
-| II | The Hollow Witness | Long Reach |
-| III | The Weeping Seraph | Ember Bearer |
+| II | The Hollow Witness (or **The Drowned Sovereign** on the Drowned Kings) | Long Reach |
+| III | The Weeping Seraph (or **The Unbound Choir** on the Hollow Choir) | Ember Bearer |
 
-The Fallen Seraph is a separate elite.
+The Fallen Seraph is a separate elite. Deeper road bosses keep their act boss’s sprite, Health and targeting habit while gaining a transformed kit and second phase (`makeActBoss` in `web/src/content.ts`).
 
 ## Abilities
 
@@ -64,3 +64,5 @@ Basics have no cooldown. The table shows the normal Skill cooldown in turns and 
 | Eclipse Scarab | **Pinch**<br>Deal 2 Nature damage. Gain 1 Armor. | **Entomb**<br>Deal 2 Stun damage. Drain 1 Sanity. Gain 2 Armor. | 3 | Guarded |
 | Ember Bearer | **Scald**<br>Deal 2 Burn damage. Drain 1 Sanity. | **Scatter**<br>Deal 2 Burn damage to every hero. | 3 | Guarded |
 | The Weeping Seraph | **Smite**<br>Deal 4 Holy damage. Drain 1 Sanity. | **Judgment**<br>Deal 2 Holy damage to every hero. Drain 2 Sanity from every hero. | 3 | Guarded |
+| The Drowned Sovereign | **Undertow**<br>Deal 3 Freeze damage. Drain 1 Sanity. | **Deluge**<br>Deal 2 Freeze damage to every hero. Drain 2 Sanity from every hero. Every enemy gains 2 Block. | 3 | Frayed |
+| The Unbound Choir | **Chime**<br>Deal 4 Holy damage. Drain 2 Sanity. | **Requiem**<br>Deal 3 Holy damage to every hero. Drain 2 Sanity from every hero. | 3 | Guarded |

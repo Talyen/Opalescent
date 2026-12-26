@@ -36,7 +36,7 @@ Is the empty space under the wings unsettling enough to carry the design when th
 
 ## Prompt record
 
-Google Flow in Safari, Nano Banana 3, Image, landscape 4:3, 1k, Medium, x1, text only. All nine originals were 1152 × 864 with transparency. Begin with “Original Opalescent dark-fantasy character concept.” and a brief below. Append this paragraph, the [creature design paragraph](../EnemyDesign.md#creature-design-comparison-13-december-2026), then the full [STYLE FUSION and idle paragraphs](../EnemyDesign.md#enemy-prompt).
+Google Flow in Safari, Nano Banana 3, Image, landscape 4:3, 1k, Medium, x1, text only. All nine originals were 1152 × 864 with transparency. Begin with “Original Opalescent dark-fantasy character concept.” and a brief below. Append this paragraph, the [creature design paragraph](../EnemyDesign.md#creature-design-paragraph), then the full [STYLE FUSION and idle paragraphs](../EnemyDesign.md#enemy-prompt).
 
 > Grim adult dark fantasy. Make this an unmistakably hostile monster in a moment of predatory stillness. Disturbing, elegant, utterly inhuman. Use severe proportions, credible weight and stark negative space. No costume, accessories, charm, humor, exaggerated expression or decorative scenery.
 

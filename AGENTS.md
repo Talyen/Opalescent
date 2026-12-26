@@ -11,7 +11,7 @@ Opalescent is a turn-based dark-fantasy game. The playable project lives in `web
 
 ## Before editing
 
-Check `git status` and the latest completed [CI](Docs/Development.md#continuous-integration) run on `main` (`gh run list --workflow ci.yml --branch main --limit 3 --json status,conclusion,displayTitle`). Ignore runs cancelled by a newer push. If the latest finished run failed for a real reason, fix that first. If a test failed for no reason in the code, treat the flaky test as the bug.
+Check `git status` and the latest completed [CI](Docs/Development.md#continuous-integration) run on `main` (`gh run list --workflow ci.yml --branch main --limit 10 --json status,conclusion,displayTitle`). Ignore runs still in progress or cancelled by a newer push. If the latest finished run failed for a real reason, fix that first. If a test failed for no reason in the code, treat the flaky test as the bug.
 
 Read the guides for the work you touch, then inspect the surrounding code, callers and tests before editing. Preserve existing design decisions unless the task changes them, and update the owning guide when a decision changes. If a doc disagrees with the code, verify which is intentional before acting.
 
@@ -28,7 +28,8 @@ Read the guides for the work you touch, then inspect the surrounding code, calle
 ## Working style and communication
 
 - **Investigate before guessing.** Reproduce bugs or inspect the exact code, logs, DOM or rendered frames before making edits. Separate what you verified from what you inferred.
-- **Fix root causes, keep scope tight.** Match nearby code and style. Do not refactor, reformat or clean up unrelated files. Do not paper over lint, type or test failures by weakening checks or adding unsafe casts. When changing rules or run state, update tests (and `runSave.ts` checkpoints when run state changes) in the same commit.
+- **Fix root causes, keep scope tight.** Match nearby code and style. Do not refactor, reformat or clean up unrelated files. Do not paper over lint, type or test failures by weakening checks or adding unsafe casts. When changing rules or run state, wire all downstream surfaces and update tests in the same commit: `runSave.ts` checkpoints (raising `RUN_VERSION` if incompatible), `autoplay.ts` and `sim.ts` for combat or balance changes, `ui/guide.ts` (`GLOSSARY`) for newly live keywords, and `content.test.ts` for copy, palette or asset changes.
+- **Keep one owner per rule in docs.** Link to the owning guide rather than repeating UI locations, lists or balance numbers in multiple docs; when a design decision changes, update its owning guide and fix any stale references.
 - **Batch work and clean up.** Batch independent reads, searches, edits and shell checks. When a check fails, fix all reported errors before re-running. Do not leave stray untracked files, temp screenshots or background dev servers behind, and never kill a server the user already had running.
 - **Act when clear; ask when blocked or conflicted.** If requirements are clear, make sensible decisions and finish every part of the request rather than silently dropping items. If a request conflicts with a project rule (such as enemy intent secrecy or small-number balance), involves an open design trade-off or risks destructive changes, surface it concisely with a recommendation before proceeding.
 - **Be concise, grounded and accurate.** Lead with the outcome, then summarize what changed, the exact checks and browser states verified (never say "all tests pass" after running a subset) and any gaps or follow-ups. Skip play-by-play narration and filler. Never claim a check, build or browser pass succeeded unless you ran it after your final edit.

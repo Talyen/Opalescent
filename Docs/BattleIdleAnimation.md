@@ -120,7 +120,7 @@ The source videos run at 24 fps. The actions play faster using the original draw
 
 ### Nine short basic attacks
 
-Rook throws a cross, Vespera claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward Ondine cuts down with both hands and Morrow swings the mended sword across. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
+Rook throws a cross, Vespera claws and pulls back, Flora strikes with an open palm, Ysabel flicks her wrist, Melanthe points with flowers trailing, Sevra drives the pommel forward, Ondine cuts down with both hands and Morrow swings the mended sword across. Use one readable gesture per take. Watch the hands and weapon through the whole arc. Reject changes of grip, prop or silhouette that break the action.
 
 The matching start and end plates are `RawAssets/animations/<hero>_basic_key.png`. Center the standing cutout at x=510 with the sole line at y=652 on a 1280 × 720 plate. Use green (#15df54) or blue (#1839fa) for Ysabel’s green dress. The first value of each entry in `CUTS` is the placed height. The matching eight-second Veo 3.1 Lite originals are `<hero>_basic.mp4`.
 
@@ -151,13 +151,13 @@ Count strip width × height × 4 bytes. A desktop Chrome stress run at 844 × 39
 
 For a full roster, preload only participants, prioritize the next action and stagger background idle decoding. Profile frame drops, warm-device performance, GPU allocation and sustained memory on physical phones and tablets. If needed, export smaller rear-row strips and reduce rear-row frame rate first. For full-screen Ultimates, use one reusable opaque video overlay, pause the covered battlefield, then release the video and resume on completion, skip or error. Keep the existing static cut-in as fallback. This overlay is planned work.
 
-Run `npm run check` and `npm run e2e` in `web/`. Verify a loop, target changes, a stance held through another hero's turn, automatic response, return to control and restart.
+Run targeted local checks (`npm run lint`, type checks and relevant unit tests) and follow the [browser checks](Development.md#browser-checks); CI runs the full suite. Verify a loop, target changes, a stance held through another hero's turn, automatic response, return to control and restart.
 
 ## Smooth motion
 
 - **Between drawings.** Basic attacks are drawn at 32 fps. The stage fades each drawing into the next inside the character filter, so faster displays show in-between frames. Clips drawn at 60 fps and idles play as drawn.
 - **Combatants without an attack clip** draw back, strike, hold and return along one eased curve in `strikeReach`. Lean and a slight push toward the target carry the blow when the centre gap leaves no room to slide.
-- **Never freeze the stage.** A pause that stops every idle reads as dropped frames. Hold only the attacker at contact.
+- **Never stall the stage outside hit-stop.** Brief impact hit-stop (`hitStop.ts`, 55–100 ms) holds figures and effects on contact and repays the time smoothly so the engine never waits; outside that beat, never pause idles or freeze the stage, which reads as dropped frames.
 - **Refresh rate.** Nothing caps the frame rate. Drive movement by elapsed time with `approach`, never by a fixed share per frame, and never pick random offsets each frame.
 - **Fixed HUD.** Health bars, status icons and tap areas follow the still artwork in its resting slot. They never follow a drawing, a strike or the camera.
 - **Check it** with `npm run perf -- --only battle-1`, which names every late frame. See [Performance](Development.md#performance).

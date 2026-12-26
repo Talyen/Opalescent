@@ -105,7 +105,7 @@ Difficulty comes from where a run goes, never from a setting. A player who has w
 
 - **The known road never gets harder because a player won.** Every deeper road and burden is a choice, shown in full before it is made.
 - One rule for each road, stated in one line. Pause repeats it. A rule changes what happens in the open and never hints at what an enemy will do.
-- A road reuses its act's boss and Health, with its own packs and landscape. The rule is what makes it harder: with careful play and a full roster, each road wins about 10 runs in 100 fewer than the one it replaces, and both together about 20. The Choir’s rule costs only about 4 of those. Its packs are the rest, so check the [simulator](Development.md#balance-changes) before swapping one.
+- A road reuses its act boss’s sprite and Health while transforming it into a road boss with its own kit and second phase (`The Drowned Sovereign` in Act II and `The Unbound Choir` in Act III, in `content.ts`), alongside its own packs and landscape. With careful play and a full roster, each road wins about 10 runs in 100 fewer than the one it replaces, and both together about 20. The Choir’s rule costs only about 4 of those. Its packs are the rest, so check the [simulator](Development.md#balance-changes) before swapping one.
 - Weekly Opals stay the same on every road, so the harder one is never a chore.
 - **Once both roads are open, a run may leave the gate already weighed down.** The player takes the sword, the lantern, both or neither. There the weight falls on every hero, not one bearer, and lasts the whole run. It stacks with the deeper roads. This is the answer to a finished roster, and it stays a thing picked up in the world, never a difficulty setting.
 - **Each leader keeps their hardest win,** counted by burdens and deeper roads together, and Starting Hero names it. It pays nothing beyond one achievement for carrying both to the end, so nobody has to do it. With everything bought, both deeper roads win about 73 runs in 100 and both burdens on top about 60.
@@ -236,7 +236,8 @@ There are no weapon banners or other banner types.
 - **Heroes come first and wait.** The banner's hero leads, then heroes met for the first time, then the rest. Each is cut out of the painting before. Weapons follow and pass by themselves. Skip and `Esc` stop at each hero, then pass the weapons.
 - **Ten end on one sheet** with every result, heroes first with an opal rim, and the Crests as one sum. A hero there opens their page. Summon ×10 Again shows its price, appears only when it can be paid for and never holds the first focus. One summon leaves its outcome under the Summon buttons.
 
-Whether heroes have rarity tiers, and whether past limited heroes later join the standard pool, remain open.
+- **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
+- **Past limited heroes join the standard banner** about six months after their own banner ends.
 
 ### Opals and earning
 
@@ -283,7 +284,7 @@ Every hero can be earned without paying.
 A new player's first Play tells the story before the leader choice. Four paintings, one or two short sentences each: one opal lit the world, it broke, its keepers forgot what they kept, and you woke with a splinter of it in your hand. Then the splinter cuts the dark with the [same cut as a summon](#banners), and Vespera steps out to take you to the others.
 
 - **It teaches the cut.** The player's first swipe is part of the story, so a first summon is already familiar.
-- **It plays once.** Skip and `Esc` end it at any point. Settings can play it again under Progress. A save from before it existed never sees it unasked.
+- **It plays once.** Skip and `Esc` end it at any point. Settings can play it again under Credits. A save from before it existed never sees it unasked.
 - **The player says who woke.** In the fourth painting both looks of [Morrow](#the-main-character) stand on the road. Choosing one is what moves the story on, so there is no form and no confirmation. Skipping keeps the look already set.
 - It uses paintings the game already has. Keep each scene to what can be read in a few seconds.
 
@@ -292,7 +293,7 @@ A new player's first Play tells the story before the leader choice. Four paintin
 The first full win ends the story before its result. It walks back through the opening's paintings: the Seraph falls where its battle stood, a shard of the opal lies beneath the gold, and the player's splinter fits it. The last cut shows Morrow, where the opening's showed Vespera.
 
 - **It points to the next run.** Its last line names the Champion’s Sword, which that win has just left on the road. Once the Drowned Kings are open, it says only that other shards remain.
-- **It plays once,** after a win on the full road and never after a Daily Challenge. Skip and `Esc` end it. Settings offers it again under Progress once it has been seen. A save that won before it existed sees it with its next win.
+- **It plays once,** after a win on the full road and never after a Daily Challenge. Skip and `Esc` end it. Settings offers it again under Credits once it has been seen. A save that won before it existed sees it with its next win.
 - The opening and ending are two tales in `ui/opening.ts`. A deeper road that adds a line should add it here.
 
 ## Main menu and modes
@@ -375,10 +376,8 @@ Each Virtue or Affliction unlocks on its first verdict. Replay shows the origina
 
 ## Settled details
 
-These answer the first round of open questions. Revisit them in playtests.
+These answer cross-cutting design decisions. Revisit them in playtests.
 
-- **One hero rarity.** Every hero is equally collectible, so no pull lands on a hero the player is meant to ignore. Pulls that miss a hero bring a signature weapon. The base rate is about 2% per pull, rising sharply from pull 35 so most heroes arrive between pulls 35 and 50.
-- **Past limited heroes join the standard banner** about six months after their own banner ends.
 - **Every hero has a leader trait,** shown when choosing a leader beside their Health and one line on what they do. It shapes the run more than it adds power, such as tilting forks or the curios on offer. Some add a small Battle Start effect. A trait works only for the leader, so it can lift a hero who struggles in front without making every party that recruits them stronger. Flora’s 2 Burn on all enemies does this: it takes her from the weakest leader to an average one. Rook’s 2 Block for himself and 1 for the others does the same.
 - **A run offers four to six curios.** The first comes after the first recruit, each elite guarantees one, the second act boss offers one and some events trade for one. Curios are not tied to heroes at first.
 - **No Merchant and no gold during a run** at launch. Recovery comes from spoils and Camps.
@@ -387,4 +386,4 @@ These answer the first round of open questions. Revisit them in playtests.
 
 ## Prototype
 
-The playable build runs the full three-act run alongside the main menu's Heroes, Summon and Missions pages. The run in progress and their progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Missions follow the device's clock, which a server would have to own in a release. Five starter heroes (`Morrow`, `Oriel`, `Vespera`, `Rook`, `Flora`) are unlocked at start so leader select and both recruit offers present real choices, and four additional heroes (`Melanthe`, `Ysabel`, `Sevra`, `Ondine`) can be recruited through the Standard Banner or the Limited Banner (featuring a different hero each week, with its own 50/50 guarantee and carried pity counter) using Opals earned from [missions and act boss chests](#opals-and-earning). Every hero carries a leader trait that shapes forks or curios, plus second forms of their abilities at Level 3, Level 5 and Rank 2, wider offers and small gains at the other levels and ranks, flat signature weapon tiers and shared charms. Runs draw from 17 Pick 3 events and 15 curios including the event-only Crown of Gilded Thorns and Salt Ward. Victory and Camp retreat keep found charms while defeat costs nothing; act boss chests and finished missions wait on Missions, and Resource Stages spend Embers on a win to pay Tomes, Ingots or Crests on the spot. See [the run](CombatDesignPrinciples.md#1c-the-run) for its exact rules.
+The playable build runs the full three-act descent and menus described above locally in the browser, with the current roster of five starters (`Morrow`, `Oriel`, `Vespera`, `Rook`, `Flora`) and four summonable heroes (`Melanthe`, `Ysabel`, `Sevra`, `Ondine`). The run in progress and permanent progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Missions, Daily Challenge and Weekly Trials follow the device's clock, which a server would have to own in a release. See [the run](CombatDesignPrinciples.md#1c-the-run) for exact combat and stop rules.
