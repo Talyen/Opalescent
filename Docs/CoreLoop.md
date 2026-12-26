@@ -146,7 +146,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 - **A second form trades one strength for another,** such as 1 damage for 2 Block. It never only adds. The player picks a form for each ability on the Skills tab, and both forms should be worth picking. They live in `techniques.ts`. An ordinary battle can also lend one for the rest of a run, opened or not, and offers forms for two different heroes at a time. Levels and Ranks make the choice permanent and let a run start with it.
 - A new form opens but does not switch itself on. A run in progress keeps the forms it set out with.
-- **Everything bought together moves the scripted player from about 40% wins to about 86%.** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
+- **Everything bought together moves the scripted player from about 40% wins to about 91% (see [balance checks](Development.md#balance-changes) for current calibration numbers).** Six copies of every hero and weapon is a long way off. The last three weapon tiers and Rank 6 are about 6 points of it. Check it with `--upgrades full` before adding a step. Harder places, not weaker heroes, are the answer to a strong roster.
 - **A level costs Tomes, with no XP number between.** Levels 2 to 5 cost 5, 10, 15 and 20.
 - **Levels 6 and 7 are honors, never power.** They cost 40 and 80 Tomes, so Tomes stay useful long after a hero is complete. They appear on the track once a hero reaches Level 5. Opal edging already marks what is selected, so a gilded portrait uses gold.
 

@@ -4,7 +4,7 @@
 
 ## Try it
 
-From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All eight heroes and all 22 enemies have idles. All eight heroes have a basic attack. Oriel also has Riposte. A load or decode failure leaves the affected actor on static art.
+From `web/` run `npm run dev`. Animations play by default in every battle. Open [the orchard](http://127.0.0.1:5173/?battle=1&seed=8) or [the pale salt flat](http://127.0.0.1:5173/?battle=1&seed=2). Press Enter for Lunge. On a fresh battle, press 2 then Enter for Riposte and play the next hero’s turn to see the automatic response. All nine heroes and all 22 enemies have idles. All nine heroes have a basic attack. Oriel also has Riposte. A load or decode failure leaves the affected actor on static art.
 
 ## 1. Make a key frame
 
@@ -51,7 +51,7 @@ python3 Scripts/stage_duelist_motion.py
 
 ### Matching-frame hero idles
 
-Run `python3 Scripts/stage_starter_idles.py` to rebuild Vespera, Rook, Flora, Melanthe, Ysabel, Sevra, Ondine and both looks of Morrow from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in Veo 3.1 Lite. Check the actual first and last frames against the PNG before baking. Vespera keeps her arms folded, Rook squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
+Run `python3 Scripts/stage_starter_idles.py` to rebuild Vespera, Rook, Flora, Melanthe, Ysabel, Sevra, Ondine and both looks of Morrow from `RawAssets/animations/<hero>_idle.mp4` and the matching archived key PNG. Use the same key at both ends in **Omni 1.2 Flash** (earlier December takes used Veo 3.1 Lite). Check the actual first and last frames against the PNG before baking. Vespera keeps her arms folded, Rook squares her shoulders, Flora lifts the candles and Melanthe's hair fans out above her flowers.
 
 Use `--hero ysabel --hero sevra --hero ondine` to rebuild only the three banner heroes. Ysabel lifts her bouquet, Sevra squares her shoulders over the planted blade and Ondine looks up beneath the scythe. Their centered key sizes are 614 × 774, 552 × 1136 and 614 × 826 respectively. Ysabel uses blue (`#1839fa`) to preserve the green dress. The other two use green (`#15df54`). The bake softens four pixels at the left edge where the outer leaves brush the frame and eases all three clips back to frame zero over the final five frames.
 
@@ -69,13 +69,13 @@ One hero fills most of the screen there, about 1200 pixels tall on a Retina disp
 
 ### Act boss idles
 
-Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in Veo 3.1 Lite, with a fixed camera and green background. Center the Champion at 872 pixels wide on a 1280 × 720 landscape plate to fit the extended blade. The Witness and Seraph use 720 × 1280 portrait plates at widths of 640 and 594 pixels. The Champion nods as his cape stirs. Both hands keep the sword in a low guard above the ground. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
+Run `python3 Scripts/stage_boss_idles.py` to rebuild the Last Champion, Hollow Witness and Weeping Seraph. Use the archived `champion`, `witness` and `seraph` PNGs as both endpoints in **Omni 1.2 Flash** (earlier December takes used Veo 3.1 Lite), with a fixed camera and green background. Center the Champion at 872 pixels wide on a 1280 × 720 landscape plate to fit the extended blade. The Witness and Seraph use 720 × 1280 portrait plates at widths of 640 and 594 pixels. The Champion nods as his cape stirs. Both hands keep the sword in a low guard above the ground. The Witness opens his raised hand as the scales sway. The Seraph flexes both pairs of wings. Keep these gestures independent of combat decisions.
 
 Use frames 2–185 for the Champion and 1–184 for the Witness and Seraph, inclusive and zero-based. Play the 184 frames at 24 fps. Keep a fixed crop for each take. The first two match the still frame. The Seraph needs extra space on every side for the wing stroke, with centered bounds in original sprite coordinates. Reserve that space when switching between still and animation in Collections. The two-strip budgets are 6.78, 6.12 and 7.56 MiB respectively.
 
 ### Regular enemies and boss attendants
 
-Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and `web/src/enemyMotion.json`, or add `--enemy hart` to rebuild one. Each `RawAssets/animations/enemy_<key>_idle.mp4` uses the matching `enemy_<key>_key.png` at both ends in Veo 3.1 Lite. Center the shipped sprite on a green (`#15df54`) 1280 × 720 or 720 × 1280 plate at the width in the script. Leave room around the whole gesture, especially the wingtips and antennae on both moths.
+Run `python3 Scripts/stage_enemy_idles.py` to rebuild the 19 non-boss clips and `web/src/enemyMotion.json`, or add `--enemy hart` to rebuild one. Each `RawAssets/animations/enemy_<key>_idle.mp4` uses the matching `enemy_<key>_key.png` at both ends (default to **Omni 1.2 Flash** for new takes; earlier takes used Veo 3.1 Lite). Center the shipped sprite on a green (`#15df54`) 1280 × 720 or 720 × 1280 plate at the width in the script. Leave room around the whole gesture, especially the wingtips and antennae on both moths.
 
 Breath, veils, threads and pale flames show the green plate through them. List such art in `MIST` so the script subtracts the plate with `lift()` from [takes.py](../Scripts/takes.py), which keeps mist pale and ink dark. It removes all green, so leave out art with green of its own. Compare each clip with its still.
 

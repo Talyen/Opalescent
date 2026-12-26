@@ -14,6 +14,7 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | `npm run dev:desktop` | Opens [QA mode](#qa-mode) in its own macOS or Windows window, with live reload |
 | `npm run desktop` | Builds the game and plays that build in its own window |
 | `npm run perf` | Measures frame rate and late frames in the desktop window, out of sight. See [Performance](#performance) |
+| `npm run lint` | Biome lint (warnings fail) plus the repo-wide em-dash check (`scripts/check-no-emdash.mjs`) |
 | `npm run lint:fix` | Apply safe Biome fixes. Formatting is off, so match nearby code. |
 | `npm run check` | Biome lint, Vitest, TypeScript checks for app, scripts and e2e, then the production bundle |
 | `npm run e2e` | Builds the app, then runs Playwright tests in installed Google Chrome against that build on port 4317. Runs alongside `npm run dev`. |
