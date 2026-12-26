@@ -38,12 +38,18 @@ export const ondineWeek = (page: Page) => page.clock.setFixedTime(new Date(2026,
 
 /**
  * Load a page and wait until the engine is up and, in battle, the player can act.
- * A test without a save of its own begins past the story opening unless it asks for it.
+ * A test without a save of its own begins past the story opening unless it asks for it,
+ * and defaults to 2x battle speed with reduced motion to keep browser runs fast and steady.
  */
-export async function open(page: Page, query = '', { opening = false } = {}) {
-  if (!opening) await page.addInitScript(() => {
-    if (!localStorage.getItem('opalescent_save_v1')) localStorage.setItem('opalescent_save_v1', '{"opening":true,"ending":true}');
-  });
+export async function open(page: Page, query = '', { opening = false, defaultSettings = false } = {}) {
+  if (!opening || !defaultSettings) await page.addInitScript(([skipOpening, fast]) => {
+    if (skipOpening && !localStorage.getItem('opalescent_save_v1')) {
+      localStorage.setItem('opalescent_save_v1', '{"opening":true,"ending":true}');
+    }
+    if (fast && !localStorage.getItem('opalescent_settings_v1')) {
+      localStorage.setItem('opalescent_settings_v1', '{"speed":2,"reduceMotion":true}');
+    }
+  }, [!opening, !defaultSettings] as const);
   await page.goto(`./${query}`);
   await page.waitForFunction((fromTitle) => {
     const e = window.__OPALESCENT_ENGINE__;

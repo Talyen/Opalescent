@@ -1,0 +1,8 @@
+# Keep desktop shell, e2e tests, local build output, and artifacts out of Vercel uploads
+node_modules
+dist
+desktop
+e2e
+test-results
+playwright.config.ts
+.DS_Store
