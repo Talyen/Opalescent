@@ -10,6 +10,7 @@ Install Git LFS before cloning so artwork arrives as images. If a checkout conta
 | --- | --- |
 | `npm ci` | Fresh checkout or lockfile change |
 | `npm run dev` | Local play at `127.0.0.1:5173` on a strict port |
+| `npm run qa` | Opens [QA mode](#qa-mode) at `127.0.0.1:5174/?qa` with its own save |
 | `npm run dev:lan` | Phone testing on the local network |
 | `npm run dev:desktop` | Opens [QA mode](#qa-mode) in its own macOS or Windows window, with live reload |
 | `npm run desktop` | Builds the game and plays that build in its own window |
@@ -27,7 +28,7 @@ Keep `web/node_modules/` and `web/dist/` out of Git.
 
 The full suite runs on GitHub so it does not tie up a laptop. Locally, run lint, the type check and the tests you touched. `npm run check` and `npm run e2e` still work for reproducing a failure: add a file name or `--grep` to keep them short.
 
-- [CI](../.github/workflows/ci.yml) runs on every push to `main` and on any pull request. Nobody waits for it: the next task starts by checking the result. A newer push cancels an unfinished run. One job runs lint, unit tests and the build. Three more share the browser tests. Browser jobs upload Playwright traces for failed attempts. A browser test that fails once and then passes is reported as flaky without failing the run. Fix flaky tests before a release, which allows no retries.
+- [CI](../.github/workflows/ci.yml) runs on every push to `main` and on any pull request. Nobody waits for it: the next task starts by checking the result. A newer push cancels an unfinished run (`gh run list` shows `X` for both failed and cancelled runs, so check `--json status,conclusion,displayTitle` before treating one as a failure). One job runs lint, unit tests and the build. Three more share the browser tests. Browser jobs upload Playwright traces for failed attempts. A browser test that fails once and then passes is reported as flaky without failing the run. Fix flaky tests before a release, which allows no retries.
 - [Balance](../.github/workflows/balance.yml) runs the simulator for every leader with both policies and puts the tables on the run’s summary page. Start it with `gh workflow run balance.yml --ref <branch> -f runs=500`.
 - Git LFS downloads are metered even though runners are free. The [setup step](../.github/actions/setup/action.yml) fetches only `web/public/`, never `RawAssets/`, and caches it. Tests must not read `RawAssets/`.
 
@@ -93,7 +94,7 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 
 ## QA mode
 
-Run `npm run qa`. It opens `127.0.0.1:5174/?qa` with the QA menu. In `npm run dev`, press <kbd>`</kbd> to enter QA mode. There the same key, or the QA button at the bottom left, opens and closes the menu.
+Run `npm run qa`. It opens `127.0.0.1:5174/?qa` with the QA menu. In `npm run dev`, press <kbd>`</kbd> to enter QA mode. There the same key, or the QA button at the bottom left, opens and closes the menu. For automated or headless browser checks without opening a desktop tab, run `npx vite --port 5174 --bypass-lock --host 127.0.0.1`, open `http://127.0.0.1:5174/?qa` directly, and stop the server when done.
 
 QA mode has its own progress and settings, so nothing done there changes the real ones. Production builds leave it out.
 
