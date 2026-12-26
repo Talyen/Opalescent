@@ -35,6 +35,7 @@ import {
   SUMMON_HISTORY,
   summon,
   upgradeWeapon,
+  setWeaponChoice,
   weaponGrowth,
   weaponTier,
   type SummonRecord
@@ -56,17 +57,18 @@ describe('progression', () => {
     const baseHp = hero.maxHP;
     applyHeroProgression(save, hero);
     expect(hero.maxHP).toBe(baseHp);
-    expect(hero.battleStartBonus?.block).toBe(3); // Warding Bead and the first weapon tier
+    expect(hero.battleStartBonus?.block).toBe(2); // Warding Bead alone: the first weapon tier is a passive
   });
 
-  it('gives each signature weapon its own Battle Start', () => {
-    const at = (tier: number, stop: 'battle' | 'boss', ...ids: HeroId[]) => {
+  it('gives each signature weapon its own Battle Starts, one at a time until a boss', () => {
+    const at = (tier: number, stop: 'battle' | 'boss', second: boolean, ...ids: HeroId[]) => {
       const save = defaultSave();
       save.ownedHeroes = [...ROSTER];
       const engine = new CombatEngine();
       engine.startWithParty('camp', 1, (heroes) => {
         heroes.splice(0, 3, ...ids.map((id, i) => {
           save.weaponTiers[id] = tier;
+          setWeaponChoice(save, id, 'start', second);
           const hero = makeHero(id, i);
           applyHeroProgression(save, hero);
           return Object.assign(hero, { sanity: 5, currentHP: 5 });
@@ -75,24 +77,39 @@ describe('progression', () => {
       engine.jumpTo(stop);
       return engine.heroes;
     };
-    const party = (...ids: HeroId[]) => at(2, 'battle', ...ids);
-    const [flora, crimson, ysabel] = party('hero_flora', 'hero_crimson', 'hero_ysabel');
-    // Flora's light reaches everyone; Vespera's chalice heals her alone.
-    expect([flora, crimson, ysabel].map((h) => h.sanity)).toEqual([6, 6, 6]);
-    expect([flora, crimson, ysabel].map((h) => h.currentHP)).toEqual([5, 7, 5]);
-    expect(ysabel.status.thorns).toBe(2);
-    const [duelist, sevra, ondine] = party('hero_duelist', 'hero_sevra', 'hero_ondine');
-    expect(duelist.battleStartBonus?.block).toBe(1);
-    expect(duelist.status.forge).toBe(1);
-    expect(sevra.status).toMatchObject({ armor: 1, forge: 1 });
-    expect([ondine.sanity, ondine.currentHP]).toEqual([6, 6]);
-    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2, 3, 4, 5]);
-    // The last three tiers wait for a boss, and their Block adds to the 2 every hero opens a boss with.
     const ids: HeroId[] = ['hero_duelist', 'hero_flora', 'hero_ysabel'];
-    const start = (heroes: Combatant[]) => heroes.map((h) => [h.shield, h.sanity, h.status.thorns]);
-    expect(start(at(5, 'battle', ...ids))).toEqual(start(at(2, 'battle', ...ids)));
-    expect(start(at(2, 'boss', ...ids))).toEqual([[2, 6, 0], [2, 6, 0], [2, 6, 2]]);
-    expect(start(at(5, 'boss', ...ids))).toEqual([[4, 7, 0], [2, 8, 0], [2, 7, 4]]);
+    const start = (heroes: Combatant[]) => heroes.map((h) => [h.shield, h.status.forge, h.sanity, h.status.thorns]);
+    // Flora's light reaches everyone but her. Oriel acts first, so her Block has already faded.
+    expect(at(2, 'battle', false, ...ids)[0].battleStartBonus?.block).toBe(1);
+    expect(start(at(2, 'battle', false, ...ids))).toEqual([[0, 0, 6, 0], [0, 0, 5, 0], [0, 0, 6, 1]]);
+    // The second waits for its tier, then takes the first one's place.
+    expect(start(at(3, 'battle', true, ...ids))).toEqual(start(at(2, 'battle', false, ...ids)));
+    expect(start(at(4, 'battle', true, ...ids))).toEqual([[0, 1, 5, 0], [0, 0, 6, 0], [0, 0, 6, 0]]);
+    expect(start(at(5, 'battle', true, ...ids))).toEqual(start(at(4, 'battle', true, ...ids)));
+    // A finished weapon brings both against a boss, whichever is in use. Every hero opens a boss with at least 2 Block.
+    expect(start(at(5, 'boss', false, ...ids))).toEqual([[2, 1, 6, 0], [2, 0, 6, 0], [2, 0, 7, 1]]);
+    expect(at(5, 'boss', true, ...ids).map((h) => [h.status.forge, h.sanity, h.status.thorns])).toEqual([[1, 6, 0], [0, 6, 0], [0, 7, 1]]);
+    for (const id of ROSTER) expect(weaponGrowth(id).map((g) => g.at)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('lets a weapon bring its second passive from Tier 3, and keeps the choice in the save', () => {
+    const save = defaultSave();
+    const passive = () => {
+      const hero = makeHero('hero_duelist', 1);
+      applyHeroProgression(save, hero);
+      return hero.weaponSecond;
+    };
+    save.weaponTiers.hero_duelist = 2;
+    expect(setWeaponChoice(save, 'hero_duelist', 'passive', true)).toBe(false);
+    save.weaponTiers.hero_duelist = 3;
+    expect(passive()).toBeUndefined();
+    expect(setWeaponChoice(save, 'hero_duelist', 'passive', true)).toBe(true);
+    expect(passive()).toBe(true);
+    expect(readSave(encodeSave(save))!.weaponSeconds).toEqual({ hero_duelist: ['passive'] });
+    expect(readSave(JSON.stringify({ game: 'opalescent', save: { ownedHeroes: [], weaponSeconds: { hero_flora: ['start', 'x'], nobody: ['start'] } } }))!.weaponSeconds)
+      .toEqual({ hero_flora: ['start'] });
+    expect(setWeaponChoice(save, 'hero_duelist', 'passive', false)).toBe(true);
+    expect(passive()).toBeUndefined();
   });
 
   it('opens a second form for each ability and leaves the choice to the player', () => {

@@ -153,7 +153,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 ### Equipment
 
-- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. Tier 1 unlocks a unique kit-specific passive (`WEAPON_PASSIVES` in `progression.ts`), and each of its 5 tiers adds a small Battle Start that suits the weapon, such as Forge for a blade or Sanity for a candelabrum. **The first two hold in every battle and the last three only against a boss.** Given in every battle, three more tiers moved a finished roster to 95% wins. Edit them in `WEAPON_STEPS` in `progression.ts`.
+- **Each hero's signature weapon** is their own slot and grows through upgrades. Its story comes from the hero's design. **Later tiers are choices, not more of the same.** Tier 1 gives a passive that suits the kit and Tier 2 a small Battle Start. Tiers 3 and 4 each open a second of its kind to bring instead, picked on the Weapon tab like a second form. Tier 5 brings both Battle Starts, but only against a boss. When every tier added a bonus, weapons alone moved the scripted player from 47% wins to about 80%. Now they reach about 70%. The two of a pair should win about equally. Edit them in `WEAPON_PASSIVES` and `WEAPON_STARTS` in `progression.ts`.
 - **Shared slots**, such as a charm, drop from runs (15 handcrafted, non-RNG charms in `CHARMS`). A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 

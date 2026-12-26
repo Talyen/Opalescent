@@ -408,7 +408,7 @@ describe('copy rules', () => {
     ...Object.values(EVENT_CURIOS).map((c) => [c.id, c.description] as [string, string]),
     ...RESONANCES.map((r) => [r.id, r.description] as [string, string]),
     ...CHARMS.map((c) => [c.id, c.detail] as [string, string]),
-    ...Object.entries(WEAPON_PASSIVES).map(([k, v]) => [k, v.detail] as [string, string]),
+    ...Object.entries(WEAPON_PASSIVES).flatMap(([k, pair]) => pair.map((v) => [`${k}.${v.name}`, v.detail] as [string, string])),
     ...VIRTUES.map((v) => [v.id, v.desc] as [string, string]),
     ...AFFLICTIONS.map((a) => [a.id, a.desc] as [string, string]),
     ...Object.entries(DEEPS).map(([k, d]) => [`deep:${k}`, d.rule] as [string, string]),

@@ -18,7 +18,8 @@ import { highlightKeywords, KEYWORDS } from '../../keywords';
 import {
   applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
   heroLevel, heroRank, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL, MAX_HERO_RANK,
-  MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier
+  MAX_WEAPON_TIER, PITY_LIMIT, PROVEN_LEVEL, PULL_COST, type PullResult, pullChance, raiseRank, RANK_COSTS, rankGrowth, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier,
+  setWeaponChoice, usesSecond, weaponChoiceOpen, weaponSlotAt, type WeaponSlot
 } from '../../progression';
 import { look, setLook } from '../../look';
 import { resetsIn } from '../../goals';
@@ -94,10 +95,10 @@ export function createHubScreen(
   }
 
   /** Every step a hero can still climb, with those already taken lit. */
-  function track(steps: readonly Growth[], reached: number, label: string): string {
+  function track(steps: readonly Growth[], reached: number, label: string, pick?: (at: number) => string): string {
     return `<ol class="hub-track">${steps.map(({ at, name, detail }) => `<li class="${at <= reached ? 'on' : at === reached + 1 ? 'next' : ''}${name ? '' : ' minor'}">
       <b aria-label="${label} ${at}${at <= reached ? ', reached' : ''}">${at}</b>
-      <div>${name ? `<strong>${name}</strong>` : ''}${formatLines(detail)}</div>
+      <div>${name ? `<strong>${name}</strong>` : ''}${formatLines(detail)}</div>${pick?.(at) ?? ''}
     </li>`).join('')}</ol>`;
   }
 
@@ -181,8 +182,15 @@ export function createHubScreen(
 
   function weaponPanel(): string {
     const tier = weaponTier(save, selectedHero);
+    // Once both of a pair are open, each says whether it is the one in use.
+    const pick = (at: number) => {
+      const step = weaponSlotAt(at);
+      if (!step || !owns(selectedHero) || !weaponChoiceOpen(save, selectedHero, step.slot)) return '';
+      const on = usesSecond(save, selectedHero, step.slot) === step.second;
+      return `<button type="button" class="hub-chip${on ? ' sel' : ''}" data-slot="${step.slot}" data-second="${step.second}" aria-pressed="${on}">${on ? 'Equipped' : 'Equip'}</button>`;
+    };
     return `<div class="hub-weapon"><img src="${small(weaponArt(selectedHero))}" alt="" draggable="false"/><h4>${SIGNATURE_WEAPONS[selectedHero]}</h4></div>
-      ${track(weaponGrowth(selectedHero), tier, 'Tier')}
+      ${track(weaponGrowth(selectedHero), tier, 'Tier', pick)}
       ${action('h-weapon', 'Upgrade', WEAPON_COSTS[tier] ?? 0, 'ingots', tier >= MAX_WEAPON_TIER)}`;
   }
 
@@ -388,6 +396,16 @@ export function createHubScreen(
       sound.playTab();
       bannerKind = selectedHero === featuredHero() ? 'limited' : 'standard';
       openTab('banner');
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const { slot, second } = btn.dataset;
+        if (!setWeaponChoice(save, selectedHero, slot as WeaponSlot, second === 'true')) return;
+        sound.playToggle();
+        onSaveChanged();
+        refresh();
+        host.querySelector<HTMLButtonElement>(`[data-slot="${slot}"][data-second="${second}"]`)?.focus({ preventScroll: true });
+      });
     });
     host.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((btn) => {
       btn.addEventListener('click', () => {

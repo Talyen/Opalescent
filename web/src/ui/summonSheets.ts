@@ -11,6 +11,7 @@ import type { Combatant } from '../types';
 import { CLOSE, openDialog } from './dialogs';
 import { preparePainting } from './painting';
 import { amount, resourceIcon } from './resources';
+import { effectLine } from './effects';
 import { openRift, type Rift } from './summonRift';
 
 const percent = (chance: number) => `${(chance * 100).toFixed(chance < 1 && chance * 100 % 1 ? 1 : 0)}%`;
@@ -208,7 +209,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     stage.innerHTML = `${painting(small(now.image), 'reveal-haze')}
       ${painting(now.image, 'reveal-weapon')}
       <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
-        <p class="reveal-gain">${step ? `${now.outcome}<span>${step.detail}</span>` : gained(now.crests)}</p></div>`;
+        <p class="reveal-gain">${step ? `${now.outcome}<span>${effectLine(step.detail)}</span>` : gained(now.crests)}</p></div>`;
   }
 
   /** The result stands clear and says who or what it is. One the rift opened onto has already made its entrance. */

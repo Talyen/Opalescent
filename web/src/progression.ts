@@ -74,54 +74,78 @@ export function rankGrowth(id: HeroId): Growth[] {
   ];
 }
 
-/** Each step adds 1. A step taken before says so. */
-const STEP_TEXT: Record<StartKey, (more: string) => string> = {
-  block: (more) => `Gain 1 ${more}Block`,
-  armor: (more) => `Gain 1 ${more}Armor`,
-  forge: (more) => `Gain 1 ${more}Forge`,
-  thorns: (more) => `Gain 1 ${more}Thorns`,
-  heal: (more) => `Restore 1 ${more}Health`,
-  sanity: (more) => `Restore 1 ${more}Sanity`,
-  othersSanity: (more) => `Other heroes restore 1 ${more}Sanity`
+const START_TEXT: Record<StartKey, string> = {
+  block: 'Gain 1 Block',
+  armor: 'Gain 1 Armor',
+  forge: 'Gain 1 Forge',
+  thorns: 'Gain 1 Thorns',
+  heal: 'Restore 1 Health',
+  sanity: 'Restore 1 Sanity',
+  othersSanity: 'Other heroes restore 1 Sanity'
 };
 
-/** What each tier of a signature weapon adds at Battle Start. Each answers to what the weapon is. The first two hold in
-    every battle and the last three only against a boss, because a party carries three weapons and small steps add up. */
-const EVERY_BATTLE_TIERS = 2;
-const WEAPON_STEPS: Record<HeroId, readonly [StartKey, StartKey, StartKey, StartKey, StartKey]> = {
-  hero_duelist: ['block', 'forge', 'block', 'sanity', 'block'],
-  hero_crimson: ['heal', 'heal', 'heal', 'sanity', 'heal'],
-  hero_bodyguard: ['block', 'armor', 'block', 'sanity', 'block'],
-  hero_flora: ['sanity', 'othersSanity', 'sanity', 'heal', 'sanity'],
-  hero_melanthe: ['block', 'armor', 'sanity', 'block', 'sanity'],
-  hero_ysabel: ['thorns', 'thorns', 'thorns', 'sanity', 'thorns'],
-  hero_sevra: ['armor', 'forge', 'block', 'sanity', 'block'],
-  hero_ondine: ['sanity', 'heal', 'sanity', 'heal', 'sanity'],
-  hero_morrow: ['sanity', 'forge', 'block', 'sanity', 'block']
+/** The two Battle Starts of each signature weapon. A hero brings one, and both against a boss once the weapon is finished. */
+const WEAPON_STARTS: Record<HeroId, readonly [StartKey, StartKey]> = {
+  hero_duelist: ['block', 'forge'],
+  hero_crimson: ['heal', 'sanity'],
+  hero_bodyguard: ['block', 'armor'],
+  hero_flora: ['othersSanity', 'sanity'],
+  hero_melanthe: ['armor', 'sanity'],
+  hero_ysabel: ['thorns', 'sanity'],
+  hero_sevra: ['forge', 'armor'],
+  hero_ondine: ['heal', 'sanity'],
+  hero_morrow: ['forge', 'sanity']
 };
 
-/** Each hero's signature weapon unlocks a kit-specific passive at Tier 1. */
-export const WEAPON_PASSIVES: Record<HeroId, { name: string; detail: string }> = {
-  hero_duelist: { name: 'Fencer’s Edge', detail: 'On Parry: Gain 1 Forge' },
-  hero_crimson: { name: 'Blood Ward', detail: 'First Health cost each battle: Gain 2 Block' },
-  hero_bodyguard: { name: 'Vigil Plate', detail: 'First hit absorbed by Block each battle: Gain 1 Armor' },
-  hero_flora: { name: 'Tallow Grace', detail: 'Burn ticks, once a round: Restore 1 Sanity' },
-  hero_melanthe: { name: 'Quiet Thaw', detail: 'On Freeze: Least steady hero restores 1 Sanity' },
-  hero_ysabel: { name: 'Nightshade Briar', detail: 'Thorns strike: Deal 1 Poison' },
-  hero_sevra: { name: 'Vanguard Call', detail: 'On Stun: Call a 2 Physical follow-up' },
-  hero_ondine: { name: 'Tide’s Pull', detail: 'First Heal each battle: Hasten the target 1 step' },
-  hero_morrow: { name: 'Opal Prism', detail: 'On Detonate: Every hero gains 1 Block' }
+/** The two passives of each signature weapon. A hero brings one, so a finished weapon is a choice and not a pile of bonuses. */
+export const WEAPON_PASSIVES: Record<HeroId, readonly [WeaponPassive, WeaponPassive]> = {
+  hero_duelist: [{ name: 'Fencer’s Edge', detail: 'On Parry: Gain 1 Forge' }, { name: 'Covering Guard', detail: 'On Parry: Every hero gains 1 Block' }],
+  hero_crimson: [{ name: 'Blood Ward', detail: 'First Health cost each battle: Gain 2 Block' }, { name: 'Red Whetting', detail: 'First Health cost each battle: Gain 2 Forge' }],
+  hero_bodyguard: [{ name: 'Vigil Plate', detail: 'First hit absorbed by Block each battle: Gain 1 Armor' }, { name: 'Answering Plate', detail: 'First hit absorbed by Block each battle: Deal 2 Holy damage' }],
+  hero_flora: [{ name: 'Tallow Grace', detail: 'Burn ticks, once a round: Restore 1 Sanity' }, { name: 'Warding Flame', detail: 'Burn ticks, once a round: Gain 1 Block' }],
+  hero_melanthe: [{ name: 'Quiet Thaw', detail: 'On Freeze: Least steady hero restores 1 Sanity' }, { name: 'Rime Shelter', detail: 'On Freeze: Every hero gains 1 Block' }],
+  hero_ysabel: [{ name: 'Nightshade Briar', detail: 'Thorns strike: Deal 1 Poison' }, { name: 'Hushed Briar', detail: 'Thorns strike: Restore 1 Sanity' }],
+  hero_sevra: [{ name: 'Vanguard Call', detail: 'On Stun: Call a 2 Physical follow-up' }, { name: 'Tempered Blow', detail: 'On Stun: Gain 1 Forge' }],
+  hero_ondine: [{ name: 'Tide’s Pull', detail: 'First Heal each battle: Hasten the target 1 step' }, { name: 'Tide’s Shelter', detail: 'First Heal each battle: Target gains 2 Block' }],
+  hero_morrow: [{ name: 'Opal Prism', detail: 'On Detonate: Every hero gains 1 Block' }, { name: 'Clear Facet', detail: 'On Detonate: Least steady hero restores 1 Sanity' }]
 };
+export interface WeaponPassive { name: string; detail: string }
 
-export const weaponGrowth = (id: HeroId): Growth[] =>
-  WEAPON_STEPS[id].map((step, i, steps) => {
-    const base = `${i < EVERY_BATTLE_TIERS ? '' : 'Boss '}Battle Start: ${STEP_TEXT[step](steps.indexOf(step) < i ? 'more ' : '')}`;
-    if (i === 0) {
-      const passive = WEAPON_PASSIVES[id];
-      return { at: 1, name: passive.name, detail: `${base}\n${passive.detail}` };
-    }
-    return { at: i + 1, detail: base };
-  });
+/** What a weapon lets its hero choose: a passive from Tier 3 and a Battle Start from Tier 4. */
+export type WeaponSlot = 'passive' | 'start';
+const WEAPON_SLOTS: Record<WeaponSlot, { first: number; second: number }> = { passive: { first: 1, second: 3 }, start: { first: 2, second: 4 } };
+
+/** The slot a tier belongs to, and whether it is the second of the pair. */
+export function weaponSlotAt(tier: number): { slot: WeaponSlot; second: boolean } | null {
+  for (const slot of Object.keys(WEAPON_SLOTS) as WeaponSlot[]) {
+    if (WEAPON_SLOTS[slot].first === tier) return { slot, second: false };
+    if (WEAPON_SLOTS[slot].second === tier) return { slot, second: true };
+  }
+  return null;
+}
+
+export const weaponChoiceOpen = (save: SaveState, id: HeroId, slot: WeaponSlot) => weaponTier(save, id) >= WEAPON_SLOTS[slot].second;
+export const usesSecond = (save: SaveState, id: HeroId, slot: WeaponSlot) => weaponChoiceOpen(save, id, slot) && !!save.weaponSeconds[id]?.includes(slot);
+
+/** Chooses which of a pair the hero brings to their next run. */
+export function setWeaponChoice(save: SaveState, id: HeroId, slot: WeaponSlot, second: boolean): boolean {
+  if (!save.ownedHeroes.includes(id) || !weaponChoiceOpen(save, id, slot) || usesSecond(save, id, slot) === second) return false;
+  const others = (save.weaponSeconds[id] ?? []).filter((kept) => kept !== slot);
+  save.weaponSeconds[id] = second ? [...others, slot] : others;
+  return true;
+}
+
+export function weaponGrowth(id: HeroId): Growth[] {
+  const [passive, otherPassive] = WEAPON_PASSIVES[id];
+  const [start, otherStart] = WEAPON_STARTS[id].map((key) => `Battle Start: ${START_TEXT[key]}`);
+  return [
+    { at: 1, ...passive },
+    { at: 2, detail: start },
+    { at: 3, ...otherPassive },
+    { at: 4, detail: otherStart },
+    { at: 5, detail: 'Boss Battle Start: Both' }
+  ];
+}
 
 export type CharmId =
   | 'iron_talisman'
@@ -216,6 +240,8 @@ export interface SaveState {
   ownedHeroes: HeroId[];
   heroLevels: Partial<Record<HeroId, number>>;
   weaponTiers: Partial<Record<HeroId, number>>;
+  /** Where each hero brings the second of a weapon's pair instead of the first. */
+  weaponSeconds: Partial<Record<HeroId, WeaponSlot[]>>;
   heroRanks: Partial<Record<HeroId, number>>;
   /** Abilities each hero brings in their second form. */
   techniques: Partial<Record<HeroId, AbilityKind[]>>;
@@ -342,6 +368,7 @@ export function defaultSave(): SaveState {
     ownedHeroes: [...STARTER_ROSTER],
     heroLevels: {},
     weaponTiers: {},
+    weaponSeconds: {},
     heroRanks: {},
     techniques: {},
     ownedCharms: ['glass_bead'],
@@ -385,6 +412,12 @@ function readSteps(raw: unknown, min: number, max: number): Partial<Record<HeroI
   if (!raw || typeof raw !== 'object') return {};
   return Object.fromEntries(Object.entries(raw).filter(([id, step]) => isHero(id) && Number.isInteger(step))
     .map(([id, step]) => [id, Math.min(max, Math.max(min, step as number))]));
+}
+
+function readWeaponSeconds(raw: unknown): SaveState['weaponSeconds'] {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(Object.entries(raw).filter(([id, slots]) => isHero(id) && Array.isArray(slots))
+    .map(([id, slots]) => [id, (Object.keys(WEAPON_SLOTS) as WeaponSlot[]).filter((slot) => (slots as unknown[]).includes(slot))]));
 }
 
 /** Second forms a hero has opened, whatever the file claims. */
@@ -467,6 +500,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     teams: readTeams(parsed.teams, readRoad(parsed.road)?.party, readSanctum(parsed.sanctum)?.party, (id): id is HeroId => isHero(id) && ownedHeroes.includes(id)),
     heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
     weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
+    weaponSeconds: readWeaponSeconds(parsed.weaponSeconds),
     heroRanks: readSteps(parsed.heroRanks, 1, MAX_HERO_RANK),
     techniques: readTechniques(parsed.techniques),
     equippedCharms: Object.fromEntries(Object.entries(parsed.equippedCharms ?? {}).filter(([id, charm]) => isHero(id) && ownedCharms.includes(charm))),
@@ -616,11 +650,12 @@ export function heroBonuses(save: SaveState, id: HeroId) {
   const rank = heroRank(save, id);
   const charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   const charm = charmId ? charmById(charmId) : undefined;
-  const steps = WEAPON_STEPS[id].slice(0, weaponTier(save, id));
-  const count = (from: readonly StartKey[], key: StartKey) => from.filter((step) => step === key).length;
-  const everyBattle = steps.slice(0, EVERY_BATTLE_TIERS);
-  const boss = [...steps.slice(EVERY_BATTLE_TIERS), ...(rank >= MAX_HERO_RANK ? ['sanity' as const] : [])];
-  const weapon = (key: StartKey) => count(everyBattle, key);
+  const tier = weaponTier(save, id);
+  const pair = WEAPON_STARTS[id];
+  const second = usesSecond(save, id, 'start');
+  const brought = tier >= WEAPON_SLOTS.start.first ? pair[second ? 1 : 0] : null;
+  const boss: StartKey[] = [...(tier >= MAX_WEAPON_TIER ? [pair[second ? 0 : 1]] : []), ...(rank >= MAX_HERO_RANK ? ['sanity' as const] : [])];
+  const weapon = (key: StartKey) => (brought === key ? 1 : 0);
   return {
     block: weapon('block') + (charm?.block ?? 0),
     armor: weapon('armor') + (charm?.armor ?? 0),
@@ -629,7 +664,7 @@ export function heroBonuses(save: SaveState, id: HeroId) {
     heal: weapon('heal') + (charm?.heal ?? 0),
     sanity: weapon('sanity') + (charm?.sanity ?? 0),
     othersSanity: weapon('othersSanity'),
-    boss: Object.fromEntries([...new Set(boss)].map((key) => [key, count(boss, key)])) as BattleStartBonus['boss']
+    boss: Object.fromEntries([...new Set(boss)].map((key) => [key, boss.filter((step) => step === key).length])) as BattleStartBonus['boss']
   };
 }
 
@@ -665,6 +700,7 @@ export function applyHeroProgression(save: SaveState, hero: Combatant) {
   if (!save.ownedHeroes.includes(id)) return;
   hero.battleStartBonus = heroBonuses(save, id);
   hero.weaponTier = weaponTier(save, id);
+  hero.weaponSecond = usesSecond(save, id, 'passive') || undefined;
   hero.charmId = heroLevel(save, id) >= CHARM_LEVEL ? save.equippedCharms[id] : undefined;
   hero.gilded = isGilded(save, id) || undefined;
   for (const technique of TECHNIQUES[id]) {

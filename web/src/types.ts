@@ -155,8 +155,10 @@ export interface Combatant {
   battleStartBonus?: BattleStartBonus;
   /** Equipped charm id for conditional battle triggers. */
   charmId?: string;
-  /** Signature weapon tier (0..5) for Tier 1 kit-specific passives. */
+  /** Signature weapon tier (0..5). From Tier 1 its passive holds. */
   weaponTier?: number;
+  /** Brings the weapon's second passive instead of its first. */
+  weaponSecond?: boolean;
   /** Enemies only: public family trait that rewards specific tactical answers (never reveals intent). */
   familyTrait?: { id: string; name: string; description: string; weakness: DamageType };
   /** Shown with a gilded portrait. */

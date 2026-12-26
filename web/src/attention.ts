@@ -3,7 +3,7 @@
 // roster of fifty never lights up at once.
 import type { HeroId } from './content';
 import {
-  canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, heroLevel, heroRank, PULL_COST, type SaveState, techniqueOpen, weaponTier
+  canLevel, canRank, canUpgradeWeapon, CHARM_LEVEL, heroLevel, heroRank, PULL_COST, type SaveState, techniqueOpen, weaponChoiceOpen, weaponTier
 } from './progression';
 import { STEPS, reached } from './claims';
 import { TECHNIQUES } from './techniques';
@@ -27,7 +27,10 @@ function sectionNews(save: SaveState, id: HeroId): Record<HeroSection, string[]>
   const charmless = !save.equippedCharms[id] && heroLevel(save, id) >= CHARM_LEVEL;
   return {
     level: mine && canLevel(save, id) ? [`level:${id}:${heroLevel(save, id)}`] : [],
-    weapon: mine && canUpgradeWeapon(save, id) ? [`weapon:${id}:${weaponTier(save, id)}`] : [],
+    weapon: mine ? [
+      ...(canUpgradeWeapon(save, id) ? [`weapon:${id}:${weaponTier(save, id)}`] : []),
+      ...(['passive', 'start'] as const).filter((slot) => weaponChoiceOpen(save, id, slot)).map((slot) => `edge:${id}:${slot}`)
+    ] : [],
     rank: mine && canRank(save, id) ? [`rank:${id}:${heroRank(save, id)}`] : [],
     charm: mine && charmless ? save.ownedCharms.filter((c) => !Object.values(save.equippedCharms).includes(c)).map((c) => `charm:${c}`) : [],
     skills: mine ? TECHNIQUES[id].filter((t) => techniqueOpen(save, id, t)).map((t) => `form:${id}:${t.kind}`) : []

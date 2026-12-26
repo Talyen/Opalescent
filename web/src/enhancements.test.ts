@@ -158,12 +158,12 @@ describe('combat depth & timeline mechanics', () => {
     expect(engine.weaknessSpent(target)).toBe(false);
   });
 
-  it('gives every hero a Tier-1 signature weapon passive and 15 handcrafted charms', () => {
+  it('gives every signature weapon two passives and 15 handcrafted charms', () => {
     expect(CHARMS.length).toBe(15);
     for (const charm of CHARMS) expect(charmArt(charm)).toMatch(/^assets\/cards\/.+\.webp$/);
     for (const id of ROSTER) {
       expect(WEAPON_PASSIVES[id]).toBeDefined();
-      expect(weaponGrowth(id)[0].name).toBe(WEAPON_PASSIVES[id].name);
+      expect([weaponGrowth(id)[0].name, weaponGrowth(id)[2].name]).toEqual(WEAPON_PASSIVES[id].map(({ name }) => name));
       expect(makeHero(id, 0).synergyHook).toBeTruthy();
     }
     const save = defaultSave();

@@ -192,6 +192,8 @@ export function healthAfterOffer(h: Combatant, offer: Offering) {
   return h.currentHP;
 }
 
+/** Which of a signature weapon's two passives a hero brings. See `WEAPON_PASSIVES`. */
+const weaponPassive = (h: Combatant) => ((h.weaponTier ?? 0) < 1 ? null : h.weaponSecond ? 'second' : 'first');
 /** Sanity each hero restores per fallen hero under the Mourning Veil. */
 const VEIL_SANITY = 3;
 /** Burn the Cinder Lens adds when a hero strikes the enemy struck last. */
@@ -2470,9 +2472,10 @@ export class CombatEngine {
         const flora = this.heroes.find((h) => h.id === 'hero_flora' && h.currentHP > 0);
         if (flora) {
           this.chargeUltimate(flora, 1);
-          if ((flora.weaponTier ?? 0) >= 1 && !this.roundFlags.has('flora_wpn')) {
+          if (weaponPassive(flora) && !this.roundFlags.has('flora_wpn')) {
             this.roundFlags.add('flora_wpn');
-            this.restoreSanity(ctx, flora, 1);
+            if (weaponPassive(flora) === 'second') flora.shield += 1;
+            else this.restoreSanity(ctx, flora, 1);
           }
         }
       }
@@ -2674,11 +2677,14 @@ export class CombatEngine {
             const chargerId = type === 'freeze' ? 'hero_melanthe' : 'hero_sevra';
             const charger = this.heroes.find((h) => h.id === chargerId && h.currentHP > 0);
             if (charger) this.chargeUltimate(charger, 1);
-            if (type === 'freeze' && charger && (charger.weaponTier ?? 0) >= 1) {
+            if (type === 'freeze' && charger && weaponPassive(charger) === 'second') {
+              for (const h of this.heroes) if (h.currentHP > 0) h.shield += 1;
+            } else if (type === 'freeze' && charger && weaponPassive(charger)) {
               const weary = this.leastSteadyHero(ctx.heroes);
               if (weary) this.restoreSanity(ctx, weary, 1);
             }
-            if (type === 'stun' && charger && (charger.weaponTier ?? 0) >= 1) {
+            if (type === 'stun' && charger && weaponPassive(charger) === 'second') charger.status.forge += 1;
+            else if (type === 'stun' && charger && weaponPassive(charger)) {
               this.triggerAssist(ctx, charger, target, 2);
             }
             if (type === 'stun' && this.hasCurio('quickstep') && this.activeHero) {
@@ -2894,7 +2900,10 @@ export class CombatEngine {
               this.shiftTurn(hero.id, -1);
             }
             if (hero.charmId === 'cinder_bead') this.restoreSanity(ctx, hero, 1);
-            if (hero.id === 'hero_morrow' && (hero.weaponTier ?? 0) >= 1) {
+            if (hero.id === 'hero_morrow' && weaponPassive(hero) === 'second') {
+              const weary = this.leastSteadyHero(ctx.heroes);
+              if (weary) this.restoreSanity(ctx, weary, 1);
+            } else if (hero.id === 'hero_morrow' && weaponPassive(hero)) {
               for (const ally of living()) ally.shield += 1;
             }
             if (hero.id !== 'hero_morrow') {
@@ -2929,9 +2938,10 @@ export class CombatEngine {
               if (urgent) triggeredOndine = true;
               if (ctx.heroes === this.heroes) {
                 if (hero.charmId === 'vesper_seal') this.shiftTurn(ally.id, -1);
-                if (hero.id === 'hero_ondine' && (hero.weaponTier ?? 0) >= 1 && !this.weaponUsed.has('ondine_wpn')) {
+                if (hero.id === 'hero_ondine' && weaponPassive(hero) && !this.weaponUsed.has('ondine_wpn')) {
                   this.weaponUsed.add('ondine_wpn');
-                  this.shiftTurn(ally.id, -1);
+                  if (weaponPassive(hero) === 'second') ally.shield += 2;
+                  else this.shiftTurn(ally.id, -1);
                 }
               }
               if (ally.id !== hero.id) {
@@ -3013,9 +3023,10 @@ export class CombatEngine {
             ctx.floats.push({ targetId: hero.id, text: `-${cost}`, colorHex: pixi('floatHurt'), isLarge: false });
             if (ctx.heroes === this.heroes && hero.id === 'hero_crimson') {
               this.chargeUltimate(hero, 1);
-              if ((hero.weaponTier ?? 0) >= 1 && !this.weaponUsed.has('crimson_wpn')) {
+              if (weaponPassive(hero) && !this.weaponUsed.has('crimson_wpn')) {
                 this.weaponUsed.add('crimson_wpn');
-                hero.shield += 2;
+                if (weaponPassive(hero) === 'second') hero.status.forge += 2;
+                else hero.shield += 2;
               }
             }
           }
@@ -3118,9 +3129,10 @@ export class CombatEngine {
         if (blockBefore > 0 && hpDealt === 0 && h.currentHP > 0) {
           if (this.hasResonance('unbroken_vigil')) this.restoreSanity(ctx, h, 1);
           if (this.sanctumRule === 'block_counter') blockCounterDamage += 2;
-          if (h.id === 'hero_bodyguard' && (h.weaponTier ?? 0) >= 1 && !this.weaponUsed.has('rook_wpn')) {
+          if (h.id === 'hero_bodyguard' && weaponPassive(h) && !this.weaponUsed.has('rook_wpn')) {
             this.weaponUsed.add('rook_wpn');
-            h.status.armor += 1;
+            if (weaponPassive(h) === 'second') blockCounterDamage += 2;
+            else h.status.armor += 1;
           }
           if (!this.roundFlags.has('rook_syn')) {
             const rook = ctx.heroes.find((ally) => ally.id === 'hero_bodyguard' && ally.id !== h.id && ally.currentHP > 0);
@@ -3179,7 +3191,9 @@ export class CombatEngine {
       // The parried blow returns as Bleed damage of the same size.
       parry.riposte = false;
       this.chargeUltimate(parry, 1);
-      if (parry.id === 'hero_duelist' && (parry.weaponTier ?? 0) >= 1) parry.status.forge += 1;
+      if (parry.id === 'hero_duelist' && weaponPassive(parry) === 'second') {
+        for (const h of this.heroes) if (h.currentHP > 0) h.shield += 1;
+      } else if (parry.id === 'hero_duelist' && weaponPassive(parry)) parry.status.forge += 1;
       if (this.hasCurio('quickstep')) this.shiftTurn(parry.id, -1);
       const counter = this.liveResolution();
       counter.by = parry.id;
@@ -3219,7 +3233,8 @@ export class CombatEngine {
         if (briarPact || h.charmId === 'thorn_brooch') h.shield += 1;
         if (this.hasCurio('iron_rose')) h.status.forge += 1;
         if (h.charmId === 'briar_ring' || this.sanctumRule === 'thorns_mend') this.heal(reaction, h, 1);
-        if (h.id === 'hero_ysabel' && (h.weaponTier ?? 0) >= 1 && enemy.currentHP > 0) {
+        if (h.id === 'hero_ysabel' && weaponPassive(h) === 'second') this.restoreSanity(reaction, h, 1);
+        else if (h.id === 'hero_ysabel' && weaponPassive(h) && enemy.currentHP > 0) {
           this.hit(reaction, enemy, 1, 'poison');
         }
         // The Crown hastens an Ultimate, but a Despairing hero's never charges.

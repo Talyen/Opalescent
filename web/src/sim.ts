@@ -72,7 +72,10 @@ function upgradedSave(upgrades: Upgrades): SaveState {
     save.heroRanks[id] = MAX_HERO_RANK;
     // One of each charm exists, so the last heroes go without.
     if (CHARMS[i]) save.equippedCharms[id] = CHARMS[i].id;
-    if (upgrades === 'forms') save.techniques[id] = ['basic', 'skill'];
+    if (upgrades === 'forms') {
+      save.techniques[id] = ['basic', 'skill'];
+      save.weaponSeconds[id] = ['passive', 'start'];
+    }
   }
   // Whoever has bought everything has opened every curio and event too.
   save.achievements = ACHIEVEMENTS.map((a) => a.id);
