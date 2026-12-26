@@ -185,6 +185,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     const carried: { name: string; description: string; art: string; family?: Resonance }[] = [
       ...(sanctumStage ? [{ name: sanctumStage.name, description: sanctumStage.rule, art: sanctumStage.art }] : []),
       ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
+      ...engine.weights.map((id) => ({ ...BURDENS[id], description: BURDENS[id].shared })),
       ...(bearer?.burden ? [{ ...BURDENS[bearer.burden], description: `${bearer.name} carries it\n${BURDENS[bearer.burden].weight}` }] : []),
       ...engine.activeResonances.map((r) => ({ name: `Resonance: ${r.name}`, description: r.description, art: curioArt(r.curios.find((id) => engine.hasCurio(id)) ?? r.curios[0]) })),
       ...engine.curios.map((c) => ({ name: c.name, description: c.description, art: curioArt(c.id), family: familyOf(c.id) }))

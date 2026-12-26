@@ -1,6 +1,6 @@
 import { EVENT_CURIOS, REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTS, actStopCount, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
+import { ACTS, actStopCount, canPay, CombatEngine, BOSS_ARRIVAL_MS, ELITES_PER_ACT, FINAL_ACT, FONT_COST, FONT_SANITY, getEffectiveSanityTier, outgoingDamage, payerOf, RECRUIT_HEAL, SKIRMISH_HEALTH } from './engine';
 import type { AbilityKind, Combatant, EnemyTargeting, StopKind } from './types';
 import { type HeroId, makeEncounter, makeHero, ROSTER } from './content';
 import { runRng } from './rng';
@@ -243,7 +243,10 @@ describe('run flow', () => {
     expect(engine.screen).toBe('reward');
     expect(engine.stopNumber).toBe(1);
     expect(engine.stats.battlesWon).toBe(1);
-    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'tonic', 'form']);
+    // One recovery that would help, then forms for two different heroes.
+    expect(engine.rewardOffers).toHaveLength(3);
+    expect(engine.rewardOffers.slice(1)).toEqual(['form', 'form2']);
+    expect(engine.offeredForm('form')!.hero.id).not.toBe(engine.offeredForm('form2')!.hero.id);
     engine.continueFromReward();
     expect(engine.screen).toBe('route');
     takeRoad(engine);
@@ -1085,6 +1088,12 @@ describe('the run', () => {
     expect(leader.currentHP).toBe(2 + RECRUIT_HEAL);
     engine.continueFromHero();
     expect(engine.heroes.map((h) => [h.id, h.slotIndex])).toEqual([[recruit, 0], ['hero_duelist', 1]]);
+    // The first curio comes before the first road, so a run's build starts at once.
+    expect(engine.screen).toBe('curio');
+    expect(engine.rewardOffers).toHaveLength(3);
+    engine.chooseReward(engine.rewardOffers[0]);
+    engine.continueFromReward();
+    expect(engine.curios).toHaveLength(1);
     expect(engine.screen).toBe('route');
     const before = engine.heroes.map((h) => h.sanity);
     engine.chooseRoute('elite');
@@ -1123,7 +1132,7 @@ describe('the run', () => {
     engine.path.push({ kind: 'elite', act: 1 });
     for (let i = 0; i < 30; i++) expect(internals(engine).drawRoute()).not.toContain('elite');
     engine.act = 2;
-    expect(ELITES_PER_ACT).toEqual([1, 2, 2]);
+    expect(ELITES_PER_ACT).toEqual([1, 2, 1]);
     const leads: string[] = [];
     for (let i = 0; i < 12; i++) {
       goTo(engine, 'battle', 2);
@@ -1456,9 +1465,25 @@ describe('spoils and curios', () => {
     expect([hero.shield, enemy.shield]).toEqual([4, 2]);
   });
 
+  it('offers the recovery the party needs most', () => {
+    const offered = (change: (engine: CombatEngine) => void) => {
+      const engine = setup();
+      for (const h of engine.heroes) { h.currentHP = h.maxHP; h.sanity = 10; }
+      change(engine);
+      openReward(engine);
+      return engine.rewardOffers;
+    };
+    expect(offered((e) => { e.heroes[0].currentHP = 2; })[0]).toBe('dressing');
+    expect(offered((e) => { e.heroes[0].sanity = 2; })[0]).toBe('salts');
+    expect(offered((e) => { e.heroes[2].currentHP = 0; })[0]).toBe('dressing');
+    // A party that lacks nothing is offered only forms.
+    expect(offered(() => {})).toEqual(['form', 'form2']);
+  });
+
   it('restores only 3 Health with Field Dressing on a living hero', () => {
     const engine = atReward();
     engine.heroes[0].currentHP = 1;
+    engine.rewardOffers = ['dressing'];
     engine.chooseReward('dressing');
     expect(engine.heroes[0].currentHP).toBe(4);
   });
@@ -1667,10 +1692,46 @@ describe('curios from spoils', () => {
     shaken.sanity = 2;
     fallen.currentHP = 0;
     fallen.sanity = 1;
+    engine.rewardOffers = ['tonic'];
     engine.chooseReward('tonic');
     expect(hurt).toMatchObject({ currentHP: hurt.maxHP - 1, sanity: 10 });
     expect(shaken).toMatchObject({ currentHP: shaken.maxHP, sanity: 4 });
     expect(fallen).toMatchObject({ currentHP: 0, sanity: 1 });
+  });
+});
+
+describe('what each hero did', () => {
+  it('counts the Health a hit removed and who removed it', async () => {
+    const engine = setup();
+    const wolf = unit(engine, 'enemy_wolf');
+    const before = wolf.currentHP;
+    const caster = engine.activeHero!.id;
+    await castThen(engine, 'hero_crimson');
+    const dealt = Object.values(engine.stats.deeds ?? {}).reduce((sum, d) => sum + (d?.damage ?? 0), 0);
+    expect(engine.stats.deeds?.[caster as HeroId]?.damage).toBeGreaterThan(0);
+    expect(dealt).toBeGreaterThanOrEqual(before - wolf.currentHP);
+  });
+});
+
+describe('the second way through an event', () => {
+  it('asks one hero for the whole price', () => {
+    const engine = setup();
+    engine.startTest({ stop: 'event', act: 1, party: ['hero_duelist', 'hero_crimson', 'hero_bodyguard'], event: 'font' });
+    for (const h of engine.heroes) h.sanity = 3;
+    const before = engine.heroes.map((h) => h.currentHP);
+    const payer = payerOf(engine.heroes, 'bleed')!;
+    engine.chooseEvent('bleed');
+    engine.heroes.forEach((h, i) => { expect(h.currentHP).toBe(before[i] - (h === payer ? 4 : 0)); });
+    expect(engine.heroes.every((h) => h.sanity > 3)).toBe(true);
+  });
+
+  it('stays shut when nobody could pay and live', () => {
+    const engine = setup();
+    engine.startTest({ stop: 'event', act: 1, party: ['hero_duelist', 'hero_crimson', 'hero_bodyguard'], event: 'font' });
+    for (const h of engine.heroes) h.currentHP = 4;
+    expect(canPay(engine.heroes, 'bleed')).toBe(false);
+    engine.chooseEvent('bleed');
+    expect(engine.choiceResult).toBeNull();
   });
 });
 

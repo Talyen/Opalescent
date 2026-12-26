@@ -60,3 +60,23 @@ test('the lantern keeps its bearer from resting at Camp and opens the way to the
   await waitForPlayerTurn(page);
   await page.waitForFunction(() => window.__OPALESCENT_STAGE__.settledBackdrop?.includes('hollow_choir'));
 });
+
+test('once both roads are open, a run may leave the gate carrying both burdens', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('opalescent_save_v1', JSON.stringify({ ending: true, runsCompleted: 3, clearedActs: [1, 2, 3], deepsOpen: ['drowned_kings', 'hollow_choir'], best: { hero_duelist: { weights: ['sword'], deeps: [] } } }));
+  });
+  await open(page);
+  await page.locator('#t-go').click();
+  await page.locator('#s-confirm').click();
+  await page.locator('.offer[data-id="hero_duelist"]').click();
+  await expect(page.locator('.leader-best')).toContainText('Best win');
+  await page.locator('#s-confirm').click();
+  await page.locator('#s-go').click();
+  await expect(page.locator('.shrine-cap h2')).toHaveText('At the Gate');
+  await expect(page.locator('.offer')).toHaveCount(4);
+  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'refuse');
+  await page.locator('.offer[data-id="both"]').click();
+  await page.locator('#s-confirm').click();
+  await waitForPlayerTurn(page);
+  expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.weights)).toEqual(['sword', 'lantern']);
+});

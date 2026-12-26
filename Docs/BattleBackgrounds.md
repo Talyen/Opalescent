@@ -17,7 +17,7 @@ The current pool uses the original 2720 × 1530 downloads in `RawAssets/` and ma
 | Glass Kilns I | bg_glass_kilns | `?battle=1&seed=29` |
 | Drowned Kings II | bg_drowned_kings | `?battle=1&seed=2` |
 
-The Whispering Stacks (`bg_whispering_stacks`) belongs to one [Ember Road](CoreLoop.md#ember-roads) and stays out of that pool. [compose_stacks.py](../Scripts/compose_stacks.py) builds it from the Archive’s shelves and the Glass Kilns flagstones, because the Archive has furniture where fighters stand.
+The Whispering Stacks (`bg_whispering_stacks`) belongs to one [Resource Stage](CoreLoop.md#resource-stages) and stays out of that pool. [compose_stacks.py](../Scripts/compose_stacks.py) builds it from the Archive’s shelves and the Glass Kilns flagstones, because the Archive has furniture where fighters stand.
 
 ## Frame the fight
 

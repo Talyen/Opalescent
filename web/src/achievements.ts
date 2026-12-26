@@ -59,6 +59,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     met: (s) => s.deepsOpen.includes('hollow_choir'), opens: { deep: 'hollow_choir' } },
   { id: 'hollow_choir', name: 'The Last Note', how: `Win a run through ${DEEPS.hollow_choir.name}`, art: DEEPS.hollow_choir.art, run: true,
     met: (s) => s.deepsCleared.includes('hollow_choir') },
+  { id: 'both_burdens', name: 'Everything They Left', how: 'Win a run carrying both burdens from the gate', art: card('event_crossing'), run: true,
+    met: (_, finish) => won(finish) && finish!.engine.weights.length === Object.keys(BURDENS).length },
   { id: 'leaders', name: 'Three Banners', how: 'Win a run with 3 different leaders', art: card('event_roll'), run: true,
     met: (s) => new Set(s.runs.filter((r) => r.outcome === 'victory' && !r.daily).map((r) => r.party[0])).size >= 3 },
   { id: 'standing', name: 'None Left Behind', how: 'Win a run with every hero standing', art: card('resolve_stalwart'), run: true,

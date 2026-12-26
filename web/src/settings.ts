@@ -11,6 +11,7 @@ export const KEY_ACTIONS = [
   { id: 'previous', name: 'Previous Target', key: 'a' },
   { id: 'next', name: 'Next Target', key: 'd' },
   { id: 'profile', name: 'Inspect Hero', key: 'p' },
+  { id: 'survey', name: 'Survey Battle (Hold)', key: 'f' },
   { id: 'auto', name: 'Auto Battle', key: 'q' },
   { id: 'speed', name: 'Battle Speed', key: 'e' },
   { id: 'mute', name: 'Mute', key: 'm' }

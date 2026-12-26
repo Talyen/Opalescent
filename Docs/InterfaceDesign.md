@@ -34,9 +34,9 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **A dot leads, then leaves.** One small opal diamond means “there is something here for you now”. It leads from the main menu to the page, the hero and the tab, and fades once the player has looked. A dot over a reward stays until the reward is claimed. Dots follow only the last party led out and any hero who has just joined, so a roster of fifty never lights up at once, and nothing points anywhere until the first battle is won. The rules live in `attention.ts`. Never add a dot for something the player cannot act on.
 
-**Rewards are taken, not announced.** What a run finishes waits on Goals as a Claim button. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done. Each goal leads with a picture of what it asks for, such as the boss, the hero or the charm (`goalArt` in `goals.ts`).
+**Rewards are taken, not announced.** What a run finishes waits on Missions as a Claim button. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done. Each goal leads with a picture of what it asks for, such as the boss, the hero or the charm (`goalArt` in `goals.ts`).
 
-**Teach by leading, never by taking over.** First Steps on Goals pays a new player for each part of the game in turn, and each reward pays for the next step. No screen is ever covered to explain another. In the first battle a dot on the ability shows what to press, with words only for a screen reader.
+**Teach by leading, never by taking over.** First Steps on Missions pays a new player for each part of the game in turn, and each reward pays for the next step. No screen is ever covered to explain another. In the first battle a dot on the ability shows what to press, with words only for a screen reader.
 
 **Design every list for fifty heroes.** Up to five leaders stand in a column of faces. Past that the faces fill a grid beside the one chosen. The Heroes rail scrolls and offers All once it overflows, and a grid of more than twelve can be narrowed by keyword. Lists run recent leaders first, then highest level. Use `heroPicker.ts` for any new list of heroes and try it with `/?qa&screen=leader&heroes=50`.
 
@@ -92,14 +92,14 @@ Apply these principles to every screen. The [combat and Pick 3 guide](CombatDesi
 
 Menus follow what players know from other games. Save invention for the battle.
 
-- **Every page is somewhere.** Heroes is an armory loft, Goals a bounty hall, Collections an archive, and a run is led out of the dawn gate. Give a new page its own painting (`PLACES` in `discoveries.ts`) and keep the middle of it quiet enough to read on. Never reuse one room for two purposes.
+- **Every page is somewhere.** Heroes is an armory loft, Missions a bounty hall, Collections an archive, and a run is led out of the dawn gate. Give a new page its own painting (`PLACES` in `discoveries.ts`) and keep the middle of it quiet enough to read on. Never reuse one room for two purposes.
 - **Profile has no box either.** The battle dims and the full figure steps forward with the words beside them.
 - **The paintings carry the player between screens** (`transitions.ts`). Never cut to black or wipe. The words leave first, the picture moves, and the next words arrive once the place is in view:
 
   | Passage | When | What moves |
   | --- | --- | --- |
   | Forward | Into a page, a road, a battle or a fork | The old painting is walked into and opens like spreading ink from the road or card chosen |
-  | Back | To the title, and between Heroes, Summon and Goals | The old page slips past and the view settles |
+  | Back | To the title, and between Heroes, Summon and Missions | The old page slips past and the view settles |
   | Same | The next screen stands on the ground already shown, as Spoils do after a battle | Only people and words change |
   | End | Victory, Defeat and Retreat | The color drains from the last scene before the painting comes |
 
@@ -130,10 +130,10 @@ Menus follow what players know from other games. Save invention for the battle.
 - **There is no manual.** A rule is taught where it first matters: a lesson in battle (`lessons.ts`), a tooltip, Profile, Missions or the sheet it belongs to. If one needs explaining, fix it there. **Keywords** is the one reference, since a word on a card can be met far from anything that explains it. It opens from Pause and from World in Collections. List only keywords a player can meet today, and add a new one to `GLOSSARY` in `ui/guide.ts` when its mechanic ships. It explains rules, never what an enemy will do.
 - **A hero is chosen by what they do.** First Recruit and Swap Hero give each face its level and one line on its kit. The full grid on Heroes needs only faces, since the page beside it tells the rest.
 - **Claim All stands under the lists it takes from,** never inside one of them. A Missions list is only as tall as its rows, and each weekly chest shows the face of the boss who holds it.
-- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen. Losing the controller in battle pauses it. Vibration can be turned off under Controls.
+- **Every action works on a keyboard and a controller.** A controller presses the same keys, so new screens need focusable controls in a sensible order and nothing else. The one thing held rather than pressed is the battle survey. Whatever it holds is always outlined. When an update adds a key, it moves aside for any key the player has already chosen. Losing the controller in battle pauses it. Vibration can be turned off under Controls.
 - **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
-- **Ember Roads is one page:** where to go, the party, the tier and the number of rewards, with what it pays and costs beside Start Battle. Pressing a hero changes them.
-- **Weekly Trials shows who waits:** each enemy’s face and weakness, above the stage’s rule and what it pays. The featured hero on Summon has one line on what they do.
-- **A result shows who fought,** the Tomes they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
+- **Resource Stages is one page:** where to go, the party, the tier and the number of rewards, with what it pays and costs beside Start Battle. Pressing a hero changes them. Three teams stand above the party, on Weekly Trials too, and keep every change by themselves.
+- **Weekly Trials shows who waits:** each enemy’s face and weakness, above the stage’s rule, what it pays and the rounds each medal still to win asks for. The featured hero on Summon has one line on what they do.
+- **A result shows who fought,** the damage, healing and Block each hero gave, the Tomes they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero.
 
 Leave out a currency bar that lists everything on every page, red notification badges, login pop-ups and locked modes marked “coming soon”.

@@ -8,6 +8,7 @@ import { type HeroId, makeHero, painting, small } from '../../content';
 import { curioArt, currentCurio } from '../../rewards';
 import type { CombatEngine } from '../../engine';
 import { DAILY_NAME } from '../../daily';
+import { BURDENS } from '../../deeps';
 import { PLACES } from '../../discoveries';
 import { iconSvg } from '../../icons';
 import { heroMeasurements } from '../../heroScale';
@@ -51,7 +52,7 @@ function runHistory(runs: readonly RunRecord[], sections: string, report: boolea
   const full = wins.filter((r) => !r.daily);
   const best = full.length ? `, fastest in ${count(Math.min(...full.map((r) => r.minutes)), 'minute')}` : '';
   const rows = runs.map((r) => `<li class="${r.outcome}">
-    <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? DAILY_NAME : actName(r.act)}</small></div>
+    <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? DAILY_NAME : actName(r.act)}${r.weights ? `, with ${r.weights.map((id) => BURDENS[id].short).join(' and ')}` : ''}</small></div>
     <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`; }).join('')}</div>
     <div class="run-curios">${r.curios.map((id) => `<img src="${small(curioArt(id))}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>

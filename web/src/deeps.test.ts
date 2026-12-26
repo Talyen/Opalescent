@@ -216,3 +216,54 @@ describe('the Drowned Kings', () => {
     expect(later.map((c) => c.id)).not.toContain('feat:drowned_kings');
   });
 });
+
+describe('burdens from the gate', () => {
+  const open: Ways = { burden: true, deeps: ['drowned_kings', 'hollow_choir'] };
+  const setOut = (ways: Ways) => {
+    const engine = new CombatEngine({ ...runRng(3), delay: never });
+    engine.openWays = () => ways;
+    engine.startNewRun();
+    engine.chooseHero('hero_duelist');
+    engine.continueFromHero();
+    return engine;
+  };
+
+  it('are offered only once both deeper roads are open', () => {
+    expect(setOut({ burden: true, deeps: ['drowned_kings'] }).screen).toBe('battle');
+    const engine = setOut(open);
+    expect(engine.atGate).toBe(true);
+    engine.chooseBurden('refuse');
+    expect(engine.screen).toBe('battle');
+    expect(engine.weights).toEqual([]);
+  });
+
+  it('weigh on the whole party, survive a reload and end with the run', () => {
+    const plain = ultimate(setOut({ burden: true, deeps: [] })).cooldownTurns!;
+    const engine = setOut(open);
+    engine.chooseBurden('both');
+    expect(engine.weights).toEqual(['sword', 'lantern']);
+    expect(ultimate(engine).cooldownTurns).toBe(plain + SWORD_TURNS);
+    expect(sanityAfterOffer({ ...engine.heroes[0], sanity: 2 }, 'brazier')).toBe(2);
+    const later = new CombatEngine({ ...runRng(9), delay: never });
+    later.resumeRun(reload(engine));
+    expect(later.weights).toEqual(['sword', 'lantern']);
+    expect(ultimate(later).cooldownTurns).toBe(plain + SWORD_TURNS);
+    engine.startNewRun();
+    expect(engine.weights).toEqual([]);
+  });
+
+  it('keeps each leader’s hardest win', () => {
+    const save = defaultSave();
+    const win = (weights: CombatEngine['weights']) => {
+      const engine = at({ stop: 'victory', act: 3 }, open);
+      engine.weights = weights;
+      bankRunRewards(save, engine, () => 0);
+    };
+    win(['sword']);
+    expect(save.best.hero_duelist?.weights).toEqual(['sword']);
+    win([]);
+    expect(save.best.hero_duelist?.weights).toEqual(['sword']);
+    win(['sword', 'lantern']);
+    expect(save.best.hero_duelist?.weights).toEqual(['sword', 'lantern']);
+  });
+});

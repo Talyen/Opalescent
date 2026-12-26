@@ -505,6 +505,10 @@ button:focus-visible {
   transform: rotate(22deg) scale(0.94);
 }
 
+.survey-btn { touch-action: none; }
+.survey-btn:is(:hover, :active) { transform: none; }
+.survey-btn.on { color: var(--opal); }
+
 /* Auto Battle is a word beside the gear. On, it is opal like anything else chosen. */
 .auto-btn { min-width: 56px; min-height: 48px; padding: 0 8px; font: 500 var(--fs-md) var(--serif); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 10px var(--ink-deep), 0 0 18px var(--ink-deep); background: linear-gradient(var(--opal), var(--opal)) 50% calc(100% - 9px) / 0 2px no-repeat; transition: color .18s, background-size .24s var(--ease); }
 .auto-btn:hover { color: var(--text-bright); }
@@ -1085,6 +1089,8 @@ button:focus-visible {
   margin: -4px;
   transition: transform .15s var(--ease), filter .15s;
 }
+
+.status-icon .count { align-self: flex-end; margin-left: 1px; font: 600 18px/1 var(--serif); color: var(--text-bright); text-shadow: 0 1px 2px var(--ink-deep), 0 0 5px var(--ink-deep), 0 0 5px var(--ink-deep); }
 
 .status-icon.status-in {
   animation: status-pop .24s var(--spring) both;
@@ -3379,12 +3385,16 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .result-curios img { display: block; width: 64px; height: 84px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
 .result-path > .result-fell { font-size: var(--fs-lg); color: var(--text-bright); }
 .result-fell + span { margin-top: 4px; }
-.result-hero { position: relative; width: 84px; }
-.result-hero img { display: block; width: 84px; height: 84px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-md); box-shadow: var(--contour); }
+.result-hero { position: relative; display: flex; align-items: center; gap: 12px; text-align: left; }
+.result-hero .xp { position: absolute; left: 0; bottom: -12px; width: 84px; margin: 0; }
+.result-hero .hub-dot { left: 76px; right: auto; }
+.result-hero .deeds { min-width: 96px; font: 400 18px/1.25 var(--serif); color: var(--text); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
+.result-hero .deeds b { font-weight: 600; color: var(--text-bright); }
+.result-hero img { display: block; flex: none; width: 84px; height: 84px; object-fit: cover; object-position: 50% 14%; border-radius: var(--cut-md); box-shadow: var(--contour); }
 .result-hero.gilded img { box-shadow: none; border: 2px solid var(--gold); box-sizing: border-box; }
 .result-hero:hover img { filter: brightness(1.12); }
 .result-hero.fallen img { filter: grayscale(1) brightness(.6); }
-.result-hero span { position: absolute; right: 0; bottom: 12px; padding: 0 7px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; color: var(--gold-pale); background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }
+.result-hero span { position: absolute; right: auto; left: 0; bottom: 12px; padding: 0 7px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; color: var(--gold-pale); background: color-mix(in srgb, var(--ink-deep) 82%, transparent); }
 @property --done { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 .xp { display: block; height: 6px; margin-top: 6px; border-radius: var(--cut-bar); background: linear-gradient(90deg, var(--sapphire) var(--done), var(--ink-deep) var(--done)); box-shadow: var(--contour); transition: --done .9s var(--ease); }
 

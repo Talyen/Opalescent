@@ -5,14 +5,15 @@ import { type HeroId, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { embersAt } from '../../embers';
 import {
-  EMBER_ROADS, MAX_TIMES, ROAD_IDS, roadAfforded, roadCost, roadFor, type RoadId, type RoadItem, roadPay, type RoadPlan, roadPlan, TIER_PAY, tierOpen
+  EMBER_ROADS, MAX_TIMES, ROAD_IDS, roadAfforded, roadCost, roadFor, roadParty, type RoadId, type RoadItem, roadPay, type RoadPlan, roadPlan, TIER_PAY, tierOpen
 } from '../../emberRoads';
 import { iconSvg } from '../../icons';
 import { NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
 import { embersIcon, embersPurse, openEmbers } from '../embers';
 import { heroFigure } from '../heroFigure';
-import { crowded, inOrder, openRoster } from '../heroPicker';
+import { crowded, inOrder, openRoster, teamChips } from '../heroPicker';
+import { keepTeam, teamFor } from '../../teams';
 import { amount, RESOURCES, resourceIcon } from '../resources';
 
 
@@ -38,11 +39,11 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
           return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
             ${resourceIcon(item, 30)}<span>${place}<small>${amount(save[item])} ${RESOURCES[item].name} held</small></span></button>`;
         }).join('')}</nav>
-        <div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
+        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'roads')}</div><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small><span class="roads-swap">Swap</span></button>`;
-        }).join('')}</div>
+        }).join('')}</div></div>
         <section class="roads-plan">
           <div class="roads-group">
             <span class="roads-label">Difficulty</span>
@@ -76,6 +77,11 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     press('[data-road]', ({ dataset }) => { sound.playTab(); change({ id: dataset.road as RoadId }, `[data-road="${dataset.road}"]`); });
     press('[data-tier]', ({ dataset }) => { sound.playToggle(); change({ tier: Number(dataset.tier) }, `[data-tier="${dataset.tier}"]`); });
     press('[data-times]', ({ dataset }) => { sound.playToggle(); change({ times: Number(dataset.times) }, `[data-times="${dataset.times}"]`); });
+    press('[data-team]', ({ dataset }) => {
+      sound.playTab();
+      save.teams.roads = Number(dataset.team);
+      change({ party: roadParty(save, teamFor(save, 'roads', [])) }, `[data-team="${dataset.team}"]`);
+    });
     press('[data-seat]', ({ dataset }) => {
       const seat = Number(dataset.seat);
       sound.playModal();
@@ -93,7 +99,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     });
   }
 
-  const keep = () => { save.road = { ...plan, party: [...plan.party] }; persist(); };
+  const keep = () => { save.road = { ...plan, party: [...plan.party] }; keepTeam(save, 'roads', plan.party); persist(); };
 
   function change(next: Partial<RoadPlan>, focus: string) {
     plan = { ...plan, ...next };
@@ -120,6 +126,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
   return {
     enter() {
       plan = roadPlan(save);
+      plan.party = teamFor(save, 'roads', plan.party);
       // Opens on as many rewards as the Embers still cover.
       while (plan.times > 1 && !roadAfforded(save, plan)) plan.times--;
       render();

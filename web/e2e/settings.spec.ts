@@ -167,7 +167,7 @@ test.describe('touch', () => {
 
   test('Settings and the pause menu fit a phone', async ({ page }) => {
     await open(page, '?battle=1');
-    await page.locator('.ubtn').tap();
+    await page.getByRole('button', { name: 'Pause' }).tap();
     for (const id of ['resume', 'settings', 'words', 'title', 'abandon']) {
       await expect(page.locator(`#m-${id}`)).toBeInViewport({ ratio: 0.999 });
     }

@@ -45,9 +45,9 @@ test('an event’s choices hold still while its description changes', async ({ p
   expect((await leave.boundingBox())!.y).toBeCloseTo(before, 0);
 });
 
-test('an event offers its risk beside leaving it be', async ({ page }) => {
+test('an event offers two ways to pay beside leaving it be', async ({ page }) => {
   await open(page, '?event=1');
-  await expect(page.locator('.shrine .offer')).toHaveCount(2);
+  await expect(page.locator('.shrine .offer')).toHaveCount(3);
   await page.locator('.offer[data-id="leave"]').click();
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Passed By');
@@ -143,18 +143,21 @@ test('hover selects one item and moves its tooltip without committing', async ({
   await open(page, '?spoils=1');
   const scene = page.locator('.shrine .key');
   const initial = await scene.getAttribute('src');
-  const tonic = page.locator('.offer[data-id="tonic"]');
-  await tonic.hover();
-  await expect(tonic).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('tooltip')).toContainText('2 Health and 2 Sanity');
+  // The party has lost only Sanity, so Smelling Salts is the recovery offered.
+  const salts = page.locator('.offer[data-id="salts"]');
+  await page.locator('.offer[data-id="form"]').hover();
+  await expect(salts).toHaveAttribute('aria-pressed', 'false');
+  await salts.hover();
+  await expect(salts).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('tooltip')).toContainText('4 Sanity');
   await expect(page.locator('#s-confirm')).toHaveText('Loot');
   await page.mouse.move(5, 5);
-  await expect(tonic).toHaveAttribute('aria-pressed', 'true');
+  await expect(salts).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
   await expect(scene).toHaveAttribute('src', initial!);
   expect((await state(page)).sanity).toEqual([10, 10, 10]);
   await expect(page.locator('.offer-face')).toHaveCount(1);
-  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'tonic');
+  await expect(page.locator('.offer-result')).toHaveAttribute('data-id', 'salts');
   await expect(page.locator('.detail')).toContainText('regained 1 Sanity');
 });
 
@@ -211,7 +214,14 @@ test('party inspection shows only current values and preserves the selection', a
 });
 
 test('Field Dressing discloses a full party and reports only actual gains', async ({ page }) => {
-  await open(page, '?spoils=1');
+  await open(page, '?battle=1');
+  await page.evaluate(() => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    // A recovery nobody needs is no longer drawn, so the page is handed one.
+    engine.jumpTo('spoils');
+    engine.rewardOffers = ['dressing', ...engine.rewardOffers.filter((id) => id !== 'dressing')];
+    (engine as unknown as { emit(): void }).emit();
+  });
   await page.locator('[data-id="dressing"]').hover();
   await expect(page.locator('.detail .offer-name')).toHaveText('Field Dressing');
   await expect(page.locator('.offer .offer-name')).toHaveCount(0);
@@ -234,15 +244,15 @@ test('Field Dressing discloses a full party and reports only actual gains', asyn
   await expect(page.locator('.detail')).not.toContainText('Rook');
 });
 
-test('a fully recovered party can still learn a second form when recovery spoils cannot help', async ({ page }) => {
-  // Smelling Salts, Field Dressing and Restorative Tonic cannot help a full party. A second form can.
+test('a fully recovered party is offered only second forms', async ({ page }) => {
+  // No recovery can help a full party. A second form can.
   await open(page, '?battle=1');
   await page.evaluate(() => {
     const e = window.__OPALESCENT_ENGINE__;
     for (const h of e.heroes) h.sanity = 10;
     e.jumpTo('spoils');
   });
-  await expect(page.locator('.offer[data-unavailable="true"]')).toHaveCount(3);
+  await expect(page.locator('.offer')).toHaveCount(2);
   await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'form');
   await expect(page.locator('#s-confirm')).toHaveText('Learn');
   await page.keyboard.press('Enter');

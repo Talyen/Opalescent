@@ -1,5 +1,6 @@
 // A plain-text account of a finished run for playtesters to copy. Nothing is sent anywhere.
 import { afflictionById, virtueById } from './afflictions';
+import { BURDENS } from './deeps';
 import type { CombatEngine } from './engine';
 import { actName } from './numerals';
 import type { RunStats, RunStop, StopKind } from './types';
@@ -60,6 +61,7 @@ export function runReport(engine: CombatEngine, build: string): string {
     ...(end ? [end] : []),
     '',
     `Leader: ${leader?.name ?? 'none'}`,
+    ...(engine.weights.length ? [`Carried from the gate: ${engine.weights.map((id) => BURDENS[id].short).join(' and ')}`] : []),
     ...party.map((line) => `- ${line}`),
     `Curios: ${engine.curios.map((c) => c.name).join(', ') || 'none'}`,
     `Battles won: ${stats.battlesWon} in ${plural(stats.totalRounds, 'round')}`,

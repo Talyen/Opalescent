@@ -8,7 +8,7 @@ import { type Direction, focusOn, moveFocus } from './focusNav';
 import type { Modals } from './modals';
 import { isPickScreen } from './screens/event';
 
-const BUTTONS = { confirm: 0, back: 1, inspect: 2, auto: 3, left: 4, right: 5, speed: 7, pause: 9 } as const;
+const BUTTONS = { confirm: 0, back: 1, inspect: 2, auto: 3, left: 4, right: 5, survey: 6, speed: 7, pause: 9 } as const;
 const STICK = 0.55;
 /** Holding a direction repeats it, slowly at first. */
 const REPEAT_AFTER = 380;
@@ -117,6 +117,7 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
     const next: Direction | null = down.has(12) || y < -STICK ? 'up' : down.has(13) || y > STICK ? 'down'
       : down.has(14) || x < -STICK ? 'left' : down.has(15) || x > STICK ? 'right' : null;
     const fresh = [...down].filter((b) => !held.has(b));
+    const released = held.has(BUTTONS.survey) && !down.has(BUTTONS.survey);
     held = down;
     // An upright phone or a page in the background takes no input.
     if (!document.hasFocus() || document.getElementById('app')?.inert) return;
@@ -129,6 +130,8 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
       repeatAt = now + REPEAT_EVERY;
       move(next);
     }
+    if (fresh.includes(BUTTONS.survey) && !modals.anyOpen && engine.screen === 'battle') hud.survey(true);
+    if (released) hud.survey(false);
     if (fresh.length) sound.unlock();
     for (const button of fresh) press[button]?.();
   }

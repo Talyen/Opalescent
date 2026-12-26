@@ -157,7 +157,12 @@ test('Pause shows how the party stands', async ({ page }) => {
 
 test('what spoils would change stays clear of everything else', async ({ page }) => {
   await open(page, '?spoils=1');
-  await page.evaluate(() => { for (const h of window.__OPALESCENT_ENGINE__.heroes) { h.currentHP -= 4; h.sanity = 4; } });
+  await page.evaluate(() => {
+    // Hurt and shaken alike, the party is offered the recovery that restores both.
+    const engine = window.__OPALESCENT_ENGINE__;
+    for (const h of engine.heroes) { h.currentHP -= 4; h.sanity = 7; }
+    engine.jumpTo('spoils');
+  });
   await page.locator('.offer[data-id="tonic"]').click();
   for (const [width, height] of [[1280, 720], [1366, 600], [1024, 768], [844, 700]]) {
     await page.setViewportSize({ width, height });

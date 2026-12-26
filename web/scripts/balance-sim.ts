@@ -1,9 +1,9 @@
-// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden]
+// Usage: npm run sim -- [--runs 500] [--seed 1] [--policy greedy|basic|tactical] [--choice brazier|rations] [--leader hero_duelist] [--all] [--upgrades none|full|forms] [--deep all|drowned_kings|hollow_choir] [--burden] [--weights sword|lantern|both]
 //        npm run sim -- --roads [--runs 200] [--policy …] [--upgrades …] for the Ember Roads
 import { constants, setPriority } from 'node:os';
 import { parseArgs } from 'node:util';
 import { type HeroId, ROSTER } from '../src/content';
-import { DEEPS, readDeeps } from '../src/deeps';
+import { BURDENS, DEEPS, readDeeps, readWeights } from '../src/deeps';
 import { type CampChoice, type PolicyName, simulateRoads, simulateRun, summarize, type Upgrades } from '../src/sim';
 import type { DeepId } from '../src/types';
 
@@ -21,6 +21,7 @@ const { values } = parseArgs({
     upgrades: { type: 'string', default: 'none' },
     deep: { type: 'string' },
     burden: { type: 'boolean', default: false },
+    weights: { type: 'string' },
     roads: { type: 'boolean', default: false }
   }
 });
@@ -48,6 +49,8 @@ if (!values.all && !ROSTER.includes(values.leader as HeroId)) {
 }
 const deeps = values.deep === 'all' ? (Object.keys(DEEPS) as DeepId[]) : readDeeps([values.deep]);
 if (values.deep !== undefined && !deeps.length) fail(`--deep must be all, ${Object.keys(DEEPS).join(' or ')}, not "${values.deep}".`);
+const weights = values.weights === 'both' ? readWeights(Object.keys(BURDENS)) : readWeights([values.weights]);
+if (values.weights !== undefined && (!weights.length || values.deep !== 'all')) fail('--weights must be sword, lantern or both, with --deep all.');
 const policy = values.policy as PolicyName;
 const upgrades = values.upgrades as Upgrades;
 const leaders: HeroId[] = values.all ? [...ROSTER] : [values.leader as HeroId];
@@ -63,7 +66,7 @@ const rows = [];
 for (const leader of leaders) {
   for (const campChoice of choices) {
     const results = [];
-    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades, deeps, burden: values.burden }));
+    for (let i = 0; i < runs; i++) results.push(await simulateRun(firstSeed + i, { campChoice, policy, leader, upgrades, deeps, weights, burden: values.burden }));
     const s = summarize(campChoice, results);
     rows.push({
       ...(values.all ? { leader: leader.replace('hero_', '') } : {}),

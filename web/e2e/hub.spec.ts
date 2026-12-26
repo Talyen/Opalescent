@@ -207,14 +207,14 @@ test('First Recruit says what each hero does, and Weekly shows who holds each ch
   }))).toBe(true);
 });
 
-test('achievements stand on Goals and take their color once earned', async ({ page }) => {
+test('achievements stand on Missions and take their color once earned', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('opalescent_save_v1', JSON.stringify({ clearedActs: [1], heroLevels: { hero_duelist: 5 } }));
   });
   await open(page);
   await page.locator('#t-goals').click();
   await page.locator('[data-goals="feats"]').click();
-  await expect(page.locator('.feats li')).toHaveCount(20);
+  await expect(page.locator('.feats li')).toHaveCount(21);
   await expect(page.locator('.feats .ready b')).toHaveText(['First Light', 'Proven']);
 });
 

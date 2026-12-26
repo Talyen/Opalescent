@@ -136,7 +136,8 @@ export function catalog(journal: Journal) {
       }
     }
     const offer = event.offer();
-    entry.details.push([offer.title, offer.detail], ['Leave It Be', 'Nothing changes']);
+    const other = event.other();
+    entry.details.push([offer.title, offer.detail], [other.title, other.detail], ['Leave It Be', 'Nothing changes']);
     if (id in EVENT_CURIOS) {
       const curio = EVENT_CURIOS[id as keyof typeof EVENT_CURIOS];
       let reward = entries.get(curio.id);

@@ -12,12 +12,12 @@ import { onSettings, settings } from '../settings';
 
 export type WorldBars = ReturnType<typeof createWorldBars>;
 
-function statusIcons(u: Combatant, prevKeys?: Set<string>) {
+function statusIcons(u: Combatant, prevKeys?: Set<string>, counted = false) {
   return statuses(u).map((st) => {
     const label = st.count ? `${st.name} ${st.count}` : st.name;
     const fresh = prevKeys && !prevKeys.has(st.name) ? ' status-in' : '';
     return `<button type="button" class="status-icon${fresh}" data-status="${st.name}" aria-label="${label}" aria-description="${st.desc}" style="color:${st.color}">
-      ${iconSvg(st.icon, { size: ICON_MD, color: 'currentColor' })}
+      ${iconSvg(st.icon, { size: ICON_MD, color: 'currentColor' })}${counted && st.count ? `<b class="count">${st.count}</b>` : ''}
       <span class="status-tip" role="tooltip"><strong>${label}</strong><span>${highlightKeywords(st.desc)}</span></span>
     </button>`;
   }).join('');
@@ -47,6 +47,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
   let lastEventId = -1;
   /** A hovered combatant (on stage or on the turn ribbon) shows its bar while hovered. */
   let peeked: string | null = null;
+  /** While the player surveys, everyone shows everything that is already public. */
+  let surveying = false;
   let scale = 0;
   const uiScale = () => {
     scale ||= parseFloat(getComputedStyle(root).getPropertyValue('--ui')) || 1;
@@ -79,11 +81,11 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       const isAnimated = flash.has(id);
       const isInjured = u.currentHP / Math.max(1, u.maxHP) < 0.5;
       // A boss is the measure of its fight, so its bar never leaves.
-      const showBar = u.isBoss || isPreviewed || isAnimated || isInjured || peeked === id || settings.healthBars;
+      const showBar = u.isBoss || isPreviewed || isAnimated || isInjured || peeked === id || surveying || settings.healthBars;
       const unitStatuses = statuses(u);
       const statusNames = new Set(unitStatuses.map((st) => st.name));
       const existingRef = bars.get(id);
-      const stHtml = statusIcons(u, existingRef?.lastStatusNames);
+      const stHtml = statusIcons(u, existingRef?.lastStatusNames, surveying);
       if (!showBar && !stHtml) continue;
 
       keep.add(id);
@@ -102,7 +104,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
       }
       // Weaknesses are public. The mark shows on whoever is targeted or pointed at, so it is there when choosing how to strike.
-      const weakness = u.familyTrait && (target || (player && peeked === id)) ? u.familyTrait : null;
+      const weakness = u.familyTrait && (target || surveying || (player && peeked === id)) ? u.familyTrait : null;
       if (weakness) {
         const { label, color } = KEYWORDS[weakness.weakness as KeywordId];
         chips.push(`<button type="button" class="status-icon weak${engine.weaknessSpent(id) ? ' spent' : ''}" aria-label="Weak to ${label}" style="color:${color}">${iconSvg(GLYPHS[weakness.weakness as KeywordId] ?? 'crosshair', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${weakness.name}</strong><span>${highlightKeywords(weakness.description)}</span></span></button>`);
@@ -152,7 +154,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       ref.bar.classList.toggle('tgt', target);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.
-      const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${skillReady ? '1' : '0'}|${chips.join('')}`;
+      const topSig = `${surveying}|${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${skillReady ? '1' : '0'}|${chips.join('')}`;
       if (ref.lastTopHtml !== topSig) {
         ref.lastTopHtml = topSig;
         ref.top.innerHTML = topRow;
@@ -262,6 +264,14 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     }, 235);
   }
 
+  /** Shows or hides the survey. Says whether anything changed. */
+  function survey(on: boolean) {
+    if (surveying === on) return false;
+    surveying = on;
+    render();
+    return true;
+  }
+
   function peek(id: string | null) {
     if (peeked === id) return;
     peeked = id;
@@ -272,6 +282,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
     render,
     trackAnimationEvent,
     peek,
+    survey,
     clearFlash: () => {
       for (const id of flashTimers) clearTimeout(id);
       flashTimers.clear();

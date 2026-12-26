@@ -39,6 +39,8 @@ export interface Burden {
   from?: DeepId;
   /** The road it opens once carried past the next act boss. */
   opens: DeepId;
+  /** What it costs the whole party when it is taken up at the gate. */
+  shared: string;
   /** What it costs its bearer, alone and with their name. */
   weight: string;
   carry: (hero: string) => string;
@@ -52,12 +54,14 @@ export const BURDENS: Record<BurdenId, Burden> = {
   sword: {
     name: 'The Champion’s Sword', short: 'Sword', art: 'assets/cards/offer_whetstone.webp',
     act: 1, opens: 'drowned_kings',
+    shared: `Every Ultimate charges ${SWORD_TURNS} turn slower`,
     weight: `Ultimate charges ${SWORD_TURNS} turn slower`,
     carry: (hero) => `${hero}’s Ultimate charges ${SWORD_TURNS} turn slower`
   },
   lantern: {
     name: 'The Witness’s Lantern', short: 'Lantern', art: 'assets/sprites/portrait_enemy_witness.webp',
     act: 2, from: 'drowned_kings', opens: 'hollow_choir',
+    shared: 'Nobody restores Sanity at Camp',
     weight: 'Restores no Sanity at Camp',
     carry: (hero) => `${hero} restores no Sanity at Camp`
   }
@@ -78,3 +82,7 @@ export const readDeeps = (raw: unknown): DeepId[] =>
 /** What a saved hero carries. Runs saved before the lantern only marked that they bore the sword. */
 export const readBurden = (raw: unknown): BurdenId | undefined =>
   raw === true ? 'sword' : (Object.keys(BURDENS) as BurdenId[]).find((id) => id === raw);
+
+/** Burdens taken up at the gate, in a fixed order. */
+export const readWeights = (raw: unknown): BurdenId[] =>
+  Array.isArray(raw) ? (Object.keys(BURDENS) as BurdenId[]).filter((id) => raw.includes(id)) : [];

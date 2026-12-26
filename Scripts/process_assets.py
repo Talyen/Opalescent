@@ -250,7 +250,7 @@ PORTRAIT_FOCUS = {
     "hero_melanthe": (0.385, 0, 0.413),
     "hero_morrow": (0.266, 0, 0.385),
     "hero_morrow_man": (0.282, 0, 0.375),
-    "hero_ondine": (0.381, 0.086, 0.303),
+    "hero_ondine": (0.4, 0.14, 0.24),
     "hero_sevra": (0.367, 0.004, 0.433),
     "hero_ysabel": (0.435, 0.017, 0.284),
     "enemy_aurochs": (0.059, 0.187, 0.402),

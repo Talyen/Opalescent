@@ -161,6 +161,10 @@ export interface Combatant {
   gilded?: boolean;
   /** Carries an act boss's burden. See `deeps.ts`. */
   burden?: BurdenId;
+  /** Under the Lantern taken up at the gate: restores no Sanity at Camp. */
+  sleepless?: boolean;
+  /** Who last added each status that damages over time, so its damage counts as theirs. */
+  dotBy?: Partial<Record<'burn' | 'poison' | 'bleed', string>>;
   slotIndex: number;
   baseHeight: number;
 
@@ -291,6 +295,8 @@ export interface RunStop {
   foes?: string[];
   rounds?: number;
   fallen?: string[];
+  /** Whether the opening skirmish has offered the run's first curio. */
+  gift?: boolean;
   /** What the player chose here, in order: a recruit, a spoil, an event's outcome. */
   took?: string[];
 }
@@ -332,7 +338,11 @@ export type RewardId =
   | 'salts'
   | 'dressing'
   | 'tonic'
-  | 'form';
+  | 'form'
+  | 'form2';
+
+/** What one hero did over a run. */
+export interface Deeds { damage: number; healing: number; block: number }
 
 export interface RunStats {
   totalRounds: number;
@@ -346,6 +356,8 @@ export interface RunStats {
   deepsOpened?: DeepId[];
   /** Act bosses each bonded pair beat together this run. See `bonds.ts`. */
   bonds?: Record<string, number>;
+  /** What each hero did, by id. Missing from older saves. */
+  deeds?: Record<string, Deeds>;
   /** The last hero to fall, for the account of a defeat. */
   lastFall?: { name: string; round: number; cause: string };
   /** Time spent playing, without long pauses. Missing from older saves. */

@@ -32,6 +32,14 @@ const DOT = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
 const KEYS = ['tomes', 'ingots', 'crests', 'opals'] as const;
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key)}<strong>+${amount}</strong> ${RESOURCES[key].name}</span>`;
 
+/** What a hero did, in the numbers that show how a party worked. A run saved before they were counted shows none. */
+function deedsHtml(engine: CombatEngine, id: string) {
+  const { deeds } = engine.stats;
+  if (!deeds) return '';
+  const { damage = 0, healing = 0, block = 0 } = deeds[id] ?? {};
+  return `<em class="deeds"><b>${damage}</b> Damage${healing ? `<br><b>${healing}</b> Healing` : ''}${block ? `<br><b>${block}</b> Block` : ''}</em>`;
+}
+
 /** Who fought, and how far the Tomes held carry each toward the next level. A diamond marks an upgrade ready now. */
 function partyHtml(engine: CombatEngine, save: SaveState, gained = 0) {
   return `<div class="result-party">${engine.heroes.map((h) => {
@@ -45,6 +53,7 @@ function partyHtml(engine: CombatEngine, save: SaveState, gained = 0) {
       <span>Lv ${level}</span>
       <i class="xp" data-to="${at(save.tomes)}" style="--done:${at(save.tomes - gained)}%"></i>
       ${ready ? '<i class="hub-dot"></i>' : ''}
+      ${deedsHtml(engine, h.id)}
     </button>`;
   }).join('')}</div>`;
 }

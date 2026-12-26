@@ -79,3 +79,28 @@ test('Ember Roads fits every screen', async ({ page }) => {
     await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
   }
 });
+
+test('three teams keep themselves and follow the player to Weekly Trials', async ({ page }) => {
+  await withSave(page, { clearedActs: [1, 2, 3], ownedHeroes: ['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora'] });
+  await page.locator('#t-go').click();
+  await page.locator('.offer[data-id="roads"]').click();
+  const seat = page.locator('[data-seat="0"]');
+  const first = await seat.locator('b').textContent();
+  await page.locator('[data-team="1"]').click();
+  await expect(page.locator('[data-team="1"]')).toBeFocused();
+  await seat.click();
+  await page.getByRole('dialog').getByRole('button', { name: /Flora/ }).click();
+  await expect(seat).toContainText('Flora');
+  await page.locator('[data-team="0"]').click();
+  await expect(seat).toContainText(first!);
+  await page.locator('[data-team="1"]').click();
+  await expect(seat).toContainText('Flora');
+
+  expect((await kept(page)).teams).toMatchObject({ roads: 1 });
+
+  await page.keyboard.press('Escape');
+  await page.locator('.offer[data-id="sanctum"]').click();
+  await expect(page.locator('.roads-medals')).toContainText('Gold within 5 rounds');
+  await page.locator('[data-team="1"]').click();
+  await expect(seat).toContainText('Flora');
+});

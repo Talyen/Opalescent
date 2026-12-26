@@ -58,6 +58,25 @@
 .screen.shrine .offer-note svg { display: inline-block; margin: 0 5px 0 4px; vertical-align: -5px; }
 .screen.shrine .offer-note .family:not(.lit) { color: var(--text-muted); }
 .screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
+/* A recruit's whole kit, small enough to set three side by side. Each effect starts on its ability's line. */
+.screen.shrine .offer-text .leader-kit div > :is(strong, .tip-line):nth-child(-n+2) { display: inline; }
+.screen.shrine .offer-text .leader-kit li > div > strong::after { content: ': '; }
+.screen.shrine .offer-text .leader-kit { display: grid; gap: 6px; margin: 8px 0 0; }
+.screen.shrine .offer-text .leader-kit li { gap: 10px; align-items: flex-start; }
+.screen.shrine .offer-text .leader-kit img { width: 40px; height: 40px; min-height: 0; margin-top: 2px; box-shadow: none; }
+.screen.shrine .offer-text .leader-kit div { font-size: 18px; line-height: 1.2; color: var(--text); }
+.screen.shrine .offer-text .leader-kit strong { font-size: 18px; }
+
+/* Curios already held, weighed against the ones on offer. */
+.held-curios { position: absolute; z-index: 3; top: 20px; right: calc(var(--side) + 72px); display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.held-curios li { position: relative; }
+.held-curios img { display: block; width: 46px; height: 60px; object-fit: cover; border-radius: var(--cut-sm); box-shadow: var(--contour); }
+.held-curios .family { position: absolute; right: -4px; bottom: -6px; display: grid; padding: 2px; border-radius: 50%; color: var(--text-muted); background: var(--ink-deep); }
+.held-curios .family.lit { color: var(--gold-light); }
+.held-tip { position: absolute; top: calc(100% + 12px); right: 0; width: 280px; padding: 10px 14px; border-radius: var(--cut-sm); background: var(--ink-2); box-shadow: 0 6px 20px var(--ink-deep); font-size: var(--fs-md); line-height: 1.26; color: var(--text); opacity: 0; visibility: hidden; transition: opacity .16s; }
+.held-tip strong { display: block; color: var(--text-bright); }
+.held-curios li:is(:hover, :focus) .held-tip { opacity: 1; visibility: visible; }
+
 /* Every choice already shows what it does, so these words are only for a screen reader. */
 .screen.shrine:is([data-scene="field"], [data-scene="spoils"], [data-scene="camp"], [data-scene="road"]) #offer-detail,
 .screen.shrine[data-scene="event"] .shrine-cap:not([data-many="five"]) #offer-detail { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -106,6 +125,12 @@
     .detail-result { align-self: center; text-align: center; }
   }
   .screen.shrine:is([data-scene="gate"], [data-scene="field"]) .offer-face { margin-top: 20px; }
+  /* Their abilities take the foot of the card, so a recruit is seen from nearer. */
+  .screen.shrine[data-scene="field"]:not(.resolved) {
+    .offer .offer-figure, .offer:nth-child(even) .offer-figure, .offer.sel .offer-figure { transform: none; }
+    .offer-figure { overflow: hidden; mask-image: linear-gradient(black 78%, transparent); }
+    .hero-frame > img { --body: 205cqh; top: calc(6cqh + var(--body) * (1 + var(--dy))); }
+  }
   .screen.shrine[data-scene="spoils"] {
     .key { filter: brightness(.6); }
     .offer-row { gap: 0 26px; }
@@ -229,6 +254,14 @@
   }
 }
 @media (min-aspect-ratio: 5/4) and (max-height: 560px) {
+  /* The abilities' pictures give their room to the recruit's face. */
+  .screen.shrine[data-scene="field"]:not(.resolved) {
+    .offer-text .leader-kit { gap: 3px; margin-top: 4px; }
+    .offer-text .leader-kit img { display: none; }
+    .offer-text .leader-kit li > div { width: 100%; text-align: center; }
+    .offer-face { min-height: 92px; margin-top: 0; }
+    .hero-frame > img { --body: 330cqh; }
+  }
   .screen.shrine {
     --dock: 94px;
     --side: max(24px, env(safe-area-inset-left) / var(--z), env(safe-area-inset-right) / var(--z));
@@ -273,6 +306,13 @@
   }
 }
 /* ---------- Taller windows: the same page, with its choices stacked ---------- */
+@media (min-aspect-ratio: 5/4) and (max-width: 760px) {
+  .screen.shrine[data-scene="field"]:not(.resolved) {
+    .offer-effect > .tip-line { display: none; }
+    .offer-face { min-height: 64px; }
+    .hero-frame > img { --body: 420cqh; }
+  }
+}
 @media not (min-aspect-ratio: 5/4) {
   .screen.shrine {
     --act: 100px;
@@ -318,6 +358,7 @@
     .offer[data-unavailable="true"] .offer-face { filter: grayscale(1) brightness(.54); }
     .offer-out { display: none; }
   }
+  .screen.shrine[data-scene="field"]:not(.resolved) .offer { flex-basis: 290px; }
   .screen.shrine[data-scene="field"] {
     .offer .offer-figure, .offer:nth-child(even) .offer-figure, .offer.sel .offer-figure { transform: none; filter: none; }
     /* Near enough to see who it is. */
@@ -367,13 +408,31 @@
     [data-many="five"] .detail { max-width: none; }
   }
 
+  /* Short of height or width, each ability is one run of words and the figure stands narrower. */
+  @media (max-height: 800px), (max-width: 659px) {
+    .screen.shrine[data-scene="field"]:not(.resolved) {
+      .offer { grid-template-columns: minmax(0, 24%) minmax(0, 1fr); gap: 14px; }
+      .offer-text .leader-kit { gap: 1px; margin-top: 2px; }
+      .offer-text .leader-kit img { display: none; }
+      .offer-text .leader-kit .tip-line { display: inline; }
+      .offer-text .leader-kit .tip-line:not(:last-child)::after { content: '. '; }
+    }
+  }
+
+  /* A window barely taller than wide gives the painting's room to the answers. */
+  @media (max-height: 800px) {
+    .screen.shrine[data-scene="event"] .event-art { height: 32vh; }
+    .screen.shrine[data-scene="event"] .shrine-cap { padding-top: calc(20vh / var(--z)); }
+    .screen.shrine[data-scene="event"] .offer-row { gap: 10px; }
+  }
+
   /* Before a run there is no party to stand under the choices. */
   .screen.shrine .shrine-cap[data-gathered] { display: grid; padding: 70px 24px 24px; background: none; text-align: center; }
   .screen.shrine .shrine-cap[data-gathered] h2 { margin: 0; font-size: 40px; }
   .screen.shrine .shrine-cap[data-gathered] .run-actions { position: static; height: auto; justify-content: center; }
   @media (min-width: 660px) and (min-height: 900px) {
-    .screen.shrine .leader-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 18px 0; }
-    .screen.shrine .leader-kit li { flex-direction: column; gap: 8px; text-align: center; }
+    .screen.shrine :not(.offer-effect) > .leader-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 18px 0; }
+    .screen.shrine :not(.offer-effect) > .leader-kit li { flex-direction: column; gap: 8px; text-align: center; }
   }
   .screen.shrine[data-scene="modes"] .shrine-cap { padding: 0; background: none; }
   .screen.shrine[data-scene="modes"] .shrine-cap h2 { position: absolute; margin: 0; font-size: 40px; }

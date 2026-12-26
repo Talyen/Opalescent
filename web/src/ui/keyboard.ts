@@ -32,6 +32,10 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
     engine.cycleTarget(step);
   }
 
+  // The survey lasts as long as its key is held, and never outlives the window's focus.
+  window.addEventListener('keyup', (e) => { if (actionFor(e.key) === 'survey') hud.survey(false); });
+  window.addEventListener('blur', () => hud.survey(false));
+
   window.addEventListener('keydown', (e) => {
     // Leave browser and system shortcuts (Cmd+1, Ctrl+P, Alt+Tab…) alone.
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -71,6 +75,10 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
       return;
     }
     if (modals.anyOpen) return;
+    if (action === 'survey') {
+      if (!e.repeat) hud.survey(true);
+      return;
+    }
     if (action === 'auto') {
       if (!e.repeat) hud.toggleAuto();
       return;

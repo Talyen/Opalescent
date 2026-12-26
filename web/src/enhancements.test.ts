@@ -119,13 +119,14 @@ describe('combat depth & timeline mechanics', () => {
     const engine = new CombatEngine({ rng: seededRng(4) });
     engine.startWithParty('battle', 1);
     engine.jumpTo('spoils');
-    const { hero, technique } = engine.offeredForm!;
+    const { hero, technique } = engine.offeredForm('form')!;
     engine.chooseReward('form');
     expect(inSecondForm(hero, technique)).toBe(true);
     expect(engine.choiceResult).toBe('Form Learned');
     for (const h of engine.heroes) for (const t of TECHNIQUES[h.id as HeroId]) applyTechnique(h, t);
+    for (const h of engine.heroes) { h.currentHP = 1; h.sanity = 2; }
     engine.jumpTo('spoils');
-    expect(engine.rewardOffers).toEqual(['salts', 'dressing', 'tonic']);
+    expect([...engine.rewardOffers].sort()).toEqual(['dressing', 'salts', 'tonic']);
   });
 
   it('gives every hero a Tier-1 signature weapon passive and 15 handcrafted charms', () => {

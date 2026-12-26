@@ -3,15 +3,25 @@ import { sound } from '../../audio';
 import { type HeroId, makeEnemy, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { heroLevel, type SaveState } from '../../progression';
-import { FRESH_CRESTS, GOLD_ROUNDS, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan } from '../../sanctum';
+import { FRESH_CRESTS, GOLD_ROUNDS, MEDAL_CRESTS, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan } from '../../sanctum';
 import { highlightKeywords } from '../../keywords';
 import { heroFigure } from '../heroFigure';
-import { crowded, inOrder, openRoster } from '../heroPicker';
+import { crowded, inOrder, openRoster, teamChips } from '../heroPicker';
+import { roadParty } from '../../emberRoads';
+import { keepTeam, teamFor } from '../../teams';
 import { resourceIcon } from '../resources';
 
 export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, persist: () => void) {
   let stage: 1 | 2 | 3 = 1;
   let party: HeroId[] = [];
+
+  function keep() {
+    const p = sanctumProgress(save);
+    p.party = [...party];
+    save.sanctum = p;
+    keepTeam(save, 'sanctum', party);
+    persist();
+  }
 
   function render() {
     const progress = sanctumProgress(save);
@@ -39,20 +49,21 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           return `<button type="button" class="${s.stage === stage ? 'on' : ''}" data-stage="${s.stage}" aria-pressed="${s.stage === stage}">
             ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `${m ? `${medalLabel(m)}, ` : 'Cleared, '}best ${b ?? 1} ${b === 1 ? 'round' : 'rounds'}` : `${s.opals} Opals, ${s.crests} Crests`}</small></span></button>`;
         }).join('')}</nav>
-        <div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
+        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'sanctum')}</div><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small><span class="roads-swap">Swap</span></button>`;
-        }).join('')}</div>
+        }).join('')}</div></div>
         <section class="roads-plan">
           <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) =>
             `<li><img src="${foe.portraitPath}" alt="${foe.name}" draggable="false"/><small>${highlightKeywords(foe.familyTrait!.name)}</small></li>`).join('')}</ul>
           <p class="roads-rule">${current.rule}</p>
           <p class="roads-pay" aria-live="polite">${
             cleared
-              ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'} (Gold in ${GOLD_ROUNDS}, Silver in ${SILVER_ROUNDS})`
+              ? `${progress.medals[stage] ? `${medalLabel(progress.medals[stage]!)} medal, ` : ''}fastest ${best ?? 1} ${best === 1 ? 'round' : 'rounds'}`
               : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('crests', 30)}<strong>+${current.crests}</strong> Crests</span>`
           }</p>
+          ${progress.medals[stage] === 'gold' ? '' : `<p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : `<span><b>Silver</b> within ${SILVER_ROUNDS} rounds: +${MEDAL_CRESTS.silver} Crests</span>`}<span><b>Gold</b> within ${GOLD_ROUNDS} rounds: +${MEDAL_CRESTS.gold} Crests</span></p>`}
           ${progress.fresh.includes(stage) ? '' : `<p class="roads-fresh">${repeats.length
             ? `${names} won another stage this week<br>Swap for +${FRESH_CRESTS} Crests`
             : `No repeated heroes this week: +${FRESH_CRESTS} Crests`}</p>`}
@@ -74,6 +85,14 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
       render();
       host.querySelector<HTMLButtonElement>(`[data-stage="${stage}"]`)?.focus({ preventScroll: true });
     });
+    press('[data-team]', ({ dataset }) => {
+      sound.playTab();
+      save.teams.sanctum = Number(dataset.team);
+      party = roadParty(save, teamFor(save, 'sanctum', []));
+      keep();
+      render();
+      host.querySelector<HTMLButtonElement>(`[data-team="${dataset.team}"]`)?.focus({ preventScroll: true });
+    });
     press('[data-seat]', ({ dataset }) => {
       const seat = Number(dataset.seat);
       sound.playModal();
@@ -83,10 +102,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         const at = party.indexOf(id);
         if (at >= 0) party[at] = party[seat];
         party[seat] = id;
-        const p = sanctumProgress(save);
-        p.party = [...party];
-        save.sanctum = p;
-        persist();
+        keep();
         render();
         host.querySelector<HTMLButtonElement>(`[data-seat="${seat}"]`)?.focus({ preventScroll: true });
       }, { title: 'Swap Hero' });
@@ -94,10 +110,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
     press('#r-out', () => {
       sound.playDepart();
       const plan: SanctumPlan = { week: progress.week, stage, party: [...party] };
-      const p = sanctumProgress(save);
-      p.party = [...party];
-      save.sanctum = p;
-      persist();
+      keep();
       engine.startSanctum(plan);
     });
   }
@@ -105,7 +118,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
   return {
     enter() {
       const p = sanctumProgress(save);
-      party = [...p.party];
+      party = teamFor(save, 'sanctum', p.party);
       stage = ([1, 2, 3] as const).find((s) => !p.cleared.includes(s)) ?? 3;
       render();
     },

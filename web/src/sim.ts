@@ -4,13 +4,13 @@ import { ROAD_IDS, type RoadPlan } from './emberRoads';
 import { chooseReadyUltimate, chooseTactically } from './autoplay';
 import { type HeroId, ROSTER } from './content';
 import { dailyPlan } from './daily';
-import { CombatEngine, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
+import { canPay, CombatEngine, conditionAfterOffer, EVENT_WAYS, type EventChoice, FINAL_ACT, healthiestHero, type RouteKind, SANITY_MAX } from './engine';
 import { applyHeroProgression, CHARMS, defaultSave, leaderReach, MAX_HERO_LEVEL, MAX_HERO_RANK, MAX_WEAPON_TIER, type SaveState } from './progression';
 import { ACHIEVEMENTS, closedOffers } from './achievements';
-import { isStory, planStory } from './stories';
+import { isStory, otherWay, planStory } from './stories';
 import { runRng, seededRng } from './rng';
 import { readRun } from './runSave';
-import type { AbilityKind, DeepId, RewardId } from './types';
+import type { AbilityKind, BurdenId, DeepId, RewardId } from './types';
 
 /** What the scripted player does at a Camp. It never retreats. */
 export type CampChoice = 'brazier' | 'rations';
@@ -36,6 +36,16 @@ function neededSpoil(engine: CombatEngine): RewardId {
   const shaken = engine.heroes.some((h) => h.currentHP > 0 && (h.sanity <= 5 || h.resolveState === 'afflicted'));
   const need: RewardId[] = hurt ? ['dressing', 'salts', 'tonic'] : shaken ? ['salts', 'dressing', 'tonic'] : ['form', 'tonic', 'dressing', 'salts'];
   return need.find((id) => engine.rewardOffers.includes(id)) ?? engine.rewardOffers[0];
+}
+
+/** How the party would stand after an event's choice: a share of Health and of Sanity from each hero, and more for one kept from the brink. */
+function standing(engine: CombatEngine, choice: EventChoice): number {
+  const { eventId, heroes } = engine;
+  const changes = isStory(eventId) && choice !== 'leave' ? planStory(eventId, heroes, SANITY_MAX, choice === otherWay(eventId)) : [];
+  return heroes.reduce((sum, h) => {
+    const { health, sanity } = changes.find((c) => c.hero === h) ?? conditionAfterOffer(heroes, h, choice);
+    return sum + (health > 0 ? 0.5 : 0) + Math.min(1, health / h.maxHP) + sanity / SANITY_MAX - (health > 0 && health < 4 ? 0.5 : 0);
+  }, 0);
 }
 
 /** Curios the scripted player prefers, best first. */
@@ -104,6 +114,8 @@ export interface SimOptions {
   daily?: string;
   /** Fight this one Ember Road battle instead of a run. */
   road?: RoadPlan;
+  /** Burdens the party takes up at the gate. Offered only once both deeper roads are open. */
+  weights?: readonly BurdenId[];
   /** Carry whatever burden an act boss leaves. */
   burden?: boolean;
   /** Save the run through JSON and resume it in a fresh engine at every checkpoint, as a page reload does. */
@@ -197,7 +209,8 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
     if (engine.screen === 'burden') {
       screens += 1;
       const strongest = healthiestHero(engine.heroes)!;
-      engine.chooseBurden(engine.bearer ? 'rest' : !options.burden ? 'refuse' : `carry:${strongest.id as HeroId}`);
+      const { weights = [] } = options;
+      engine.chooseBurden(engine.atGate ? (weights.length > 1 ? 'both' : weights[0] ?? 'refuse') : engine.bearer ? 'rest' : !options.burden ? 'refuse' : `carry:${strongest.id as HeroId}`);
       continue;
     }
     if (engine.screen === 'descent') {
@@ -228,13 +241,22 @@ export async function simulateRun(seed: number, options: SimOptions): Promise<Ru
       const health = partyHealth(engine);
       if (isStory(engine.eventId)) {
         const effects = planStory(engine.eventId, engine.heroes, SANITY_MAX);
-        if (effects.every(c => c.health >= c.hero.currentHP || c.health >= 4)) engine.chooseEvent(engine.eventId);
+        const spares = !planStory(engine.eventId, engine.heroes, SANITY_MAX, true).length || standing(engine, engine.eventId) >= standing(engine, otherWay(engine.eventId));
+        if (spares && effects.every(c => c.health >= c.hero.currentHP || c.health >= 4)) engine.chooseEvent(engine.eventId);
       } else if (engine.eventId === 'reliquary') engine.chooseEvent('shatter');
       else if (engine.eventId === 'font' && health >= 0.65) engine.chooseEvent('drink');
       else if (engine.eventId === 'hearth' && health < 0.75) engine.chooseEvent('warm');
       else if (engine.eventId === 'bell' && health >= 0.65) engine.chooseEvent('ring');
       else if (engine.eventId === 'altar' && health >= 0.6) engine.chooseEvent('gaze');
       else if (engine.eventId === 'cairn') engine.chooseEvent('vow');
+      // The other price, when the first was refused or it leaves the party better off.
+      if (engine.choiceResult === null) {
+        const { eventId } = engine;
+        const other: EventChoice = isStory(eventId) ? otherWay(eventId) : EVENT_WAYS[eventId].ways[1];
+        const open = isStory(eventId) ? planStory(eventId, engine.heroes, SANITY_MAX, true).length > 0 : canPay(engine.heroes, other);
+        const curio = ['reliquary', 'bell', 'cairn'].includes(eventId) ? 1 : 0;
+        if (open && standing(engine, other) + curio > standing(engine, 'leave')) engine.chooseEvent(other);
+      }
       if (engine.choiceResult === null) engine.chooseEvent('leave');
       engine.continueFromEvent();
       continue;

@@ -1,8 +1,8 @@
 // The saved form of a run in progress. `engine.ts` writes one before each stop and after each choice.
 import type { RouteKind } from './engine';
 import { type HeroId, ROSTER } from './content';
-import { NO_WAYS, readBurden, readDeeps } from './deeps';
-import type { Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
+import { NO_WAYS, readBurden, readDeeps, readWeights } from './deeps';
+import type { BurdenId, Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
 
 export const NO_REACH: Reach = { recruits: 0, curios: 0 };
 
@@ -10,7 +10,7 @@ export const NO_REACH: Reach = { recruits: 0, curios: 0 };
 export const RUN_VERSION = 1;
 
 /** The step a resumed run takes first: arrive at a stop, collect a won battle's rewards, pick a road, or move on. */
-export type Resume = 'proceed' | 'won' | 'route' | { stop: StopKind };
+export type Resume = 'proceed' | 'won' | 'route' | 'gate' | { stop: StopKind };
 
 export interface RunSnapshot {
   version: number;
@@ -28,6 +28,8 @@ export interface RunSnapshot {
   /** Curios and events this run cannot offer. */
   closed: (RewardId | EventId | DeepId)[];
   ways: Ways;
+  /** Burdens the whole party took up at the gate. */
+  weights?: BurdenId[];
   /** The deeper road standing in for this act. */
   deep: DeepId | null;
   /** The day whose road this is, for a daily run. */
@@ -60,6 +62,7 @@ export function readRun(raw: unknown): RunSnapshot | null {
     ...run, packsMet: Array.isArray(run.packsMet) ? run.packsMet : [],
     closed: Array.isArray(run.closed) ? run.closed.filter((id) => typeof id === 'string') : [],
     ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
+    weights: readWeights(run.weights),
     deep: readDeeps([run.deep])[0] ?? null,
     heroes: party.map((h) => ({ ...h, burden: readBurden(h.burden ?? (h as { burdened?: unknown }).burdened) })),
     promised: readRoads(run.promised),

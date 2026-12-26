@@ -248,6 +248,7 @@
 .leader-kit img { flex: none; width: 66px; height: 66px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--ink-deep); }
 .leader-kit strong, .leader-trait strong { font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
 .leader-kit .tip-line, .leader-trait .tip-line { color: var(--text); }
+.leader-best { margin: 10px 0 0; font-style: italic; color: var(--gold-pale); }
 .leader-trait { padding-top: 12px; border-top: 1px solid var(--hairline); }
 @media (prefers-reduced-motion: no-preference) {
   .leader-figure > .hero-frame { animation: hub-enter .3s var(--ease) both; }
@@ -359,7 +360,10 @@
   border-color: var(--opal);
   box-shadow: var(--gem-rim), 0 0 18px color-mix(in srgb, var(--opal-glow) 28%, transparent), 0 6px 18px rgba(0, 0, 0, 0.58);
 }
-.roads-party { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; align-self: center; height: min(460px, 100%); }
+.roads-squad { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; align-self: center; height: min(510px, 100%); }
+.roads-teams .hub-chip { white-space: nowrap; }
+.roads-teams { display: flex; justify-content: center; gap: 8px; }
+.roads-party { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; }
 .roads-party button {
   position: relative;
   display: grid;
@@ -421,6 +425,8 @@
 .roads-foes img { display: block; width: 72px; height: 72px; margin: 0 auto 4px; object-fit: cover; object-position: top; border-radius: var(--cut-sm); border: 1px solid color-mix(in srgb, var(--foe) 45%, transparent); }
 .roads-foes small, .roads-fresh { font-size: var(--fs-xs); line-height: 1.25; color: var(--text); }
 .roads-fresh { margin: 0; }
+.roads-medals { display: grid; gap: 2px; margin: 0; font-size: var(--fs-xs); line-height: 1.25; color: var(--text); }
+.roads-medals b { font-weight: 600; color: var(--gold-pale); }
 .roads-lock {
   display: flex;
   align-items: center;
@@ -450,6 +456,10 @@
   .roads-choice { gap: 5px; }
   .roads-foes img { width: 48px; height: 48px; }
   .roads-rule { padding: 6px 10px; }
+  .roads-pay { font-size: var(--fs-md); }
+  .roads-pay strong { font-size: 28px; }
+  .roads-squad { gap: 4px; }
+  .roads-teams .hub-chip { min-height: 56px; }
   .roads-choice .hub-chip { min-height: 56px; }
   .roads-plan footer { gap: 8px; }
   .roads-plan footer .btn { padding-inline: 18px; }
@@ -471,6 +481,14 @@
   .roads-pay > span { gap: 5px; }
   .roads-pay > span:not(:last-child) { margin-right: 4px; }
   .roads-pay strong { font-size: 26px; }
+  .roads-page .roads-pay { flex-wrap: nowrap; justify-content: space-between; font-size: 17px; }
+  .roads-page .roads-pay strong { font-size: 23px; }
+  .roads-rule { font-size: var(--fs-xs); line-height: 1.2; }
+  .roads-medals, .roads-fresh { font-size: 16px; line-height: 1.15; }
+  .roads-teams { gap: 4px; }
+  .roads-teams .hub-chip { padding-inline: 8px; }
+  .roads-foes { gap: 2px; }
+  .roads-foes small { white-space: nowrap; font-size: 15px; }
 }
 @media (max-width: 659px) and (orientation: portrait) {
   .roads-page { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }

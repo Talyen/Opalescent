@@ -42,7 +42,12 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   };
   syncSpeed();
   onSettings(syncSpeed);
-  util.append(speedBtn, autoBtn, menuBtn);
+  // Held, it shows every Health bar, weakness and count at once. Let go, the battle is quiet again.
+  const surveyBtn = el('button', 'ubtn survey-btn', iconSvg('eye', { size: ICON_MD }));
+  surveyBtn.type = 'button';
+  surveyBtn.setAttribute('aria-label', 'Survey Battle');
+  surveyBtn.setAttribute('aria-pressed', 'false');
+  util.append(surveyBtn, speedBtn, autoBtn, menuBtn);
   // A click leaves the keys to the battle: a button that kept focus would take the next Space for itself.
   util.addEventListener('mousedown', (e) => e.preventDefault());
 
@@ -50,6 +55,21 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
   layers.hud.append(rail, util, actionBar.el);
   if (lesson) layers.hud.append(lesson.el);
+
+  const survey = (on: boolean) => {
+    if (!worldBars.survey(on)) return;
+    surveyBtn.classList.toggle('on', on);
+    surveyBtn.setAttribute('aria-pressed', String(on));
+  };
+  surveyBtn.addEventListener('pointerdown', (e) => {
+    sound.unlock();
+    surveyBtn.setPointerCapture(e.pointerId);
+    survey(true);
+  });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) surveyBtn.addEventListener(end, () => survey(false));
+  surveyBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+  // A keyboard or screen reader presses once to show and once to hide.
+  surveyBtn.addEventListener('click', (e) => { if (e.detail === 0) survey(surveyBtn.getAttribute('aria-pressed') !== 'true'); });
 
   menuBtn.addEventListener('click', () => {
     sound.unlock();
@@ -275,6 +295,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     pressKey: (kind: AbilityKind) => { takeOver(); actionBar.pressKey(kind); },
     pressReady: (heroId?: string) => { takeOver(); actionBar.pressReady(heroId); },
     toggleAuto,
+    survey,
     changeSpeed,
     takeOver,
     pulseSelected: actionBar.pulseSelected,
@@ -283,6 +304,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     reset: () => { actionBar.reset(); lesson?.reset(); delete rail.dataset.key; autoTurn = ''; autoStep += 1; },
     /** Called when leaving battle. */
     clear: () => {
+      survey(false);
       worldBars.clearFlash();
       // Auto lasts for the run it was started in.
       if (['title', 'hub', 'leader', 'victory', 'defeat', 'retreat'].includes(engine.screen)) setAuto(false);

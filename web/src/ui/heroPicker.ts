@@ -4,7 +4,9 @@ import { HERO_ROLES, type HeroId, makeHero, ROSTER } from '../content';
 import { iconSvg } from '../icons';
 import { highlightKeywords, type KeywordId, KEYWORDS } from '../keywords';
 import { canGrow, heroLevel, isGilded, type SaveState } from '../progression';
+import { NUMERALS } from '../numerals';
 import { QA } from '../qa/mode';
+import type { TeamMode } from '../teams';
 import { openDialog } from './dialogs';
 
 /** Past this many a company no longer fits side by side, and leaders are chosen from a grid. */
@@ -27,6 +29,10 @@ export function inOrder(save: SaveState, ids: readonly HeroId[], recent = false)
 
 /** The keywords in what a hero does. */
 const words = (id: HeroId) => [...new Set([...highlightKeywords(HERO_ROLES[id]).matchAll(/kw-([a-z]+)/g)].map((m) => m[1] as KeywordId))];
+
+/** The three teams a mode can lead, with the one in use marked. */
+export const teamChips = (save: SaveState, mode: TeamMode) => save.teams.parties.map((_, i) =>
+  `<button type="button" class="hub-chip${save.teams[mode] === i ? ' sel' : ''}" data-team="${i}" aria-pressed="${save.teams[mode] === i}">Team ${NUMERALS[i]}</button>`).join('');
 
 /** The face, name and level of a hero, for any grid of them. */
 export function heroTile(save: SaveState, id: HeroId, dot = false) {

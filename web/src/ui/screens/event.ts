@@ -3,11 +3,11 @@ import { embersPurse, openEmbers } from '../embers';
 import { actionFor, reducedMotion } from '../../settings';
 import { afflictionById, virtueById } from '../../afflictions';
 import { heroFigure } from '../heroFigure';
-import { type Change, isStory, planStory, storyFor, type StoryId, storyIds } from '../../stories';
+import { type Change, isStory, otherWay, planStory, storyFor, type StoryId, storyIds } from '../../stories';
 import { sound } from '../../audio';
 import {
-  type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, BELL_COST, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
-  getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, healthiestHero,
+  type BurdenChoice, type DescentChoice, AFFLICTION_RELIEF, ALTAR_COST, ALTAR_SANITY, ALTAR_SHARE, BELL_COST, canPay, type CampChoice, type CombatEngine, type EventChoice, FINAL_ACT,
+  getEffectiveSanityTier, conditionAfterOffer, healthAfterOffer, HEARTH_HEAL, FONT_SANITY, FONT_COST, isForm, LONE_HEALTH, LONE_SANITY, payerOf,
   type Offering, type RouteKind, sanityAfterOffer, SANITY_MAX
 } from '../../engine';
 import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER, small } from '../../content';
@@ -17,10 +17,10 @@ import { formatLines, ICON_MD, ICON_SM, pct } from '../dom';
 import { highlightKeywords } from '../../keywords';
 import { DAILY_NAME } from '../../daily';
 import { actName, NUMERALS } from '../../numerals';
-import { heroLevel, type SaveState } from '../../progression';
+import { bestWin, heroLevel, type SaveState } from '../../progression';
 import { bindFilter, COMPANY, crowded, filterChips, heroTile, inOrder, openRoster } from '../heroPicker';
 import { begin, type Mode, type ModeOffer, modeOffers } from '../modes';
-import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, familyOf, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
+import { CINDER_LENS_DESCRIPTION, CROWN_DESCRIPTION, curioArt, familyOf, resonanceCompletedBy, rewardById, SALT_WARD_DESCRIPTION } from '../../rewards';
 import { synergyWith } from '../../synergies';
 import { BURDENS, DEEP_REWARD, DEEPS } from '../../deeps';
 import { PLACES } from '../../discoveries';
@@ -41,6 +41,8 @@ interface EventOffer {
   icon?: IconName;
   /** One line in gold beneath the effect: where a road leads, how a recruit fits the party, or a curio's family. */
   note?: string;
+  /** Everything a recruit can do, on their card, so all of them can be compared. */
+  kit?: string;
   /** More about the one chosen than its card has room for, in place of `detail`. */
   page?: string;
 }
@@ -54,12 +56,16 @@ interface EventDefinition {
   backdrop: string | null;
   heading: (engine: CombatEngine) => string;
   continueLabel: string;
-  offers: (engine: CombatEngine) => EventOffer[];
+  offers: (engine: CombatEngine, save: SaveState) => EventOffer[];
   choose: (engine: CombatEngine, id: string) => void;
   finish: (engine: CombatEngine) => void;
   /** Keep the offer's effect beneath the chosen card on the outcome screen. */
   summarize?: boolean;
 }
+
+/** A hero's three abilities, each with its painting and effect. */
+const kitList = (hero: Combatant) => `<ul class="leader-kit">${hero.abilities.map((ability) =>
+  `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>`;
 
 /** A hero offered as a recruit: their full figure, what they do and their Health at a glance. */
 function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
@@ -68,20 +74,22 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   const synergy = synergyWith(hero, engine.heroes);
   return {
     id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health`,
+    kit: `${formatLines(`${hero.maxHP} Health`)}${kitList(hero)}`,
     ...(synergy && { note: highlightKeywords(synergy) })
   };
 }
 
 /** A leader is the largest choice of a run, so the page beside them holds all they bring to it. */
-function leaderOffer(engine: CombatEngine, id: HeroId): EventOffer {
+function leaderOffer(engine: CombatEngine, id: HeroId, save: SaveState): EventOffer {
   const hero = makeHero(id, 1);
   engine.heroModifier?.(hero);
   const { leaderTrait: trait } = hero;
   return {
     ...heroOffer(engine, id, 'Start Run'),
     page: `<strong class="offer-name">${hero.name}</strong>${formatLines(HERO_ROLES[id])}<div class="leader-stats">${formatLines(`${hero.maxHP} Health, ${hero.speed} Speed`)}</div>
-      <ul class="leader-kit">${hero.abilities.map((ability) => `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>
-      ${trait ? `<div class="leader-trait"><strong>Leader: ${trait.name}</strong>${formatLines(trait.description)}</div>` : ''}`
+      ${kitList(hero)}
+      ${trait ? `<div class="leader-trait"><strong>Leader: ${trait.name}</strong>${formatLines(trait.description)}</div>` : ''}
+      ${bestWin(save, id)}`
   };
 }
 
@@ -90,7 +98,7 @@ const LEADER: EventDefinition = {
   backdrop: PLACES.gate,
   heading: () => 'Starting Hero',
   continueLabel: 'Start Run',
-  offers: (engine) => engine.heroOffers.map((id) => leaderOffer(engine, id)),
+  offers: (engine, save) => engine.heroOffers.map((id) => leaderOffer(engine, id, save)),
   choose: (engine, id) => engine.chooseHero(id as HeroId),
   finish: (engine) => engine.continueFromHero()
 };
@@ -152,13 +160,26 @@ const ROUTE: EventDefinition = {
   finish: () => undefined
 };
 
+/** Both burdens wait at the gate once their roads are open. The party can leave with either, or both. */
+const gateOffers = (): EventOffer[] => {
+  const { sword, lantern } = BURDENS;
+  const art = sword.art;
+  return [
+    { id: 'refuse', art, title: 'Travel Light', cta: 'Set Out', detail: 'Nothing changes' },
+    { id: 'sword', art, title: `Carry the ${sword.short}`, cta: 'Carry', detail: sword.shared },
+    { id: 'lantern', art, title: `Carry the ${lantern.short}`, cta: 'Carry', detail: lantern.shared },
+    { id: 'both', art, title: 'Carry Both', cta: 'Carry', detail: `${sword.shared}\n${lantern.shared}` }
+  ];
+};
+
 /** The burden an act boss leaves, and where it is laid down. */
 const BURDENED: EventDefinition = {
   scene: 'event',
   backdrop: null,
-  heading: (engine) => engine.bearer ? 'A Road Opens' : BURDENS[engine.burdenLeft ?? 'sword'].name,
+  heading: (engine) => engine.atGate ? 'At the Gate' : engine.bearer ? 'A Road Opens' : BURDENS[engine.burdenLeft ?? 'sword'].name,
   continueLabel: 'Press On',
   offers: (engine) => {
+    if (engine.atGate) return gateOffers();
     const { bearer } = engine;
     const burden = BURDENS[bearer?.burden ?? engine.burdenLeft ?? 'sword'];
     const road = DEEPS[burden.opens];
@@ -214,7 +235,7 @@ function tradeOutcome(engine: CombatEngine, id: Offering) {
     const after = conditionAfterOffer(engine.heroes, h, id);
     const [health, sanity] = [after.health - h.currentHP, after.sanity - h.sanity];
     const [gained, lost] = [amounts(health, sanity), amounts(-health, -sanity)];
-    const cured = id === 'gaze' && h.resolveState === 'afflicted' && h.affliction ? `was cured of ${afflictionById(h.affliction).name}` : '';
+    const cured = (id === 'gaze' || id === 'share') && h.resolveState === 'afflicted' && h.affliction ? `was cured of ${afflictionById(h.affliction).name}` : '';
     const parts = [gained && `regained ${gained}`, lost && `lost ${lost}`, cured].filter(Boolean);
     return parts.length ? [`${h.name} ${parts.join(', ')}`] : [];
   }).join('\n') || 'Nothing changes';
@@ -235,15 +256,16 @@ const CAMP: EventDefinition = {
     const brazierFull = engine.heroes.every((h) =>
       h.currentHP <= 0 || (h.currentHP === h.maxHP && sanityAfterOffer(h, 'brazier') === h.sanity && (h.resolveState !== 'afflicted' || h.sanity < 5))
     );
-    const sleepless = engine.heroes.find((h) => h.burden === 'lantern' && h.currentHP > 0);
+    const dark = engine.weights.includes('lantern');
+    const sleepless = dark ? undefined : engine.heroes.find((h) => h.burden === 'lantern' && h.currentHP > 0);
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
     return [
       {
         id: 'brazier', art: PLACES.camp, title: 'Sit by the Fire', cta: 'Rest',
         unavailable: brazierFull,
         detail: brazierFull
-          ? sleepless && sleepless.sanity < SANITY_MAX ? BURDENS.lantern.carry(sleepless.name) : 'Health and Sanity are full'
-          : 'Heroes restore 3 Health and 3 Sanity' +
+          ? sleepless && sleepless.sanity < SANITY_MAX ? BURDENS.lantern.carry(sleepless.name) : dark ? `Health is full\n${BURDENS.lantern.shared}` : 'Health and Sanity are full'
+          : (dark ? 'Heroes restore 3 Health' : 'Heroes restore 3 Health and 3 Sanity') +
             (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted') ? '\nCures Afflictions at 5 Sanity' : '') +
             (sleepless ? `\n${sleepless.name} restores no Sanity` : ''),
         outcome: recoveryOutcome(engine, 'brazier')
@@ -280,20 +302,25 @@ export function eventArt(id: EventId) {
   return `assets/cards/event_${id}.webp`;
 }
 
-type Encounter = { heading: string; offer: (engine?: CombatEngine) => Omit<EventOffer, 'art'> };
+type Way = (engine?: CombatEngine) => Omit<EventOffer, 'art'>;
+/** An event and the two prices it can be answered at. */
+type Encounter = { heading: string; offer: Way; other: Way };
 function storyEncounter(id: StoryId): Encounter {
-  const { heading, title, cta, rule } = storyFor(id);
-  return {
-    heading,
-    offer(engine) {
-      const changes = engine && planStory(id, engine.heroes, SANITY_MAX);
-      return {
-        id, title, cta, changes, unavailable: changes?.length === 0,
-        detail: changes ? changes.map(storyDetail).join('\n') || 'Nothing changes' : rule
-      };
-    }
+  const story = storyFor(id);
+  const way = (other: boolean): Way => (engine) => {
+    const { title, cta, rule } = other ? story.other : story;
+    const changes = engine && planStory(id, engine.heroes, SANITY_MAX, other);
+    return {
+      id: other ? otherWay(id) : id, title, cta, changes, unavailable: changes?.length === 0,
+      detail: changes ? changes.map(storyDetail).join('\n') || 'Nothing changes' : rule
+    };
   };
+  return { heading: story.heading, offer: way(false), other: way(true) };
 }
+
+/** The price one hero pays alone, by name once there is a party. */
+const lonePrice = (id: Offering, cost: number, kind: 'Health' | 'Sanity', engine?: CombatEngine) =>
+  `${(engine && payerOf(engine.heroes, id)?.name) ?? (kind === 'Health' ? 'The healthiest hero' : 'The hero with the most Sanity')} loses ${cost} ${kind}`;
 
 export const EVENTS: Record<EventId, Encounter> = {
   ...Object.fromEntries(storyIds.map(id => [id, storyEncounter(id)])) as Record<StoryId, Encounter>,
@@ -302,6 +329,10 @@ export const EVENTS: Record<EventId, Encounter> = {
     offer: () => ({
       id: 'shatter', title: 'Shatter the Reliquary', cta: 'Shatter',
       detail: `${CROWN_DESCRIPTION}\nHeroes lose 2 Sanity`
+    }),
+    other: (engine) => ({
+      id: 'pry', title: 'Pry It Open by Hand', cta: 'Pry',
+      detail: `${CROWN_DESCRIPTION}\n${lonePrice('pry', LONE_HEALTH, 'Health', engine)}`
     })
   },
   font: {
@@ -310,6 +341,11 @@ export const EVENTS: Record<EventId, Encounter> = {
       id: 'drink', title: 'Give Blood to the Font', cta: 'Offer',
       detail: `Heroes restore ${FONT_SANITY} Sanity, or ${FONT_SANITY + 1} if Frayed\nHeroes lose ${FONT_COST} Health`,
       outcome: engine ? tradeOutcome(engine, 'drink') : undefined
+    }),
+    other: (engine) => ({
+      id: 'bleed', title: 'Let One Hero Bleed for All', cta: 'Bleed',
+      detail: `Heroes restore ${FONT_SANITY} Sanity\n${lonePrice('bleed', LONE_HEALTH, 'Health', engine)}`,
+      outcome: engine ? tradeOutcome(engine, 'bleed') : undefined
     })
   },
   hearth: {
@@ -318,6 +354,11 @@ export const EVENTS: Record<EventId, Encounter> = {
       id: 'warm', title: 'Burn a Keepsake for Warmth', cta: 'Burn',
       detail: `Heroes restore ${HEARTH_HEAL} Health\nHeroes lose 2 Sanity`,
       outcome: engine ? tradeOutcome(engine, 'warm') : undefined
+    }),
+    other: (engine) => ({
+      id: 'stoke', title: 'Burn What One Hero Loves Most', cta: 'Burn',
+      detail: `Heroes restore ${HEARTH_HEAL} Health\n${lonePrice('stoke', LONE_SANITY, 'Sanity', engine)}`,
+      outcome: engine ? tradeOutcome(engine, 'stoke') : undefined
     })
   },
   bell: {
@@ -325,24 +366,34 @@ export const EVENTS: Record<EventId, Encounter> = {
     offer: () => ({
       id: 'ring', title: 'Ring the Bell', cta: 'Ring',
       detail: `${SALT_WARD_DESCRIPTION}\nHeroes lose ${BELL_COST} Health`
+    }),
+    other: (engine) => ({
+      id: 'toll', title: 'Let One Hero Hear It Alone', cta: 'Listen',
+      detail: `${SALT_WARD_DESCRIPTION}\n${lonePrice('toll', LONE_SANITY, 'Sanity', engine)}`
     })
   },
   altar: {
     heading: 'The Mirror Altar',
-    offer: (engine) => {
-      const bearer = engine && healthiestHero(engine.heroes);
-      return {
-        id: 'gaze', title: 'Trade a Reflection', cta: 'Trade',
-        detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\n${bearer?.name ?? 'The healthiest hero'} loses ${ALTAR_COST} Health`,
-        outcome: engine ? tradeOutcome(engine, 'gaze') : undefined
-      };
-    }
+    offer: (engine) => ({
+      id: 'gaze', title: 'Trade a Reflection', cta: 'Trade',
+      detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\n${lonePrice('gaze', ALTAR_COST, 'Health', engine)}`,
+      outcome: engine ? tradeOutcome(engine, 'gaze') : undefined
+    }),
+    other: (engine) => ({
+      id: 'share', title: 'Trade Every Reflection', cta: 'Trade',
+      detail: `Heroes restore ${ALTAR_SANITY} Sanity\nCure Afflictions\nHeroes lose ${ALTAR_SHARE} Health`,
+      outcome: engine ? tradeOutcome(engine, 'share') : undefined
+    })
   },
   cairn: {
     heading: 'The Iron Cairn',
     offer: () => ({
       id: 'vow', title: 'Rob the Cairn', cta: 'Rob',
       detail: `${CINDER_LENS_DESCRIPTION}\nHeroes lose 2 Sanity`
+    }),
+    other: (engine) => ({
+      id: 'lift', title: 'Let One Hero Lift the Stones', cta: 'Lift',
+      detail: `${CINDER_LENS_DESCRIPTION}\n${lonePrice('lift', LONE_HEALTH, 'Health', engine)}`
     })
   }
 };
@@ -353,8 +404,11 @@ const EVENT: EventDefinition = {
   heading: (engine) => EVENTS[engine.eventId].heading,
   continueLabel: 'Press On',
   summarize: true,
+  // A price nobody can pay is no choice, so only ways that are open appear.
   offers: (engine) => [
-    { ...EVENTS[engine.eventId].offer(engine), art: eventArt(engine.eventId) },
+    ...[EVENTS[engine.eventId].offer(engine), EVENTS[engine.eventId].other(engine)]
+      .filter((way, i) => i === 0 || (!way.unavailable && canPay(engine.heroes, way.id as Offering)))
+      .map((way) => ({ ...way, unavailable: way.unavailable || !canPay(engine.heroes, way.id as Offering), art: eventArt(engine.eventId) })),
     { id: 'leave', art: eventArt(engine.eventId), title: 'Leave It Be', cta: 'Leave', detail: 'Nothing changes' }
   ],
   choose: (engine, id) => engine.chooseEvent(id as EventChoice),
@@ -382,13 +436,14 @@ export const REWARD_ICONS: Record<RewardId, IconName> = {
   salts: 'brain',
   dressing: 'firstAid',
   tonic: 'drop',
-  form: 'sparkles'
+  form: 'sparkles',
+  form2: 'sparkles'
 };
 
 function rewardOffers(engine: CombatEngine): EventOffer[] {
   return engine.rewardOffers.map((id) => {
-    if (id === 'form') {
-      const { hero, technique } = engine.offeredForm!;
+    if (isForm(id)) {
+      const { hero, technique } = engine.offeredForm(id)!;
       return {
         id, title: technique.name, cta: 'Learn',
         art: hero.abilities.find((a) => a.kind === technique.kind)!.cardArt,
@@ -452,6 +507,12 @@ const CURIO: EventDefinition = {
   ...SPOILS,
   heading: () => 'Claim a Curio'
 };
+
+/** What the party already holds, beside the heading, so a new curio can be weighed against it. */
+const heldCurios = (engine: CombatEngine) => engine.curios.length ? `<ul class="held-curios" aria-label="Curios held">${engine.curios.map((c) => {
+  const family = familyOf(c.id);
+  return `<li tabindex="0" aria-label="${c.name}"><img src="${small(curioArt(c.id))}" alt="" draggable="false"/>${family ? `<i class="family${engine.hasResonance(family.id) ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}</i>` : ''}<span class="held-tip" role="tooltip"><strong>${c.name}</strong>${formatLines(c.description)}</span></li>`;
+}).join('')}</ul>` : '';
 
 const DEFINITIONS: Partial<Record<AppScreen, EventDefinition>> = {
   leader: LEADER, recruit: RECRUIT, burden: BURDENED, descent: DESCENT, route: ROUTE, reward: SPOILS, curio: CURIO, event: EVENT, camp: CAMP
@@ -583,7 +644,7 @@ const noteLine = ({ note }: EventOffer) => note ? `<span class="offer-note">${no
 /** Every choice says what it is and what it does where it stands, so all of them can be compared at once. A hero adds their level. */
 function offerWords(offer: EventOffer, save: SaveState) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span><span class="offer-effect">${formatLines(offer.detail)}</span>${noteLine(offer)}</span>`;
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${hero ? ` <small>Lv ${heroLevel(save, hero)}</small>` : ''}</span><span class="offer-effect">${offer.kit ?? formatLines(offer.detail)}</span>${noteLine(offer)}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
@@ -768,12 +829,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       ? storyFor(engine.eventId, true)
       : null;
     if (revisitedStory && offers[0]) offers[0] = { ...offers[0], title: revisitedStory.title };
+    // Three heroes and a refusal each say too much to show at once. The gate's four answers are short.
+    const crammed = event.scene === 'event' && offers.length > 3 && !engine.atGate;
     const showCompanion = engine.screen === 'leader' && engine.ownedRoster.length > 1;
     const headingText = revisitedStory ? revisitedStory.heading : event.heading(engine);
 
     const cards = chosen
       ? `<div class="offer-result" data-id="${chosen.id}" style="--slot:${gathered ? 0 : slotOf(offers.indexOf(chosen), offers.length)}">${cardFace(chosen, event.scene)}</div>`
-      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || (event.scene === 'event' && offers.length > 3) ? '' : offerWords(o, save)}</button>`).join('');
+      : offers.map((o, i) => `<button type="button" class="offer" style="--i:${i}" data-id="${o.id}" aria-label="${o.title}" data-unavailable="${!!o.unavailable}">${gathered ? heroTile(save, o.id as HeroId) : cardFace(o, event.scene)}${gathered || crammed ? '' : offerWords(o, save)}</button>`).join('');
     if (event === MODES) {
       renderModes();
       return;
@@ -787,8 +850,8 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
         : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, chosen ? [] : offers)}
-      <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${offers.length > 3 ? (offers.length > 5 ? 'wide' : 'five') : ''}"`}>
-        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${quote}
+      <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${crammed ? 'five' : ''}"`}>
+        ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2>${pathMarks(engine)}</div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}
         ${gathered && !chosen ? `<div class="leader-figure" aria-hidden="true"></div>${filterChips(save, offers.map((o) => o.id as HeroId))}` : ''}
         <div class="offer-row">${cards}</div>
         ${result
@@ -962,7 +1025,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       if (!engine.choiceResult) {
         // Preserve the won battlefield and the original offers as the next battle loads.
         scene = event.backdrop ?? battleBackdrop();
-        offers = event.offers(engine);
+        offers = event.offers(engine, save);
         gathered = event === LEADER;
         if (gathered) offers = crowded(inOrder(save, engine.heroOffers, true)).map((id) => offers.find((o) => o.id === id)!);
         selected = 0;

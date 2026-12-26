@@ -10,7 +10,7 @@ import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { featuredHero } from './banners';
 import { type HeroId, MAIN_HERO, ROSTER, STARTER_ROSTER, SUMMONABLE } from './content';
 import { type Look, readLook } from './look';
-import { DEEPS, readDeeps } from './deeps';
+import { BURDENS, DEEPS, readDeeps, readWeights } from './deeps';
 import { ACT_BOSSES } from './enemies';
 import { CHEST_ITEMS, CHEST_OPALS, emptyGoals, FIRST_CLEAR_OPALS, type GoalRecord, readGoals, recordRun } from './goals';
 import type { CombatEngine } from './engine';
@@ -22,8 +22,9 @@ import type { Rng } from './rng';
 import { applyTechnique, type Technique, TECHNIQUES } from './techniques';
 import { type Embers, fullEmbers, readEmbers } from './embers';
 import { type RoadPlan, readRoad } from './emberRoads';
+import { emptyTeams, readTeams, type Teams } from './teams';
 import { readSanctum, type SanctumProgress } from './sanctum';
-import type { AbilityKind, BattleStartBonus, Combatant, DeepId, Reach, StartKey, Ways } from './types';
+import type { AbilityKind, BattleStartBonus, BurdenId, Combatant, DeepId, Reach, StartKey, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
 export { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL };
@@ -207,6 +208,8 @@ export interface SaveState {
   embers: Embers;
   /** The Ember Road last set out on, to begin from next time. */
   road: RoadPlan | null;
+  /** Three parties kept for Resource Stages and Weekly Trials. */
+  teams: Teams;
   /** The Sanctum weekly gauntlet progress. */
   sanctum: SanctumProgress | null;
   ownedHeroes: HeroId[];
@@ -234,6 +237,8 @@ export interface SaveState {
   /** Deeper roads open to every later run, and those cleared at least once. */
   deepsOpen: DeepId[];
   deepsCleared: DeepId[];
+  /** Each leader's hardest win: the burdens they carried from the gate and the deeper roads they took. */
+  best: Partial<Record<HeroId, BestWin>>;
   runsCompleted: number;
   goals: GoalRecord;
   /** Rewards waiting to be claimed. */
@@ -272,6 +277,9 @@ export interface RunRecord {
   minutes: number;
   /** Act bosses defeated during this run, so a Camp retreat still counts a proven leader. */
   bosses?: number;
+  /** Burdens carried from the gate, and deeper roads cleared. */
+  weights?: BurdenId[];
+  deeps?: DeepId[];
   /** Today's Road, which counts toward no feat of a full run. */
   daily?: true;
 }
@@ -327,6 +335,7 @@ export function defaultSave(): SaveState {
     embers: fullEmbers(),
     road: null,
     sanctum: null,
+    teams: emptyTeams(),
     ownedHeroes: [...STARTER_ROSTER],
     heroLevels: {},
     weaponTiers: {},
@@ -345,6 +354,7 @@ export function defaultSave(): SaveState {
     trialWeek: '',
     deepsOpen: [],
     deepsCleared: [],
+    best: {},
     journal: emptyJournal(),
     lessons: [],
     summons: [],
@@ -389,6 +399,36 @@ function readSummons(raw: unknown): SummonRecord[] {
     .slice(0, SUMMON_HISTORY);
 }
 
+/** What made a run harder. Nothing for a run that took none of it. */
+function hardships({ weights, deeps }: { weights?: unknown; deeps?: unknown }) {
+  const [carried, taken] = [readWeights(weights), readDeeps(deeps)];
+  return { ...(carried.length && { weights: carried }), ...(taken.length && { deeps: taken }) };
+}
+
+/** The hardest win of one leader. */
+export interface BestWin { weights: BurdenId[]; deeps: DeepId[] }
+
+function readBest(raw: unknown): SaveState['best'] {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(Object.entries(raw as Record<string, Partial<BestWin> | null>).filter(([id, win]) => isHero(id) && win && typeof win === 'object')
+    .map(([id, win]) => [id, { weights: readWeights(win?.weights), deeps: readDeeps(win?.deeps) }]));
+}
+
+/** Keeps a leader's hardest win. Each burden and each deeper road counts the same. */
+function recordBest(save: SaveState, leader: HeroId, win: BestWin) {
+  const hard = (w: BestWin) => w.weights.length + w.deeps.length;
+  const best = save.best[leader];
+  if (!best || hard(win) > hard(best)) save.best[leader] = { weights: [...win.weights], deeps: [...win.deeps] };
+}
+
+/** A leader's hardest win in words, once there are burdens to carry from the gate. */
+export function bestWin(save: SaveState, id: HeroId): string {
+  if (save.deepsOpen.length < Object.keys(DEEPS).length) return '';
+  const best = save.best[id];
+  const borne = best && [...best.weights.map((w) => BURDENS[w].short), ...best.deeps.map((d) => DEEPS[d].name)];
+  return `<p class="leader-best">${!best ? 'No win yet' : `Best win: ${borne?.length ? borne.join(', ') : 'Traveling light'}`}</p>`;
+}
+
 function readRuns(raw: unknown): RunRecord[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && ['victory', 'defeat', 'retreat'].includes(r.outcome) &&
@@ -397,6 +437,7 @@ function readRuns(raw: unknown): RunRecord[] {
       at: r.at, outcome: r.outcome, act: r.act, party: r.party, battles: amount(r.battles, 0), minutes: amount(r.minutes, 0),
       curios: Array.isArray(r.curios) ? r.curios.filter((id: unknown) => typeof id === 'string' && isCurio(id)) : [],
       ...(amount(r.bosses, 0) > 0 && { bosses: amount(r.bosses, 0) }),
+      ...hardships(r),
       ...(r.daily === true && { daily: true as const })
     }))
     .slice(0, RUN_HISTORY);
@@ -420,6 +461,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     embers: readEmbers(parsed.embers),
     road: readRoad(parsed.road),
     sanctum: readSanctum(parsed.sanctum),
+    teams: readTeams(parsed.teams, readRoad(parsed.road)?.party, readSanctum(parsed.sanctum)?.party, (id): id is HeroId => isHero(id) && ownedHeroes.includes(id)),
     heroLevels: readSteps(parsed.heroLevels, 1, MAX_HERO_LEVEL),
     weaponTiers: readSteps(parsed.weaponTiers, 0, MAX_WEAPON_TIER),
     heroRanks: readSteps(parsed.heroRanks, 1, MAX_HERO_RANK),
@@ -454,6 +496,7 @@ function restoreSave(parsed: Partial<SaveState> & { materials?: number; xp?: num
     trialWeek: typeof parsed.trialWeek === 'string' ? parsed.trialWeek : '',
     deepsOpen: readDeeps(parsed.deepsOpen),
     deepsCleared: readDeeps(parsed.deepsCleared),
+    best: readBest(parsed.best),
     clearedActs: Array.isArray(parsed.clearedActs) ? [...new Set(parsed.clearedActs)].filter((act) => [1, 2, 3].includes(act)) : []
   };
 }
@@ -819,8 +862,10 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
       at: now.getTime(), outcome, act: Math.min(3, engine.act), party: [leader, ...party.filter((id) => id !== leader)],
       curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats),
       ...(engine.stats.bossesDefeated.length && { bosses: engine.stats.bossesDefeated.length }),
+      ...hardships({ weights: engine.weights, deeps: deepsCleared }),
       ...(day && { daily: true as const })
     }, ...save.runs].slice(0, RUN_HISTORY);
+    if (outcome === 'victory' && !day) recordBest(save, leader, { weights: engine.weights, deeps: deepsCleared });
     achievements = earnAchievements(save, { engine, record: save.runs[0] });
   }
   syncClaims(save);

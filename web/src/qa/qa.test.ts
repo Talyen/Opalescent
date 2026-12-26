@@ -29,7 +29,7 @@ describe('QA starts', () => {
   it.each(TEST_STOPS)('reaches %s', (stop) => {
     const game = engine();
     game.startTest({ ...defaultSetup(), stop, act: 2 });
-    const screens: Record<string, string> = { skirmish: 'battle', elite: 'battle', boss: 'battle', spoils: 'reward' };
+    const screens: Record<string, string> = { skirmish: 'battle', elite: 'battle', boss: 'battle', spoils: 'reward', gate: 'burden' };
     expect(game.screen).toBe(screens[stop] ?? stop);
     expect(game.act).toBe(2);
     expect(game.leaderId).toBe('hero_duelist');

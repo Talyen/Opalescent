@@ -161,7 +161,7 @@ test('clearing the first encounter leads to spoils', async ({ page }) => {
   await page.keyboard.press('2');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.screen === 'reward');
-  await expect(page.locator('.screen.shrine .offer')).toHaveCount(4);
+  await expect(page.locator('.screen.shrine .offer')).toHaveCount(3);
 });
 
 test('inspecting a cooling Ultimate and browsing profiles leaves the action intact', async ({ page }) => {
@@ -302,4 +302,26 @@ test('a clicked button leaves the keys to the battle', async ({ page }) => {
   await page.waitForFunction(() => !window.__OPALESCENT_ENGINE__.isPlayerTurn);
   await page.keyboard.press('Space');
   await expect(auto).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Survey shows every bar and weakness only while it is held', async ({ page }) => {
+  const foes = (await state(page)).enemies.length;
+  const bars = page.locator('.wbar .track:not(.track-hidden)');
+  const quiet = await bars.count();
+  await page.keyboard.down('f');
+  await expect(bars).toHaveCount(foes + 3);
+  await expect(page.locator('.wbar .weak')).toHaveCount(foes);
+  await page.keyboard.up('f');
+  await expect(bars).toHaveCount(quiet);
+
+  const eye = page.getByRole('button', { name: 'Survey Battle' });
+  await eye.hover();
+  await page.mouse.down();
+  await expect(eye).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.up();
+  await expect(eye).toHaveAttribute('aria-pressed', 'false');
+  // A screen reader presses once to show and once to hide.
+  await eye.dispatchEvent('click');
+  await expect(eye).toHaveAttribute('aria-pressed', 'true');
+  await expect(bars).toHaveCount(foes + 3);
 });

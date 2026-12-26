@@ -132,7 +132,7 @@ export const ENEMIES: Record<EnemyKey, Enemy> = {
     skill: { name: 'Entomb', drain: 1, damage: 2, type: 'stun', armor: 2, cooldown: 3 }
   },
   bearer: {
-    name: 'Ember Bearer', title: 'Last Light of the Choir', height: 264, hp: 13, speed: 102, targeting: 'guarded', accent: 0xff9636,
+    name: 'Ember Bearer', title: 'Last Light of the Choir', height: 264, hp: 14, speed: 102, targeting: 'guarded', accent: 0xff9636,
     basic: { name: 'Scald', damage: 2, type: 'burn', drain: 1 },
     skill: { name: 'Scatter', damage: 2, type: 'burn', area: true, cooldown: 3 }
   },
