@@ -2,7 +2,7 @@
 import { sound } from '../../audio';
 import { type HeroId, makeEnemy, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
-import { heroLevel, type SaveState } from '../../progression';
+import { applyHeroProgression, heroLevel, type SaveState } from '../../progression';
 import { FRESH_TOMES, GOLD_ROUNDS, MEDAL_TOMES, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan, type SanctumMedal } from '../../sanctum';
 import { KEYWORDS, type KeywordId } from '../../keywords';
 import { iconSvg } from '../../icons';
@@ -61,8 +61,12 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         }).join('')}</nav>
         <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'sanctum')}</div><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
-          return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
-            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
+          applyHeroProgression(save, hero);
+          const strengths = new Set(hero.abilities.flatMap(a => a.effects.flatMap(e => e.type === 'damage' ? [e.damageType] : [])));
+          const matches = [...new Set(foes.map(foe => foe.familyTrait!.weakness))].filter(type => strengths.has(type));
+          const advantage = matches.map(type => KEYWORDS[type].label).join(', ');
+          return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}${advantage ? `, hits weakness with ${advantage}` : ''}" >
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}${advantage ? ` / ${advantage}` : ''}</small></button>`;
         }).join('')}</div></div>
         <section class="roads-plan">
           <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) => {
@@ -116,7 +120,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
         keep();
         render();
         host.querySelector<HTMLButtonElement>(`[data-seat="${seat}"]`)?.focus({ preventScroll: true });
-      }, { title: 'Swap Hero' });
+      }, { title: 'Swap Hero', subtitle: 'This team changes in both Resource Stages and Weekly Trials' });
     });
     press('#r-out', () => {
       sound.playDepart();

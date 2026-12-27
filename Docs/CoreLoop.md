@@ -163,7 +163,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 - **Shared slots**, such as a charm, drop from runs (15 handcrafted, non-RNG charms in `CHARMS`). A hero can wear one from Level 2.
 - Equipment adds flat amounts or keyword stacks, such as Battle Start: Gain 1 Block. It never adds percentages.
 
-**A copy of a hero pays 80 Tomes,** to spend on that hero or any other, so no duplicate is wasted and any hero can be finished by playing. A weapon takes 6 copies to finish, the first and 5 more. Its tiers also cost 10, 15, 20, 25 and 30 Ingots.
+**A copy of a hero pays 80 Tomes,** to spend on that hero or any other, so no duplicate is wasted and any hero can be finished by playing. Each weapon pull advances one tier, even before its owner joins. An owned hero can also buy the next tier directly for Ingots. Both paths advance the same weapon.
 
 Upgrades widen choices and stay small. A Health step and a Block step were worth about 8 points of win rate to a finished roster and were replaced by options. An Ultimate that started 1 turn sooner was worth 14 points by itself and was removed.
 
@@ -251,7 +251,7 @@ Opals, the premium currency, can be earned by playing. Earning is limited by tim
 
 Act boss chests also hold 10, 20 and 30 Ingots by act and twice as many Tomes, on top of the [spoils](#retreat-defeat-and-victory) a boss leaves every time. Spoils hold no Opals, so summons stay limited by time and not by runs. The boss of a deeper road guards a second chest with the same two, and no more Opals.
 
-A full week is worth 1,160 Opals, or 87 pulls over a six-week banner, once Weekly Trials is open. Before that it is 1,040, or 78. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
+A full week is worth 1,160 Opals once Weekly Trials is open, or 1,040 before then. The six-week planning window would allow 87 or 78 pulls respectively. In the current prototype the featured hero rotates weekly, so that window spans six different offers. The next-pull percentage beside the featured hero includes both the current hero rate and the featured guarantee. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
 **Opals are claimed, not banked.** Equipment and act boss spoils arrive as a run ends, and a Resource Stage pays as it is won. Finished missions, act chests and the prize for the Daily Challenge wait on Missions until the player claims them, and never expire: yesterday’s finished mission can still be claimed today. The rules live in `claims.ts`.
 
@@ -278,7 +278,7 @@ Every hero can be earned without paying.
 
 Opalescent tells its story visually and through play, with no text slideshows, cutscenes or tutorial banners.
 
-- **Waking up on the road:** A new player sees only the painting, the wordmark, three unlit Opal Shards and **Play** on the title screen. Pressing **Play** opens straight onto the road where both looks of [Morrow](#the-main-character) stand silently holding the mended opal blade. Picking one walks straight into a 1v1 opening skirmish on the same road, skipping Choose a Leader for the first run.
+- **Waking up on the road:** Morrow stands on the windmill road beside the wordmark and the three empty shard settings. The first choice is appearance only. Pressing **Play** opens straight onto the road where both looks of [Morrow](#the-main-character) stand silently holding the mended opal blade. Picking one walks straight into a 1v1 opening skirmish on the same road, skipping Choose a Leader for the first run.
 - **The first companion via the Rift Cut:** Winning the opening skirmish closes the dark over the battlefield and opens the [same opal rift as a summon](#banners). Swiping through the dark reveals **Vespera** (`FIRST_PARTNER`), whose Bleed pairs directly with Morrow’s Detonate Ultimate, teaching both the rift gesture and party synergy by play before the first Curio and Fork.
 - **Three Opal Shards:** The three act bosses hold the fractured shards of the Great Opal. Each act cleared for the first time permanently lights one of the three Opal Shards beneath the wordmark on the title screen and on the run’s result, warming the vessel until all three shards stand whole.
 - **Progressive menu reveal:** After the player has won a battle and returned from their first run, **Heroes**, **Summon**, **Missions** and **Collections** appear on the title screen, with the quiet opal dot guiding them to their first Level Up and Summon using the Tomes and Opals already in hand. Choose a Leader opens from the second run on.
@@ -287,9 +287,9 @@ Opalescent tells its story visually and through play, with no text slideshows, c
 
 The title is the home screen. On a fresh save it shows only **Play** and the Settings gear; once the player has fought a battle, **Heroes**, **Summon**, **Missions** and **Collections** stand beside **Play**, one step away, with nothing between them. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Oriel. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
 
-**Play** always means the next thing to do. It becomes Continue while a full run is saved. Until a second way to play opens, it goes straight to that run or to the leader choice. After that:
+With a saved Descent or a Daily Challenge still valid today, **Continue** resumes the waiting run directly from the title or hub. If both are waiting, prefer the Daily Challenge when it was the last mode, otherwise the Descent. The **Modes** button opens the other ways to play. A saved party replaces the rotating title illustration until the run ends.
 
-- Play opens a fork with one road per mode: its painting, its name and what it asks and pays. The last mode played comes first and selected, so Enter repeats it. Do not add modes to the title row.
+- With no waiting run, Play opens leader selection after onboarding until the other modes unlock. Then it opens Game Modes with stable positions and the previous mode selected.
 - Each mode keeps its own saved run. A card with one waiting says Continue.
 - A mode that has not opened yet stays off the row. No locked or empty cards.
 - Heroes, resources and goals are shared across every mode.
@@ -374,3 +374,9 @@ These answer cross-cutting design decisions. Revisit them in playtests.
 ## Prototype
 
 The playable build runs the full three-act descent and menus described above locally in the browser, with the current roster of five starters (`Morrow`, `Oriel`, `Vespera`, `Rook`, `Flora`) and four summonable heroes (`Melanthe`, `Ysabel`, `Sevra`, `Ondine`). The run in progress and permanent progress share one save in `localStorage`. Settings can export it to a file, import one or erase everything. Accounts and cloud saves need a server and wait for a release. Missions, Daily Challenge and Weekly Trials follow the device's clock, which a server would have to own in a release. See [the run](CombatDesignPrinciples.md#1c-the-run) for exact combat and stop rules.
+
+### Recovery and history
+
+Device storage is local. If the browser rejects a write, warn immediately and let the player retry the current state or export it. An unreadable file or incompatible checkpoint stays protected from automatic writes. Explicit replacement remains available through Settings. Runs records stops and battle lengths when available. Older histories remain readable.
+
+A personal encounter remembers whether it was a repeat at arrival. Its heading, choice and outcome stay on that edition through a reload, even when the journal changes.

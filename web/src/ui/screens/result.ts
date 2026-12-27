@@ -1,4 +1,5 @@
 // Victory / Defeat / Retreat screen: the word, the path and the rewards banked for later.
+import { heroFigure } from '../heroFigure';
 import { sound } from '../../audio';
 import { embersIcon } from '../embers';
 import { PLACES } from '../../discoveries';
@@ -82,13 +83,12 @@ function bindParty(host: HTMLElement, showHero: (id: HeroId) => void) {
   else window.setTimeout(fill, 500);
 }
 
-/** Defeat falls on the landscape of the battle that was lost; Victory belongs to its leader. Retreat leaves from the Camp. */
+/** Defeat falls on the landscape of the battle that was lost; Victory belongs to its survivors. Retreat leaves from the Camp. */
 export function renderResult(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState,
   spoils: RunSpoilsSummary | null, showHero: (id: HeroId) => void, open: (page: HubTab) => void) {
   const win = engine.screen === 'victory';
   const left = engine.screen === 'retreat';
-  const leader = engine.leaderId ?? (engine.heroes[0]?.id as HeroId | undefined);
-  const art = win && leader ? heroArt(leader) : left ? PLACES.camp : battleBackdrop;
+  const art = left ? PLACES.camp : battleBackdrop;
   // Everything a run pays waits on Goals, so it shows what there is to claim.
   const pay = { tomes: 0, ingots: 0, opals: 0 };
   for (const claim of spoils?.claims ?? []) for (const key of KEYS) pay[key] += claim.pay[key] ?? 0;
@@ -116,8 +116,8 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const kept = spoils?.spoils;
   const home = kept?.tomes ? (['tomes', 'ingots'] as const).map((key) => earned(key, kept[key])) : [];
   // One row: what is already held, what a defeat broke in half, then what waits on Missions.
-  if (home.length && !win && !left) home.push(sign(iconSvg('cracked', { size: 26, color: 'var(--foe-bright)' }), 'Half was lost in defeat', '½'));
-  const spoilsHtml = home.length || parts.length ? `<div class="result-spoils">${home.join('')}${home.length && parts.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}${parts.join('')}</div>` : '';
+  if (home.length && !win && !left) home.push(sign(iconSvg('cracked', { size: 26, color: 'var(--foe-bright)' }), 'Half was lost in defeat', 'Lost ½'));
+  const spoilsHtml = home.length || parts.length ? `<div class="result-spoils">${home.length ? '<b>Kept</b>' : ''}${home.join('')}${home.length && parts.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}${parts.length ? '<b>Claim in Missions</b>' : ''}${parts.join('')}</div>` : '';
 
   const { battlesWon } = engine.stats;
   const minutes = playedMinutes(engine.stats);
@@ -133,6 +133,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const dots = menuDots(save);
   host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
     ${painting(art, 'key')}
+    ${win || left ? `<div class="road-company" aria-hidden="true">${engine.heroes.filter(h => h.currentHP > 0).map(h => heroFigure(h.spritePath)).join('')}</div>` : ''}
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       ${!engine.daily && (spoils?.newActs.length || win) ? shardsHtml(save.clearedActs, spoils?.newActs) : ''}

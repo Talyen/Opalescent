@@ -25,7 +25,8 @@ export type Way = 'play' | 'road' | 'trial';
 const TABS: Record<GoalTab, string> = { daily: 'Daily', weekly: 'Weekly', feats: 'Achievements' };
 
 const tabOf = ({ id }: Claim): GoalTab =>
-  id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id.startsWith('deep:') || id === 'goal:leaders' || id === 'trial' ? 'weekly' : 'daily';
+  id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id.startsWith('deep:') || id === 'trial' ? 'weekly'
+    : GOALS.find(goal => id === `goal:${goal.id}`)?.period ?? 'daily';
 
 export const goalTabs = (_save?: SaveState): GoalTab[] => Object.keys(TABS) as GoalTab[];
 
@@ -87,7 +88,7 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date(), fea
       !row.claim && !row.done && (row.target ?? 1) > 1 ? `<span class="goal-bar" style="--done:${100 * row.progress! / row.target!}%"><i></i>${row.progress} of ${row.target}</span>` : ''}</div>
     ${pays(row.pay)}${act(row)}</li>`;
   const list = (rows: readonly Row[], cls = '') => `<ul class="goal-rows ${cls}">${rows.map(line).join('')}</ul>`;
-  const head = (text: string) => `<p class="goal-head">${text}</p>`;
+  const head = (text: string) => `<p class="goal-head">${ready.length ? '<span>Earned rewards never expire</span>' : ''}${text}</p>`;
 
   const current = currentGoals(save.goals, now);
   const owed = (id: string, on: string) => ready.find((c) => c.id === id && c.on === on);

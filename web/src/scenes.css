@@ -494,3 +494,7 @@
   .roads > .dark { background: linear-gradient(var(--ink-page) 26%, transparent 40% 52%, var(--ink-page) 72%); }
   .roads-places button { min-height: 52px; }
 }
+
+.leader-figure:has(.hero-frame + .hero-frame) .hero-frame:first-child { width:66%; left:-6%; z-index:1; }
+.leader-figure .hero-frame + .hero-frame { width:60%; height:82%; left:44%; top:9%; filter:brightness(.86); }
+.shrine-cap .leader-trait + .synergy { margin-top:10px; }

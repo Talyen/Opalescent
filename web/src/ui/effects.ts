@@ -32,7 +32,7 @@ const PHRASES: readonly (readonly [RegExp, (d: Drawing, m: RegExpMatchArray) => 
   [/^(,\s*and|,|and)\s+(?!or\b)/i, () => true],
   [/^(Deal|deals|takes?|Call a|calls a)\b/i, (d) => { d.sign = ''; }],
   // What a burden takes away: a turn more on the hourglass, and Sanity struck out at the fire.
-  [/^(Every )?Ultimate charges (\d+) turns? slower\b/i, (d, m) => d.parts.push(m[1] ? who('users', 'ally') : '', fx(null, `${iconSvg('hourglass', { size: SIZE, color: 'var(--foe-bright)' })}<span class="n">+${m[2]}</span> Ultimate`))],
+  [/^(Every )?Ultimate charges (\d+) turns? slower\b/i, (d, m) => d.parts.push(m[1] ? who('users', 'ally') : '', fx(null, `${iconSvg('hourglass', { size: SIZE, color: 'var(--foe-bright)' })}Ultimate takes ${m[2]} extra turn${m[2] === '1' ? '' : 's'}`))],
   [/^(?:(Nobody) restores|restores no) Sanity( at Camp)?/i, (d, m) =>
     d.parts.push(m[1] ? who('users', 'ally') : '', m[2] ? fx(null, iconSvg('campfire', { size: SIZE, color: 'var(--copper)' })) : '', `<span class="fx-no">${fx('sanity', word('sanity'))}</span>`)],
   [/^(gains?|restores?|grants?)\b/i, (d) => { d.sign = '+'; }],
@@ -57,7 +57,7 @@ const PHRASES: readonly (readonly [RegExp, (d: Drawing, m: RegExpMatchArray) => 
     const id = m[1].toLowerCase() as KeywordId;
     return d.parts.push(fx(id, `${word(id)} <span class="n">${m[3]}</span>`), /enemies/i.test(m[2] ?? '') ? who('users', 'foe') : '');
   }],
-  [/^(?:Ultimate charges|Charge) (\d+) turns?\b/i, (d, m) => d.parts.push(fx(null, `${iconSvg('hourglass', { size: SIZE, color: 'var(--gold-light)' })}<span class="n">−${m[1]}</span> Ultimate`))],
+  [/^(?:Ultimate charges|Charge) (\d+) turns?\b/i, (d, m) => d.parts.push(fx(null, `${iconSvg('hourglass', { size: SIZE, color: 'var(--gold-light)' })}Ultimate ready ${m[1]} turn${m[1] === '1' ? '' : 's'} sooner`))],
   [/^,?\s*once a round\b/i, (d) => d.parts.push('<span class="fx fx-or">once a round</span>')],
   [/^to all enemies\b/i, (d) => d.parts.push(who('users', 'foe'))],
   [/^(to|from) every hero\b/i, (d) => d.parts.push(who('users', 'ally'))]

@@ -57,7 +57,7 @@ Paths below are relative to [web/src](../web/src/). Follow the [combat design pr
 - `new CombatEngine({ rng, delay })` injects randomness and pacing. Use `this.rng()` for combat rolls, never `Math.random()`. The seeded generator lives in `rng.ts`. `runRng(seed)` gives the game and simulator independent combat, pack and dialogue streams. Keep all hero lines in `voices.ts`. Use `planStory` in `stories.ts` for personal event eligibility, preview and commitment. Scenery uses a separate stream in `main.ts`.
 - `runSave.ts` defines the saved run. The engine publishes a `checkpoint` at each stop, after each choice and at the start of each hero’s turn in battle, and `resumeRun` restores it with its random streams at the same position. A battle resumes at the turn it was left with its dice in place, so leaving never shows what an enemy will do or buys another roll. New run or battle state must join the snapshot or a resumed run will differ, and nothing in it may name a move not yet made. Raise `RUN_VERSION` when an old snapshot can no longer be read. `runReport.ts` writes the text behind Copy Report from notes the engine keeps on each stop. `goals.ts` owns daily and weekly Opals. Pass `now` in tests instead of reading the clock.
 - `autoplay.ts` chooses an ability and target from visible previews. [Auto Battle](CombatDesignPrinciples.md#auto-battle) and the simulator's `tactical` policy share it, so a change to it needs a [balance check](#balance-changes).
-- `lessons.ts` decides which [first-run lesson](CombatDesignPrinciples.md#first-run-lessons) applies and `ui/lessonLine.ts` shows it. Clear `lessons` in the save to see them again. Debug addresses never teach.
+- [First-run cues](CombatDesignPrinciples.md#first-run-lessons) live in `ui/opening.ts` and `ui/battleHud.ts`. Test a fresh browser profile at `/` to see the whole sequence.
 - Add rule regressions in `engine.test.ts` with fake timers and controlled randomness. Start an async cast, advance timers, then await completion. Assert intermediate states when timing matters. `content.test.ts` covers roster and enemy Sanity-drain rules, ability/curio/deep/burden/trial copy, `GLOSSARY` coverage (including omitting unshipped stubs), referenced art, card thumbnails, idle strips, music and sound paths, stylesheet and UI TypeScript palette tokens, and architecture invariants (headless engine, deterministic gameplay, enemy intent privacy, `reducedMotion()` usage and no `RawAssets` reads).
 
 ### Progression, modes and meta
@@ -91,7 +91,7 @@ Compare 500 runs per leader **before and after** changing balance, with the [Bal
 | Stacked dialogs, the pause clock and Keywords | `ui/dialogs.ts`, `ui/pause.ts`, `ui/guide.ts` |
 | Summon details, history, the reveal and ten results | `ui/summonSheets.ts` |
 | The rift a summon is cut out of | `ui/summonRift.ts` |
-| The story opening and ending | `ui/opening.ts` |
+| Appearance and the first companion | `ui/opening.ts` |
 | Who is featured this week, and their trial | `banners.ts`, `trial.ts` |
 | Controller input and arrow-key focus | `ui/gamepad.ts`, `ui/focusNav.ts` |
 | Keyboard shortcuts, `holdable` and the input gate that prevents casts on release | `ui/keyboard.ts`, `ui/dom.ts` |
@@ -133,7 +133,7 @@ QA mode has its own progress and settings, so nothing done there changes the rea
 | `/?qa&stop=gate&party=ondine` | The burdens offered before a run |
 | `/?qa&reveal=ysabel` or `/?qa&reveal=ondine,x,oriel` | Summons, with `x` for a weapon. |
 | `/?qa&screen=goals` or `roads` | A menu, including Resource Stages |
-| `/?qa&screen=opening` or `ending` | The story opening or ending |
+| `/?qa&screen=opening` or `partner` | Appearance choice or first companion reveal |
 | `/?qa&look=man&screen=heroes` | Any of these with Morrow’s other look, `woman` or `man` |
 | `/?qa&screen=trial` | This week's trial |
 | `/?qa&screen=leader&heroes=50` | A menu as it stands with fifty heroes, repeating the roster. Also for `screen=heroes` |

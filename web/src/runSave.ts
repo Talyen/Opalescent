@@ -41,6 +41,7 @@ export interface RunSnapshot {
   path: RunStop[];
   forksTaken: number;
   visited: EventId[];
+  revisiting?: boolean;
   /** The act's forks: what each one met has offered, and the order later ones draw from. */
   roads?: RouteKind[][];
   packsMet: string[];

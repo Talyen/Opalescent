@@ -25,3 +25,8 @@ describe('Effects as marks', () => {
     expect(effectLine(BURDENS.lantern.shared)).toContain('fx-no');
   });
 });
+
+it('spells out the direction of Ultimate timing', () => {
+  expect(effectLine(BURDENS.sword.weight)).toContain('Ultimate takes 1 extra turn');
+  expect(effectLine('Charge 1 turn')).toContain('Ultimate ready 1 turn sooner');
+});

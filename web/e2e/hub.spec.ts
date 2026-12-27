@@ -19,7 +19,7 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await page.addInitScript((heroes) => {
     if (localStorage.getItem('opalescent_save_v1')) return;
     localStorage.setItem('opalescent_save_v1', JSON.stringify({
-      ownedHeroes: heroes.slice(0, 5),
+      runsCompleted: 1, ownedHeroes: heroes.slice(0, 5),
       tomes: 20,
       heroLevels: { hero_duelist: 6 },
       techniques: { hero_duelist: ['skill', 'ultimate'] }
@@ -87,7 +87,7 @@ test('single summon records history, shows odds and unlocks a summoned hero', as
 });
 
 test('ten summons apply pity, skip cleanly and show all results', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ opals: 900, pity: 45 })));
+  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({ runsCompleted: 1, opals: 900, pity: 45 })));
   await open(page);
   await page.locator('#t-summon').click();
   await page.locator('[data-banner="standard"]').click();
@@ -124,10 +124,14 @@ test('a finished run leaves rewards to claim on Missions, and dots clear after c
 
   const opals = page.locator('.hub-wallet [data-held="opals"]');
   await expect(opals).toHaveText('160');
-  await page.locator('.goal-rows .ready', { hasText: 'Defeat an act boss' }).locator('.goal-claim').click();
-  await expect(opals).toHaveText('320');
+  await page.locator('.goal-rows .ready', { hasText: 'Win 1 battle' }).locator('.goal-claim').click();
+  await expect(opals).toHaveText('200');
+  await page.locator('[data-goals="weekly"]').click();
+  await expect(page.locator('.goal-rows li', { hasText: 'Defeat 3 act bosses' }).locator('.goal-claim')).toHaveCount(0);
+  await page.locator('.goal-boss.ready .goal-claim').click();
+  await expect(opals).toHaveText('280');
   await page.locator('#g-all').click();
-  await expect(opals).toHaveText(String(320 + 40 + 80 + 40));
+  await expect(opals).toHaveText('320');
   await expect(page.locator('.goal-claim, #g-all, .goal-tabs .hub-dot, .hub-nav [data-tab="goals"] .hub-dot')).toHaveCount(0);
 
   await page.locator('[data-goals="feats"]').click();
@@ -149,7 +153,8 @@ test('the featured hero can be tried first, and the first win leaves Opals to cl
   await ondineWeek(page);
   await open(page);
   await page.locator('#t-summon').click();
-  await expect(page.locator('.hub-banner-info')).toContainText('Ends in 4 days');
+  await expect(page.locator('.hub-banner-info')).toContainText('Changes in 4 days. Progress carries over.');
+  await expect(page.locator('.hub-pity')).toContainText('Next pull: 1% Ondine');
   await page.locator('#h-trial').click();
   await waitForPlayerTurn(page);
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.leaderId)).toBe('hero_ondine');

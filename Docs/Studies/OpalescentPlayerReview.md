@@ -119,3 +119,22 @@ These are proposed acceptance tests, not measured results. Ship each pass indepe
 Record where someone hesitates, what they predict before pressing and what they believe happened afterward. Give no directions during the first attempt. Mix experienced tactics players with newcomers and run separate touch and desktop sessions. Treat five-person rounds as defect discovery, never as a retention estimate. For a larger opt-in playtest, compare first meaningful combo, first fork reached, voluntary second run, return after defeat and unprompted character recall. Separate Auto usage and platform. A faster click is a poor result if fewer people understand the cost.
 
 **First milestone to review together:** a new player can recognize Morrow's blade, deliberately use Vespera's Bleed, choose whether to risk a wounded party and see the result of that choice in the place they return to. That is a stronger reason to keep playing than another page of rewards.
+
+## Implementation pass and playtest handoff
+
+The six rows above are numbered 0 through 5. The first implementation uses the existing paintings, actors and sound banks. All six rows have changes in the playable build. The player criteria remain open.
+
+| Pass | In the build | Next observation or work |
+| --- | --- | --- |
+| Trust | Storage warning, export and retry, direct Continue, explicit Ultimate timing and repeat encounter checkpoints | Bring an older checkpoint, a full device and two saved modes. Confirm the original can still be recovered. |
+| Opening | Shared landscape and blade, appearance guidance, first cast, interactive seam, Vespera's goal and Prism cue | Record the first voluntary combo. Test the wordmark at thumbnail size before commissioning final lettering. |
+| Fight | Linked target, previews, off-turn and fatigue cues, impact weight, persistent phase lighting and mix changes | Watch the next input at each speed. Test a hold over overlapping wolves and record any unintended cast. Review the mix on speakers and headphones. |
+| Act | Connected map, party pairing, clearer rewards and costs, Camp emphasis, returning party and saved route | Test point of retreat and next-day recall. The standing figures still need dedicated rest and recovery poses. |
+| Return | Upgrade and form guidance, current odds, mission routing, mode commitments, team reminders and discovery order | Test whether a player can state the guarantee unaided. Compare actual acquisition histories before deciding on any economy changes. |
+| Scale | Shared screens and combat rules apply across acts. Short landscape and desktop captures, recovery tests and focused performance runs cover part of the matrix. | Finish the crop and animation review for each family, variant and boss. Repeat on physical devices and assistive inputs. |
+
+### Moderated session sheet
+
+Give each participant a fresh profile. Ask them to start a journey and decide when to go home. Do not name an ability or point at controls. At a natural pause ask what they think will happen next. After the first journey offer the returning profile and ask them to prepare a different party and resume. Ask for one remembered moment the following day.
+
+Record anonymous session number, device, input, speed, accessibility settings, first unprompted cast and cut, explanation of the pairing, first fork, mistaken commitments, explanation of the loss, rewards expected and received, featured odds prediction and whether they start again. Mark prompted actions separately. Use the thresholds above for each task before expanding the art commission or changing balance.

@@ -27,7 +27,7 @@ import { resetsIn } from '../../goals';
 import { TECHNIQUES } from '../../techniques';
 import { TRIAL_OPALS, trialPlan, trialWon } from '../../trial';
 import { playIdle } from '../artwork';
-import { begin, play } from '../modes';
+import { begin, play, waitingRun } from '../modes';
 import { chooseMorrowLook } from '../opening';
 import { land as landClaims, lift } from '../flight';
 import { crowded, inOrder, openRoster } from '../heroPicker';
@@ -193,7 +193,10 @@ export function createHubScreen(
         <div><dt>Speed</dt><dd>${now.speed}</dd></div>
         ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
       </dl>
+      ${lv >= 10 && !maxed ? '<p class="hub-note">Remaining levels are cosmetic</p>' : ''}
       ${track(levelGrowth(selectedHero).filter(({ at }) => (lv < HALFWAY ? at <= HALFWAY : at > HALFWAY)), lv, 'Level')}
+      ${TECHNIQUES[selectedHero].filter(t => t.gate === `Lv ${lv}` && !usesTechnique(save, selectedHero, t)).map(t =>
+        `<button type="button" class="hub-chip" id="h-new-form">Try ${t.name} in Skills</button>`).join('')}
       ${chronicles ? `<details class="hub-story"><summary>${iconSvg('book', { size: 24 })}Story</summary><ul class="hub-chronicles">${chronicles}</ul></details>` : ''}
       ${bonds ? `<details class="hub-story"><summary>${iconSvg('handHeart', { size: 24 })}Bonds</summary><ul class="hub-chronicles hub-bonds">${bonds}</ul></details>` : ''}
       ${canHoldTitle(save, selectedHero)
@@ -237,7 +240,7 @@ export function createHubScreen(
 
   function skillsPanel(): string {
     const hero = preview(selectedHero);
-    return `<div class="hub-skills">${hero.abilities.map((a) => {
+    return `${save.run ? '<p class="hub-note">Changes apply on your next run</p>' : ''}<div class="hub-skills">${hero.abilities.map((a) => {
         const form = TECHNIQUES[selectedHero].find((t) => t.kind === a.kind)!;
         const open = techniqueOpen(save, selectedHero, form);
         const second = usesTechnique(save, selectedHero, form);
@@ -247,7 +250,7 @@ export function createHubScreen(
           <img src="${small(a.cardArt)}" alt="" draggable="false"/>
           <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
             ${formatLines(a.description)}
-            ${open ? '' : `<div class="hub-later"><b>${form.gate}</b>${changeHtml(a.description, form.description)}</div>`}</div>
+            ${open ? `<div class="hub-later"><b>${second ? 'Original' : form.name}</b>${changeHtml(second ? form.gained : form.lost, second ? form.lost : form.gained)}</div>` : `<div class="hub-later"><b>${form.gate}</b>${changeHtml(a.description, form.description)}</div>`}</div>
         </article>`;
       }).join('')}</div>
       ${hero.leaderTrait ? `<div class="hub-trait"><strong>${iconSvg('crown', { size: 24 })}${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
@@ -391,6 +394,12 @@ export function createHubScreen(
       sound.playTab();
       openRoad((currentTarget as HTMLElement).dataset.get as RoadItem);
     });
+    host.querySelector('#h-new-form')?.addEventListener('click', () => {
+      const form = TECHNIQUES[selectedHero].find(t => t.gate === `Lv ${heroLevel(save, selectedHero)}`);
+      if (!form) return;
+      chooseSection('skills');
+      host.querySelector<HTMLButtonElement>(`[data-form="${form.kind}"][data-second="true"]`)?.focus();
+    });
     host.querySelector('#h-level')?.addEventListener('click', () => {
       if (!canLevel(save, selectedHero)) return;
       const closed = closedOffers(save);
@@ -478,7 +487,7 @@ export function createHubScreen(
   /** Play, wherever it is pressed. A new game opens on the road with Morrow. */
   function setOut() {
     sound.playDepart();
-    if (save.run || save.opening) { play(engine, save); return; }
+    if (waitingRun(save) || save.opening) { play(engine, save); return; }
     chooseMorrowLook(save, () => {
       save.opening = true;
       onSaveChanged();
@@ -554,7 +563,8 @@ export function createHubScreen(
     const featured = makeHero(featuredHero(), 0);
     shownHero = featuredHero();
     const activePity = isLimited ? save.limitedPity : save.pity;
-    const rate = Math.round(pullChance(activePity) * 100);
+    const rate = Number((pullChance(activePity) * 100).toFixed(2));
+    const featuredRate = save.limitedGuaranteed ? rate : rate / 2;
     const within = PITY_LIMIT - activePity;
     let outcomeHtml = '';
     if (landed[0]?.banner === bannerKind) {
@@ -569,16 +579,16 @@ export function createHubScreen(
           <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
         <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
-        ${isLimited ? `<p class="hub-leaves">${roleMarks(HERO_ROLES[featured.id as HeroId])} <span>Ends in ${resetsIn('weekly', new Date())}</span></p>` : ''}
+        ${isLimited ? `<p class="hub-leaves">${roleMarks(HERO_ROLES[featured.id as HeroId])} <span>Changes in ${resetsIn('weekly', new Date())}. Progress carries over.</span></p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
         }).join('')}${missing().length > MISSING_SHOWN ? `<span>+${missing().length - MISSING_SHOWN}</span>` : ''}</div>`}
         <div class="hub-pity">
-          <div><p><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${activePity}/${PITY_LIMIT}, ${rate}%</span></p>
+          <div><p title="${activePity} of ${PITY_LIMIT} toward a hero"><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${rate}% hero</span></p>
             <i style="--done:${100 * activePity / PITY_LIMIT}%"></i>
             <p>${isLimited
-              ? save.limitedGuaranteed ? `It will be ${featured.name}` : `50% chance it is ${featured.name}`
+              ? `Next pull: ${featuredRate}% ${featured.name}${save.limitedGuaranteed ? ' (next hero guaranteed)' : ''}`
               : missing().length ? 'Heroes you do not have come first' : 'Every hero is equally likely'}</p></div>
           ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}"><img src="${featured.portraitPath}" alt="" draggable="false"/></button>` : ''}
         </div>
@@ -624,7 +634,7 @@ export function createHubScreen(
           <button type="button" class="hub-tab hub-back" id="h-title">‹ Menu</button>
           <div class="hub-nav">${nav()}</div>
           <div class="hub-wallet">${wallet()}</div>
-          <button type="button" class="btn" id="h-play">${save.run ? 'Continue' : 'Play'}</button>
+          <button type="button" class="btn" id="h-play">${waitingRun(save) ? 'Continue' : 'Play'}</button>
         </header>
         <div class="hub-body">
           ${tab === 'roster' ? renderRoster() : tab === 'banner' ? renderBanner() : renderGoals(save, goalTab)}

@@ -21,6 +21,9 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   // ---------- Top-center: turn ribbon ----------
   const rail = el('div', 'rail obj z');
   rail.setAttribute('aria-label', 'Turn Order');
+  const fatigue = el('span', 'fatigue-note');
+  const cue = el('span', 'cast-invite');
+  cue.setAttribute('role', 'status');
 
   // ---------- Top-right: pause menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
   const util = el('div', 'util obj z');
@@ -86,7 +89,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   };
   setAuto(false);
   const toggleAuto = () => {
-    if (!autoReady()) return;
+    if (!autoReady() || engine.firstRun) return;
     sound.unlock();
     sound.playToggle();
     actionBar.hideTip();
@@ -207,7 +210,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const order = engine.turnOrderPreview;
     const alive = (id: string) => (engine.unitById(id)?.currentHP ?? 0) > 0;
     const thisRound = (engine.activeUnitId && alive(engine.activeUnitId) ? 1 : 0) + engine.turnQueue.filter(alive).length;
-    const key = `${order.join()}|${thisRound}`;
+    const key = `${order.join()}|${thisRound}|${engine.roundNumber}|${engine.fatigueRound}`;
     if (rail.dataset.key === key) return;
     rail.dataset.key = key;
 
@@ -228,6 +231,11 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       })
       .join('');
 
+    const until = engine.fatigueRound - engine.roundNumber;
+    if (until <= 1) {
+      fatigue.textContent = until === 1 ? 'Next round: −1 Sanity' : '−1 Sanity each round';
+      rail.append(fatigue);
+    }
     const animateRail = prevLefts.size > 0 && !reducedMotion();
     const nextSeen = new Map<string, number>();
     for (const c of rail.querySelectorAll<HTMLElement>('.coin')) {
@@ -275,13 +283,34 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   function render() {
     const player = engine.isPlayerTurn;
+    rail.classList.toggle('elite-pack', engine.path.at(-1)?.kind === 'elite');
     layers.hud.inert = modals().anyOpen;
     layers.hud.classList.toggle('hud-behind', modals().anyOpen);
     renderRail();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
     actionBar.el.classList.toggle('first-cast', player && !modals().anyOpen && firstCast());
+    const choosing = player && !modals().anyOpen;
+    const targets = choosing ? engine.highlightedTargetIds : new Set<string>();
+    for (const coin of rail.querySelectorAll<HTMLElement>('.coin')) {
+      coin.classList.toggle('linked', targets.has(coin.dataset.id!));
+    }
+    const intro = choosing && firstCast();
+    const hold = choosing && engine.armedHero;
+    const duo = choosing && engine.act === 1 && engine.heroes.length === 2 && !engine.daily && engine.leaderId === 'hero_morrow'
+      && engine.heroes.some(h => h.id === 'hero_crimson' && h.currentHP > 0);
+    const primed = duo && engine.enemies.some(e => e.currentHP > 0 && e.status.bleed > 0)
+      && engine.heroes.some(h => h.id === 'hero_morrow' && h.currentHP > 0 && !h.ultimateCooldown
+        && h.abilities.some(a => a.kind === 'ultimate' && a.name === 'Prism'));
+    const text = intro ? `Use ${engine.selectedAbility?.name ?? 'ability'}`
+      : hold ? `${engine.activeHero?.name} keeps this turn`
+      : primed ? 'Prism can detonate Bleed' : '';
+    if (text && cue.textContent !== text) cue.textContent = text;
+    if (text && !cue.isConnected) actionBar.el.append(cue);
+    cue.classList.toggle('combo', !intro);
+    if (!text) cue.remove();
     actionBar.arm(armed());
-    autoBtn.hidden = speedBtn.hidden = !autoReady();
+    speedBtn.hidden = !autoReady();
+    autoBtn.hidden = !autoReady() || engine.firstRun;
     playAuto();
     worldBars.trackAnimationEvent();
     worldBars.render();

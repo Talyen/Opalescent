@@ -42,7 +42,7 @@ html, body, #app {
   --cut-sm: 10px;
   --cut-md: 16px;
   --cut-lg: 22px;
-  --cut-gem: 9999px;
+  --cut-gem: 26px 8px;
   --cut-bar: 9999px;
   --r-pill: 9999px;
   --gem-rim: inset 0 1px 0 color-mix(in srgb, var(--text-bright) 14%, transparent);
@@ -3638,7 +3638,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .hub-banner-actions .btn { white-space: nowrap; }
   .hub-missing img { width: 56px; height: 56px; }
   /* The faces already say who is still to come, so the links under the buttons keep their room. */
-  .hub-missing:has(button) + .hub-pity p:last-child { display: none; }
   .hub-banner-info:has(.hub-missing button) h3 { font-size: 56px; }
   /* The last summon stands over the painting's foot, where there is room for it. */
   .hub-outcome { position: absolute; right: 40px; bottom: 26px; min-height: 0; }
@@ -3801,8 +3800,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .road-map .boss b { color: var(--ruby); }
 .road-map .camp b { color: var(--copper); }
 .road-map .elite b { color: var(--gold-light); }
-.road-map .done full-painting { filter: grayscale(.8) brightness(.45); }
-.road-map .here span { background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, var(--opal-rim) border-box; }
 .road-map .sheet-close { top: -60px; right: 0; }
 @media (max-width: 659px) and (orientation: portrait) {
   .road-map ol { flex-direction: column; height: calc(100dvh / var(--ui) - 150px); }
@@ -3830,3 +3827,81 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .hub-story > summary svg { color: var(--gold-light); }
 .hub-story > .hub-chronicles { margin-top: 0; border-top: 0; }
 .profile-right .habit > svg { display: inline-block; margin-right: 6px; vertical-align: -.2em; }
+
+.save-warning { position:fixed; z-index:10000; inset:0 auto auto 50%; transform:translateX(-50%); display:flex; align-items:center; gap:12px; width:max-content; max-width:95vw; padding:8px 14px; background:var(--ink-surface); color:var(--gold-light); border:1px solid var(--gold-dim); font-size:var(--fs-xs); }
+.save-warning button { color:inherit; padding:8px; text-decoration:underline; }
+
+/* A repaired blade across the initial and the three pieces of the same stone below it. */
+.title-lockup .seam { position:absolute; inset:9% auto auto 7%; width:.045em; height:.72em; rotate:27deg; background:var(--opal-rim); box-shadow:0 0 .08em var(--opal-glint); clip-path:polygon(45% 0,100% 46%,46% 48%,75% 100%,0 40%,50% 39%); }
+.road-company { display:flex; position:absolute; inset:6% 3% 8% 52%; pointer-events:none; align-items:flex-end; justify-content:center; }
+.road-company .hero-frame { overflow:visible; min-width:0; flex:1; background:radial-gradient(48% 4% at 50% 94%, var(--ink-deep), transparent); }
+.road-company .hero-frame img { --body:min(86cqh,152cqw); top:calc(94% + var(--body)*var(--dy)); }
+.road-company .hero-frame:nth-child(2) { height:88%; margin-bottom:5%; }
+.opal-vessel { gap:4px; filter:drop-shadow(0 2px 3px var(--ink-page)); }
+.opal-vessel .opal-shard { width:23px; height:26px; clip-path:polygon(0 50%,100% 0,76% 100%); background-color:var(--gold-dim); }
+.opal-vessel .opal-shard:nth-child(2) { width:21px; height:34px; clip-path:polygon(25% 10%,100% 0,72% 89%,0 100%); }
+.opal-vessel .opal-shard:last-child { rotate:180deg; }
+.opal-vessel.whole { gap:1px; filter:drop-shadow(0 0 6px var(--opal-glint)); }
+.wake-name, .rift-invite { position:absolute; text-align:center; left:50%; transform:translateX(-50%); text-shadow:0 2px 4px var(--ink-deep),0 1px 14px var(--ink-deep); color:var(--text); font-size:var(--fs-md); width:max-content; max-width:92%; pointer-events:none; }
+.wake-name { top:4%; }
+.wake-name h2 { margin:0; font-size:clamp(34px,6vh,64px); }
+.wake-road .story-selves { inset:18% 12% 4%; }
+.rift-invite { bottom:18%; font-style:italic; }
+.partner-words,.partner-link { max-width:30em; font-size:var(--fs-md); margin-top:12px; line-height:1.15; }
+.partner-words { font-style:italic; }
+.partner-link,.cue-links { color:var(--gold-light); }
+.rail .rd { margin-inline:min(1vw,10px); width:4px; height:48px; background:var(--opal-rim); clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.rail .rd ~ .coin:not(.linked,:hover,:focus-visible) { opacity:.65; }
+.coin.linked, .wbar.tgt .track { outline:2px solid var(--gold-light); outline-offset:3px; }
+.wbar.casting-now .track { box-shadow:0 0 8px var(--opal-glint); }
+.cast-invite,.fatigue-note { position:absolute; width:max-content; left:50%; translate:-50% 0; text-align:center; pointer-events:none; font-size:var(--fs-sm); color:var(--text); background:linear-gradient(90deg,transparent,var(--ink-page) 16% 84%,transparent); padding:3px 36px; }
+.cast-invite { bottom:calc(100% + 16px); }
+.fatigue-note { top:100%; color:var(--gold-light); }
+.action-bar:has(.card-tip.on) .cast-invite { visibility:hidden; }
+.cue-links { font-size:var(--fs-xs); border-top:1px solid var(--gold-dim); padding-top:6px; margin-top:6px; }
+
+.road-map .road-horizon { border-radius:var(--cut-md); filter:brightness(.72); }
+.road-map ol { position:relative; gap:0; }
+.road-map ol li { gap:0; border-inline-end:1px solid var(--hairline); }
+.road-map ol li span { background:linear-gradient(transparent, color-mix(in srgb,var(--ink-page) 70%,transparent)); border:0; border-radius:0; }
+.road-map ol li.here span { background:linear-gradient(transparent,var(--ink-page)); box-shadow:inset 0 -5px var(--opal); }
+.road-map ol li.done { filter:grayscale(1); opacity:.66; }
+.road-map ol li span b { display:grid; justify-items:center; gap:5px; font-size:var(--fs-xs); text-shadow:0 1px 5px var(--ink-deep); }
+.result .road-company { left:59%; }
+.result-spoils b { font-size:var(--fs-xs); color:var(--gold-light); }
+
+.one-win { color:var(--text-2); text-align:center; font-size:var(--fs-xs); margin-bottom:6px; }
+.roads-plan .roads-rule { padding:8px 0; color:var(--gold-light); border-block:1px solid var(--hairline); }
+.goal-head > span { float:left; color:var(--gold-light); margin-right:12px; }
+.hub-scroll,.sheet [data-scroll],.profile-right { scrollbar-width:thin; scrollbar-color:var(--gold-dim) transparent; }
+.hub-shell .hub-pity { width:min(100%,460px); }
+.hub-pity p:last-child { color:var(--gold-light); }
+.hub-shell #h-trial { border-radius:var(--cut-md); border-color:var(--gold-light); }
+.hub-shell .hub-skills article { border-bottom:1px solid var(--hairline); padding-bottom:10px; }
+.hub-shell .hub-skills .hub-forms button.sel { box-shadow:inset 0 -3px var(--opal); }
+.hub-shell .hub-hero.sel,.shrine .offer.sel:focus-visible { outline:2px solid var(--opal); outline-offset:2px; }
+@media (max-height:540px) {
+  .hub-skills article { gap:10px; }
+  .hub-shell .hub-skills article { padding-bottom:4px; }
+  .hub-shell .hub-leaves { font-size:var(--fs-sm); }
+}
+
+/* A cut across opposing corners picks out actions from the rounded medallions. */
+:is(.hub-chip,.btn-quiet,.hub-back,.screen-back) { border-radius:var(--cut-md) 5px; }
+.rail .coin.linked::before { content:''; position:absolute; inset:auto 28% 0; height:5px; background:var(--gold-light); z-index:1; }
+.rail.elite-pack .coin.foe { border-radius:2px 15px; border-color:var(--gold-light); }
+.rail .coin { cursor:help; }
+.cast-invite.combo { color:var(--gold-light); }
+.cast-invite:not(.combo)::before { content:'↵  '; }
+@media(pointer:coarse) { .cast-invite:not(.combo)::before { content:'Tap to '; } }
+.pad .cast-invite:not(.combo)::before { content:'A  '; }
+.action-bar:has(.interrupt-row:not(:empty)) .cast-invite { bottom:calc(100% + 104px); }
+:is(#t-goals,#r-goals,[data-tab="goals"],[data-goals]) > .hub-dot { border-radius:1px; transform:rotate(45deg); background:var(--gold-light); }
+.offer .pair-effect { text-wrap:balance; font-size:var(--fs-xs); }
+.offer:not(.sel) .pair-effect { display:none; }
+.road-map li.here::before { content:'You are here'; color:var(--text-bright); font-size:var(--fs-sm); position:absolute; bottom:100%; margin-bottom:10px; white-space:nowrap; }
+@media(orientation:portrait) { .road-map li.here::before { display:none; } }
+
+.rule-example { display:block; color:var(--gold-light); font-size:var(--fs-xs); margin-top:4px; }
+
+.waiting-owner { vertical-align:middle; width:48px; height:56px; margin-right:12px; border-radius:var(--cut-sm); object-fit:cover; }

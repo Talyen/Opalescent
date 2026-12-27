@@ -3,6 +3,7 @@
 import { iconSvg } from '../icons';
 import { highlightKeywords, KEYWORDS, type KeywordId } from '../keywords';
 import { el, HOLD_PEEK } from './dom';
+import { examples } from './guide';
 import { GLYPHS } from './glyphs';
 
 /** A mouse passing over words on its way elsewhere asks nothing. */
@@ -44,7 +45,7 @@ export function createLookup(layer: HTMLElement, describe: (id: KeywordId) => st
     tip.innerHTML = ids.map((id) => {
       const { label, color } = KEYWORDS[id];
       const glyph = GLYPHS[id];
-      return `<div><strong class="kw-${id}" style="color:${color}">${glyph ? iconSvg(glyph, { size: 24, color }) : ''}${label}</strong><span>${highlightKeywords(describe(id))}</span></div>`;
+      return `<div><strong class="kw-${id}" style="color:${color}">${glyph ? iconSvg(glyph, { size: 24, color }) : ''}${label}</strong><span>${highlightKeywords(describe(id))}${ids.length === 1 && examples[id] ? `<small class="rule-example">${examples[id]}</small>` : ''}</span></div>`;
     }).join('');
     tip.classList.toggle('many', ids.length > 1);
     const box = at.getBoundingClientRect();

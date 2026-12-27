@@ -23,7 +23,7 @@ import { type Embers, fullEmbers, readEmbers } from './embers';
 import { type RoadPlan, readRoad } from './emberRoads';
 import { emptyTeams, readTeams, type Teams } from './teams';
 import { readSanctum, type SanctumProgress } from './sanctum';
-import type { AbilityKind, BattleStartBonus, BurdenId, Combatant, DeepId, Reach, StartKey, Ways } from './types';
+import type { AbilityKind, BattleStartBonus, BurdenId, Combatant, DeepId, Reach, StartKey, StopKind, Ways } from './types';
 
 export const SAVE_KEY = QA ? 'opalescent_qa_save_v1' : 'opalescent_save_v1';
 export { MAX_HERO_LEVEL, MAX_WEAPON_TIER, PROVEN_LEVEL };
@@ -293,6 +293,7 @@ export interface RunRecord {
   curios: string[];
   battles: number;
   minutes: number;
+  route?: { kind: StopKind; rounds?: number }[];
   /** Act bosses defeated during this run, so a Camp retreat still counts a proven leader. */
   bosses?: number;
   /** Burdens carried from the gate, and deeper roads cleared. */
@@ -454,6 +455,15 @@ export function bestWin(save: SaveState, id: HeroId): string {
   return `<p class="leader-best">${!best ? 'No win yet' : `Best win: ${borne?.length ? borne.join(', ') : 'Traveling light'}`}</p>`;
 }
 
+const stopKinds: StopKind[] = ['skirmish', 'battle', 'elite', 'event', 'camp', 'boss'];
+function readRoute(raw: unknown): RunRecord['route'] {
+  if (!Array.isArray(raw)) return undefined;
+  return raw.slice(0, 32).flatMap(stop => {
+    const kind = stopKinds.find(k => k === stop?.kind);
+    return kind ? [{ kind, rounds: Number.isFinite(stop.rounds) ? amount(stop.rounds, 0) : undefined }] : [];
+  });
+}
+
 function readRuns(raw: unknown): RunRecord[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((r) => r && typeof r === 'object' && Number.isFinite(r.at) && ['victory', 'defeat', 'retreat'].includes(r.outcome) &&
@@ -462,6 +472,7 @@ function readRuns(raw: unknown): RunRecord[] {
       at: r.at, outcome: r.outcome, act: r.act, party: r.party, battles: amount(r.battles, 0), minutes: amount(r.minutes, 0),
       curios: Array.isArray(r.curios) ? r.curios.filter((id: unknown) => typeof id === 'string' && isCurio(id)) : [],
       ...(amount(r.bosses, 0) > 0 && { bosses: amount(r.bosses, 0) }),
+      ...(r.route && { route: readRoute(r.route) }),
       ...hardships(r),
       ...(r.daily === true && { daily: true as const })
     }))
@@ -553,24 +564,49 @@ function restoreSave(parsed: Partial<SaveState> & RankedSave & { materials?: num
   };
 }
 
-export function loadSave(storage: Pick<Storage, 'getItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null): SaveState {
+type SaveIssue = 'unavailable' | 'unreadable' | 'incompatible' | 'unsaved';
+const protectedSaves = new WeakMap<SaveState, SaveIssue>();
+const listeners = new WeakMap<SaveState, (issue?: SaveIssue) => void>();
+export function watchStorage(save: SaveState, listener: (issue?: SaveIssue) => void) {
+  listeners.set(save, listener);
+  listener(protectedSaves.get(save));
+}
+
+export function loadSave(storage?: Pick<Storage, 'getItem'> | null): SaveState {
+  const protect = (issue: SaveIssue, save = defaultSave()) => {
+    protectedSaves.set(save, issue);
+    return save;
+  };
+  let raw: string | null;
   try {
-    const raw = storage?.getItem(SAVE_KEY);
-    return raw ? restoreSave(JSON.parse(raw) as Partial<SaveState>) : defaultSave();
+    raw = (storage === undefined ? localStorage : storage)?.getItem(SAVE_KEY) ?? null;
   } catch {
-    return defaultSave();
+    return protect('unavailable');
+  }
+  if (raw === null) return defaultSave();
+  try {
+    const parsed: Partial<SaveState> = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return protect('unreadable');
+    const save = restoreSave(parsed);
+    if ((parsed.run && !save.run) || (parsed.dailyRun && !save.dailyRun)) return protect('incompatible', save);
+    return save;
+  } catch {
+    return protect('unreadable');
   }
 }
 
 /** Once progress has been replaced, the page is about to reload. Nothing old may be written over it. */
 let replaced = false;
 
-export function persistSave(save: SaveState, storage: Pick<Storage, 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null) {
-  if (!storage || replaced) return;
+export function persistSave(save: SaveState, storage?: Pick<Storage, 'setItem'> | null) {
+  if (replaced || protectedSaves.has(save)) return;
   try {
-    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    const target = storage === undefined ? localStorage : storage;
+    if (!target) throw new Error('Storage unavailable');
+    target.setItem(SAVE_KEY, JSON.stringify(save));
+    listeners.get(save)?.();
   } catch {
-    // Ignore storage quota or private-mode errors.
+    listeners.get(save)?.('unsaved');
   }
 }
 
@@ -916,6 +952,7 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
     const leader = engine.leaderId ?? party[0];
     save.runs = [{
       at: now.getTime(), outcome, act: Math.min(3, engine.act), party: [leader, ...party.filter((id) => id !== leader)],
+      route: engine.path.map(({ kind, rounds }) => ({ kind, rounds })),
       curios: engine.curios.map((c) => c.id), battles: engine.stats.battlesWon, minutes: playedMinutes(engine.stats),
       ...(engine.stats.bossesDefeated.length && { bosses: engine.stats.bossesDefeated.length }),
       ...hardships({ weights: engine.weights, deeps: deepsCleared }),

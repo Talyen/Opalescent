@@ -505,6 +505,8 @@ export class CombatEngine {
   /** The act's forks, laid out as it begins. No choice changes what lies further on, so a party can plan its whole road. */
   roads: RouteKind[][] = [];
   /** The event at the current event stop. */
+  hasSeenStory?: (id: EventId) => boolean;
+  revisiting = false;
   eventId: EventId = 'reliquary';
   /** Saint's Knucklebone: whether it has spared a hero this battle. */
   private knuckleboneSpent = false;
@@ -625,9 +627,13 @@ export class CombatEngine {
     return this.activeResonances.some((r) => r.id === id);
   }
 
-  get canRerollCurio(): boolean {
+  get remainingRerolls(): number {
     const each = (this.leaderId === 'hero_duelist' ? 1 : 0) + this.reach.rerolls;
-    return this.screen === 'curio' && this.choiceResult === null && (this.rerolledAct === this.act ? this.rerolls : 0) < each;
+    return Math.max(0, each - (this.rerolledAct === this.act ? this.rerolls : 0));
+  }
+
+  get canRerollCurio(): boolean {
+    return this.screen === 'curio' && this.choiceResult === null && this.remainingRerolls > 0;
   }
 
   rerollCurios() {
@@ -1341,7 +1347,7 @@ export class CombatEngine {
     else if (resume === 'route') this.showRoute();
     else if (resume === 'gate') this.showBurden();
     else if (resume === 'battle') this.resumeBattle(saved.battle!);
-    else this.enterStop(resume.stop);
+    else this.enterStop(resume.stop, saved.revisiting);
   }
 
   /** Ends the current run, or a saved one, where it stands. It keeps what it has earned, as a Retreat does, unless it walks out of a battle. */
@@ -1477,12 +1483,14 @@ export class CombatEngine {
   }
 
   /** Arrives at a stop of the current act. */
-  private enterStop(kind: StopKind) {
+  private enterStop(kind: StopKind, revisiting?: boolean) {
     this.clearScreen();
     this.mark({ stop: kind });
     this.path.push({ kind, act: this.act });
     if (kind === 'event') {
       this.eventId = this.fixed.event ?? this.drawEvent();
+      this.revisiting = revisiting ?? this.hasSeenStory?.(this.eventId) ?? false;
+      if (this.checkpoint) this.checkpoint.revisiting = this.revisiting;
       this.visited.add(this.eventId);
       if (isStory(this.eventId)) {
         const lead = storyFor(this.eventId).hero;
@@ -2076,7 +2084,8 @@ export class CombatEngine {
         if (clear) this.recover(hero);
         this.settle(hero);
       }
-      this.choiceResult = other ? storyFor(eventId).other.result : storyFor(eventId).result;
+      const story = storyFor(eventId, this.revisiting);
+      this.choiceResult = other ? story.other.result : story.result;
     } else {
       const { ways, result } = EVENT_WAYS[eventId];
       if (!(ways as readonly EventChoice[]).includes(choice) || !canPay(this.heroes, choice)) return;

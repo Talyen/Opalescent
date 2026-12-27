@@ -14,7 +14,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await waitForPlayerTurn(page, 'hero_morrow');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
 
-  await page.locator('#t-go').click();
+  await page.locator('#t-modes').click();
   await expect(page.locator('#s-confirm')).toHaveText('Continue');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#offer-detail')).toContainText('First win today: 15 Tomes');
@@ -25,13 +25,10 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   const party = await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id));
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.returnToTitle());
 
-  // Both runs wait, and the one played last comes first.
+  // Both runs wait. Continue resumes the one played last without a second menu.
   await page.reload();
-  await page.waitForFunction(() => window.__OPALESCENT_ENGINE__?.screen === 'title');
+  await expect(page.locator('.title-run')).toContainText('Daily Challenge');
   await page.locator('#t-go').click();
-  await expect(page.locator('.offer.sel')).toHaveAttribute('data-id', 'daily');
-  await expect(page.locator('#s-confirm')).toHaveText('Continue');
-  await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__OPALESCENT_ENGINE__.daily !== null);
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map((h) => h.id))).toEqual(party);
 
@@ -50,7 +47,7 @@ test('Today’s Road waits beside the Descent, keeps its own run and pays its fi
   await prize.locator('.goal-claim').click();
   await expect(prize.locator('.goal-check')).toBeVisible();
   await page.locator('#h-title').click();
-  await page.locator('#t-go').click();
+  await page.locator('#t-modes').click();
   await expect(page.locator('#offer-detail')).toContainText('Won in 21 rounds today');
   // The Descent keeps its own action, whichever was played last.
   await expect(page.locator('#s-confirm')).toHaveText('Continue');

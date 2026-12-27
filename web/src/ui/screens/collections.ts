@@ -20,6 +20,7 @@ import { bindViewer, playIdle } from '../artwork';
 import { type Art, catalog, type Category, type Entry } from '../catalog';
 import { copyText, el, formatLines } from '../dom';
 import { glossaryHtml } from '../guide';
+import { STOP_MARKS } from '../roadMap';
 import { ultimateBanner } from '../overlays';
 
 const gallery = 'All Artwork';
@@ -46,7 +47,7 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Finished runs, newest first: how each ended, who went and what they carried. */
 function runHistory(runs: readonly RunRecord[], sections: string, report: boolean) {
-  if (!runs.length) return `<div class="filters">${sections}</div><div class="runs"><p>Finished runs are kept here</p></div>`;
+  if (!runs.length) return `<div class="filters">${sections}</div><div class="runs"><p>Finish a run to revisit your party, curios and time here.</p></div>`;
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
   const wins = runs.filter((r) => r.outcome === 'victory');
   // A daily run is one act, so it would always be the fastest.
@@ -57,6 +58,11 @@ function runHistory(runs: readonly RunRecord[], sections: string, report: boolea
     <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`; }).join('')}</div>
     <div class="run-curios">${r.curios.map((id) => `<img src="${small(curioArt(id))}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>
+    ${r.route?.length ? `<div class="run-trail">${r.route.map(({ kind, rounds }) => {
+      const { icon, name } = STOP_MARKS[kind];
+      const label = rounds ? `${name}, ${count(rounds, 'round')}` : name;
+      return `<span role="img" aria-label="${label}" title="${label}">${iconSvg(icon, { size: 20 })}${rounds || ''}</span>`;
+    }).join('')}</div>` : ''}
   </li>`).join('');
   return `<div class="filters">${sections}<span>${count(wins.length, 'win')} in ${count(runs.length, 'run')}${best}</span>${report ? button('report', 'Copy Last Report', 'class="run-report"') : ''}</div>
     <ul class="runs" data-scroll tabindex="0">${rows}</ul>`;
@@ -68,7 +74,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   const { journal } = save;
   let tab: Tab = 'Heroes';
   let filter = 'All';
-  let sort = 'Default order';
+  let sort = 'Recently discovered';
   let override = '';
   let dev = false;
   let metadata = false;
@@ -100,6 +106,10 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   }
   function visible() {
     const list = rows().filter(({ entry }) => filter === 'All' || unlocked(entry) === (filter === 'Unlocked'));
+    if (sort === 'Recently discovered') {
+      const when = new Map(journal.found.map((id, i) => [id, i]));
+      list.sort((a, b) => (when.get(b.entry.unlock) ?? -1) - (when.get(a.entry.unlock) ?? -1));
+    }
     if (sort === 'Name') list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'Unlocked first') list.sort((a, b) => Number(unlocked(b.entry)) - Number(unlocked(a.entry)));
     return list;
@@ -150,7 +160,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       <div class="filters">${sections}${missing ? '<strong>Missing artwork</strong>' : ''}
         <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>
         ${select('Filter', filter, ['All', 'Unlocked', 'Locked'])}
-        ${select('Sort', sort, ['Default order', 'Name', 'Unlocked first'])}</div>
+        ${select('Sort', sort, ['Recently discovered', 'Default order', 'Name', 'Unlocked first'])}</div>
       <div class="shelves" data-tab="${tab}">${cards || '<p>No matching entries</p>'}</div>`;
   }
   function related(entry: Entry) {
@@ -403,7 +413,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       viewer = undefined;
       tab = 'Heroes';
       filter = 'All';
-      sort = 'Default order';
+      sort = 'Recently discovered';
       override = focus = '';
       dev = metadata = missing = replay = false;
       scroll = 0;

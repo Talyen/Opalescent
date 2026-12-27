@@ -119,3 +119,11 @@ describe('A roster of any size', () => {
     expect(filterChips(save, Array.from({ length: 50 }, (_, i) => ROSTER[i % ROSTER.length]))).toContain('data-filter="bleed"');
   });
 });
+
+it('keeps the three-boss claim in Weekly after a reset', () => {
+  const save = defaultSave();
+  save.claims.ready = [{ id: 'goal:boss', on: '2026-12-14', pay: { opals: 280 } }];
+  const now = new Date(2026, 11, 22, 12);
+  expect(renderGoals(save, 'weekly', now)).toContain('From before');
+  expect(renderGoals(save, 'daily', now)).not.toContain('From before');
+});

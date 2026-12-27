@@ -92,8 +92,24 @@ export function createActionBar({ engine, gate }: UiContext) {
     if (!wasOn) cardTip.classList.add('snap');
     cardTip.style.setProperty('--anchor', `${centerX}px`);
     // The words lean away from the side this ability is aimed at, so every target stays in view.
-    cardTip.dataset.lean = a.targetScope === 'self' || a.targetScope.includes('Enem') ? 'left' : 'right';
-    cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>`;
+    cardTip.dataset.lean = a.targetScope === 'self' ? 'right' : a.targetScope.includes('Enem') ? 'left' : 'right';
+    const selected = a === engine.selectedAbility && hero === engine.caster && canUse(hero, a);
+    const links: string[] = [];
+    if (selected) {
+      const targets = [...engine.highlightedTargetIds];
+      const previews = engine.targetPreviews;
+      const p = targets.length === 1 ? previews.get(targets[0]) : undefined;
+      if (p?.blockSpent) links.push(`${p.blockSpent} Block absorbed`);
+      if (p?.delays) links.push('Delay 1 step');
+      if (previews.get(hero.id)?.charges) links.push('Ultimate ready 1 turn sooner');
+      if (p?.skips) links.push('Skip 1 turn');
+      for (const effect of a.effects) {
+        if (effect.type !== 'detonate') continue;
+        const stacks = targets.reduce((sum, target) => sum + (engine.unitById(target)?.status[effect.status] ?? 0), 0);
+        if (stacks) links.push(`Consumes ${stacks} ${effect.status[0].toUpperCase() + effect.status.slice(1)}`);
+      }
+    }
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>${links.length ? `<div class="cue-links">${links.join(' / ')}</div>` : ''}`;
     if (!wasOn) {
       void cardTip.offsetWidth;
       cardTip.classList.remove('snap');
@@ -176,6 +192,7 @@ export function createActionBar({ engine, gate }: UiContext) {
 
   function render(hero: Combatant | null, player: boolean, away: boolean) {
     actionBar.classList.toggle('away', away);
+    if (!away && hoveredCardKind) showCardTip(hoveredCardKind);
     if (hero) {
       for (const c of cards) {
         const a = hero.abilities.find((x) => x.kind === c.kind);

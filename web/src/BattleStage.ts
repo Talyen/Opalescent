@@ -447,7 +447,7 @@ export class BattleStage {
     }
 
     // 3. Full-viewport atmospheric overlays
-    this.phaseFlash.clear().rect(0, 0, this.viewW, this.viewH).fill({ color: 0x991fd6, alpha: 1 });
+    this.phaseFlash.clear().rect(0, 0, this.viewW, this.viewH).fill({ color: pixi('floatDamage'), alpha: 1 });
     if (this.vignette) {
       this.vignette.width = this.viewW;
       this.vignette.height = this.viewH;
@@ -498,6 +498,7 @@ export class BattleStage {
       void this.changeBackdrop();
     }
     this.backdropRoad = road;
+    if (this.backdropEnemies !== roster) this.phaseLight(roster?.find(u => u.isBoss && u.bossPhaseTwo));
     this.backdropEnemies = roster;
     if (!isBattle) return;
     // A battle taken up again stands where it was left.
@@ -635,12 +636,13 @@ export class BattleStage {
 
     const isHero = ev.actorId.startsWith('hero_');
     const dir = isHero ? 1 : -1;
-    const isSupport = ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
+    const isSupport = ev.impact === 'heal' || ev.impact === 'support' || ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
     const firstTarget = ev.targetIds.length ? this.actors.get(ev.targetIds[0]) : undefined;
 
     const impact = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId, ev.basicAccent !== undefined);
     const animated = impact !== null;
-    if (!animated && ev.vfx !== 'riposte') actor.strike((isSupport ? 16 : 54) * dir);
+    const reach = isSupport ? 12 : ev.impact === 'claw' ? 64 : ev.impact === 'blunt' ? 46 : ev.impact === 'hit' ? 54 : 23;
+    if (!animated && ev.vfx !== 'riposte' && !reducedMotion()) actor.strike(reach * dir);
 
     // Trigger on the displayed pose, with a deadline in case decoding stalls.
     this.scheduleBeat(impact ? impact.deadline : STRIKE_IMPACT, () => {
@@ -654,7 +656,7 @@ export class BattleStage {
       this.shakeIntensity = settings.shake && !reducedMotion() ? ev.screenShake : 0;
       this.shakeTime = ev.isUltimate ? 0.34 : 0.22;
 
-      if (firstTarget && !isSupport) {
+      if (firstTarget && !isSupport && !reducedMotion()) {
         this.punchTime = ev.isUltimate ? 0.36 : 0.22;
         this.punchZoom = ev.isUltimate ? 1.12 : 1.07;
         this.punchY = -14;
@@ -666,7 +668,8 @@ export class BattleStage {
         if (isSupport) {
           tActor.flashWith(0xfff0b3, 0.6);
         } else {
-          tActor.recoilX = 36 * dir;
+          const force = ev.isUltimate ? 44 : ev.impact === 'blunt' ? 36 : ev.impact === 'sting' ? 10 : 25;
+          tActor.recoilX = reducedMotion() ? 0 : force * dir * (this.engine.unitById(tid)?.isBoss ? 0.45 : 1);
           tActor.flashWith(0xfff4e2);
         }
         if (tActor.fall()) sound.playFall();
@@ -676,15 +679,28 @@ export class BattleStage {
         this.spawnFloatingNumber(spec);
       }
 
-      if (ev.bossPhaseShift) {
-        this.phaseFlash.alpha = 0.55;
-      }
+      if (ev.bossPhaseShift) this.turnLight();
       if (!isSupport && firstTarget) {
         const heavy = ev.isUltimate || ev.bossPhaseShift || ev.targetIds.some((id) => this.actors.get(id)?.isDead);
         this.hitStop.hit(heavy ? 0.1 : 0.055);
         rumble(heavy ? 1 : 0.5, heavy ? 220 : 110);
       }
     }, impact?.ready);
+  }
+
+  /** Carry the change of light past the impact until the party leaves this ground. */
+  private phaseLight(boss?: Combatant) {
+    if (!this.bgSprite) return;
+    const status = boss?.bossPhase?.status;
+    const light = status === 'Gilded' ? 'flamePale' : status === 'Unblinking' ? 'allySoft'
+      : status === 'Submerged' ? 'blockHi' : status === 'Resonant' ? 'bossPale' : 'opalGlow';
+    this.bgSprite.tint = boss ? pixi(light) : pixi('floatDamage');
+    this.phaseFlash.tint = pixi(light);
+  }
+
+  private turnLight() {
+    this.phaseLight(this.engine.enemies.find(u => u.isBoss && u.bossPhaseTwo));
+    this.phaseFlash.alpha = reducedMotion() ? 0 : 0.55;
   }
 
   /** Damage over time, Thorns and skipped turns: numbers and a flinch, with nobody performing. */
@@ -702,7 +718,7 @@ export class BattleStage {
       for (const spec of ev.floatingTexts) {
         this.spawnFloatingNumber(spec);
       }
-      if (ev.bossPhaseShift) this.phaseFlash.alpha = 0.55;
+      if (ev.bossPhaseShift) this.turnLight();
     });
   }
 

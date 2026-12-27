@@ -1,13 +1,14 @@
 // Title screen: rotating illustrations, Opal Shard vessel, and progressive main menu.
 import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
-import type { CombatEngine } from '../../engine';
+import { heroFigure } from '../heroFigure';
+import { FIRST_GROUND, type CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
 import { dailyOpen, hasBattled, type SaveState } from '../../progression';
-import { heroArt, type HeroId, painting } from '../../content';
+import { heroArt, type HeroId, makeHero, painting } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
-import { play, runLine } from '../modes';
+import { play, runLine, waitingRun } from '../modes';
 import { chooseMorrowLook } from '../opening';
 import { openSettings } from '../settingsSheet';
 
@@ -39,17 +40,20 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
   let keyTimer = 0;
 
   function render() {
-    const { run } = save;
+    const run = waitingRun(save);
     const settled = hasBattled(save);
-    // A saved run is shown by the hero who leads it.
-    const keys = (run?.leaderId ? [run.leaderId] : save.titleHero ? [save.titleHero] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
+    // A waiting party stands where the run left off when the ground is known.
+    const keys = run || !settled ? [run?.battle?.ground ?? FIRST_GROUND]
+      : (save.titleHero ? [save.titleHero] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
+    const party = run ? run.heroes.filter(h => h.currentHP > 0) : !settled ? [makeHero('hero_morrow', 0)] : [];
     keyIdx %= keys.length;
     const dots = pages.dots();
     host.innerHTML = `<div class="screen title">
       ${painting(keys[keyIdx], 'key on')}
+      ${party.length ? `<div class="road-company" aria-hidden="true">${party.map(h => heroFigure(h.spritePath)).join('')}</div>` : ''}
       <div class="veil"></div>
       <div class="title-lockup z">
-        <h1>Opalescent</h1>
+        <h1>Opalescent<i class="seam" aria-hidden="true"></i></h1>
         ${shardsHtml(save.clearedActs)}
         <div class="actions">
           <button type="button" class="btn" id="t-go"${run ? ' aria-describedby="t-run"' : ''}>${run ? 'Continue' : 'Play'}</button>
@@ -61,7 +65,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
             <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
           ` : ''}
         </div>
-        ${run ? `<p class="title-run" id="t-run">${runLine(run)}</p>` : ''}
+        ${run ? `<p class="title-run" id="t-run">${run.daily ? 'Daily Challenge / ' : ''}${runLine(run)}</p>` : ''}
       </div>
       <button type="button" class="ubtn screen-menu" id="t-settings" aria-label="Settings">${iconSvg('gear', { size: ICON_MD })}</button>
     </div>`;

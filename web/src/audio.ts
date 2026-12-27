@@ -90,6 +90,7 @@ async function prepareCue(ctx: AudioContext, cue: Cue) {
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private scoreLevel = 1;
   private musicGain: GainNode | null = null;
   private effectsGain: GainNode | null = null;
   private music: MusicPlayer | null = null;
@@ -149,7 +150,7 @@ class SoundEngine {
     if (!this.masterGain || !this.musicGain || !this.effectsGain) return [];
     return [
       [this.masterGain, settings.muted ? 0 : FULL * settings.master ** 2],
-      [this.musicGain, settings.music ** 2],
+      [this.musicGain, this.scoreLevel * settings.music ** 2],
       [this.effectsGain, settings.effects ** 2]
     ];
   }
@@ -160,7 +161,11 @@ class SoundEngine {
   }
 
   /** Changes the score. It waits for the first gesture, which is when browsers allow sound. */
-  setMusic(track: Track) {
+  setMusic(track: Track, level = 1) {
+    if (level !== this.scoreLevel) {
+      this.scoreLevel = level;
+      this.applyLevels();
+    }
     this.track = track;
     if (this.unlocked) this.music?.play(track);
   }

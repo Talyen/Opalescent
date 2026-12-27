@@ -44,7 +44,7 @@ export const ondineWeek = (page: Page) => page.clock.setFixedTime(new Date(2026,
 export async function open(page: Page, query = '', { opening = false, defaultSettings = false } = {}) {
   if (!opening || !defaultSettings) await page.addInitScript(([skipOpening, fast]) => {
     if (skipOpening && !localStorage.getItem('opalescent_save_v1')) {
-      localStorage.setItem('opalescent_save_v1', '{"opening":true,"ending":true}');
+      localStorage.setItem('opalescent_save_v1', '{"opening":true,"runsCompleted":1}');
     }
     if (fast && !localStorage.getItem('opalescent_settings_v1')) {
       localStorage.setItem('opalescent_settings_v1', '{"speed":2,"reduceMotion":true}');

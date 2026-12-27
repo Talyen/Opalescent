@@ -56,7 +56,8 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
             }).join('')}</div>
           </div>
           <div class="roads-group">
-            <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
+            <div class="one-win">One battle / Rewards per win</div>
+            <div class="roads-choice times"  role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
               `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
           </div>
           <p class="roads-pay" aria-live="polite">${roadPay(plan).map(([item, n]) => `<span>${resourceIcon(item, 34)}<strong>+${n}</strong> ${RESOURCES[item].name}</span>`).join('')}</p>
@@ -89,7 +90,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
         if (!id) return;
         sound.playCardSelect();
         seatHero(seat, id);
-      }, { title: 'Swap Hero' });
+      }, { title: 'Swap Hero', subtitle: 'This team changes in both Resource Stages and Weekly Trials' });
     });
     press('#r-out', () => {
       if (!tierOpen(save, plan.tier) || !roadAfforded(save, plan)) return;

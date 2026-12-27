@@ -43,6 +43,7 @@ export function chooseMorrowLook(save: SaveState, done: () => void, cancel?: () 
     onClose: () => { playing = false; },
     html: `<section class="summoning opening-story wake-road">
       <div class="story-scenes" aria-hidden="true">${painting(FIRST_GROUND, 'story-scene')}</div>
+      <div class="wake-name z"><h2>Morrow</h2><span>Choose your appearance. You can change it later.</span></div>
       <div class="story-selves wake-selves z" role="group" aria-label="Choose how you look">
         ${LOOKS.map((as) => `<button type="button" data-look="${as}" aria-label="${as === 'woman' ? 'A woman' : 'A man'} with a mended opal sword">${heroFigure(morrowArt(as).spritePath)}</button>`).join('')}
       </div>
@@ -96,9 +97,12 @@ export function playPartnerRift(heroId: HeroId, done: () => void) {
     html: `<section class="summoning opening-story partner-rift">
       <div class="reveal of-hero" hidden>
         ${painting(heroArt(heroId), 'reveal-art')}
-        <div class="reveal-words z"><h2>${hero.name}</h2><p>${hero.title}</p><small>Joins You</small></div>
+        <div class="reveal-words z"><h2>${hero.name}</h2><p>${hero.title}</p><small>Joins You</small>
+          <div class="partner-words">“Three shards, Morrow. Let’s get the first one back.”</div>
+          <div class="partner-link">Vespera inflicts Bleed. Morrow’s Prism detonates it.</div></div>
       </div>
       <canvas aria-hidden="true"></canvas>
+      <div class="rift-invite z">Cut the seam</div>
       <footer class="z"><button type="button" class="btn" id="story-next" hidden>Continue</button></footer>
     </section>`
   });
@@ -108,23 +112,33 @@ export function playPartnerRift(heroId: HeroId, done: () => void) {
   const reveal = wrap.querySelector<HTMLElement>('.reveal')!;
   const nextKey = wrap.querySelector<HTMLButtonElement>('#story-next')!;
 
+  const invite = section.querySelector<HTMLElement>('.rift-invite')!;
+  section.addEventListener('pointermove', e => {
+    if (!cutting || reducedMotion()) return;
+    invite.style.translate = `${(e.clientX / innerWidth - .5) * 40}px 0`;
+  });
   function meet() {
+    invite.remove();
     cutting = false;
     revealed = true;
     rift?.halt();
     section.classList.remove('gathering', 'opening');
     section.classList.add('torn');
     reveal.hidden = false;
-    nextKey.hidden = false;
     shown = performance.now();
-    nextKey.focus({ preventScroll: true });
+    window.setTimeout(() => {
+      if (!finished) {
+        nextKey.hidden = false;
+        nextKey.focus({ preventScroll: true });
+      }
+    }, SETTLE_MS + 1);
   }
 
   if (!reducedMotion()) {
     rift = openRift(wrap.querySelector<HTMLCanvasElement>('canvas')!, {
       hear: (cue, rate) => sound.playSummon(cue, rate),
       covered: () => { reveal.hidden = false; section.classList.add('gathering'); },
-      opening: () => { section.classList.add('opening'); },
+      opening: () => { invite.remove(); section.classList.add('opening'); },
       done: meet
     });
   }
@@ -136,6 +150,13 @@ export function playPartnerRift(heroId: HeroId, done: () => void) {
     rift.begin([{ hero: true }], PATIENCE);
   }
 
+  section.tabIndex = -1;
+  if (cutting) section.focus({ preventScroll: true });
+  section.addEventListener('keydown', e => {
+    if (!cutting || e.repeat || !['Enter', ' '].includes(e.key)) return;
+    e.preventDefault();
+    section.click();
+  });
   let from: [number, number] | undefined;
   section.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; });
   section.addEventListener('click', (e) => {

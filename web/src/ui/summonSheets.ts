@@ -1,4 +1,6 @@
 // What stands behind a summon: its exact odds, the last summons made, the reveal and the results of ten at once.
+import { heroFigure } from './heroFigure';
+import { PLACES } from '../discoveries';
 import { sound } from '../audio';
 import { featuredHero } from '../banners';
 import { heroArt, type HeroId, makeHero, paintingFace, painting, small, SUMMONABLE, weaponArt } from '../content';
@@ -194,7 +196,11 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     const now = order[i];
     if (now.hero) {
       stage.className = 'reveal of-hero';
-      stage.innerHTML = `${painting(heroArt(now.result.heroId!), 'reveal-art')}
+      const returning = now.result.duplicate;
+      const arrival = returning
+        ? `${painting(PLACES.gate, 'reveal-art')}<div class="road-company">${heroFigure(now.hero.spritePath)}</div>`
+        : painting(heroArt(now.result.heroId!), 'reveal-art');
+      stage.innerHTML = `${arrival}
         <div class="reveal-words z"><h2>${now.name}</h2><p>${now.hero.title}</p>
           <p class="reveal-gain">${now.outcome}${gained(now.tomes)}</p></div>`;
       return;
@@ -205,7 +211,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     stage.innerHTML = `${painting(small(now.image), 'reveal-haze')}
       ${painting(now.image, 'reveal-weapon')}
       <div class="reveal-words z"><h2>${now.name}</h2><p>${save.ownedHeroes.includes(owner) ? `${heroName(owner)}’s weapon` : `Waits for ${heroName(owner)}`}</p>
-        <p class="reveal-gain">${step ? `${now.outcome}<span>${effectLine(step.detail)}</span>` : gained(now.tomes)}</p></div>`;
+        <p class="reveal-gain">${!save.ownedHeroes.includes(owner) ? `<img class="waiting-owner" src="${makeHero(owner, 0).portraitPath}" alt=""/>` : ''}${step ? `${now.outcome}<span>${effectLine(step.detail)}</span>` : gained(now.tomes)}</p></div>`;
   }
 
   /** The result stands clear and says who or what it is. One the rift opened onto has already made its entrance. */
@@ -236,7 +242,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   /** On to the next result. A hero's painting is cut open onto what follows it. */
   function next() {
     const last = order[at];
-    const art = last.hero ? paintings.get(heroArt(last.result.heroId!)) : undefined;
+    const art = last.hero && !last.result.duplicate ? paintings.get(heroArt(last.result.heroId!)) : undefined;
     if (!order[at + 1] || !rift || !art?.naturalWidth || reducedMotion()) { show(at + 1); return; }
     cutting = true;
     shown = performance.now();

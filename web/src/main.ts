@@ -33,7 +33,7 @@ import { playPartnerRift } from './ui/opening';
 import { actionFor } from './settings';
 import { createLookup } from './ui/lookup';
 import { createOverlays } from './ui/overlays';
-import { applyHeroProgression, bankRunRewards, hasBattled, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
+import { applyHeroProgression, bankRunRewards, hasBattled, leaderReach, loadSave, watchStorage, encodeSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
@@ -78,6 +78,35 @@ async function bootstrap() {
     actionMs: duelistActionMs
   });
   const save = loadSave();
+  const warning = document.createElement('aside');
+  warning.className = 'save-warning';
+  warning.setAttribute('role', 'alert');
+  watchStorage(save, (issue) => {
+    if (!issue) { warning.remove(); return; }
+    if (warning.isConnected && warning.dataset.issue === issue) return;
+    warning.dataset.issue = issue;
+    const messages = {
+      unavailable: 'Cannot read device storage. Export before reloading.',
+      incompatible: 'Incompatible checkpoint. Original save protected. Export before reloading.',
+      unreadable: 'Unreadable save protected. Export before reloading.',
+      unsaved: 'Progress is only in memory. Retry or export before closing.'
+    };
+    warning.innerHTML = `<span>${messages[issue]}</span><button type="button">${issue === 'unsaved' ? 'Retry' : 'Reload'}</button><button type="button">Export</button>`;
+    const [retry, backup] = warning.querySelectorAll('button');
+    retry.onclick = () => {
+      if (issue === 'unsaved') persistSave(save);
+      else if (window.confirm('Reload and discard any progress made in memory?')) location.reload();
+    };
+    backup.onclick = () => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([encodeSave(save)], { type: 'application/json' }));
+      link.download = 'opalescent-recovery.json';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    document.body.append(warning);
+  });
+  engine.hasSeenStory = (id) => save.journal.found.includes(id);
   setLook(QA && params.has('look') ? readLook(params.get('look')) : save.look);
   const track = trackDiscoveries(save, () => persistSave(save));
   const syncSaveToEngine = () => {
@@ -222,7 +251,7 @@ async function bootstrap() {
       addPlayTime(engine, now - lastTick);
     }
     lastTick = now;
-    sound.setMusic(trackFor(engine));
+    sound.setMusic(trackFor(engine), engine.activeResolveEvent || engine.screen === 'defeat' ? 0.35 : engine.screen === 'camp' || engine.screen === 'retreat' ? 0.7 : 1);
     stage.sync();
     if (!engine.trial) track(engine, stage.settledBackdrop);
     if (lastScreen === 'collections' && engine.screen !== 'collections') collections.stop();

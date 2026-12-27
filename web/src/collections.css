@@ -327,3 +327,7 @@
 @media (max-width: 600px) {
   .runs li { grid-template-columns: 1fr auto; gap: 8px; padding: 12px 0; }
 }
+
+.run-trail { grid-column:1/-1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:-6px 0 10px; font-size:var(--fs-xs); color:var(--gold-light); }
+.run-trail span { display:flex; align-items:center; gap:3px; }
+.runs li:has(.run-trail) { padding-block:10px; row-gap:12px; }

@@ -1,8 +1,7 @@
-// The act's road, opened from its small marks: every stop as its painting, in the order they are walked. It shows only
+// The act's road, in order across one landscape. It shows only
 // what the marks already say, the kind of each stop, and never who waits there.
 import { ACT_LANDSCAPES } from '../content';
 import { DEEPS } from '../deeps';
-import { PLACES } from '../discoveries';
 import { type CombatEngine, FINAL_ACT, type RouteKind } from '../engine';
 import { type IconName, iconSvg } from '../icons';
 import { actName } from '../numerals';
@@ -36,14 +35,14 @@ export function roadStops(engine: CombatEngine): { kinds: StopKind[]; state: 'do
 export function openRoadMap(engine: CombatEngine) {
   const act = Math.min(engine.act, FINAL_ACT);
   const lair = engine.deep ? DEEPS[engine.deep].art : ACT_LANDSCAPES[act - 1][0];
-  const art = (kind: StopKind) => kind === 'boss' ? lair : kind === 'camp' ? PLACES.camp : roadArt(kind === 'skirmish' ? 'battle' : kind);
   const said = { done: ', passed', here: ', the party is here', '': '' };
   sound.playModal();
   openDialog({
     label: `${actName(act)} Road`,
     html: `<section class="road-map z">
+      <full-painting class="road-horizon" src="${lair}"></full-painting>
       <ol>${roadStops(engine).map(({ kinds, state }) => `<li class="${state}" aria-label="${kinds.map((kind) => STOP_MARKS[kind].name).join(' or ') || 'Unknown'}${said[state]}">${kinds.map((kind) =>
-        `<span class="${kind}"><full-painting src="${art(kind)}"></full-painting><b>${iconSvg(STOP_MARKS[kind].icon, { size: kind === 'boss' ? 44 : 34 })}</b></span>`).join('') || `<span class="unknown"><b>${iconSvg('dot', { size: 34 })}</b></span>`}</li>`).join('')}</ol>
+        `<span class="${kind}"><b>${iconSvg(STOP_MARKS[kind].icon, { size: kind === 'boss' ? 44 : 34 })}${STOP_MARKS[kind].name}</b></span>`).join('') || `<span class="unknown"><b>${iconSvg('dot', { size: 34 })}</b></span>`}</li>`).join('')}</ol>
       ${CLOSE}</section>`
   });
 }

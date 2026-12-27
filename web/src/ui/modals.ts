@@ -103,7 +103,6 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           ${habit ? `<div class="habit">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: habit.color })}${highlightKeywords(habit.text)}</div>` : ''}
           ${u.familyTrait ? `<div class="habit">${formatLines(`${u.familyTrait.name}: ${u.familyTrait.description}`)}</div>` : ''}
           ${u.synergyHook ? `<div class="habit">${formatLines(u.synergyHook)}</div>` : ''}
-          ${nature ? natureHtml(nature) : ''}
         </header>
         ${
           st.length
@@ -115,6 +114,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
                 .join('')}</div>`
             : ''
         }
+        ${nature ? natureHtml(nature) : ''}
         ${past.length ? `<div class="sec-title">Past Turns</div><ul class="past-turns">${past.map(({ round, name, on }) =>
           `<li><small>Round ${round}</small>${name}${on.length ? ` on ${on.length > 2 ? 'every hero' : on.join(' and ')}` : ''}</li>`).join('')}</ul>` : ''}
         ${abilitiesHtml}

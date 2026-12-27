@@ -26,9 +26,16 @@ export function begin(engine: CombatEngine, save: SaveState, mode: 'descent' | '
   else engine.startNewRun();
 }
 
+export const waitingRun = (save: SaveState) => {
+  const daily = savedDaily(save);
+  return daily && (save.lastMode === 'daily' || !save.run) ? daily : save.run;
+};
+
 /** What Play does: the choice of a way to play, or the only one there is. */
 export function play(engine: CombatEngine, save: SaveState) {
-  if (dailyOpen(save)) engine.openModes();
+  const run = waitingRun(save);
+  if (run) begin(engine, save, run.daily ? 'daily' : 'descent');
+  else if (dailyOpen(save)) engine.openModes();
   else begin(engine, save, 'descent');
 }
 
@@ -54,19 +61,19 @@ export function modeOffers(save: SaveState): ModeOffer[] {
   const best = save.daily.day === plan.day ? save.daily.rounds : null;
   const party = `${names[0]}, ${names[1]} and ${names[2]}`;
   const won = best ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : '';
-  const run = save.run ? runLine(save.run) : 'Three acts';
+  const run = save.run ? runLine(save.run) : 'Three acts / Your roster';
   const cards: ModeOffer[] = [
     { id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run', detail: run, line: run },
     {
       id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Start Run',
       detail: `${party}\n${won || `First win today: ${DAILY_PRIZE.tomes} Tomes`}`,
-      line: savedDaily(save) ? 'Continue today’s run' : won || party,
+      line: savedDaily(save) ? 'Continue until midnight' : won || 'One act / Loaned party',
       ...(!best && { pays: pay([['tomes', DAILY_PRIZE.tomes]]) })
     },
     {
       id: 'roads', title: 'Resource Stages', art: EMBER_ROADS.stacks.art, cta: 'Open',
       detail: 'One battle for Tomes or Ingots',
-      line: 'Tomes or Ingots'
+      line: 'One battle / Tomes or Ingots'
     }
   ];
   if (sanctumOpen(save)) {
@@ -76,7 +83,7 @@ export function modeOffers(save: SaveState): ModeOffer[] {
     cards.push({
       id: 'sanctum', title: SANCTUM_NAME, art: stages[0].art, cta: 'Open',
       detail: `${cleared.length} of 3 cleared this week`,
-      line: `${cleared.length} of 3 cleared this week`,
+      line: `One battle / ${cleared.length} of 3 cleared`,
       ...(left && { pays: pay([['opals', left]]) })
     });
   }

@@ -267,14 +267,14 @@ Solid characters use 25% stronger cast shadows, 10% stronger contact shadows and
 
 Auto plays each hero's turn as a careful player would. It is one word beside the gear, underlined in opal while on.
 
-- It appears after the player has taken a turn by hand, so the first lesson is never skipped.
+- Auto waits through the guided skirmish. Speed becomes available after the first manual turn. Returning players keep both controls.
 - It weighs only what the player can see: ready abilities and their previews. It never reads an enemy's plan, so watching it reveals nothing.
 - It shows each choice before casting. Choosing an ability or an enemy takes the turn back and switches it off. Opening the pause menu or a Profile only holds it.
 - It plays battles, never roads, spoils, events or Camps. It switches off when the run ends or the player leaves for the title.
 
 ### Battle speed
 
-The speed sits beside Auto and arrives with it. Each press moves on through 1×, 1.5× and 2×, underlined in opal above 1×. It is the same setting as Battle Speed on the Game page.
+The speed sits beside Auto when both are available. Each press moves on through 1×, 1.5× and 2×, underlined in opal above 1×. It is the same setting as Battle Speed on the Game page.
 
 ### Impacts and falls
 
@@ -282,24 +282,18 @@ A hit has to be felt in one glance, and nothing about it may show before it land
 
 - On the blow the struck figure turns pale and every figure and effect holds still, 55 ms for a hit and 100 ms for an Ultimate, a kill or a boss changing phase. The figures then run slightly fast until that time is repaid, so the engine never waits (`hitStop.ts`). The camera and numbers keep moving.
 - The engine settles a death as the attack begins. The figure stays whole until the blow that killed it lands, then flakes away from the head down with opal light on the torn edge.
+- At the phase impact the boss changes the light on the ground for the rest of the fight. Carry the light into a resumed phase and clear it with the departing party of enemies. Reduced motion keeps the changed light without the full-screen flash or camera punch.
 - A controller shakes on the same beat. Reduced motion softens the flash and drops the loose flakes. It keeps the hold.
 
 ### First-run lessons
 
-A new player learns by playing the first battle. One short line appears beneath the turn ribbon on the first hero turn where it answers a question, then leaves when that turn is played. Never pause, dim or point at the screen, and never show two at once. Each lesson appears once per save and does not return.
+The selected medallion names the first action until a manual cast. The ribbon separates rounds, links portraits to the player’s selected targets and warns one round before the party starts losing Sanity, including changes from roads and curios. Current statuses precede possible Resolve outcomes in Profile.
 
-| Lesson | When | Line |
-| --- | --- | --- |
-| Cast | The first hero turn | Choose an ability, then press it again to use it |
-| Inspect | The next free turn, unless the player has already opened an enemy’s Profile | Right-click an enemy to learn what it can do (Hold on touch) |
-| Long battles | The round before the first Sanity loss | Every hero loses 1 Sanity each round from round 5 |
-| Resolve | The first turn with a Frayed hero | Names the hero and what happens at 0 Sanity |
-
-Lessons explain controls and rules, never what an enemy will do. Before adding one, try to make the existing cue clearer. Rules live in `web/src/lessons.ts`.
+The opening pair gets a specific cue when Bleed is present and Prism is ready. Off-turn selection names the hero who keeps the turn. Only the player’s own previews and effects that have already happened may supply cues. Keep inspection safe across pointer, touch, keyboard and controller.
 
 ### Music
 
-Music sets the place, not the odds. Each act has a theme that carries through its battles and choices. Only a boss interrupts it, and the Weeping Seraph has its own. The title, Heroes, Summon, leader choice and results share the title theme. All six carry one motif: a fifth rising from D that leans on the flat sixth and falls. Never change music to signal an enemy’s move, a low roll or a coming check. Keep it beneath the effects. Mute silences both.
+Music sets the place, not the odds. Each act has a theme that carries through its battles and choices. Only a boss interrupts it, and the Weeping Seraph has its own. The title, Heroes, Summon, leader choice and results share the title theme. All six carry one motif: a fifth rising from D that leans on the flat sixth and falls. Never change music to signal an enemy’s move, a low roll or a coming check. Keep it beneath the effects. Mute silences both. Lower the music beneath Resolve and defeat, and leave space at Camp and on retreat. Restore the player’s chosen level afterward.
 
 ### Small screens and mixed input
 

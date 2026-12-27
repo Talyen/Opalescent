@@ -13,10 +13,16 @@ export const GLOSSARY: readonly KeywordId[] = [
   'detonate', 'hasten', 'delay', 'follow-up', 'resonance'
 ];
 
+export const examples: Partial<Record<KeywordId, string>> = {
+  block: 'With 2 Block, a hit for 3 costs 1 Health.',
+  detonate: '3 Bleed deals 3 now and 1 later. Detonate deals all 4 now.',
+  sanity: 'A hero with 5 Sanity is Frayed. Restoring 1 steadies them.'
+};
+
 export const glossaryHtml = () => `<dl class="guide-words">${GLOSSARY.map((id) => {
   const { label, description, color } = KEYWORDS[id];
   const glyph = GLYPHS[id];
-  return `<div><dt class="kw kw-${id}" style="--kw:${color}">${label}${glyph ? iconSvg(glyph, { size: 26, color }) : ''}</dt><dd>${formatLines(description)}</dd></div>`;
+  return `<div><dt class="kw kw-${id}" style="--kw:${color}">${label}${glyph ? iconSvg(glyph, { size: 26, color }) : ''}</dt><dd>${formatLines(description)}${examples[id] ? `<small class="rule-example">${examples[id]}</small>` : ''}</dd></div>`;
 }).join('')}</dl>`;
 
 export function openKeywords() {

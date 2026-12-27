@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closedOffers } from './achievements';
-import { dailyPlan } from './daily';
+import { dailyPlan, today } from './daily';
+import { waitingRun } from './ui/modes';
 import { CombatEngine } from './engine';
 import { bankRunRewards, DAILY_PRIZE, dailyOpen, defaultSave, loadSave } from './progression';
 import { runRng } from './rng';
@@ -110,4 +111,22 @@ describe('Today’s Road', () => {
     expect(save.achievements).toEqual(['first_run']);
     expect(loadSave({ getItem: () => JSON.stringify(save) })).toMatchObject({ daily: { day: '2026-12-23', rounds: 40 }, runs: [{ daily: true }, {}, {}, {}] });
   });
+});
+
+it('continues the last saved mode, falling back when the daily expires', () => {
+  const save = defaultSave();
+  const descent = new CombatEngine({ ...runRng(1), delay: never });
+  descent.startWithParty('event');
+  save.run = descent.checkpoint;
+  save.dailyRun = begin(2, today()).checkpoint;
+  expect(save.run).toBeTruthy();
+  expect(save.dailyRun).toBeTruthy();
+  save.lastMode = 'descent';
+  expect(waitingRun(save)).toBe(save.run);
+  save.lastMode = 'daily';
+  expect(waitingRun(save)).toBe(save.dailyRun);
+  save.dailyRun = begin(3, '2000-01-01').checkpoint;
+  expect(waitingRun(save)).toBe(save.run);
+  save.run = null;
+  expect(waitingRun(save)).toBeNull();
 });

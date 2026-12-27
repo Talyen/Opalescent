@@ -90,7 +90,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
       );
       const isAnimated = flash.has(id);
       // Every plan starts from what an enemy has left, so its bar never leaves. A whole hero needs none, and any wound shows.
-      const showBar = !u.isHero || u.currentHP < u.maxHP || isPreviewed || isAnimated || peeked === id || surveying || settings.healthBars;
+      const showBar = (player && engine.firstRun) || !u.isHero || u.currentHP < u.maxHP || isPreviewed || isAnimated || peeked === id || surveying || settings.healthBars;
       const unitStatuses = statuses(u);
       const statusNames = new Set(unitStatuses.map((st) => st.name));
       const existingRef = bars.get(id);
@@ -181,6 +181,7 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
 
       ref.bar.classList.toggle('ally', u.isHero);
       ref.bar.classList.toggle('tgt', target);
+      ref.bar.classList.toggle('casting-now', player && id === engine.caster?.id);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.
       const topSig = `${unitStatuses.map((s) => `${s.name}:${s.count ?? ''}:${s.desc}`).join('|')}|${skillReady ? '1' : '0'}|${chips.join('')}`;

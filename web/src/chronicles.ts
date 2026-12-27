@@ -12,7 +12,7 @@ export const CHRONICLES: Record<HeroId, readonly [Chronicle, Chronicle, Chronicl
   hero_morrow: [
     { at: 3, title: 'The First Seam', text: 'The opal in the blade is warm when the road turns cold. Whoever mended it left no mark of their own.' },
     { at: 5, title: 'A Borrowed Name', text: 'You tried three names before settling on Morrow. The others belonged to people who still had somewhere to return.' },
-    { at: 7, title: 'What Remains Whole', text: 'Every shard you carry fits another you have not found yet. That is enough to keep walking.' }
+    { at: 7, title: 'What Remains Whole', text: 'You trace the seam in your blade. The cut on your palm follows it exactly, even the little hook at the end.' }
   ],
   hero_duelist: [
     { at: 3, title: 'The Second Salute', text: 'Oriel kept the ribbon from her first lost bout. She says a clean defeat teaches twice what a duel won does.' },
@@ -26,7 +26,7 @@ export const CHRONICLES: Record<HeroId, readonly [Chronicle, Chronicle, Chronicl
   ],
   hero_bodyguard: [
     { at: 3, title: 'The Dent in the Rim', text: 'Rook knows every mark on his blade by the road where he earned it. None of them came from stepping back.' },
-    { at: 5, title: 'Night Watch', text: 'He sleeps with one boot laced and counts breathing in the dark until dawn. Habit outlives every employer.' },
+    { at: 5, title: 'Night Watch', text: 'Rook sleeps with one boot laced. The last time he took both off, he had to cross a field of broken glass.' },
     { at: 7, title: 'A Road Home', text: 'He has never asked where the company is going, only whether everyone still has strength for the next mile.' }
   ],
   hero_flora: [

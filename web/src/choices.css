@@ -466,3 +466,12 @@
 }
 @property --x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
 @property --y { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+
+/* The speaker catches the fire and the party faces into the circle. */
+.camp-party .stander:last-child:not(:only-child) .hero-frame { scale:-1 1; }
+.camp-party .stander.hurt:not(.fallen) .hero-frame { filter:saturate(.58); }
+.screen.shrine[data-scene="camp"] .camp-party .stander.speaking:not(.fallen) { filter:brightness(1.18) sepia(.2) drop-shadow(0 0 8px var(--copper)); }
+.screen.shrine[data-scene="camp"] .party-quote { text-wrap:balance; padding-inline:12px; }
+@media(max-height:480px) and (orientation:landscape) {
+  .screen.shrine[data-scene="camp"] .party-quote { max-width:57%; }
+}
