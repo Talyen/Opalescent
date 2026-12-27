@@ -162,7 +162,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
         ${select('Filter', filter, ['All', 'Unlocked', 'Locked'])}
         ${select('Sort', sort, ['Recently discovered', 'Default order', 'Name', 'Unlocked first'])}`
         : `${sections}${missing ? '<strong>Missing artwork</strong>' : ''}
-          <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>`}
+          <span>${all.filter(row => unlocked(row.entry)).length} of ${all.length} unlocked</span>`}
         ${button('filters', filtering ? 'Done' : filter !== 'All' ? filter : sort === 'Recently discovered' ? 'Filter &amp; Sort' : 'Sorted', `aria-expanded="${filtering}"`)}</div>
       <div class="shelves" data-tab="${tab}">${cards || '<p>No matching entries</p>'}</div>`;
   }

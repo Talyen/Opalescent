@@ -531,7 +531,7 @@ function familyNote(engine: CombatEngine, curioId: string) {
   }
   const lit = engine.curios.find(c => c.id !== curioId && family.curios.includes(c.id));
   const wakes = resonanceCompletedBy(engine.curios, curioId);
-  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${lit ? lit.name : `<span class="family-rule">Pair 2 / ${family.name}</span>`}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
+  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${lit ? lit.name : `<span class="family-rule">Pair 2: ${family.name}</span>`}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
 }
 
 const SPOILS: EventDefinition = {

@@ -25,7 +25,8 @@
   min-height: 72px;
 }
 /* The way back and the name of the page stand where every other page keeps them. */
-.collections header > button:first-child { margin: 0 8px 0 -24px; padding-inline: 18px; border: var(--gem-edge); border-radius: var(--r-pill); background: color-mix(in srgb, var(--ink-deep) 72%, transparent); box-shadow: var(--gem-rim), 0 4px 14px rgba(0, 0, 0, 0.52); }
+.collections header > button:first-child { margin: 0 8px 0 -24px; padding: 0 6px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-muted); text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep); }
+.collections header > button:first-child:hover { color: var(--text-bright); }
 .collections header > div { margin-left: auto; text-align: right; }
 /* A replayed verdict or cut-in measures itself against the window already. */
 .collections > :is(.resolve, .ult) { zoom: calc(1 / var(--grow)); }

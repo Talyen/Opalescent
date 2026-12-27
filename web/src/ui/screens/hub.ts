@@ -117,6 +117,10 @@ export function createHubScreen(
     return picture(section === 'level' && at === CHARM_LEVEL ? charmArt(availableCharm() ?? CHARMS[0]) : weaponArt(selectedHero));
   }
 
+  /** Plain prose lines with highlighted keywords, without micro-notation arrows. */
+  const proseLines = (text: string) =>
+    text.split('\n').filter(Boolean).map((line) => `<div class="tip-line">${highlightKeywords(line)}</div>`).join('');
+
   /** Every step a hero can climb, as a row of pictures with those already taken lit. Only the next one, or the one pressed, has words. */
   function track(steps: readonly Growth[], reached: number, label: string, pick?: (at: number) => string): string {
     const shown = steps.find(({ at }) => at === stepShown) ?? steps.find(({ at }) => at > reached) ?? steps[steps.length - 1];
@@ -124,7 +128,7 @@ export function createHubScreen(
       const { at, name, detail } = step;
       return `<li class="${at <= reached ? 'on' : at === reached + 1 ? 'next' : ''}"><button type="button" data-step="${at}" class="${step === shown ? 'sel' : ''}" aria-pressed="${step === shown}" aria-label="${label} ${at}${at <= reached ? ', reached' : ''}: ${name ? `${name}: ` : ''}${detail.replaceAll('\n', ', ')}">${stepFace(step)}<b>${at}</b></button></li>`;
     }).join('')}</ol>
-    <div class="hub-step"><div><strong>${label} ${shown.at}${shown.name ? `: ${shown.name}` : ''}</strong>${shown.change ? changeHtml(shown.change.lost, shown.change.gained) : formatLines(shown.detail)}</div>${pick?.(shown.at) ?? ''}</div>`;
+    <div class="hub-step"><div><strong>${label} ${shown.at}${shown.name ? `: ${shown.name}` : ''}</strong>${shown.change ? changeHtml(shown.change.lost, shown.change.gained) : proseLines(shown.detail)}</div>${pick?.(shown.at) ?? ''}</div>`;
   }
 
   /** What each page can spend, held once in the corner where players of the genre look for it. */
@@ -197,8 +201,8 @@ export function createHubScreen(
           <div><dt>Speed</dt><dd>${now.speed}</dd></div>
           ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
         </dl>
-        ${now.leaderTrait ? `<h3 class="sheet-group">Leader / ${now.leaderTrait.name}</h3>${formatLines(now.leaderTrait.description)}` : ''}
-        ${charm ? `<details class="future-form"><summary>Charm / ${charm.name}</summary>${formatLines(charm.detail)}</details>` : ''}
+        ${now.leaderTrait ? `<h3 class="sheet-group">Leader: ${now.leaderTrait.name}</h3>${proseLines(now.leaderTrait.description)}` : ''}
+        ${charm ? `<details class="future-form"><summary>Charm: ${charm.name}</summary>${proseLines(charm.detail)}</details>` : ''}
         ${selectedHero === MAIN_HERO ? '<div class="sheet-actions"><button type="button" class="sheet-btn" id="h-look">Change Look</button></div>' : ''}
       </div>${CLOSE}</section>`
     });
@@ -277,7 +281,7 @@ export function createHubScreen(
     }).join('');
     const replaces = worn && worn !== shown ? `Replaces ${charmById(worn)?.name}` : '';
     const who = holder ? `Worn by ${makeHero(holder, 0).name}` : worn && worn === shown ? 'Equipped' : '';
-    const terms = [who, replaces].filter(Boolean).join(' / ');
+    const terms = [who, replaces].filter(Boolean).join(', ');
     const verb = worn === shown ? 'Remove' : holder ? 'Move' : 'Equip';
     return `${charms ? `<div class="hub-charms" role="group" aria-label="Owned charms" data-scroll>${charms}</div>` : ''}
       ${current ? `<div class="charm-effect"><strong>${current.name}</strong>${current.detail.split('\n').map(line => `<div>${highlightKeywords(line)}</div>`).join('')}</div>` : ''}
@@ -305,7 +309,7 @@ export function createHubScreen(
         <div class="skill-picks" role="group" aria-label="Abilities">${choices}</div>
         <article><div>${formatLines(a.description)}</div></article>
         ${unlocked ? `<div class="hub-later">${difference}</div>`
-          : `<details class="future-form"><summary>${form.gate} / ${form.name}</summary><div class="hub-later">${difference}</div></details>`}
+          : `<details class="future-form"><summary>${form.gate}: ${form.name}</summary><div class="hub-later">${difference}</div></details>`}
       </div>
       ${unlocked ? `<footer>${save.run ? '<span class="hub-note">Applies next run</span>' : ''}
         <button type="button" class="hub-chip" data-form="${a.kind}" data-second="${!second}">Use ${other}</button></footer>` : ''}`;

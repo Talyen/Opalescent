@@ -419,10 +419,9 @@
 .roads-group { display: grid; gap: 8px; }
 .roads-rule {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--cut-sm);
-  border: 1px solid var(--hairline);
-  background: color-mix(in srgb, var(--ink-well) 74%, transparent);
+  padding: 10px 0;
+  border-block: 1px solid var(--hairline);
+  background: none;
   font-size: var(--fs-body);
   line-height: 1.35;
   color: var(--text-bright);
@@ -469,8 +468,9 @@
   .roads-page { grid-template-columns: 250px minmax(0, 1fr) 340px; padding-block: 62px 12px; }
   .roads-plan { gap: 8px; padding-inline: 12px; }
   .roads-choice { gap: 5px; }
+  .roads-choice.times .hub-chip { min-height: 36px; padding: 4px 6px; }
   .roads-foes img { width: 48px; height: 48px; }
-  .roads-rule { padding: 6px 10px; }
+  .roads-rule { padding: 6px 0; }
   .roads-pay { font-size: var(--fs-md); }
   .roads-pay strong { font-size: 28px; }
   .roads-squad { gap: 4px; }

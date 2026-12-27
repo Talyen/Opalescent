@@ -4,7 +4,7 @@ import { type HeroId, makeEnemy, makeHero, painting } from '../../content';
 import type { CombatEngine } from '../../engine';
 import { applyHeroProgression, heroLevel, type SaveState } from '../../progression';
 import { FRESH_TOMES, GOLD_ROUNDS, MEDAL_TOMES, medalLabel, repeatedHeroes, SANCTUM_NAME, sanctumProgress, sanctumStages, SILVER_ROUNDS, type SanctumPlan, type SanctumMedal } from '../../sanctum';
-import { KEYWORDS, type KeywordId } from '../../keywords';
+import { highlightKeywords, KEYWORDS, type KeywordId } from '../../keywords';
 import { iconSvg } from '../../icons';
 import { GLYPHS } from '../glyphs';
 import { heroFigure } from '../heroFigure';
@@ -12,7 +12,6 @@ import { crowded, inOrder, openRoster, teamPicker } from '../heroPicker';
 import { roadParty } from '../../emberRoads';
 import { keepTeam, teamFor } from '../../teams';
 import { resourceIcon } from '../resources';
-import { formatLines } from '../dom';
 
 const medalIcon = (medal: SanctumMedal, size = 30) => iconSvg('medal', { size, color: medal === 'gold' ? 'var(--gold-light)' : medal === 'silver' ? 'var(--text-bright)' : 'var(--copper)' });
 /** The medal a stage has given, or a check for one cleared without. */
@@ -69,7 +68,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}${advantage ? `, ${advantage}` : ''}</small></button>`;
         }).join('')}</div><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'sanctum')}</div></div>
         <section class="roads-plan">
-          <div class="roads-rule">${formatLines(current.rule)}</div>
+          <div class="roads-rule">${current.rule.split('\n').map((line) => `<div class="tip-line">${highlightKeywords(line)}</div>`).join('')}</div>
           <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) => {
             const weak = foe.familyTrait!.weakness as KeywordId;
             return `<li><img src="${foe.portraitPath}" alt="${foe.name}" draggable="false"/><i class="fx" data-kw="${weak}" role="img" aria-label="Weak to ${KEYWORDS[weak].label}">${iconSvg(GLYPHS[weak] ?? 'crosshair', { size: 26, color: KEYWORDS[weak].color })}</i></li>`;
