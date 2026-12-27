@@ -1,5 +1,7 @@
 # Opalescent | Player experience review and improvement plan
 
+For the follow-up after implementation, see [Where Opalescent still feels unfinished](OpalescentPolishReview.md).
+
 Reviewed at `33d9076` on main. This is a critique and a proposed sequence of experiments. The [interface](../InterfaceDesign.md), [combat](../CombatDesignPrinciples.md) and [core loop](../CoreLoop.md) guides still own the design.
 
 ## Verdict
