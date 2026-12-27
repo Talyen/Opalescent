@@ -1,4 +1,5 @@
 // Cinematic overlays: Ultimate cut-in, the Resolve verdict over its hero and the boss phase banner.
+import { sound } from '../audio';
 import { reducedMotion } from '../settings';
 import { NATURES, outcomes, resolveArt } from '../afflictions';
 import type { HeroId } from '../content';
@@ -124,6 +125,7 @@ export function createOverlays(engine: CombatEngine, stage: BattleStage, layer: 
         dismissOverlay('.phase-veil');
       } else {
         for (const n of layer.querySelectorAll('.phase-veil')) n.remove();
+        sound.playBoss();
         // The world darkens around the words, so they read on any part of the scene.
         layer.appendChild(
           el('div', 'phase-veil', `<div class="phase z"><div class="k">${ph.bossName}</div><h2>${titleCase(ph.title)}</h2><p>${ph.subtitle}</p></div>`)

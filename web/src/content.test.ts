@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUDIO_FILES } from './audio';
 import {
@@ -378,6 +378,8 @@ describe('assets', () => {
     }
     for (const burden of Object.values(BURDENS)) expect(shippedAssets.has(burden.art), `missing public/${burden.art}`).toBe(true);
     for (const stage of SANCTUM_ROTATIONS.flat()) expect(shippedAssets.has(stage.art), `missing public/${stage.art}`).toBe(true);
+    expect(readdirSync('public/audio').filter(name => name.endsWith('.mp3')).sort())
+      .toEqual(Object.keys(AUDIO_FILES).map(cue => `${cue}.mp3`).sort());
     for (const [cue, rel] of Object.entries(AUDIO_FILES)) {
       expect(existsSync(`public/${rel}`), `missing audio for ${cue}: public/${rel}`).toBe(true);
     }

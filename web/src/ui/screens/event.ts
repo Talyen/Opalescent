@@ -741,8 +741,28 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
   let scene = '';
   const mouse = { x: -1, y: -1 };
 
-  /** Choosing a mode, a leader or a road sets out. Anything else is only a choice. */
-  const commit = () => (beforeRun() || engine.screen === 'route' ? sound.playDepart() : sound.playConfirm());
+  function commit(id: string) {
+    const screen = engine.screen;
+    if (beforeRun() || screen === 'route' || screen === 'descent' || screen === 'recruit') return sound.playDepart();
+    if (screen === 'camp') {
+      if (id === 'retreat') return sound.playConfirm();
+      return sound.playChoice(id === 'brazier' ? 'camp' : 'claim');
+    }
+    if (screen === 'burden' && id !== 'refuse' && id !== 'rest') return sound.playChoice('burden');
+    if (screen === 'curio') return sound.playChoice('curio');
+    if (screen === 'reward') return sound.playChoice('claim');
+    if (screen === 'event' && id !== 'leave') {
+      switch (engine.eventId) {
+        case 'bell': return sound.playChoice('bell');
+        case 'hearth': return sound.playChoice('camp');
+        case 'altar':
+        case 'reliquary': return sound.playChoice('curio');
+        case 'cairn': return sound.playChoice('burden');
+        case 'font': return sound.playChoice('mend');
+      }
+    }
+    sound.playConfirm();
+  }
   /** Nothing is at stake yet, so the way back is the menu. */
   const beforeRun = () => engine.screen === 'leader' || engine.screen === 'modes';
 
@@ -827,7 +847,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         <div class="detail" id="offer-detail" role="tooltip" aria-live="polite"></div>
       </div>
     </div>`;
-    const enter = (index: number) => { commit(); event.choose(engine, modes[index].id); };
+    const enter = (index: number) => { sound.playDepart(); event.choose(engine, modes[index].id); };
     host.querySelector('#s-menu')!.addEventListener('click', () => { sound.unlock(); sound.playTab(); engine.returnToTitle(); });
     host.querySelector('#s-embers')?.addEventListener('click', () => { sound.playModal(); openEmbers(save); });
     host.querySelector('#s-confirm')!.addEventListener('click', () => enter(0));
@@ -897,7 +917,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
         }, 200);
       }
       existingCap.querySelector('#s-go')!.addEventListener('click', () => {
-        commit();
+        sound.playConfirm();
         event.finish(engine);
       });
       return;
@@ -948,12 +968,16 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       else { sound.playModal(); openMenu(); }
     });
     host.querySelector<HTMLButtonElement>('#s-confirm, #s-go')!.addEventListener('click', () => {
-      commit();
-      if (engine.choiceResult || offers[selected].unavailable) event.finish(engine);
-      else event.choose(engine, offers[selected].id);
+      if (engine.choiceResult || offers[selected].unavailable) {
+        sound.playConfirm();
+        event.finish(engine);
+      } else {
+        commit(offers[selected].id);
+        event.choose(engine, offers[selected].id);
+      }
     });
     host.querySelector('#s-reroll')?.addEventListener('click', () => {
-      sound.playTab();
+      sound.playChoice('reroll');
       engine.rerollCurios();
     });
     host.querySelector('#s-companion')?.addEventListener('click', (ev) => {

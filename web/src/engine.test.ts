@@ -1,3 +1,5 @@
+import { sound } from './audio';
+import { chooseTactically } from './autoplay';
 import { EVENT_CURIOS, REWARDS } from './rewards';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readRun } from './runSave';
@@ -604,6 +606,7 @@ describe('hero abilities', () => {
     expect(engine.targetPreviews.get(plain.id)?.predictedDamage).toBe(3);
     expect(foreseen).toBeGreaterThan(3 + 6);
     await castThen(engine, 'hero_crimson');
+    expect(engine.latestAnimationEvent?.accent).toBe('burst');
     expect(marked.maxHP - marked.currentHP).toBe(foreseen);
     expect(plain.maxHP - plain.currentHP).toBe(3);
     expect(marked.status).toMatchObject({ bleed: 0, burn: 0, poison: 0 });
@@ -1318,6 +1321,35 @@ describe('the run', () => {
   });
 });
 
+describe('Sounds at resolution', () => {
+  it('keeps Auto target comparisons silent while manual targeting ticks', () => {
+    const e = setup();
+    const tick = vi.spyOn(sound, 'playTargetTick');
+    chooseTactically(e);
+    expect(tick).not.toHaveBeenCalled();
+    e.selectAbility('basic', false);
+    e.tapUnit(e.enemies.find(unit => unit.id !== e.selectedTargetId)!.id);
+    expect(tick).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a preview silent and adds one guard sound when the blow is absorbed', async () => {
+    const e = setup();
+    for (const enemy of e.enemies) enemy.shield = 10;
+    expect(e.targetPreviews.size).toBeGreaterThan(0);
+    expect(e.latestAnimationEvent).toBeNull();
+    await castThen(e, e.heroes[1].id);
+    expect(e.latestAnimationEvent).toMatchObject({ impact: 'hit', accent: 'block' });
+  });
+
+  it.each([['burn', 'scorch'], ['poison', 'bubble'], ['bleed', 'sting']] as const)('identifies a %s tick', async (dot, cue) => {
+    const e = setup();
+    const next = e.heroes[1];
+    next.status[dot] = 1;
+    await castThen(e, next.id);
+    expect(e.latestAnimationEvent).toMatchObject({ tick: true, impact: cue });
+  });
+});
+
 describe('Riposte', () => {
   it('parries the next attack on any hero, returning its damage as Bleed', async () => {
     const e = setup();
@@ -1337,6 +1369,7 @@ describe('Riposte', () => {
     const cast = e.confirmSelectedAbility();
     await vi.advanceTimersByTimeAsync(740 + 320);
     // The strike aimed at Rook is drawn to Oriel and deals nothing.
+    expect(e.latestAnimationEvent?.impact).toBe('parry');
     expect(e.latestAnimationEvent?.targetIds).toEqual([hero.id]);
     for (const h of e.heroes) expect(h.currentHP).toBe(h.maxHP);
     const before = first.currentHP;
@@ -1703,6 +1736,7 @@ describe('curios from spoils', () => {
     expect(engine.latestCurios).toBeNull();
     await castThen(engine, wolf.id, 'hero_bodyguard');
     expect(engine.latestCurios?.ids).toEqual(['saints_knucklebone']);
+    expect(engine.latestAnimationEvent?.accent).toBe('spark');
     expect(duelist.currentHP).toBe(1);
 
     duelist.currentHP = 20;

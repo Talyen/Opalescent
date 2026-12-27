@@ -279,7 +279,10 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   if (reducedMotion()) { show(0); return; }
   let first = true;
   rift = openRift(wrap.querySelector('canvas')!, {
-    hear: (cue, rate) => sound.playSummon(cue, rate),
+    hear: (cue, rate) => {
+      // A weapon gets its own draw on landing. Reserve the glass bloom for a hero.
+      if (cue !== 'reveal' || order[at].hero) sound.playSummon(cue, rate);
+    },
     covered() {
       build(first ? 0 : at + 1);
       first = false;

@@ -58,6 +58,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   const survey = (on: boolean) => {
     if (!worldBars.survey(on)) return;
+    if (on) sound.playTargetTick();
     surveyBtn.classList.toggle('on', on);
     surveyBtn.setAttribute('aria-pressed', String(on));
   };
@@ -129,7 +130,6 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       await battleDelay(520);
       if (!mine()) return;
       if (free) autoTurn = '';
-      sound.playConfirm();
       actionBar.pulseSelected();
       void engine.confirmSelectedAbility();
     })();

@@ -328,8 +328,7 @@ export function createHubScreen(
   function grow(upgraded: boolean, worn = false) {
     if (!upgraded) return;
     stepShown = null;
-    if (worn) sound.playToggle();
-    else sound.playGrow();
+    sound.playChoice(worn ? 'equip' : 'grow');
     onSaveChanged();
     refresh();
     const stage = host.querySelector<HTMLElement>('.hub-stage')!;
@@ -542,7 +541,7 @@ export function createHubScreen(
     const before = { tomes: save.tomes, ingots: save.ingots, opals: save.opals };
     const lifted = lift(icons);
     takeClaims(save, which);
-    sound.playGrow();
+    sound.playChoice('claim');
     onSaveChanged();
     // The list a player stands on stays, even once it is empty, unless every step has been claimed.
     if (!goalTabs(save).includes(goalTab)) goalTab = firstTab(save);

@@ -57,7 +57,7 @@ export function chooseMorrowLook(save: SaveState, done: () => void, cancel?: () 
     if (selves.classList.contains('chosen')) return;
     save.look = as;
     setLook(as);
-    sound.playConfirm();
+    sound.playDepart();
     selves.classList.add('chosen');
     selves.querySelector(`[data-look="${as}"]`)!.classList.add('sel');
     window.setTimeout(() => close(true), reducedMotion() ? 0 : CHOSEN_MS);

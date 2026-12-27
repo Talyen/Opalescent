@@ -11,3 +11,4 @@ web/public/audio/music/*.mp3 filter=lfs diff=lfs merge=lfs -text
 RawAssets/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 Docs/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 web/public/assets/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+RawAssets/sound/*.wav filter=lfs diff=lfs merge=lfs -text

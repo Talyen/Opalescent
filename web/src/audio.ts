@@ -1,88 +1,62 @@
 import { MusicPlayer, type Track } from './music';
 import { changeSettings, onSettings, settings } from './settings';
-import type { Impact } from './types';
+import type { BattleAnimationEvent, Impact } from './types';
 
 /** The master gain at full volume, which leaves headroom for overlapping effects. */
 const FULL = 0.42;
 
+// Synth voices and their render windows if a recording fails to decode.
 const lengths = {
   select: 0.15, deny: 0.14, confirm: 0.24, modal: 0.16, modalClose: 0.14, tick: 0.06,
-  tab: 0.15, toggle: 0.06, depart: 1.7, grow: 1.7,
-  cut: 0.4, land: 0.15, hero: 0.78, swell: 0.5, open: 0.4, reveal: 1.3, weapon: 0.24,
   support: 0.72, mantle: 0.78, dread: 0.5, hit: 0.4,
-  claw: 0.4, blunt: 0.4, fire: 0.5, frost: 0.5, venom: 0.5, light: 1.7, heal: 0.78, sting: 0.06, fall: 0.4, victory: 1.7, defeat: 1.7,
   heavy: 0.4, ultimate: 1.3, virtue: 1.7, affliction: 1.7
 };
-type Cue = keyof typeof lengths;
+type Voice = keyof typeof lengths;
+type Cue = Voice | keyof typeof LIKE;
 /** The player's cut, a weapon's and a hero's, the light gathering, the skin going, then who or what stood behind it. */
 export type SummonCue = 'cut' | 'land' | 'hero' | 'swell' | 'open' | 'reveal' | 'weapon';
 type AttackCue = 'support' | 'mantle' | 'dread' | 'hit' | 'heavy';
 
 /** What the synthesizer plays for a cue it has no voice of its own for. */
-const LIKE: Partial<Record<Cue, Cue>> = {
+const LIKE = {
   tab: 'select', toggle: 'tick', depart: 'virtue', grow: 'virtue', cut: 'hit', land: 'select', hero: 'mantle', swell: 'dread', open: 'heavy', reveal: 'ultimate', weapon: 'confirm',
   claw: 'hit', blunt: 'hit', fire: 'dread', frost: 'dread', venom: 'dread', light: 'virtue', heal: 'mantle', sting: 'tick', fall: 'heavy',
-  victory: 'virtue', defeat: 'affliction'
-};
+  victory: 'virtue', defeat: 'affliction', boss: 'heavy', parry: 'hit', block: 'deny', bleed: 'hit',
+  scorch: 'tick', bubble: 'tick', skip: 'deny', strain: 'dread', mend: 'confirm', thorns: 'tick', burst: 'heavy',
+  equip: 'select', claim: 'confirm', camp: 'support', burden: 'deny', bell: 'affliction',
+  spark: 'tick', curio: 'confirm', reroll: 'modal', forge: 'hit'
+} satisfies Record<string, Voice>;
+
+function hasVoice(cue: Cue): cue is Voice {
+  return Object.hasOwn(lengths, cue);
+}
+
+function fallback(cue: Cue): Voice {
+  return hasVoice(cue) ? cue : LIKE[cue];
+}
+
 /** Heard many times a minute, so no two are quite alike. */
-const VARIED: readonly Cue[] = ['tab', 'tick', 'select', 'confirm', 'toggle', 'hit', 'claw', 'blunt', 'sting', 'fall'];
+const VARIED: readonly Cue[] = ['tab', 'tick', 'select', 'confirm', 'toggle', 'hit', 'claw', 'blunt', 'sting', 'fall', 'bleed', 'fire', 'frost', 'venom', 'light', 'block', 'weapon', 'thorns', 'scorch', 'bubble'];
 /** One press makes one sound. A second interface cue this soon after the first is dropped. */
-const PRESS: readonly Cue[] = ['tab', 'tick', 'select', 'confirm', 'toggle', 'modal', 'modalClose', 'deny', 'depart', 'grow'];
+type Press = 'tab' | 'tick' | 'select' | 'confirm' | 'toggle' | 'modal' | 'modalClose' | 'deny'
+  | 'depart' | 'grow' | 'equip' | 'claim' | 'curio' | 'reroll' | 'camp' | 'burden' | 'bell' | 'mend';
 const ONE_PRESS = 0.045;
 
-// Recorded effects from the shared sound library, cut and leveled by Scripts/sound_library.py.
-// Missing entries and failed file decodes fall back to a synthesized sound.
-export const AUDIO_FILES: Partial<Record<Cue, string>> = {
-  tab: 'audio/tab.mp3',
-  toggle: 'audio/toggle.mp3',
-  depart: 'audio/depart.mp3',
-  grow: 'audio/grow.mp3',
-  cut: 'audio/cut.mp3',
-  land: 'audio/land.mp3',
-  hero: 'audio/hero.mp3',
-  swell: 'audio/swell.mp3',
-  open: 'audio/open.mp3',
-  reveal: 'audio/reveal.mp3',
-  weapon: 'audio/weapon.mp3',
-  select: 'audio/select.mp3',
-  deny: 'audio/deny.mp3',
-  confirm: 'audio/confirm.mp3',
-  modal: 'audio/modal.mp3',
-  modalClose: 'audio/modalClose.mp3',
-  tick: 'audio/tick.mp3',
-  support: 'audio/support.mp3',
-  mantle: 'audio/mantle.mp3',
-  dread: 'audio/dread.mp3',
-  hit: 'audio/hit.mp3',
-  claw: 'audio/claw.mp3',
-  blunt: 'audio/blunt.mp3',
-  fire: 'audio/fire.mp3',
-  frost: 'audio/frost.mp3',
-  venom: 'audio/venom.mp3',
-  light: 'audio/light.mp3',
-  heal: 'audio/heal.mp3',
-  sting: 'audio/sting.mp3',
-  fall: 'audio/fall.mp3',
-  victory: 'audio/victory.mp3',
-  defeat: 'audio/defeat.mp3',
-  heavy: 'audio/heavy.mp3',
-  ultimate: 'audio/ultimate.mp3',
-  virtue: 'audio/virtue.mp3',
-  affliction: 'audio/affliction.mp3'
-};
+// One recording per cue, with a complete fallback bank for offline playback.
+export const AUDIO_FILES = Object.fromEntries(
+  [...Object.keys(lengths), ...Object.keys(LIKE)].map(cue => [cue, `audio/${cue}.mp3`])
+) as Record<Cue, string>;
 
 async function prepareCue(ctx: AudioContext, cue: Cue) {
   const path = AUDIO_FILES[cue];
-  if (path) {
-    try {
-      const response = await fetch(path);
-      if (!response.ok) throw new Error(path);
-      return await ctx.decodeAudioData(await response.arrayBuffer());
-    } catch (error) {
-      console.warn('Using synthesized sound for', cue, error);
-    }
+  try {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(path);
+    return await ctx.decodeAudioData(await response.arrayBuffer());
+  } catch (error) {
+    console.warn('Using synthesized sound for', cue, error);
   }
-  const offline = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * lengths[cue]), ctx.sampleRate);
+  const offline = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * lengths[fallback(cue)]), ctx.sampleRate);
   new Synth(offline, offline.destination).play(cue);
   return offline.startRendering();
 }
@@ -177,7 +151,7 @@ class SoundEngine {
     this.initialize();
     const ctx = this.ctx;
     if (!ctx) return Promise.resolve();
-    this.preparing ??= Promise.all((Object.keys(lengths) as Cue[]).map(async cue => {
+    this.preparing ??= Promise.all((Object.keys(AUDIO_FILES) as Cue[]).map(async cue => {
       try {
         this.buffers.set(cue, await prepareCue(ctx, cue));
       } catch {
@@ -188,11 +162,17 @@ class SoundEngine {
   }
 
   private pressed = -1;
+  private lastFall = -1;
 
-  private play(cue: Cue, rate = 1) {
+  private play(cue: Cue, rate = 1, press = false) {
     this.unlock();
     if (!this.ctx || !this.effectsGain || this.muted) return;
-    if (PRESS.includes(cue)) {
+    // A party wiped out by one blow falls together.
+    if (cue === 'fall') {
+      if (this.ctx.currentTime - this.lastFall < 0.06) return;
+      this.lastFall = this.ctx.currentTime;
+    }
+    if (press) {
       const now = performance.now() / 1000;
       if (now - this.pressed < ONE_PRESS) return;
       this.pressed = now;
@@ -205,34 +185,36 @@ class SoundEngine {
     // Source nodes are single-use. Overlapping voices share the decoded data.
     const voice = this.ctx.createBufferSource();
     voice.buffer = buffer;
-    voice.playbackRate.value = VARIED.includes(cue) ? 0.96 + Math.random() * 0.08 : rate;
+    voice.playbackRate.value = VARIED.includes(cue) ? rate * (0.96 + Math.random() * 0.08) : rate;
     voice.connect(this.effectsGain);
     voice.start();
   }
 
   /** Picking a card, before it is confirmed. */
-  playCardSelect() { this.play('select'); }
+  playCardSelect() { this.playChoice('select'); }
   /** Moving between menus, pages and tabs. */
-  playTab() { this.play('tab'); }
+  playTab() { this.playChoice('tab'); }
   /** A setting flips where it stands. */
-  playToggle() { this.play('toggle'); }
+  playToggle() { this.playChoice('toggle'); }
   /** Play, a leader or a road: the player sets out. */
-  playDepart() { this.play('depart'); }
-  /** A level or tier is bought. */
-  playGrow() { this.play('grow'); }
+  playDepart() { this.playChoice('depart'); }
+  /** A choice with its own material, in place of the ordinary confirmation. */
+  playChoice(cue: Press) { this.play(cue, 1, true); }
+  playBoss() { this.play('boss'); }
   playSummon(cue: SummonCue, rate = 1) { this.play(cue, rate); }
-  playDeny() { this.play('deny'); }
-  playConfirm() { this.play('confirm'); }
-  playModal() { this.play('modal'); }
-  playModalClose() { this.play('modalClose'); }
-  playTargetTick() { this.play('tick'); }
+  playDeny() { this.playChoice('deny'); }
+  playConfirm() { this.playChoice('confirm'); }
+  playModal() { this.playChoice('modal'); }
+  playModalClose() { this.playChoice('modalClose'); }
+  playTargetTick() { this.playChoice('tick'); }
   playUltimateCutIn() { this.play('ultimate'); }
   playResolveBell(isVirtuous: boolean) { this.play(isVirtuous ? 'virtue' : 'affliction'); }
 
   /** An Ultimate lands with its own weight under the blow. */
-  playImpact(impact: Impact, isUltimate: boolean) {
+  playImpact(impact: Impact, isUltimate: boolean, accent?: BattleAnimationEvent['accent']) {
     this.play(impact);
-    if (isUltimate) this.play('heavy');
+    if (accent) this.play(accent);
+    if (isUltimate && accent !== 'burst') this.play('heavy');
   }
   playFall() { this.play('fall'); }
   /** A run ends. Going home early says nothing. */
@@ -243,7 +225,7 @@ class Synth {
   constructor(private readonly ctx: BaseAudioContext, private readonly masterGain: AudioNode) {}
 
   play(asked: Cue) {
-    const cue = LIKE[asked] ?? asked;
+    const cue = fallback(asked);
     switch (cue) {
       case 'select': return this.playCardSelect();
       case 'deny': return this.playDeny();
@@ -254,7 +236,7 @@ class Synth {
       case 'ultimate': return this.playUltimateCutIn();
       case 'virtue':
       case 'affliction': return this.playResolveBell(cue === 'virtue');
-      default: return this.attack(cue as AttackCue);
+      default: return this.attack(cue);
     }
   }
 

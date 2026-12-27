@@ -318,6 +318,10 @@ interface Resolution {
   floats: FloatingTextSpec[];
   damageDealt: number;
   bossPhaseShift: boolean;
+  blocked?: boolean;
+  detonated?: boolean;
+  assisted?: boolean;
+  healed?: boolean;
   /** The hero whose doing this is, for the account at the end of a run. */
   by?: string;
   /** Enemies a weakness pushed back, or would in a preview. */
@@ -436,10 +440,12 @@ function impactOf(ability: Ability, hero: boolean): Impact {
   const blow = ability.effects.find((e) => e.type === 'damage');
   if (blow?.type === 'damage') {
     const impact = STRUCK[blow.damageType];
+    if (hero && blow.damageType === 'bleed') return 'bleed';
     if (hero || impact !== 'hit') return impact;
     return ability.vfx === 'dreadMist' ? 'dread' : 'claw';
   }
   if (ability.effects.some((e) => e.type === 'heal')) return 'heal';
+  if (ability.effects.some((e) => e.type === 'forge')) return 'forge';
   return ability.vfx === 'prismaticMantle' ? 'mantle' : 'support';
 }
 
@@ -600,7 +606,10 @@ export class CombatEngine {
     const helper = ctx.heroes
       .filter((h) => h.id !== actor.id && h.currentHP > 0)
       .sort((a, b) => b.speed - a.speed)[0];
-    if (helper) this.creditTo(ctx, helper, () => this.hit(ctx, target, outgoingDamage(helper, amount, 'physical'), 'physical'));
+    if (helper) {
+      ctx.assisted = true;
+      this.creditTo(ctx, helper, () => this.hit(ctx, target, outgoingDamage(helper, amount, 'physical'), 'physical'));
+    }
   }
 
   /** Resolves something as another hero's doing. */
@@ -1741,7 +1750,7 @@ export class CombatEngine {
       shoulder(lost, undefined);
       const ctx = this.liveResolution();
       ctx.floats.push({ targetId: lost.id, text: `${short} Lost`, colorHex: pixi('floatHurt'), isLarge: false });
-      if (!(await this.playReaction(ctx, lost.id, [], 'dreadMist', gen))) return false;
+      if (!(await this.playReaction(ctx, lost.id, [], 'dreadMist', gen, 'burden'))) return false;
     }
     if (this.deep !== 'drowned_kings' || this.risen) return true;
     const fallen = this.enemies.filter((e) => e.currentHP <= 0);
@@ -1758,7 +1767,7 @@ export class CombatEngine {
     this.turnQueue = this.turnQueue.filter((id) => id !== riser.id);
     const ctx = this.liveResolution();
     ctx.floats.push({ targetId: riser.id, text: 'Rises', colorHex: pixi('floatHeal'), isLarge: false });
-    return this.playReaction(ctx, riser.id, [], 'dreadMist', gen);
+    return this.playReaction(ctx, riser.id, [], 'dreadMist', gen, 'dread');
   }
 
   // ---------- Leader and recruits ----------
@@ -2233,7 +2242,7 @@ export class CombatEngine {
     this.emit();
   }
 
-  tapUnit(id: string) {
+  tapUnit(id: string, source: 'player' | 'auto' = 'player') {
     const unit = this.unitById(id);
     if (!unit || unit.currentHP <= 0) return;
 
@@ -2255,7 +2264,7 @@ export class CombatEngine {
     if (scope === 'singleEnemy' && !unit.isHero) {
       this.selectedTargetId = id;
       this.inspectedUnitId = null;
-      sound.playTargetTick();
+      if (source === 'player') sound.playTargetTick();
       this.emit();
       return;
     }
@@ -2263,7 +2272,7 @@ export class CombatEngine {
     if (scope === 'singleAlly' && unit.isHero) {
       this.selectedTargetId = id;
       this.inspectedUnitId = null;
-      sound.playTargetTick();
+      if (source === 'player') sound.playTargetTick();
       this.emit();
       return;
     }
@@ -2445,7 +2454,7 @@ export class CombatEngine {
           const ctx = this.liveResolution();
           for (const h of strained) this.strain(ctx, h, this.wardSanity(h, 1));
           // No impact targets or camera shake for mental fatigue.
-          if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen))) return;
+          if (!(await this.playReaction(ctx, strained[0].id, [], 'dreadMist', gen, 'strain'))) return;
           this.isBusy = true;
           if (!(await this.processResolveQueue(strained, gen))) return;
           this.isBusy = false;
@@ -2480,7 +2489,9 @@ export class CombatEngine {
       upkeep.ctx.floats.push({ targetId: unit.id, text: 'Cowers', colorHex: pixi('floatHurt'), isLarge: false });
     }
     if (upkeep.ctx.floats.length > 0) {
-      if (!(await this.playReaction(upkeep.ctx, unit.id, upkeep.hurt || !upkeep.acts ? [unit.id] : [], 'dreadMist', gen))) return;
+      const impact = !upkeep.acts && unit.currentHP > 0 ? 'skip' : upkeep.impact;
+      const targets = upkeep.hurt || !upkeep.acts ? [unit.id] : [];
+      if (!(await this.playReaction(upkeep.ctx, unit.id, targets, 'dreadMist', gen, impact))) return;
     }
     if (unit.isHero && unit.currentHP <= 0) {
       this.isBusy = true;
@@ -2498,7 +2509,7 @@ export class CombatEngine {
         const ctx = this.liveResolution();
         for (const ally of this.heroes) if (ally !== hero) this.strain(ctx, ally, this.wardSanity(ally, 1));
         if (ctx.floats.length) {
-          if (!(await this.playReaction(ctx, hero.id, [], 'dreadMist', gen))) return;
+          if (!(await this.playReaction(ctx, hero.id, [], 'dreadMist', gen, 'strain'))) return;
           this.isBusy = true;
           if (!(await this.processResolveQueue(this.heroes, gen))) return;
           this.isBusy = false;
@@ -2519,16 +2530,18 @@ export class CombatEngine {
    * Stun or Freeze may skip the turn. Synchronous so a quiet turn starts at once;
    * the caller shows any ticks before the unit acts.
    */
-  private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean; hurt: boolean } {
+  private turnStartUpkeep(unit: Combatant): { ctx: Resolution; acts: boolean; hurt: boolean; impact: Impact } {
     // The Bulwark Charm: hero Block holds instead of halving.
     const held = unit.isHero && this.hasCurio('bulwark_charm');
     if (!held) unit.shield = halve(unit.shield);
     else if (halve(unit.shield) < unit.shield) this.spring('bulwark_charm');
     const ctx = this.liveResolution();
     let hurt = false;
+    let impact: Impact = 'mend';
     for (const dot of DOT_ORDER) {
       const stacks = unit.status[dot];
       if (stacks <= 0 || unit.currentHP <= 0) continue;
+      if (!hurt) impact = dot === 'burn' ? 'scorch' : dot === 'poison' ? 'bubble' : 'sting';
       const tick = tickDot(stacks);
       unit.status[dot] = tick.remaining;
       ctx.by = unit.dotBy?.[dot];
@@ -2563,6 +2576,7 @@ export class CombatEngine {
       }
       if (hasAffliction(unit, 'haunted') && unit.currentHP > 1) {
         unit.currentHP -= 1;
+        impact = 'strain';
         hurt = true;
         ctx.floats.push({ targetId: unit.id, text: '-1', colorHex: pixi('floatHurt'), isLarge: false });
       }
@@ -2579,7 +2593,7 @@ export class CombatEngine {
     } else if (unit.status.ccImmunityTurns > 0) {
       unit.status.ccImmunityTurns -= 1;
     }
-    return { ctx, hurt, acts: unit.currentHP > 0 && !skipped };
+    return { ctx, hurt, impact, acts: unit.currentHP > 0 && !skipped };
   }
 
   private liveResolution(): Resolution {
@@ -2587,12 +2601,12 @@ export class CombatEngine {
   }
 
   /** Commits a live resolution's shared results and shows it as a reaction nobody performs. */
-  private async playReaction(ctx: Resolution, actorId: string, targetIds: string[], vfx: VFXStyle, gen: number): Promise<boolean> {
+  private async playReaction(ctx: Resolution, actorId: string, targetIds: string[], vfx: VFXStyle, gen: number, impact: Impact): Promise<boolean> {
     const event = this.commit(ctx, {
       actorId,
       targetIds,
       vfx,
-      impact: 'sting',
+      impact,
       isUltimate: false,
       screenShake: targetIds.length ? 3 : 0,
       tick: true
@@ -2611,8 +2625,14 @@ export class CombatEngine {
     ev: Omit<BattleAnimationEvent, 'id' | 'floatingTexts' | 'bossPhaseShift'>
   ): BattleAnimationEvent {
     this.stats.totalDamageDealt += ctx.damageDealt;
+    // One secondary sound per landing, regardless of the number of targets or stacks.
+    let accent: BattleAnimationEvent['accent'];
+    if (ctx.detonated) accent = 'burst';
+    else if (ctx.blocked) accent = 'block';
+    else if (ctx.delayed?.size || ctx.charges || this.sprung.size || ctx.assisted) accent = 'spark';
+    else if (ctx.healed && ev.impact !== 'heal' && ev.impact !== 'mend') accent = 'mend';
     this.showCurios();
-    return { id: this.animCounter++, ...ev, floatingTexts: ctx.floats, bossPhaseShift: ctx.bossPhaseShift };
+    return { id: this.animCounter++, ...ev, accent, floatingTexts: ctx.floats, bossPhaseShift: ctx.bossPhaseShift };
   }
 
   /** Casts what is selected. An Ultimate armed on another hero's turn leaves that turn to be played. */
@@ -2705,7 +2725,6 @@ export class CombatEngine {
 
     const boss = event.bossPhaseShift ? this.enemies.find((e) => e.isBoss && e.bossPhaseTwo && e.bossPhase) : undefined;
     if (boss?.bossPhase) {
-      sound.playResolveBell(false);
       this.activePhaseBanner = {
         bossName: boss.name.toUpperCase(),
         title: boss.bossPhase.title.toUpperCase(),
@@ -2727,6 +2746,7 @@ export class CombatEngine {
   private hit(ctx: Resolution, target: Combatant, raw: number, type: DamageType, pierce = false): number {
     if (target.currentHP <= 0 || raw <= 0) return 0;
     const res = resolveHit(raw, type, target.shield, target.status.armor, pierce);
+    if (res.healthDamage === 0) ctx.blocked = true;
     target.shield = res.blockLeft;
     target.status.armor = res.armorLeft;
     const dealt = this.dealDirect(ctx, target, res.healthDamage);
@@ -2848,6 +2868,7 @@ export class CombatEngine {
     const healed = Math.min(h.maxHP - h.currentHP, amount);
     if (healed <= 0) return;
     h.currentHP += healed;
+    ctx.healed = true;
     this.credit(ctx, 'healing', healed);
     ctx.floats.push({ targetId: h.id, text: `+${healed}`, colorHex: pixi('floatHeal'), isLarge: false });
   }
@@ -2976,6 +2997,7 @@ export class CombatEngine {
             const stacks = e.status[eff.status];
             if (stacks <= 0) continue;
             detonated = true;
+            ctx.detonated = true;
             firstStruck ??= e;
             e.status[eff.status] = 0;
             this.dealDirect(ctx, e, remainingDotDamage(stacks) + bonus);
@@ -3104,6 +3126,7 @@ export class CombatEngine {
             .sort((a, b) => b.speed - a.speed)[0];
           const foe = ctx.enemies.find((e) => e.id === primary && e.currentHP > 0) ?? enemyTargets()[0];
           if (helper && foe) {
+            ctx.assisted = true;
             const dmg = outgoingDamage(helper, eff.amount, eff.damageType);
             this.creditTo(ctx, helper, () => this.hit(ctx, foe, dmg, eff.damageType));
           }
@@ -3275,7 +3298,7 @@ export class CombatEngine {
       actorId: enemy.id,
       targetIds,
       vfx,
-      impact: parry ? 'support' : impactOf(ability, false),
+      impact: parry ? 'parry' : impactOf(ability, false),
       isUltimate: false,
       screenShake: enemy.isBoss ? 12 : 6
     });
@@ -3351,7 +3374,7 @@ export class CombatEngine {
       reaction.by = struck[0]?.id;
       this.hit(reaction, enemy, reflected, 'holy');
       this.activeActionTargetIds = [enemy.id];
-      if (!(await this.playReaction(reaction, enemy.id, [enemy.id], thorns.length ? 'swornWard' : 'seraphJudgement', gen))) return;
+      if (!(await this.playReaction(reaction, enemy.id, [enemy.id], thorns.length ? 'swornWard' : 'seraphJudgement', gen, thorns.length ? 'thorns' : 'sting'))) return;
       this.isBusy = true;
     }
 

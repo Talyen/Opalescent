@@ -23,7 +23,7 @@ function weigh(engine: CombatEngine, hero: Combatant, ability: Ability): Choice 
   const follows = engine.heroes.some((h) => h.currentHP > 0 && h.abilities.some((a) =>
     a !== ability && state(a) === 'delayed' && (a.kind === 'ultimate' ? h.ultimateCooldown === 0 : h.skillCooldown === 0)));
   for (const target of targets.length ? targets : [null]) {
-    if (target && engine.selectedTargetId !== target) engine.tapUnit(target);
+    if (target && engine.selectedTargetId !== target) engine.tapUnit(target, 'auto');
     let score = ability.effects.some((e) => e.type === 'riposte') ? 2 : 0;
     for (const [id, p] of engine.targetPreviews) {
       const unit = engine.unitById(id)!;
@@ -99,5 +99,5 @@ export function chooseTactically(engine: CombatEngine, hasty = false) {
     if (choice.score > best.score) best = choice;
   }
   engine.selectAbility(best.kind, false);
-  if (best.target && engine.selectedTargetId !== best.target) engine.tapUnit(best.target);
+  if (best.target && engine.selectedTargetId !== best.target) engine.tapUnit(best.target, 'auto');
 }
