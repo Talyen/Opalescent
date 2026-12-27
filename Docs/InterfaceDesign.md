@@ -4,6 +4,21 @@
 
 Opalescent should feel quiet even when the decision is difficult. A player should be able to read a scene, explore a choice safely, understand its stakes and recognize the result. The pleasure of looking at the world is part of the experience.
 
+## Identity
+
+What makes a screen belong to Opalescent. Lines marked *(inferred)* come from the existing screens and guides, and wait for the owner to confirm or correct them.
+
+- **In one sentence:** walking a dark road beside people worth knowing, with one bright, broken thing in hand. *(inferred)*
+- **Made of:** painting, ink and opal. Paintings are the places and the people. [Ink](#ink-and-opal) holds the words. Opal marks the choice.
+- **The signature:** Morrow’s mended blade. The opal in it fills the wordmark, the plate and the rim around whatever is chosen, so the interface looks cut from the same stone. Everything near it stays dark and quiet. *(inferred)*
+- **Accent:** opal means chosen, or the one thing to press. It is never decoration. Gold means earned or spent, and never marks a selection. The [palette](Palette.md) gives every other color its job.
+- **Type:** EB Garamond throughout. Large italics name a screen or a hero, like a title written on a painting. Roman in sentence case does the rest.
+- **Motion and sound:** the paintings carry the player from place to place, and a page at rest is still. Blows sound like what they are made of. The longest sounds belong to a summon, a boss, Resolve and the end of a run.
+- **Voice:** rules are terse and exact, such as `Battle Start: Gain 2 Block`. People are described by what they do: “He has never asked where the company is going, only whether everyone still has strength for the next mile.” Wrong here: “Unleash your destiny in an epic world of heroes!” *(wrong example inferred)*
+- **Withheld:** [what an enemy is about to do](CombatDesignPrinciples.md#1-never-reveal-enemy-intent), always. Habits, weaknesses and turn order can be learned.
+- **Never:** a panel over a face, a rainbow gradient standing in for opal, two plated actions on one screen, a tutorial banner, or comic-book panels and skewed boxes borrowed from the illustration style.
+- **Best examples** *(chosen from the current build, inferred)*: the **title**, where the blade, the wordmark and Play are visibly one material. **Battle**, where three medallions and a row of faces leave the painting to do the rest. **Battle Spoils**, where the chosen offer is lit and spelled out while the others wait as marks.
+
 ## Start with the player’s question
 
 Before adding anything to a screen, name the question it answers, when that question arises and what the player might do differently with the answer. Give each answer one natural home. If the player is already looking there, improve the cue they see there first.
