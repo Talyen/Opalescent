@@ -39,7 +39,7 @@ export function chooseMorrowLook(save: SaveState, done: () => void, cancel?: () 
 
   const dialog = openDialog({
     label: 'Choose how you look',
-    back: () => { close(false); return true; },
+    back: () => { sound.playModalClose(); close(false); return true; },
     onClose: () => { playing = false; },
     html: `<section class="summoning opening-story wake-road">
       <div class="story-scenes" aria-hidden="true">${painting(FIRST_GROUND, 'story-scene')}</div>
@@ -86,6 +86,7 @@ export function playPartnerRift(heroId: HeroId, done: () => void) {
     if (finished) return;
     finished = true;
     playing = false;
+    sound.playModalClose();
     dialog.close();
     done();
   };
@@ -93,7 +94,7 @@ export function playPartnerRift(heroId: HeroId, done: () => void) {
   const dialog = openDialog({
     label: hero.name,
     back: () => { finish(); return true; },
-    onClose: () => { playing = false; rift?.stop(); },
+    onClose: () => { playing = false; rift?.stop(); sound.endSummon(); },
     html: `<section class="summoning opening-story partner-rift">
       <div class="reveal of-hero" hidden>
         ${painting(heroArt(heroId), 'reveal-art')}

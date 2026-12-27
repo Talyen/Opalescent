@@ -163,8 +163,9 @@ class SoundEngine {
 
   private pressed = -1;
   private lastFall = -1;
+  private rift: GainNode | null = null;
 
-  private play(cue: Cue, rate = 1, press = false) {
+  private play(cue: Cue, rate = 1, group: 'press' | 'rift' | 'effect' = 'effect') {
     this.unlock();
     if (!this.ctx || !this.effectsGain || this.muted) return;
     // A party wiped out by one blow falls together.
@@ -172,21 +173,26 @@ class SoundEngine {
       if (this.ctx.currentTime - this.lastFall < 0.06) return;
       this.lastFall = this.ctx.currentTime;
     }
-    if (press) {
+    if (group === 'press') {
       const now = performance.now() / 1000;
       if (now - this.pressed < ONE_PRESS) return;
       this.pressed = now;
     }
+    if (group === 'rift' && !this.rift) {
+      this.rift = this.ctx.createGain();
+      this.rift.connect(this.effectsGain);
+    }
+    const output = group === 'rift' && this.rift ? this.rift : this.effectsGain;
     const buffer = this.buffers.get(cue);
     if (!buffer) {
-      new Synth(this.ctx, this.effectsGain).play(cue);
+      new Synth(this.ctx, output).play(cue);
       return;
     }
     // Source nodes are single-use. Overlapping voices share the decoded data.
     const voice = this.ctx.createBufferSource();
     voice.buffer = buffer;
     voice.playbackRate.value = VARIED.includes(cue) ? rate * (0.96 + Math.random() * 0.08) : rate;
-    voice.connect(this.effectsGain);
+    voice.connect(output);
     voice.start();
   }
 
@@ -199,9 +205,18 @@ class SoundEngine {
   /** Play, a leader or a road: the player sets out. */
   playDepart() { this.playChoice('depart'); }
   /** A choice with its own material, in place of the ordinary confirmation. */
-  playChoice(cue: Press) { this.play(cue, 1, true); }
+  playChoice(cue: Press) { this.play(cue, 1, 'press'); }
   playBoss() { this.play('boss'); }
-  playSummon(cue: SummonCue, rate = 1) { this.play(cue, rate); }
+  playSummon(cue: SummonCue, rate = 1) { this.play(cue, rate, 'rift'); }
+
+  /** Skip and fast advances can arrive while the wind or the previous hero is still ringing. */
+  endSummon() {
+    if (!this.rift || !this.ctx) return;
+    this.rift.gain.setTargetAtTime(0, this.ctx.currentTime, 0.012);
+    this.rift = null;
+  }
+
+  playShard() { this.play('spark', 0.78); }
   playDeny() { this.playChoice('deny'); }
   playConfirm() { this.playChoice('confirm'); }
   playModal() { this.playChoice('modal'); }

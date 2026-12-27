@@ -321,6 +321,7 @@ async function bootstrap() {
       } else {
         if (lastSpoils === null) {
           lastSpoils = bankRunRewards(save, engine);
+          if (!engine.daily && lastSpoils.newActs.length) sound.playShard();
           save.lastReport = runReport(engine, __BUILD__);
           syncSaveToEngine();
         }

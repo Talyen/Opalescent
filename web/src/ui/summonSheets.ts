@@ -175,7 +175,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   const dialog = openDialog({
     label: 'Summoning',
     back: () => { skip(); return true; },
-    onClose: () => { window.clearTimeout(timer); rift?.stop(); },
+    onClose: () => { window.clearTimeout(timer); rift?.stop(); sound.endSummon(); },
     html: `<section class="summoning gathering waiting">
       <div class="reveal" aria-live="polite"></div>
       <canvas aria-hidden="true"></canvas>
@@ -234,6 +234,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   /** Shows a result at once. */
   function show(i: number) {
     if (!order[i]) { finish(); return; }
+    sound.endSummon();
     if (i !== at || !stage.firstChild) build(i);
     if (order[i].hero) sound.playSummon('reveal');
     land();
@@ -246,6 +247,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     if (!order[at + 1] || !rift || !art?.naturalWidth || reducedMotion()) { show(at + 1); return; }
     cutting = true;
     shown = performance.now();
+    sound.endSummon();
     rift.turn({ image: art, face: paintingFace(last.result.heroId!) }, !!order[at + 1].hero);
   }
 
