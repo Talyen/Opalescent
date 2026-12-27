@@ -383,6 +383,9 @@ export function createHubScreen(
   const railSize = new ResizeObserver(measureRail);
 
   function bindRoster() {
+    for (const story of host.querySelectorAll<HTMLDetailsElement>('.hub-story')) {
+      story.addEventListener('toggle', () => sound.playToggle());
+    }
     host.querySelectorAll<HTMLButtonElement>('.hub-hero').forEach((btn) => {
       btn.addEventListener('click', () => chooseHero(btn.dataset.hero as HeroId));
     });
