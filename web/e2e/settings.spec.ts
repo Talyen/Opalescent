@@ -18,6 +18,10 @@ test('Settings persists display, sound, battle speed, health bars and swapped ke
   await page.getByRole('slider', { name: 'Music' }).focus();
   await page.keyboard.press('ArrowLeft');
   await tab(page, 'controls');
+  await page.locator('[data-choice="device"][data-value="controller"]').click();
+  await expect(page.locator('[data-toggle="vibration"]')).toBeVisible();
+  await expect(page.locator('[data-key]')).toHaveCount(0);
+  await page.locator('[data-choice="device"][data-value="keyboard"]').click();
   await page.locator('[data-key="skill"]').click();
   await page.keyboard.press('1');
   await expect(page.locator('[data-key="skill"]')).toHaveText('1');
@@ -44,6 +48,8 @@ test('progress can be exported, erased and imported back', async ({ page }) => {
   const file = { name: 'save.json', mimeType: 'application/json', buffer: await readFile(await download.path()) };
 
   const reset = page.locator('[data-do="reset"]');
+  await expect(reset).toBeHidden();
+  await page.locator('.sheet summary').click();
   await reset.click();
   await expect(reset).toHaveText('Erase everything?');
   await Promise.all([page.waitForEvent('load'), reset.click()]);
@@ -52,6 +58,11 @@ test('progress can be exported, erased and imported back', async ({ page }) => {
   await progress();
   await page.locator('input[type=file]').setInputFiles({ ...file, buffer: Buffer.from('{"xp":1}') });
   await expect(page.locator('.sheet-status')).toHaveText('That file is not an Opalescent save');
+  await page.locator('input[type=file]').setInputFiles(file);
+  await expect(page.locator('[data-do="import"]')).toHaveText('Replace Progress');
+  await page.locator('[data-do="cancel"]').click();
+  expect(await tomes()).toBe(5);
+  await expect(page.locator('[data-do="import"]')).toBeFocused();
   await page.locator('input[type=file]').setInputFiles(file);
   await expect(page.locator('[data-do="import"]')).toHaveText('Replace Progress');
   await Promise.all([page.waitForEvent('load'), page.locator('[data-do="import"]').click()]);

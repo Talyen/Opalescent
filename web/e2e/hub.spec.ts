@@ -38,13 +38,22 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await expect(page.locator('.hub-gain')).toContainText('Level 2');
   await expect(page.locator('[data-charm="glass_bead"]')).toBeFocused();
   await page.locator('[data-charm="glass_bead"]').click();
-  await expect(page.locator('[data-charm="glass_bead"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#h-equip')).toHaveText('Equip');
+  await page.locator('#h-equip').click();
+  await expect(page.locator('#h-equip')).toHaveText('Remove');
 
   // Switch Oriel's Basic to its second form and confirm it enters the run.
   await page.locator('.hub-hero[data-hero="hero_duelist"]').click();
   await page.locator('[data-section="skills"]').click();
   await page.locator('[data-form="basic"][data-second="true"]').click();
   await expect(page.locator('.hub-skills article').first()).toContainText('Deal 1 Bleed damage');
+
+  await expect(page.locator('[data-skill="basic"]')).toHaveText('Barbed Lunge');
+  await page.locator('[data-skill="skill"]').click();
+  await expect(page.locator('[data-form="basic"]')).toHaveCount(0);
+  await expect(page.locator('[data-form="skill"]')).toBeVisible();
+  await page.locator('[data-skill="basic"]').click();
+  await expect(page.locator('[data-form="basic"]')).toHaveText('Use Lunge');
 
   // Locked hero sends the player to Summon.
   await page.locator('.hub-hero[data-hero="hero_ondine"]').click();
@@ -222,4 +231,41 @@ test('a weapon reveal opens the saved tier before its hero joins', async ({ page
   await expect(page.locator('.hub-weapon')).toContainText('Low Moon Scythe');
   await expect(page.locator('.hub-step')).toContainText('Tier 1');
   await expect(page.locator('#h-recruit')).toBeVisible();
+});
+
+test('browsing a charm never moves it and a preview cannot spend on another level', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.opalescent_save_v1 = JSON.stringify({
+      runsCompleted: 1, tomes: 50, ownedCharms: ['glass_bead', 'iron_talisman'],
+      heroLevels: { hero_morrow: 2, hero_duelist: 2 },
+      equippedCharms: { hero_morrow: 'glass_bead', hero_duelist: 'iron_talisman' }
+    });
+  });
+  await open(page);
+  await page.locator('#t-heroes').click();
+  await page.locator('.hub-hero[data-hero="hero_morrow"]').click();
+  await page.locator('[data-step="5"]').click();
+  await expect(page.locator('#h-level')).toHaveCount(0);
+  await expect(page.locator('#h-next')).toHaveText('View Level 3');
+  await page.locator('#h-next').click();
+  await expect(page.locator('#h-level')).toBeEnabled();
+  await page.locator('#h-profile').click();
+  await expect(page.getByRole('dialog', { name: 'Morrow Profile' })).toContainText('Warding Bead');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#h-profile')).toBeFocused();
+  await page.locator('[data-section="charm"]').click();
+  await page.locator('[data-charm="iron_talisman"]').click();
+  const gear = () => page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1).equippedCharms);
+  expect(await gear()).toEqual({ hero_morrow: 'glass_bead', hero_duelist: 'iron_talisman' });
+  await expect(page.locator('#charm-terms')).toHaveText('Worn by Oriel / Replaces Warding Bead');
+  await page.locator('#h-equip').click();
+  expect(await gear()).toEqual({ hero_morrow: 'iron_talisman' });
+  await page.locator('#h-equip').click();
+  expect(await gear()).toEqual({});
+  await page.locator('[data-charm="glass_bead"]').click();
+  await page.locator('#h-equip').click();
+  await page.locator('[data-hero="hero_duelist"]').first().click();
+  await page.locator('[data-charm="iron_talisman"]').click();
+  await page.locator('#h-equip').click();
+  expect(await gear()).toEqual({ hero_morrow: 'glass_bead', hero_duelist: 'iron_talisman' });
 });

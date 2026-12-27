@@ -60,7 +60,10 @@ Give the player more precision as their interest becomes more specific. These ar
 
 Before adding permanent content, finish the sentence “I need this now to decide whether to ...”. Put the answer at the point of choice. Keep comparable facts in the same position across alternatives. Put a rule that changes only the selected item next to it. Use a named control for a longer comparison or a record. Remove repeated information entirely.
 
-- Open Skills for the selected leader or recruit. In Heroes, expand locked forms to compare the changed rule. Keep an available switch and its trade together.
+- Open Skills for the selected leader or recruit. In Heroes, select one ability to read its current rules and compare the line an alternate form changes. Leave the other abilities in reach. Expand locked forms on demand.
+- Separate looking from buying or equipping. Inspecting a future upgrade replaces the purchase action with a way back to the next step. A charm portrait shows who wears it. Selecting a charm reveals its effect. Name the wearer and displaced charm beside Move before changing either hero.
+- Use Profile for attributes, battle-start bonuses, the leader trait, current charm and Morrow’s appearance. Level keeps the upgrade, earned stories and bonds together.
+- In Controls, show Keyboard or Controller at a time. Keep export and restore visible on Progress. Expand Start Over before offering the two-step erase action, and allow cancellation of a pending import.
 - Put History inside Odds & History. Offer ten at once when affordable. Explain its cost and availability in the odds sheet. Never hide the price of a live action.
 - In Collections let Filter & Sort temporarily use the section row. Keep the active restriction discoverable when that row closes. Restore the originating portrait after inspecting a past party.
 - In Pause keep active burdens and road rules expanded. Let the player open curio descriptions individually. In Profile put potential Resolve outcomes behind At zero Sanity and keep actual conditions visible.

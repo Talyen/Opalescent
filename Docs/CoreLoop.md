@@ -336,7 +336,7 @@ Heroes and Summon are menus set in illustrated scenes. They are not a world to w
 It follows the character screen players know from other hero collectors.
 
 - **One hero fills the screen,** breathing, in light of their own color. The name, title and one line on what they do sit beside them. Portraits down the left edge switch hero.
-- **Four tabs hold one question each:** Level, Weapon, Charm and Skills. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills holds the choice between forms on each ability’s own line.
+- **Four tabs hold one question each:** Level, Weapon, Charm and Skills. A tab shows its whole path, with steps taken in opal and the next one outlined, so the player sees what an upgrade gives before paying. Only a step that changes how the hero fights has a ring; small steady gains are a line of text. Tabs are words without icons. Skills compares the selected ability with its other form. The [interface guide](InterfaceDesign.md#reveal-information-progressively) covers inspection and commitment.
 - **An upgrade is an event.** The new level or tier lands large on the stage with what it gave, holds for two seconds and leaves. It never blocks the next press.
 - **One action per tab,** beside what it costs. What the player has stands at the top of the page. A hero not yet recruited shows the same tabs, and the action leads to Summon.
 - **A [dot](InterfaceDesign.md) marks what is new and can be done now,** on a portrait and on its tab, until the player has looked.

@@ -18,17 +18,18 @@ import { QA } from '../../qa/mode';
 import { earnedChapters } from '../../chronicles';
 import { extractKeywordIds, highlightKeywords, KEYWORDS } from '../../keywords';
 import {
-  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
+  applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canUpgradeWeapon, CHARM_LEVEL, charmArt, charmById, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
   heroLevel, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL,
   MAX_WEAPON_TIER, PITY_LIMIT, PULL_COST, type PullResult, pullChance, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier,
   setWeaponChoice, usesSecond, weaponChoiceOpen, weaponSlotAt, type WeaponSlot
 } from '../../progression';
 import { look, setLook } from '../../look';
 import { resetsIn } from '../../goals';
-import { TECHNIQUES } from '../../techniques';
+import { type Technique, TECHNIQUES } from '../../techniques';
 import { TRIAL_OPALS, trialPlan, trialWon } from '../../trial';
 import { playIdle } from '../artwork';
 import { begin, play, waitingRun } from '../modes';
+import { CLOSE, dialogOpen, openDialog } from '../dialogs';
 import { chooseMorrowLook } from '../opening';
 import { land as landClaims, lift } from '../flight';
 import { crowded, inOrder, openRoster } from '../heroPicker';
@@ -70,6 +71,8 @@ export function createHubScreen(
   /** The last summons, while their outcome still stands on the page. */
   let landed: readonly PullResult[] = [];
   let section: Section = 'level';
+  let inspectedCharm: CharmId | undefined;
+  let inspectedSkill: Technique['kind'] = 'basic';
   /** The step of the path being read, when it is not the next one. */
   let stepShown: number | null = null;
   /** The achievement last pressed. */
@@ -157,6 +160,12 @@ export function createHubScreen(
   function action(id: string, label: string, cost: number, resource: Resource, maxed: boolean): string {
     if (!owns(selectedHero)) return `<footer><button type="button" class="btn" id="h-recruit">Summon</button></footer>`;
     if (maxed) return '<footer><span class="hub-max">Complete</span></footer>';
+    const level = id === 'h-level';
+    const next = 1 + (level ? heroLevel(save, selectedHero) : weaponTier(save, selectedHero));
+    // Looking ahead must never offer to buy a different step.
+    if (stepShown !== null && stepShown !== next) {
+      return `<footer><button type="button" class="hub-chip" id="h-next">View ${level ? 'Level' : 'Tier'} ${next}</button></footer>`;
+    }
     const short = save[resource] < cost;
     // Short of the price, the button leads to where the rest is earned.
     return `<footer>
@@ -171,6 +180,39 @@ export function createHubScreen(
     return owned.find(c => !Object.values(save.equippedCharms).includes(c.id)) ?? owned[0];
   }
 
+  function openHeroProfile() {
+    const now = preview(selectedHero);
+    const start = now.battleStartBonus;
+    const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
+    if (start?.othersSanity) gains.push(`Other heroes restore ${start.othersSanity} Sanity`);
+    if (start?.heal) gains.push(`Restore ${start.heal} Health`);
+    const charm = CHARMS.find(c => c.id === now.charmId);
+    sound.playModal();
+    const { wrap, close } = openDialog({
+      label: `${now.name} Profile`,
+      html: `<section class="sheet solo z"><div class="sheet-body hero-profile" data-scroll tabindex="0" data-autofocus>
+        <h2>${now.name}</h2>
+        <dl class="hub-stats">
+          <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
+          <div><dt>Speed</dt><dd>${now.speed}</dd></div>
+          ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
+        </dl>
+        ${now.leaderTrait ? `<h3 class="sheet-group">Leader / ${now.leaderTrait.name}</h3>${formatLines(now.leaderTrait.description)}` : ''}
+        ${charm ? `<details class="future-form"><summary>Charm / ${charm.name}</summary>${formatLines(charm.detail)}</details>` : ''}
+        ${selectedHero === MAIN_HERO ? '<div class="sheet-actions"><button type="button" class="sheet-btn" id="h-look">Change Look</button></div>' : ''}
+      </div>${CLOSE}</section>`
+    });
+    wrap.querySelector('#h-look')?.addEventListener('click', () => {
+      close();
+      sound.playToggle();
+      save.look = look() === 'woman' ? 'man' : 'woman';
+      setLook(save.look);
+      onSaveChanged();
+      render();
+      host.querySelector<HTMLButtonElement>('#h-profile')?.focus({ preventScroll: true });
+    });
+  }
+
   function levelPanel(): string {
     const lv = heroLevel(save, selectedHero);
     const maxed = lv >= MAX_HERO_LEVEL;
@@ -178,10 +220,6 @@ export function createHubScreen(
     const growth = levelGrowth(selectedHero).map(step => step.at === CHARM_LEVEL && charm && lv < CHARM_LEVEL
       ? { ...step, name: charm.name, detail: charm.detail } : step);
     const now = preview(selectedHero);
-    const start = now.battleStartBonus;
-    const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
-    if (start?.othersSanity) gains.push(`Other heroes restore ${start.othersSanity} Sanity`);
-    if (start?.heal) gains.push(`Restore ${start.heal} Health`);
     const chronicles = earnedChapters(selectedHero, save)
       .map((c) => `<li><strong>Lv ${c.at}: ${c.title}</strong><span>${c.text}</span></li>`)
       .join('');
@@ -196,12 +234,7 @@ export function createHubScreen(
         `<span><b>${speaker === other ? name : now.name}</b> “${text}”</span>`).join('')}${next ? `<em>Beat ${next} ${open ? 'more ' : ''}act ${next === 1 ? 'boss' : 'bosses'} together</em>` : ''}</div></li>`;
     }).join('');
     // The path is read half at a time: every form an ability can take, then what a hero brings as leader.
-    return `<dl class="hub-stats">
-        <div><dt>${highlightKeywords('Health')}</dt><dd>${now.maxHP}</dd></div>
-        <div><dt>Speed</dt><dd>${now.speed}</dd></div>
-        ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
-      </dl>
-      ${lv >= 10 && !maxed ? '<p class="hub-note">Remaining levels are cosmetic</p>' : ''}
+    return `${lv >= 10 && !maxed ? '<p class="hub-note">Remaining levels are cosmetic</p>' : ''}
       ${track(growth.filter(({ at }) => (lv < HALFWAY ? at <= HALFWAY : at > HALFWAY)), lv, 'Level')}
       ${TECHNIQUES[selectedHero].filter(t => t.gate === `Lv ${lv}` && !usesTechnique(save, selectedHero, t)).map(t =>
         `<button type="button" class="hub-chip" id="h-new-form">Try ${t.name} in Skills</button>`).join('')}
@@ -229,41 +262,53 @@ export function createHubScreen(
   function charmPanel(): string {
     const ready = owns(selectedHero) && heroLevel(save, selectedHero) >= CHARM_LEVEL;
     const worn = ready ? save.equippedCharms[selectedHero] : undefined;
-    const priority = (id: CharmId) => id === worn ? 3 : !save.ownedCharms.includes(id) ? 0
-      : Object.values(save.equippedCharms).includes(id) ? 1 : 2;
-    const sorted = [...CHARMS].sort((a, b) => priority(b.id) - priority(a.id));
-    const rows = sorted.map((charm) => {
-      const { id, name, detail } = charm;
-      const owned = save.ownedCharms.includes(id);
-      const holder = ROSTER.find((h) => h !== selectedHero && save.equippedCharms[h] === id);
-      const wearer = holder && makeHero(holder, 0);
-      return `<button type="button" class="hub-charm${worn === id ? ' sel' : ''}${owned ? '' : ' locked'}" data-charm="${id}" aria-pressed="${worn === id}" ${owned && ready ? '' : 'disabled'}>
-        <img class="${owned ? '' : 'grayscale'}" src="${small(charmArt(charm))}" alt="" draggable="false"/>
-        <span><strong>${name}${owned ? '' : ` ${iconSvg('lock', { size: 14 })}`}</strong>${owned ? formatLines(detail) : '<small>Found on runs</small>'}</span>
-        ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt="Worn by ${wearer.name}"/>` : ''}
+    const shown = inspectedCharm ?? worn ?? availableCharm()?.id;
+    const current = shown && charmById(shown);
+    const holder = shown && ROSTER.find(h => h !== selectedHero && save.equippedCharms[h] === shown);
+    const missing = CHARMS.filter(c => !save.ownedCharms.includes(c.id));
+    const charms = CHARMS.filter(c => save.ownedCharms.includes(c.id)).map(c => {
+      const owner = ROSTER.find(h => save.equippedCharms[h] === c.id);
+      const wearer = owner && makeHero(owner, 0);
+      const label = wearer ? `${c.name}, worn by ${wearer.name}` : c.name;
+      return `<button type="button" class="hub-charm${shown === c.id ? ' sel' : ''}" data-charm="${c.id}" aria-pressed="${shown === c.id}" title="${label}" aria-label="${label}">
+        <img src="${small(charmArt(c))}" alt="" draggable="false"/>
+        ${wearer ? `<img class="hub-wearer" src="${wearer.portraitPath}" alt=""/>` : ''}
       </button>`;
     }).join('');
-    return `${owns(selectedHero) && !ready ? `<p class="hub-note">Unlocks at Level ${CHARM_LEVEL}</p>` : ''}
-      <div class="hub-charms">${rows}</div>
-      ${owns(selectedHero) ? '' : action('', '', 0, 'tomes', false)}`;
+    const replaces = worn && worn !== shown ? `Replaces ${charmById(worn)?.name}` : '';
+    const who = holder ? `Worn by ${makeHero(holder, 0).name}` : worn && worn === shown ? 'Equipped' : '';
+    const terms = [who, replaces].filter(Boolean).join(' / ');
+    const verb = worn === shown ? 'Remove' : holder ? 'Move' : 'Equip';
+    return `${charms ? `<div class="hub-charms" role="group" aria-label="Owned charms" data-scroll>${charms}</div>` : ''}
+      ${current ? `<div class="charm-effect"><strong>${current.name}</strong>${current.detail.split('\n').map(line => `<div>${highlightKeywords(line)}</div>`).join('')}</div>` : ''}
+      ${missing.length ? `<details class="future-form"><summary>Still to find (${missing.length})</summary>
+        <p class="hub-note">Found on runs</p><ul class="charm-catalog">${missing.map(c => `<li><img src="${small(charmArt(c))}" alt="" loading="lazy"/>${c.name}</li>`).join('')}</ul></details>` : ''}
+      ${!owns(selectedHero) ? action('', '', 0, 'tomes', false) : !ready ? `<footer>Unlocks at Level ${CHARM_LEVEL}</footer>`
+        : current ? `<footer><span id="charm-terms">${terms}${save.run ? '<small>Applies next run</small>' : ''}</span>
+          <button type="button" class="btn btn-quiet" id="h-equip" data-item="${current.id}" aria-describedby="charm-terms">${verb}</button></footer>` : ''}`;
   }
 
   function skillsPanel(): string {
     const hero = preview(selectedHero);
-    return `${save.run ? '<p class="hub-note">Changes apply on your next run</p>' : ''}<div class="hub-skills">${hero.abilities.map((a) => {
-        const form = TECHNIQUES[selectedHero].find((t) => t.kind === a.kind)!;
-        const open = techniqueOpen(save, selectedHero, form);
-        const second = usesTechnique(save, selectedHero, form);
-        const choice = (use: boolean, label: string) =>
-          `<button type="button" class="hub-chip${use === second ? ' sel' : ''}" data-form="${a.kind}" data-second="${use}" aria-pressed="${use === second}">${label}</button>`;
-        return `<article>
-          <img src="${small(a.cardArt)}" alt="" draggable="false"/>
-          <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
-            ${formatLines(a.description)}
-            ${open ? `<div class="hub-later"><b>${second ? 'Original' : form.name}</b>${changeHtml(second ? form.gained : form.lost, second ? form.lost : form.gained)}</div>` : `<details class="future-form"><summary>${form.gate} / ${form.name}</summary><div class="hub-later">${changeHtml(form.lost, form.gained)}</div></details>`}</div>
-        </article>`;
-      }).join('')}</div>
-      ${hero.leaderTrait ? `<div class="hub-trait"><strong>${iconSvg('crown', { size: 24 })}${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
+    const a = hero.abilities.find(skill => skill.kind === inspectedSkill) ?? hero.abilities[0];
+    const form = TECHNIQUES[selectedHero].find(t => t.kind === a.kind)!;
+    const unlocked = techniqueOpen(save, selectedHero, form);
+    const second = usesTechnique(save, selectedHero, form);
+    const other = second ? a.name : form.name;
+    const difference = changeHtml(second ? form.gained : form.lost, second ? form.lost : form.gained);
+    const choices = hero.abilities.map(skill => {
+      const variant = TECHNIQUES[selectedHero].find(t => t.kind === skill.kind)!;
+      const name = usesTechnique(save, selectedHero, variant) ? variant.name : skill.name;
+      return `<button type="button" data-skill="${skill.kind}" aria-pressed="${a === skill}"><img src="${small(skill.cardArt)}" alt=""/>${name}</button>`;
+    }).join('');
+    return `<div class="hub-skills">
+        <div class="skill-picks" role="group" aria-label="Abilities">${choices}</div>
+        <article><div>${formatLines(a.description)}</div></article>
+        ${unlocked ? `<div class="hub-later">${difference}</div>`
+          : `<details class="future-form"><summary>${form.gate} / ${form.name}</summary><div class="hub-later">${difference}</div></details>`}
+      </div>
+      ${unlocked ? `<footer>${save.run ? '<span class="hub-note">Applies next run</span>' : ''}
+        <button type="button" class="hub-chip" data-form="${a.kind}" data-second="${!second}">Use ${other}</button></footer>` : ''}`;
   }
 
   const PANELS: Record<Section, () => string> = {
@@ -297,7 +342,7 @@ export function createHubScreen(
           <h3>${hero.name}</h3>
           <p>${hero.title}</p>
           <p class="hub-role">${roleMarks(HERO_ROLES[selectedHero])}</p>
-          ${selectedHero === MAIN_HERO ? '<button type="button" class="hub-chip" id="h-look">Change Look</button>' : ''}
+          <button type="button" class="hub-chip" id="h-profile" aria-haspopup="dialog">Profile</button>
         </div>
         <div class="hub-figure">${heroFigure(hero.spritePath, hero.name)}</div>
       </div>
@@ -355,6 +400,8 @@ export function createHubScreen(
     const onward = order.indexOf(id) > order.indexOf(selectedHero);
     const follow = stepAside(host.querySelector<HTMLElement>('.hub-figure'));
     selectedHero = id;
+    inspectedCharm = undefined;
+    inspectedSkill = 'basic';
     stepShown = null;
     render();
     follow(host.querySelector<HTMLElement>('.hub-figure'), onward);
@@ -370,6 +417,7 @@ export function createHubScreen(
     sound.playTab();
     const from = host.querySelector('.hub-sections .on')?.getBoundingClientRect();
     section = id;
+    inspectedCharm = undefined;
     stepShown = null;
     refresh();
     slideMark(from, host.querySelector('.hub-sections .on'));
@@ -409,6 +457,7 @@ export function createHubScreen(
     host.querySelector('#h-new-form')?.addEventListener('click', () => {
       const form = TECHNIQUES[selectedHero].find(t => t.gate === `Lv ${heroLevel(save, selectedHero)}`);
       if (!form) return;
+      inspectedSkill = form.kind;
       chooseSection('skills');
       host.querySelector<HTMLButtonElement>(`[data-form="${form.kind}"][data-second="true"]`)?.focus();
     });
@@ -419,7 +468,7 @@ export function createHubScreen(
       const lv = heroLevel(save, selectedHero);
       if (lv === CHARM_LEVEL && save.ownedCharms.length) {
         chooseSection('charm');
-        host.querySelector<HTMLButtonElement>('[data-charm]:not(:disabled)')?.focus({ preventScroll: true });
+        host.querySelector<HTMLButtonElement>('[data-charm].sel')?.focus({ preventScroll: true });
       }
       celebrate(`Level ${lv}`, levelGrowth(selectedHero).find((step) => step.at === lv), closed);
     });
@@ -442,6 +491,12 @@ export function createHubScreen(
       bannerKind = selectedHero === featuredHero() ? 'limited' : 'standard';
       openTab('banner');
     });
+    host.querySelector('#h-next')?.addEventListener('click', () => {
+      stepShown = null;
+      sound.playTargetTick();
+      refresh();
+      host.querySelector<HTMLButtonElement>('.hub-track .sel')?.focus({ preventScroll: true });
+    });
     host.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((btn) => {
       btn.addEventListener('click', () => {
         stepShown = Number(btn.dataset.step);
@@ -460,6 +515,16 @@ export function createHubScreen(
         host.querySelector<HTMLButtonElement>(`[data-slot="${slot}"][data-second="${second}"]`)?.focus({ preventScroll: true });
       });
     });
+    host.querySelectorAll<HTMLButtonElement>('[data-skill]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const skill = TECHNIQUES[selectedHero].find(t => t.kind === btn.dataset.skill);
+        if (!skill || inspectedSkill === skill.kind) return;
+        inspectedSkill = skill.kind;
+        sound.playTab();
+        refresh();
+        host.querySelector<HTMLButtonElement>(`[data-skill="${inspectedSkill}"]`)?.focus({ preventScroll: true });
+      });
+    });
     host.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const { form: kind, second } = btn.dataset;
@@ -468,22 +533,40 @@ export function createHubScreen(
         sound.playToggle();
         onSaveChanged();
         refresh();
-        host.querySelector<HTMLButtonElement>(`[data-form="${kind}"][data-second="${second}"]`)?.focus({ preventScroll: true });
+        host.querySelector<HTMLButtonElement>(`[data-skill="${kind}"]`)?.focus({ preventScroll: true });
       });
     });
-    host.querySelectorAll<HTMLButtonElement>('[data-charm]').forEach((btn) => {
+    const tray = host.querySelector<HTMLElement>('.hub-charms');
+    const selected = tray?.querySelector<HTMLElement>('.sel');
+    if (tray && selected) {
+      tray.scrollLeft = selected.offsetLeft - (tray.clientWidth - selected.offsetWidth) / 2;
+    }
+    const focusCharm = (id: CharmId) => {
+      const target = host.querySelector<HTMLButtonElement>(`[data-charm="${id}"]`);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    host.querySelectorAll<HTMLButtonElement>('[data-charm]').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.charm as CharmId;
-        // Pressing the worn charm takes it off.
-        grow(equipCharm(save, selectedHero, save.equippedCharms[selectedHero] === id ? null : id), true);
-        host.querySelector<HTMLButtonElement>(`[data-charm="${id}"]`)?.focus({ preventScroll: true });
+        if (btn.ariaPressed === 'true') return;
+        sound.playTargetTick();
+        inspectedCharm = id;
+        refresh();
+        focusCharm(id);
       });
+    });
+    host.querySelector<HTMLButtonElement>('#h-equip')?.addEventListener('click', e => {
+      const id = (e.currentTarget as HTMLButtonElement).dataset.item as CharmId;
+      inspectedCharm = id;
+      grow(equipCharm(save, selectedHero, save.equippedCharms[selectedHero] === id ? null : id), true);
+      focusCharm(id);
     });
   }
 
   // Up and down change hero; left and right change what is shown about them.
   window.addEventListener('keydown', (e) => {
-    if (engine.screen !== 'hub' || tab !== 'roster' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (dialogOpen() || engine.screen !== 'hub' || tab !== 'roster' || e.ctrlKey || e.metaKey || e.altKey) return;
     const turn = <T,>(list: readonly T[], at: T, by: number) => list[(list.indexOf(at) + by + list.length) % list.length];
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') chooseHero(turn([...new Set(order)], selectedHero, e.key === 'ArrowUp' ? -1 : 1));
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') chooseSection(turn(SECTIONS.map((s) => s.id), section, e.key === 'ArrowLeft' ? -1 : 1));
@@ -674,14 +757,7 @@ export function createHubScreen(
     bindRoster();
     if (tab === 'goals') bindGoals();
     host.querySelector('#h-all')?.addEventListener('click', () => { sound.playModal(); openRoster(save, order, selectedHero, () => sound.playTab(), (id) => { if (id) chooseHero(id); }); });
-    host.querySelector('#h-look')?.addEventListener('click', () => {
-      sound.playToggle();
-      save.look = look() === 'woman' ? 'man' : 'woman';
-      setLook(save.look);
-      onSaveChanged();
-      render();
-      host.querySelector<HTMLButtonElement>('#h-look')?.focus({ preventScroll: true });
-    });
+    host.querySelector('#h-profile')?.addEventListener('click', openHeroProfile);
     fitRail();
     looked();
     const figure = host.querySelector<HTMLImageElement>('.hub-stage .hero-frame img');
@@ -716,6 +792,9 @@ export function createHubScreen(
     if (page === 'goals') goalTab = firstTab(save);
     if (page !== 'roster') return;
     order = [];
+    inspectedCharm = undefined;
+    inspectedSkill = 'basic';
+    stepShown = null;
     if (!heroDot(save, selectedHero)) selectedHero = save.ownedHeroes.find((id) => heroDot(save, id)) ?? selectedHero;
   }
 
@@ -738,6 +817,8 @@ export function createHubScreen(
   /** From Summon to everything a hero can do, before or after they join. */
   function viewHero(id: HeroId) {
     selectedHero = id;
+    inspectedCharm = undefined;
+    inspectedSkill = 'basic';
     order = [];
     stepShown = null;
     section = owns(id) ? 'level' : 'skills';
@@ -756,6 +837,8 @@ export function createHubScreen(
     reveal(save, results, inspect => {
       if (inspect?.weapon) {
         selectedHero = inspect.weapon;
+        inspectedCharm = undefined;
+        inspectedSkill = 'basic';
         order = [];
         section = 'weapon';
         stepShown = inspect.tier ?? MAX_WEAPON_TIER;
@@ -770,6 +853,8 @@ export function createHubScreen(
     stepShown = null;
     section = 'level';
     selectedHero = id;
+    inspectedCharm = undefined;
+    inspectedSkill = 'basic';
     order = [];
     tab = 'roster';
     engine.openHub();

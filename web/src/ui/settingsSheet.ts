@@ -44,6 +44,7 @@ const pairs = (list: readonly (readonly [string, string])[]) => list.map(([name,
 
 export function openSettings(save: SaveState) {
   let tab: SettingsTab = 'game';
+  let device = 'keyboard';
   /** An import waiting for the player to confirm it. */
   let incoming: SaveState | null = null;
   let listening: KeyAction | null = null;
@@ -75,21 +76,25 @@ export function openSettings(save: SaveState) {
       ${toggle('sound', 'Sound', !settings.muted)}
       ${slider('master', 'Master Volume')}${slider('music', 'Music')}${slider('effects', 'Effects')}`,
     controls: () => `
-      <h3 class="sheet-group">Keyboard</h3>
+      ${choice('device', 'Controls', [{ value: 'keyboard', name: 'Keyboard' }, { value: 'controller', name: 'Controller' }], device)}
+      ${device === 'keyboard' ? `
       ${KEY_ACTIONS.map(({ id, name }) => row(name,
         `<button type="button" class="set-key${listening === id ? ' on' : ''}" data-key="${id}" aria-label="${name}, ${keyName(settings.keys[id])}">${listening === id ? 'Press a key' : keyName(settings.keys[id])}</button>`)).join('')}
       ${pairs(FIXED_KEYS)}
       <div class="sheet-actions"><button type="button" class="sheet-btn" data-do="keys">Restore Defaults</button></div>
-      <h3 class="sheet-group">Controller</h3>
+      ` : `
       ${pairs(PAD)}
-      ${toggle('vibration', 'Vibration', settings.vibration)}`,
+      ${toggle('vibration', 'Vibration', settings.vibration)}`}`,
     progress: () => `
       <p class="sheet-note">Progress is stored only on this device. Clearing the game’s data erases it, so keep an exported copy somewhere safe.</p>
       ${row('Back Up', '<button type="button" class="sheet-btn" data-do="export">Export</button>', 'Saves a file with everything you have earned')}
       ${row('Restore', `<button type="button" class="sheet-btn${incoming ? ' danger' : ''}" data-do="import">${incoming ? 'Replace Progress' : 'Import'}</button>`,
         incoming ? `This file has ${incoming.ownedHeroes.length} heroes and ${incoming.runsCompleted} finished ${incoming.runsCompleted === 1 ? 'run' : 'runs'}` : 'Replaces what is here with an exported file')}
-      ${row('Start Over', '<button type="button" class="sheet-btn" data-do="reset">Reset Progress</button>', 'Erases every hero, upgrade and discovery')}
+      ${incoming ? '<button type="button" class="sheet-btn" data-do="cancel">Cancel Import</button>' : ''}
       <p class="sheet-status" role="status">${message}</p>
+      ${incoming ? '' : `<details class="future-form"><summary>Start Over</summary>
+        ${row('Erase Progress', '<button type="button" class="sheet-btn" data-do="reset">Reset Progress</button>', 'Erases every hero, upgrade and discovery')}
+      </details>`}
       <input type="file" accept=".json,application/json" hidden/>`,
     credits: () => `
       <div class="credits">
@@ -192,6 +197,12 @@ export function openSettings(save: SaveState) {
       message = 'Exported';
       renderBody();
     },
+    cancel: () => {
+      incoming = null;
+      message = '';
+      renderBody();
+      body.querySelector<HTMLElement>('[data-do="import"]')?.focus();
+    },
     import: () => {
       if (incoming) { replace(incoming); return; }
       body.querySelector<HTMLInputElement>('input[type=file]')!.click();
@@ -221,6 +232,12 @@ export function openSettings(save: SaveState) {
     if (listening) { stopListening(); renderBody(); }
     if (page) { sound.playTab(); show(page as SettingsTab); }
     else if (name) { flip[name]!(); sound.playToggle(); renderBody(); }
+    else if (group === 'device' && value) {
+      device = value;
+      sound.playTab();
+      renderBody();
+      body.scrollTop = 0;
+    }
     else if (group === 'speed') { changeSettings({ speed: SPEEDS.find((s) => String(s) === value)! }); sound.playToggle(); renderBody(); }
     else if (group === 'textSize') { changeSettings({ textSize: value as Settings['textSize'] }); sound.playToggle(); renderBody(); }
     else if (action) { if (action !== 'reset') sound.playToggle(); act[action]!(button); }
