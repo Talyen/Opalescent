@@ -94,10 +94,12 @@ async function bootstrap() {
     warning.innerHTML = `<span>${messages[issue]}</span><button type="button">${issue === 'unsaved' ? 'Retry' : 'Reload'}</button><button type="button">Export</button>`;
     const [retry, backup] = warning.querySelectorAll('button');
     retry.onclick = () => {
+      sound.playToggle();
       if (issue === 'unsaved') persistSave(save);
       else if (window.confirm('Reload and discard any progress made in memory?')) location.reload();
     };
     backup.onclick = () => {
+      sound.playToggle();
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([encodeSave(save)], { type: 'application/json' }));
       link.download = 'opalescent-recovery.json';

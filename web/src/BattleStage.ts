@@ -636,12 +636,12 @@ export class BattleStage {
 
     const isHero = ev.actorId.startsWith('hero_');
     const dir = isHero ? 1 : -1;
-    const isSupport = ev.impact === 'heal' || ev.impact === 'support' || ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
+    const isSupport = ev.impact === 'heal' || ev.impact === 'support' || ev.impact === 'parry' || ev.impact === 'forge' || ev.vfx === 'riposte' || ev.vfx === 'swornWard' || ev.vfx === 'prismaticMantle';
     const firstTarget = ev.targetIds.length ? this.actors.get(ev.targetIds[0]) : undefined;
 
     const impact = actor.playAction(ev.vfx, ev.actorId !== this.engine.activeUnitId, ev.basicAccent !== undefined);
     const animated = impact !== null;
-    const reach = isSupport ? 12 : ev.impact === 'claw' ? 64 : ev.impact === 'blunt' ? 46 : ev.impact === 'hit' ? 54 : 23;
+    const reach = isSupport ? 12 : ev.impact === 'claw' ? 64 : ev.impact === 'blunt' ? 46 : ev.impact === 'hit' || ev.impact === 'bleed' ? 54 : 23;
     if (!animated && ev.vfx !== 'riposte' && !reducedMotion()) actor.strike(reach * dir);
 
     // Trigger on the displayed pose, with a deadline in case decoding stalls.
