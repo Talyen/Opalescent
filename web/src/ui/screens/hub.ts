@@ -20,7 +20,7 @@ import { extractKeywordIds, highlightKeywords, KEYWORDS } from '../../keywords';
 import {
   applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canUpgradeWeapon, CHARM_LEVEL, charmArt, charmById, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
   heroLevel, isGilded, LEVEL_COSTS, levelGrowth, levelUpHero, MAX_HERO_LEVEL,
-  MAX_WEAPON_TIER, PITY_LIMIT, PULL_COST, type PullResult, pullChance, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier,
+  MAX_WEAPON_TIER, PITY_LIMIT, PULL_COST, type PullResult, type SaveState, setTechnique, SIGNATURE_WEAPONS, summon, techniqueOpen, upgradeWeapon, usesTechnique, WEAPON_COSTS, weaponGrowth, weaponTier,
   setWeaponChoice, usesSecond, weaponChoiceOpen, weaponSlotAt, type WeaponSlot
 } from '../../progression';
 import { look, setLook } from '../../look';
@@ -203,7 +203,7 @@ export function createHubScreen(
         </dl>
         ${now.leaderTrait ? `<h3 class="sheet-group">Leader: ${now.leaderTrait.name}</h3>${proseLines(now.leaderTrait.description)}` : ''}
         ${charm ? `<details class="future-form"><summary>Charm: ${charm.name}</summary>${proseLines(charm.detail)}</details>` : ''}
-        ${selectedHero === MAIN_HERO ? '<div class="sheet-actions"><button type="button" class="sheet-btn" id="h-look">Change Look</button></div>' : ''}
+        ${selectedHero === MAIN_HERO || canHoldTitle(save, selectedHero) ? `<div class="sheet-actions">${selectedHero === MAIN_HERO ? '<button type="button" class="sheet-btn" id="h-look">Change Look</button>' : ''}${canHoldTitle(save, selectedHero) ? `<button type="button" class="sheet-btn" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button>` : ''}</div>` : ''}
       </div>${CLOSE}</section>`
     });
     wrap.querySelector('#h-look')?.addEventListener('click', () => {
@@ -214,6 +214,13 @@ export function createHubScreen(
       onSaveChanged();
       render();
       host.querySelector<HTMLButtonElement>('#h-profile')?.focus({ preventScroll: true });
+    });
+    wrap.querySelector('#h-show')?.addEventListener('click', () => {
+      save.titleHero = save.titleHero === selectedHero ? null : selectedHero;
+      sound.playToggle();
+      onSaveChanged();
+      close();
+      openHeroProfile();
     });
   }
 
@@ -244,9 +251,7 @@ export function createHubScreen(
         `<button type="button" class="hub-chip" id="h-new-form">Try ${t.name} in Skills</button>`).join('')}
       ${chronicles ? `<details class="hub-story"><summary>${iconSvg('book', { size: 24 })}Story</summary><ul class="hub-chronicles">${chronicles}</ul></details>` : ''}
       ${bonds ? `<details class="hub-story"><summary>${iconSvg('handHeart', { size: 24 })}Bonds</summary><ul class="hub-chronicles hub-bonds">${bonds}</ul></details>` : ''}
-      ${canHoldTitle(save, selectedHero)
-        ? `<footer><button type="button" class="btn btn-quiet" id="h-show" aria-pressed="${save.titleHero === selectedHero}">${save.titleHero === selectedHero ? 'Leave Title Screen' : 'Show on Title Screen'}</button></footer>`
-        : action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'tomes', maxed)}`;
+      ${action('h-level', 'Level Up', LEVEL_COSTS[lv] ?? 0, 'tomes', maxed)}`;
   }
 
   function weaponPanel(): string {
@@ -344,7 +349,6 @@ export function createHubScreen(
       <div class="hub-stage${owns(selectedHero) ? '' : ' locked'}">
         <div class="hub-detail-title">
           <h3>${hero.name}</h3>
-          <p>${hero.title}</p>
           <p class="hub-role">${roleMarks(HERO_ROLES[selectedHero])}</p>
           <button type="button" class="hub-chip" id="h-profile" aria-haspopup="dialog">Profile</button>
         </div>
@@ -482,13 +486,6 @@ export function createHubScreen(
       grow(upgradeWeapon(save, selectedHero));
       const tier = weaponTier(save, selectedHero);
       celebrate(`Tier ${tier}`, weaponGrowth(selectedHero).find((step) => step.at === tier), closed);
-    });
-    host.querySelector('#h-show')?.addEventListener('click', () => {
-      save.titleHero = save.titleHero === selectedHero ? null : selectedHero;
-      sound.playToggle();
-      onSaveChanged();
-      refresh();
-      host.querySelector<HTMLButtonElement>('#h-show')?.focus({ preventScroll: true });
     });
     host.querySelector('#h-recruit')?.addEventListener('click', () => {
       sound.playTab();
@@ -666,8 +663,6 @@ export function createHubScreen(
     const featured = makeHero(featuredHero(), 0);
     shownHero = featuredHero();
     const activePity = isLimited ? save.limitedPity : save.pity;
-    const rate = Number((pullChance(activePity) * 100).toFixed(2));
-    const featuredRate = save.limitedGuaranteed ? rate : rate / 2;
     const within = PITY_LIMIT - activePity;
     let outcomeHtml = '';
     if (landed[0]?.banner === bannerKind) {
@@ -681,29 +676,28 @@ export function createHubScreen(
           <button type="button" class="hub-tab${isLimited ? ' on' : ''}" data-banner="limited" aria-pressed="${isLimited}">Featured</button>
           <button type="button" class="hub-tab${!isLimited ? ' on' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
-        <h3>${isLimited ? featured.name : missing().length ? 'New heroes first' : 'Every Hero'}</h3>
-        ${isLimited ? `<p class="hub-leaves"><span class="hub-banner-role">${highlightKeywords(HERO_ROLES[featured.id as HeroId])}</span><span class="hub-banner-timing">Changes in ${resetsIn('weekly', new Date())}. Progress carries over.</span></p>` : ''}
+        <div class="hub-banner-head">
+          <h3>${isLimited ? featured.name : missing().length ? 'New heroes first' : 'Every Hero'}</h3>
+          ${isLimited ? `<button type="button" class="hub-chip hub-view-hero" data-view="${featured.id}" aria-label="View ${featured.name}" title="View ${featured.name}">${save.limitedGuaranteed ? `<img src="${featured.portraitPath}" alt="" draggable="false"/>` : iconSvg('user', { size: 22 })}</button>` : ''}
+        </div>
+        ${isLimited ? `<p class="hub-leaves"><span class="hub-banner-role">${highlightKeywords(HERO_ROLES[featured.id as HeroId])}</span><span class="hub-banner-timing">${resetsIn('weekly', new Date())}</span></p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
         }).join('')}${missing().length > MISSING_SHOWN ? `<span>+${missing().length - MISSING_SHOWN}</span>` : ''}</div>`}
         <div class="hub-pity">
-          <div><p title="${activePity} of ${PITY_LIMIT} toward a hero"><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${rate}% hero</span></p>
-            <i style="--done:${100 * activePity / PITY_LIMIT}%"></i>
-            <p>${isLimited
-              ? save.limitedGuaranteed ? 'Next hero is whoever is featured' : `Next pull: ${featuredRate}% ${featured.name}`
-              : missing().length ? 'Next hero joins your roster' : 'Every hero is equally likely'}</p></div>
-          ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}" title="View ${featured.name}">${save.limitedGuaranteed ? `<img src="${featured.portraitPath}" alt="" draggable="false"/>` : iconSvg('user', { size: 36 })}</button>` : ''}
+          <div><p title="${activePity} of ${PITY_LIMIT} toward a hero"><strong>${within === 1 ? 'Hero next' : `${within} to hero`}</strong><span>${isLimited && save.limitedGuaranteed ? 'Featured' : `${activePity}/${PITY_LIMIT}`}</span></p>
+            <i style="--done:${100 * activePity / PITY_LIMIT}%"></i></div>
         </div>
         <div class="hub-banner-actions">
           ${(save.opals >= PULL_COST * 10 ? [1, 10] : [1]).map((count, _, all) => {
             const short = save.opals < PULL_COST * count;
             const primary = count === all[all.length - 1];
             return `<div><button type="button" class="btn${primary ? '' : ' btn-quiet'}" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
-              ${costLine('opals', PULL_COST * count)}</div>`;
+              <span class="hub-cost${short ? ' short' : ''}">${resourceIcon('opals')}<span>${amount(PULL_COST * count)}</span></span></div>`;
           }).join('')}
-          ${isLimited ? `<div><button type="button" class="hub-chip" id="h-trial">Try ${featured.name}</button>
-            ${trialWon(save) ? '' : `<span class="hub-cost">First win ${resourceIcon('opals')}${TRIAL_OPALS}</span>`}</div>` : ''}
+          ${isLimited ? `<div><button type="button" class="hub-chip" id="h-trial">Try</button>
+            ${trialWon(save) ? '' : `<span class="hub-cost">${resourceIcon('opals')}+${TRIAL_OPALS}</span>`}</div>` : ''}
         </div>
         <nav class="hub-links" aria-label="About summoning">
           <button type="button" class="hub-text-link" id="h-odds">Odds &amp; History</button>

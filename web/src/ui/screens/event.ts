@@ -106,7 +106,7 @@ function leaderOffer(engine: CombatEngine, id: HeroId, save: SaveState): EventOf
     : '';
   return {
     ...heroOffer(engine, id, 'Start Run'),
-    page: `<strong class="offer-name">${hero.name}</strong><p class="leader-title">${hero.title}</p><div class="leader-stats">${`${effectLine(`${hero.maxHP} Health`)}<span class="fx">${iconSvg('zap', { size: ICON_SM, color: 'var(--gold-light)' })}<b>${hero.speed}</b> Speed</span>`}</div>
+    page: `<strong class="offer-name">${hero.name}</strong><div class="leader-stats">${`${effectLine(`${hero.maxHP} Health`)}<span class="fx">${iconSvg('zap', { size: ICON_SM, color: 'var(--gold-light)' })}<b>${hero.speed}</b> Speed</span>`}</div>
       ${trait ? `<div class="leader-trait"><strong>${iconSvg('crown', { size: ICON_SM })}${trait.name}</strong>${traitLines}</div>` : ''}
       ${bestWin(save, id)}`
   };
@@ -976,7 +976,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       ${event.scene === 'camp' ? standers(engine) : ''}
       ${beforeRun()
         ? '<button type="button" class="hub-tab screen-back" id="s-menu">‹ Menu</button>'
-        : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('gear', { size: ICON_MD })}</button>`}
+        : `<button type="button" class="ubtn screen-menu" id="s-menu" aria-label="Pause">${iconSvg('pause', { size: ICON_MD })}</button>`}
       ${partyStrip(engine, chosen ? [] : offers)}
       <div class="shrine-cap obj z" style="--n:${offers.length}"${gathered && !chosen ? ` data-gathered="${offers.length > COMPANY ? 'many' : ''}"` : ` data-many="${crammed ? 'five' : ''}"`}>
         ${event.scene === 'road' ? `<div class="road-head"><h2>${headingText}</h2><button type="button" class="road-open" id="s-road" title="View the road" aria-haspopup="dialog">${pathMarks(engine, undefined, engine.roads.slice(engine.forksTaken + 1))}</button></div>` : `<h2>${result ?? headingText}</h2>`}${engine.screen === 'curio' && !result ? heldCurios(engine) : ''}${quote}${shared.length ? `<div class="event-shared">${formatLines(shared.join('\n'))}</div>` : ''}

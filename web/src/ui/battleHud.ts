@@ -28,7 +28,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
 
   // ---------- Top-right: pause menu (56x56px, 28px icon). Sound lives in the menu and on M. ----------
   const util = el('div', 'util obj z');
-  const menuBtn = el('button', 'ubtn', iconSvg('gear', { size: ICON_MD }));
+  const menuBtn = el('button', 'ubtn', iconSvg('pause', { size: ICON_MD }));
   menuBtn.setAttribute('aria-label', 'Pause');
   // Auto Battle plays each hero's turn until the player presses it again or chooses for themself.
   const autoBtn = el('button', 'auto-btn', 'Auto');

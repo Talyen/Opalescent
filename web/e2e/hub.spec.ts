@@ -169,8 +169,8 @@ test('the featured hero can be tried first, and the first win leaves Opals to cl
   await ondineWeek(page);
   await open(page);
   await page.locator('#t-summon').click();
-  await expect(page.locator('.hub-banner-info')).toContainText('Changes in 4 days. Progress carries over.');
-  await expect(page.locator('.hub-pity')).toContainText('Next pull: 1% Ondine');
+  await expect(page.locator('.hub-banner-info')).toContainText('4 days');
+  await expect(page.locator('.hub-pity')).toContainText('50 to hero');
   await page.locator('#h-trial').click();
   await waitForPlayerTurn(page);
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.leaderId)).toBe('hero_ondine');
@@ -260,7 +260,7 @@ test('browsing a charm never moves it and a preview cannot spend on another leve
   await page.locator('[data-charm="iron_talisman"]').click();
   const gear = () => page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1).equippedCharms);
   expect(await gear()).toEqual({ hero_morrow: 'glass_bead', hero_duelist: 'iron_talisman' });
-  await expect(page.locator('#charm-terms')).toHaveText('Worn by Oriel / Replaces Warding Bead');
+  await expect(page.locator('#charm-terms')).toHaveText('Worn by Oriel, Replaces Warding Bead');
   await page.locator('#h-equip').click();
   expect(await gear()).toEqual({ hero_morrow: 'iron_talisman' });
   await page.locator('#h-equip').click();

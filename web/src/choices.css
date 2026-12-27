@@ -60,7 +60,7 @@
 .screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
 /* Keep the bearer, change and live matches in view. Reserve context for the choice in hand. */
 .screen.shrine .form-owner { display: block; margin-top: 3px; }
-.screen.shrine .offer:not(.sel) :is(.form-owner, .family-rule, .offer-note:has(.synergy.pair)),
+.screen.shrine .offer:not(.sel) :is(.form-owner, .family:not(.lit), .offer-note:has(.synergy.pair)),
 .screen.shrine .offer.sel .offer-change .note-face { display: none; }
 /* A recruit's whole kit, small enough to set three side by side. The painting stands for the name, and effects run on beside it. */
 .screen.shrine .offer-text .leader-kit { display: grid; gap: 8px; margin: 10px 0 0; }
@@ -435,11 +435,11 @@
 
   /* The painting above, and the answers under it. */
   .screen.shrine[data-scene="event"] {
-    .event-art { inset: 0 0 auto; width: 100%; height: 46vh; mask-image: linear-gradient(black 62%, transparent); }
-    .dark { background: linear-gradient(transparent 20%, var(--ink-page) 48%); }
-    .shrine-cap { padding-top: calc(38vh / var(--z)); }
+    .event-art { inset: 0 0 auto; width: 100%; height: 52vh; object-position: 50% 18%; mask-image: linear-gradient(black 68%, transparent); }
+    .dark { background: linear-gradient(transparent 24%, var(--ink-page) 54%); }
+    .shrine-cap { padding-top: calc(44vh / var(--z)); }
     .shrine-cap > :is(h2, .party-quote) { margin-right: 0; }
-    .offer-row { width: 100%; justify-content: flex-start; }
+    .offer-row { width: min(640px, 100%); justify-content: center; }
     /* Four full answers under a line of their own need more of the page than the painting does. */
     .event-shared ~ .offer-row:has(.offer:nth-child(4)) { gap: 8px; .offer { min-height: 0; padding-block: 8px; } }
     .shrine-cap:has(.event-shared ~ .offer-row .offer:nth-child(4)) { padding-top: calc(27vh / var(--z)); }

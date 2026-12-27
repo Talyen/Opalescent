@@ -26,6 +26,7 @@ import xSvg from '@phosphor-icons/core/assets/duotone/x-duotone.svg?raw';
 import campfireSvg from '@phosphor-icons/core/assets/duotone/campfire-duotone.svg?raw';
 import bowlFoodSvg from '@phosphor-icons/core/assets/duotone/bowl-food-duotone.svg?raw';
 import gearSvg from '@phosphor-icons/core/assets/duotone/gear-six-duotone.svg?raw';
+import pauseSvg from '@phosphor-icons/core/assets/duotone/pause-duotone.svg?raw';
 import bookSvg from '@phosphor-icons/core/assets/duotone/book-open-text-duotone.svg?raw';
 import doorSvg from '@phosphor-icons/core/assets/duotone/door-open-duotone.svg?raw';
 import cactusSvg from '@phosphor-icons/core/assets/duotone/cactus-duotone.svg?raw';
@@ -89,6 +90,7 @@ const RAW_ICONS = {
   campfire: campfireSvg,
   bowlFood: bowlFoodSvg,
   gear: gearSvg,
+  pause: pauseSvg,
   book: bookSvg,
   door: doorSvg,
   zap: lightningSvg,

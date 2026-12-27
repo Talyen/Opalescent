@@ -11,7 +11,7 @@ test('Collections respects locks, cross-links, animation, replay and gallery zoo
   await page.locator('#t-collections').click();
   const tiles = page.locator('.tile');
   await expect(tiles).toHaveCount(9);
-  await expect(page.locator('.filters')).toContainText('5 / 9');
+  await expect(page.locator('.filters')).toContainText('5 of 9 unlocked');
   await expect(page.locator('[data-action=dev], .qa-open, .qa-panel')).toHaveCount(0);
 
   await expect(page.getByLabel('Sort')).toHaveCount(0);

@@ -57,14 +57,14 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
             }).join('')}</div>
           </details>
           <div class="roads-group">
-            <div class="one-win">Rewards per battle</div>
+            <div class="one-win">Per battle</div>
             <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
               `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
           </div>
           <p class="roads-pay" aria-live="polite">${roadPay(plan).map(([item, n]) => `<span>${resourceIcon(item, 34)}<strong>+${n}</strong> ${RESOURCES[item].name}</span>`).join('')}</p>
           ${tierOpen(save, plan.tier) ? '' : `<p class="roads-lock">${iconSvg('lock', { size: 16 })} Clear Act ${NUMERALS[plan.tier - 1]} in Descent to unlock Tier ${NUMERALS[plan.tier - 1]}</p>`}
           <footer>
-            <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers<small>${short > 0 ? `${amount(short)} more needed` : 'Only if you win'}</small></span></span>
+            <span class="hub-cost${short > 0 ? ' short' : ''}">${embersIcon()}<span>${roadCost(plan)} Embers${short > 0 ? `<small>${amount(short)} more needed</small>` : ''}</span></span>
             <button type="button" class="btn" id="r-out"${ready ? '' : ' disabled'}>Start Battle</button>
           </footer>
         </section>
