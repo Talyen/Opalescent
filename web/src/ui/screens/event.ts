@@ -274,9 +274,10 @@ const CAMP: EventDefinition = {
   summarize: true,
   offers: (engine) => {
     const fullHealth = engine.heroes.every((h) => h.currentHP === h.maxHP);
-    const brazierFull = engine.heroes.every((h) =>
-      h.currentHP <= 0 || (h.currentHP === h.maxHP && sanityAfterOffer(h, 'brazier') === h.sanity)
-    );
+    const heals = engine.heroes.some(h => healthAfterOffer(h, 'brazier') > h.currentHP);
+    const calms = engine.heroes.some(h => sanityAfterOffer(h, 'brazier') > h.sanity);
+    const brazierFull = !heals && !calms;
+    const recovery = [heals && '3 Health', calms && '3 Sanity'].filter(Boolean).join(' and ');
     const dark = engine.weights.includes('lantern');
     const sleepless = dark ? undefined : engine.heroes.find((h) => h.burden === 'lantern' && h.currentHP > 0);
     const fallenHero = engine.heroes.some((h) => h.currentHP <= 0);
@@ -288,9 +289,9 @@ const CAMP: EventDefinition = {
         unavailable: brazierFull,
         detail: brazierFull
           ? sleepless && sleepless.sanity < SANITY_MAX ? BURDENS.lantern.carry(sleepless.name) : dark ? `Health is full\n${BURDENS.lantern.shared}` : 'Health and Sanity are full'
-          : (dark ? 'Heroes restore 3 Health' : 'Heroes restore 3 Health and 3 Sanity') +
+          : `Heroes restore ${recovery}` +
             (engine.heroes.some((h) => h.currentHP > 0 && h.resolveState === 'afflicted' && sanityAfterOffer(h, 'brazier') >= SANITY_LUCID) ? '\nCures Afflictions' : '') +
-            (sleepless ? `\n${sleepless.name} restores no Sanity` : ''),
+            (sleepless && sleepless.sanity < SANITY_MAX ? `\n${sleepless.name} restores no Sanity` : ''),
         outcome: recoveryOutcome(engine, 'brazier')
       },
       {
@@ -299,7 +300,7 @@ const CAMP: EventDefinition = {
         cta: fallenHero ? 'Revive' : 'Share',
         unavailable: fullHealth,
         detail: fullHealth ? 'Health is full' : fallenHero
-          ? 'Heroes restore 40% Health\nFallen heroes revive at 45%'
+          ? `${heals ? 'Heroes restore 40% Health\n' : ''}Fallen heroes revive at 45%`
           : 'Heroes restore 40% Health',
         outcome: recoveryOutcome(engine, 'rations')
       },
@@ -528,7 +529,7 @@ function familyNote(engine: CombatEngine, curioId: string) {
   }
   const lit = engine.curios.find(c => c.id !== curioId && family.curios.includes(c.id));
   const wakes = resonanceCompletedBy(engine.curios, curioId);
-  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${lit ? lit.name : `Pair 2 / ${family.name}`}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
+  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${lit ? lit.name : `<span class="family-rule">Pair 2 / ${family.name}</span>`}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
 }
 
 const SPOILS: EventDefinition = {
@@ -694,12 +695,15 @@ const changeWords = ({ change, detail }: EventOffer) => change
 /** Every choice says what it is and what it does where it stands: marks and amounts, with keywords named on the one in hand. A hero adds their level. */
 function offerWords(offer: EventOffer, save: SaveState, told = 0) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${offer.change ? ` <small>${offer.change.hero.name} / This run</small>` : ''}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${changeWords(offer) || (hero ? highlightKeywords(HERO_ROLES[hero]) : formatLines(offer.detail.split('\n').slice(told).join('\n')))}</span>${noteLine(offer)}</span>`;
+  // With a shared reward the only difference is the price. Name both payers and resources side by side.
+  const effect = told ? highlightKeywords(offer.detail.split('\n').slice(told).join('\n')).replaceAll('\n', '<br>')
+    : changeWords(offer) || (hero ? highlightKeywords(HERO_ROLES[hero]) : formatLines(offer.detail));
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${offer.change ? ` <small class="form-owner">${offer.change.hero.name} for this run</small>` : ''}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${effect}</span>${noteLine(offer)}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
   const text = outcome ? offer.outcome ?? offer.detail : offer.detail;
-  return `<div class="detail-inner">${!outcome && offer.page ? offer.page : `<strong class="offer-name">${offer.title}</strong>${formatLines(text)}${outcome ? '' : noteLine(offer)}`}</div>`;
+  return `<div class="detail-inner">${!outcome && offer.page ? offer.page : `<strong class="offer-name">${offer.title}${offer.change ? `, ${offer.change.hero.name} for this run` : ''}</strong>${formatLines(text)}${outcome ? '' : noteLine(offer)}`}</div>`;
 }
 
 function syncPartyStrip(host: HTMLElement, engine: CombatEngine) {

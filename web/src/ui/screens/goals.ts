@@ -59,7 +59,7 @@ export function featTold(save: SaveState, id?: string): string {
     claim ? `<button type="button" class="btn goal-claim" data-claim="${save.claims.ready.indexOf(claim)}">Claim</button>` : done ? DONE : ''}`;
 }
 
-interface Row { title: string; note?: string; art?: string; face?: string; pay: Pay; claim?: Claim; done?: boolean; progress?: number; target?: number; way?: Way }
+interface Row { boss?: boolean; unmet?: boolean; title: string; note?: string; art?: string; face?: string; pay: Pay; claim?: Claim; done?: boolean; progress?: number; target?: number; way?: Way }
 
 /** Each goal shows the thing it is about, so the list reads before its words do. */
 function goalArt(save: SaveState, id: string, now: Date): string {
@@ -82,12 +82,14 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date(), fea
   const act = (row: Pick<Row, 'claim' | 'done' | 'way'>) =>
     row.claim ? `<button type="button" class="btn goal-claim" data-claim="${ready.indexOf(row.claim)}">Claim</button>`
       : row.done ? DONE : row.way ? `<button type="button" class="hub-chip goal-go" data-way="${row.way}">Go ›</button>` : '';
-  const line = (row: Row) => `<li class="${row.claim ? 'ready' : row.done ? 'done' : ''}">
+  const line = (row: Row) => `<li class="${row.boss ? 'goal-boss ' : ''}${row.unmet ? 'unmet ' : ''}${row.claim ? 'ready' : row.done ? 'done' : ''}">
     ${row.art ? `<full-painting src="${small(row.art)}"></full-painting>` : ''}
     <div><b>${row.title}</b>${row.note ? `<small>${row.note}</small>` : ''}${row.face ?? ''}${
       !row.claim && !row.done && (row.target ?? 1) > 1 ? `<span class="goal-bar" style="--done:${100 * row.progress! / row.target!}%"><i></i>${row.progress} of ${row.target}</span>` : ''}</div>
     ${pays(row.pay)}${act(row)}</li>`;
-  const list = (rows: readonly Row[], cls = '') => `<ul class="goal-rows ${cls}">${rows.map(line).join('')}</ul>`;
+  // Keep unclaimed rewards within reach even when the player has opened every deeper road.
+  const rank = (row: Row) => row.claim ? 0 : row.done ? 2 : 1;
+  const list = (rows: Row[]) => `<ul class="goal-rows">${rows.sort((a, b) => rank(a) - rank(b)).map(line).join('')}</ul>`;
   const head = (text: string) => `<p class="goal-head">${ready.length ? '<span>Earned rewards never expire</span>' : ''}${text}</p>`;
 
   const current = currentGoals(save.goals, now);
@@ -114,9 +116,11 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date(), fea
     weekly: () => {
       const leaders = goal('leaders');
       // Who has already won is shown by face, which a count could not say.
-      leaders.face = `<span class="goal-leaders" role="img" aria-label="${leaders.progress} of ${leaders.target}">${Array.from({ length: leaders.target! }, (_, i) =>
-        current.leaders[i] ? `<img src="${makeHero(current.leaders[i], 0).portraitPath}" alt=""/>` : '<i></i>').join('')}</span>`;
-      leaders.target = 1;
+      if (current.leaders.length) {
+        const faces = current.leaders.slice(0, leaders.target).map(id => makeHero(id, 0));
+        leaders.face = `<span class="goal-leaders">${faces.map(h => `<img src="${h.portraitPath}" alt="${h.name}"/>`).join('')}${faces.length} of ${leaders.target}</span>`;
+        leaders.target = 1;
+      }
       const trial: Row = {
         title: `Win ${trialName(trialPlan(now))}`, art: goalArt(save, 'trial', now), pay: { opals: TRIAL_OPALS }, claim: owed('trial', current.week), done: trialWon(save, now), way: 'trial'
       };
@@ -130,10 +134,9 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date(), fea
         const done = current.chests.includes(i + 1);
         const pay = claim?.pay ?? { ...chestItems(i + 1), opals: CHEST_OPALS[i] + (save.clearedActs.includes(i + 1) ? 0 : FIRST_CLEAR_OPALS) };
         const met = save.journal.found.includes(id);
-        return `<li class="goal-boss ${claim ? 'ready' : done ? 'done' : ''}${met ? '' : ' unmet'}">
-          <img src="${portraitPath}" alt="${met ? name : ''}" draggable="false"/><div><b>${actName(i + 1)} Boss</b>${pays(pay)}${act({ claim, done })}</div></li>`;
-      }).join('');
-      return `${head(`Starts over in ${resetsIn('weekly', now)}`)}${list([...earlier, goal('boss'), leaders, trial, ...deeps])}<h3 class="goal-subhead">Weekly Boss Chests</h3><ul class="goal-bosses">${bosses}</ul>`;
+        return { boss: true, unmet: !met, title: `${actName(i + 1)} Boss Chest`, note: met ? name : undefined, art: portraitPath, pay, claim, done };
+      });
+      return head(`Starts over in ${resetsIn('weekly', now)}`) + list([...earlier, goal('boss'), leaders, trial, ...bosses, ...deeps]);
     },
     feats: () => {
       const rows = featRows(save);

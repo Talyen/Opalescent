@@ -141,6 +141,7 @@ test('a finished run leaves rewards to claim on Missions, and dots clear after c
   await expect(opals).toHaveText('200');
   await page.locator('[data-goals="weekly"]').click();
   await expect(page.locator('.goal-rows li', { hasText: 'Defeat 3 act bosses' }).locator('.goal-claim')).toHaveCount(0);
+  await expect(page.locator('.goal-rows li').first()).toHaveClass(/ready/);
   await page.locator('.goal-boss.ready .goal-claim').click();
   await expect(opals).toHaveText('280');
   await page.locator('#g-all').click();
@@ -153,6 +154,8 @@ test('a finished run leaves rewards to claim on Missions, and dots clear after c
   const other = page.locator('[data-feat]').nth(3);
   await other.click();
   await expect(other).toHaveAttribute('aria-pressed', 'true');
+  await expect(other.locator('.goal-pay')).toBeVisible();
+  await expect(page.locator('.feats .goal-pay:visible')).toHaveCount(1);
   await expect(page.locator('.feat-told b')).toHaveText((await other.getAttribute('aria-label'))!.split(': ')[0]);
 
   // An upgrade path reads one step at a time.

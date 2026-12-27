@@ -58,6 +58,10 @@
 .screen.shrine .offer-note svg { display: inline-block; margin: 0 5px 0 4px; vertical-align: -5px; }
 .screen.shrine .offer-note .family:not(.lit) { color: var(--text-muted); }
 .screen.shrine .offer:not(.sel, :hover) .offer-text { opacity: .84; }
+/* Keep the bearer, change and live matches in view. Reserve context for the choice in hand. */
+.screen.shrine .form-owner { display: block; margin-top: 3px; }
+.screen.shrine .offer:not(.sel) :is(.form-owner, .family-rule, .offer-note:has(.synergy.pair)),
+.screen.shrine .offer.sel .offer-change .note-face { display: none; }
 /* A recruit's whole kit, small enough to set three side by side. The painting stands for the name, and effects run on beside it. */
 .screen.shrine .offer-text .leader-kit { display: grid; gap: 8px; margin: 10px 0 0; }
 .screen.shrine .offer-text .leader-kit li { gap: 12px; align-items: center; }

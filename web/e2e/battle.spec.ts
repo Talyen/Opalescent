@@ -115,11 +115,14 @@ test('tooltips, blocked hits, status disclosure and Survey reflect live combat s
   const foes = (await state(page)).enemies.length;
   const bars = page.locator('.wbar .track:not(.track-hidden)');
   const quiet = await bars.count();
+  await expect(page.locator('.wbar.tgt .weak')).toHaveCount(1);
+  await expect(page.locator('.wbar:not(.tgt) .weak')).toHaveCount(0);
   await page.keyboard.down('f');
   await expect(bars).toHaveCount(foes + 3);
   await expect(page.locator('.wbar .weak')).toHaveCount(foes);
   await page.keyboard.up('f');
   await expect(bars).toHaveCount(quiet);
+  await expect(page.locator('.wbar .weak')).toHaveCount(1);
 });
 
 test('clearing the first encounter leads to spoils', async ({ page }) => {

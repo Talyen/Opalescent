@@ -112,15 +112,16 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
         if (fill < w) { prevLeft = fill; prevWidth = w - fill; }
         if (after === 0) chips.push(`<span class="dmg">${iconSvg('skull', { size: ICON_SM, color: PALETTE.foeSoft })}</span>`);
       }
-      // Weaknesses are public and never change, so the mark keeps one place, there when choosing whom to strike and how.
+      // Show public traits on inspection. Keep the weakness beside each target of the selected ability.
       const sides: string[] = [];
       const weakness = u.familyTrait;
-      if (weakness) {
+      const inspecting = surveying || (player && peeked === id);
+      if (weakness && (target || inspecting)) {
         const { label, color } = KEYWORDS[weakness.weakness as KeywordId];
         sides.push(`<button type="button" class="status-icon weak${engine.weaknessSpent(id) ? ' spent' : ''}" aria-label="Weak to ${label}" style="color:${color}">${iconSvg(GLYPHS[weakness.weakness as KeywordId] ?? 'crosshair', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${weakness.name}</strong><span>${highlightKeywords(weakness.description)}</span></span></button>`);
       }
       // Who it goes for is a public habit, never this turn's target. It shows only when asked for.
-      const habit = surveying || (player && peeked === id) ? habitOf(engine.heroes, u) : null;
+      const habit = inspecting ? habitOf(engine.heroes, u) : null;
       if (habit) sides.push(`<button type="button" class="status-icon habit-mark" aria-label="${habit.text}" style="color:${habit.color}">${iconSvg('crosshair', { size: ICON_SM, color: PALETTE.foeSoft })}${iconSvg(habit.icon, { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><span>${highlightKeywords(habit.text)}</span></span></button>`);
       // An enemy pushed back this round is open to whatever looks for it.
       if (!u.isHero && !p?.delays && engine.wasDelayed(id)) chips.push(`<button type="button" class="status-icon delayed" aria-label="Delayed" style="color:${PALETTE.goldLight}">${iconSvg('delay', { size: ICON_SM, color: 'currentColor' })}<span class="status-tip" role="tooltip"><strong>${highlightKeywords('Delayed')}</strong><span>Until next round</span></span></button>`);

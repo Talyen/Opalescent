@@ -3097,7 +3097,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   background: color-mix(in srgb, var(--ink) 84%, transparent);
   box-shadow: var(--gem-rim), 0 16px 40px rgba(0, 0, 0, 0.72);
 }
-.goal-subhead { margin: 14px 0 0; font: italic 500 var(--fs-lg)/1.2 var(--serif); color: var(--text-bright); }
 .goal-page[data-page="weekly"] { mask-image: linear-gradient(transparent, black var(--before), black calc(100% - var(--after)), transparent); }
 @supports (animation-timeline: scroll()) {
   .goal-page[data-page="weekly"] { animation: more-tabs linear both; animation-timeline: scroll(self); }
@@ -3118,7 +3117,8 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .feats .sel { background: linear-gradient(var(--ink-2), var(--ink-2)) padding-box, var(--opal-rim) border-box; }
 .feats full-painting { position: absolute; inset: 0; overflow: hidden; }
 .feats li:not(.ready, .done) full-painting { filter: grayscale(1) brightness(.6); }
-.feats button::after { content: ''; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 92%, transparent) 70%); }
+.feats li:not(.ready) button:not(.sel) .goal-pay { display: none; }
+.feats :is(.ready button, .sel, .done button)::after { content: ''; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 92%, transparent) 70%); }
 .feats :is(.goal-pay, .goal-bar) { position: absolute; z-index: 1; left: 8px; margin: 0; }
 .feats .goal-pay { bottom: 7px; }
 .feats .goal-bar { right: 8px; top: 6px; justify-content: flex-end; font-size: var(--fs-xs); color: var(--text-bright); text-shadow: 0 1px 3px var(--ink-deep), 0 0 8px var(--ink-deep); }
@@ -3140,29 +3140,20 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 /* The last column keeps one width, so rewards stand in line. */
 .goal-rows > li > :is(.goal-claim, .goal-go, .goal-check) { flex: none; width: 124px; justify-content: center; text-align: center; }
 .goal-check { display: grid; place-items: center; color: var(--ally-hi); }
-.hub-goals .done:not(.goal-boss), .goal-boss.done > img { opacity: .55; }
+.hub-goals .done { opacity: .55; }
 .goal-claim { height: 54px; padding: 0 20px; }
 .goal-go { min-height: 54px; font-size: var(--fs-lg); color: var(--text); }
 .goal-go::before { inset: -6px 0; }
 .goal-bar { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .goal-bar { white-space: nowrap; }
 .goal-bar i { flex: 0 1 200px; min-width: 60px; height: 7px; border-radius: var(--cut-bar); background: linear-gradient(90deg, var(--gold-light) var(--done), color-mix(in srgb, var(--text-dim) 60%, var(--ink-deep)) var(--done)); box-shadow: var(--contour); }
-.goal-leaders { display: flex; gap: 6px; margin-top: 8px; }
-.goal-leaders > * { width: 56px; height: 68px; box-sizing: border-box; border-radius: var(--cut-sm); object-fit: cover; object-position: 50% 14%; }
-.goal-leaders i { border: 1.5px dashed color-mix(in srgb, var(--gold-base) 45%, transparent); background: color-mix(in srgb, var(--ink-well) 70%, transparent); }
+.goal-leaders { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
+.goal-leaders img { width: 32px; height: 40px; box-sizing: border-box; border-radius: var(--cut-sm); object-fit: cover; object-position: 50% 14%; }
+.goal-rows .unmet full-painting { filter: grayscale(1) brightness(.7); }
+.goal-rows .goal-pay { flex-wrap: wrap; max-width: 200px; justify-content: flex-end; gap: 6px 12px; }
 .goal-page[data-page="weekly"] { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
 .goal-page[data-page="weekly"] > * { flex: none; }
 .hub-goals [data-page="weekly"] .goal-rows { mask-image: none; padding-bottom: 0; }
-.goal-bosses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-top: 12px !important; }
-.goal-boss { position: relative; min-height: 0; overflow: hidden; border-radius: var(--cut-md); border: var(--gem-edge); box-shadow: var(--contour), 0 12px 24px rgba(0, 0, 0, .7); }
-/* The boss who holds the chest looks on beside what is in it. */
-.goal-boss { display: grid; grid-template-columns: 34% minmax(0, 1fr); min-height: 132px; background: color-mix(in srgb, var(--ink-2) 80%, transparent); }
-.goal-boss > img { position: absolute; inset: 0 auto 0 0; width: 36%; height: 100%; object-fit: cover; object-position: 50% 8%; mask-image: linear-gradient(90deg, black 70%, transparent); }
-.goal-boss > div { grid-column: 2; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 14px 10px 14px 4px; }
-/* As in Collections, a boss not yet met has no color. */
-/* Four rewards sit two by two, so the narrowest tile holds them. */
-.goal-boss .goal-pay { display: grid; grid-template-columns: auto auto; gap: 8px 14px; }
-.goal-boss.unmet > img { filter: grayscale(1) brightness(.7); }
 /* A reward on its way to the player. */
 .flight { position: fixed; z-index: 99; pointer-events: none; }
 .hub-wallet b { font-weight: 500; }
@@ -3660,12 +3651,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .goal-rows > li > full-painting { width: 62px; height: 62px; }
   .goal-page[data-page="weekly"] .goal-rows > li > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .goal-page[data-page="weekly"] .goal-leaders { margin: 0; }
-  .goal-bosses { padding-top: 12px !important; }
-  .goal-boss { display: block; }
-  .goal-boss > img { inset: 0; width: 100%; mask-image: none; }
-  .goal-boss > div { position: absolute; inset: auto 0 0; justify-items: center; gap: 4px; padding: 40px 8px 10px; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 94%, transparent) 46%); }
-  /* The whole week scrolls as one, so the chests are never squeezed under the rows. */
-  .goal-bosses { height: 200px; }
 
   .sheet h2 { font-size: 50px; }
   .sheet-nav { padding-block: 4px 12px; }
@@ -3702,12 +3687,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .goal-tabs button { flex: none; padding: 0; border-radius: 0; background: none; border-left: 0; border-bottom: 3px solid transparent; }
   .goal-tabs .on { background: none; border-bottom-color: var(--opal); }
   .goal-page { grid-area: 2 / 1; }
-  .goal-bosses { height: 280px; gap: 10px; }
-  .goal-boss .goal-pay { gap: 8px 10px; }
-  .goal-boss .goal-pay strong { gap: 4px; font-size: var(--fs-body); }
-  .goal-boss { display: block; }
-  .goal-boss > img { inset: 0; width: 100%; mask-image: none; }
-  .goal-boss > div { position: absolute; inset: auto 0 0; justify-items: center; padding: 60px 4px 12px; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 94%, transparent) 46%); }
   .goal-all { grid-area: 3 / 1; justify-self: end; padding-top: 14px; }
   /* What it pays sits under its name, so the way to it keeps its place at the right. */
   .goal-rows > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 16px; }
@@ -3715,8 +3694,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
   .goal-rows > li > div:not(.goal-pay) { grid-area: 1 / 2; align-self: end; }
   .goal-rows > li > .goal-pay { grid-area: 2 / 2; align-self: start; }
   .goal-rows > li > :is(.goal-claim, .goal-go, .goal-check) { grid-area: 1 / 3 / 3 / 4; }
-  .goal-bosses { max-height: 420px; }
-  .goal-bosses .goal-claim { padding: 0 14px; }
 }
 
 @media (pointer: coarse) {
