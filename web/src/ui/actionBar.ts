@@ -106,7 +106,7 @@ export function createActionBar({ engine, gate }: UiContext) {
       const burst = targets.reduce((total, id) => total + (previews.get(id)?.burstDamage ?? 0), 0);
       if (burst) links.push(`Detonate deals ${burst} extra damage in total`);
     }
-    cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>${links.length ? `<div class="cue-links">${links.join(' / ')}</div>` : ''}`;
+    cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>${links.length ? `<div class="cue-links">${links.join(', ')}</div>` : ''}`;
     if (!wasOn) {
       void cardTip.offsetWidth;
       cardTip.classList.remove('snap');

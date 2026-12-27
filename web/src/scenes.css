@@ -250,6 +250,7 @@
 .leader-kit img { flex: none; width: 66px; height: 66px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--ink-deep); }
 .leader-kit li > div > strong, .leader-trait > strong { font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
 .leader-kit .tip-line, .leader-trait .tip-line { color: var(--text); }
+.leader-title { margin: 2px 0 10px; font: italic var(--fs-md)/1.2 var(--serif); color: var(--gold-pale); }
 .leader-best { margin: 10px 0 0; font-style: italic; color: var(--gold-pale); }
 .leader-trait { padding-top: 12px; border-top: 1px solid var(--hairline); }
 @media (prefers-reduced-motion: no-preference) {
@@ -336,35 +337,49 @@
   padding: 76px max(24px, env(safe-area-inset-right) / var(--ui)) 28px max(24px, env(safe-area-inset-left) / var(--ui));
   color: var(--text); font-family: var(--serif); pointer-events: auto;
 }
-.roads-places { align-self: center; display: grid; gap: 10px; }
+.roads-places { align-self: center; display: grid; gap: 2px; }
 .roads-places button {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 68px;
-  padding: 10px 16px;
-  border-radius: var(--cut-md);
-  border: var(--gem-edge);
-  background: color-mix(in srgb, var(--ink-2) 74%, transparent);
-  box-shadow: var(--gem-rim), 0 4px 14px rgba(0, 0, 0, 0.5);
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  box-shadow: none;
   text-align: left;
   font: 500 var(--fs-md) / 1.15 var(--serif);
   color: var(--text-muted);
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep);
   cursor: pointer;
-  transition: color .18s, background .18s, border-color .18s, box-shadow .18s;
+  transition: color .18s, background .18s, border-color .18s;
 }
 .roads-places span { padding-bottom: 0; border-bottom: 0; }
 .roads-places small { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
-.roads-places button:hover { color: var(--text-bright); background: color-mix(in srgb, var(--ink-3) 88%, transparent); }
+.roads-places button:hover { color: var(--text-bright); background: linear-gradient(90deg, color-mix(in srgb, var(--ink-2) 56%, transparent), transparent); }
 .roads-places .on {
   color: var(--text-bright);
-  background: color-mix(in srgb, var(--ink-3) 92%, var(--opal-glow) 10%);
-  border-color: var(--opal);
-  box-shadow: var(--gem-rim), 0 0 18px color-mix(in srgb, var(--opal-glow) 28%, transparent), 0 6px 18px rgba(0, 0, 0, 0.58);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink-3) 76%, transparent), transparent);
+  border-left-color: var(--opal);
 }
-.roads-squad { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; align-self: center; height: min(510px, 100%); }
-.roads-teams .hub-chip { white-space: nowrap; }
-.roads-teams { display: flex; justify-content: center; gap: 8px; }
+.roads-squad { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; min-height: 0; align-self: center; height: min(510px, 100%); }
+.roads-teams { display: flex; justify-content: center; gap: 8px; padding-top: 4px; }
+.roads-teams .hub-chip {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.roads-teams .hub-chip:hover { color: var(--text-bright); border-bottom-color: var(--gold-light); background: none; }
+.roads-teams select option { background: var(--ink-2); color: var(--text-bright); }
 .roads-party { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; }
 .roads-party button {
   position: relative;
@@ -393,12 +408,13 @@
 .roads-plan {
   align-self: center;
   display: grid;
-  gap: 16px;
-  padding: 20px 22px;
-  border-radius: var(--cut-lg);
-  border: var(--gem-edge);
-  background: color-mix(in srgb, var(--ink) 80%, transparent);
-  box-shadow: var(--gem-rim), 0 14px 36px rgba(0, 0, 0, 0.72);
+  gap: 18px;
+  padding: 8px 6px 8px 22px;
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 3px var(--ink-deep), 0 0 12px var(--ink-deep);
 }
 .roads-group { display: grid; gap: 8px; }
 .roads-rule {
@@ -426,18 +442,18 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 8px 12px;
-  border-radius: var(--cut-sm);
-  background: color-mix(in srgb, var(--foe-lo) 34%, var(--ink-well));
-  border: 1px solid color-mix(in srgb, var(--foe) 45%, transparent);
-  font-size: var(--fs-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-style: italic;
+  font-size: var(--fs-sm);
   color: var(--foe-soft);
 }
-.roads-choice { display: flex; gap: 8px; justify-content: space-between; }
+.roads-choice { display: flex; gap: 6px; justify-content: space-between; }
 .roads-choice .hub-chip { flex: 1; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--cut-sm); }
 .roads-choice .hub-chip small { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 400; color: var(--text-muted); }
 .roads-choice .hub-chip:disabled { opacity: .55; cursor: default; }
-.roads-choice.times .hub-chip { min-width: 48px; padding: 8px 6px; border-radius: var(--r-pill); }
+.roads-choice.times .hub-chip { min-width: 44px; padding: 6px 6px; border-radius: var(--cut-sm); }
 .roads-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--fs-lg); color: var(--text-bright); }
 .roads-pay > span { display: inline-flex; align-items: center; gap: 8px; }
 .roads-pay > span:not(:last-child) { margin-right: 14px; }

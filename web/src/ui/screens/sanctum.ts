@@ -59,15 +59,15 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           return `<button type="button" class="${s.stage === stage ? 'on' : ''}" data-stage="${s.stage}" aria-pressed="${s.stage === stage}">
             <span>${label}${done ? `<small>${won(m, 22)}${b ?? 1} ${b === 1 ? 'round' : 'rounds'}</small>` : ''}</span></button>`;
         }).join('')}</nav>
-        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'sanctum')}</div><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
+        <div class="roads-squad"><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
           applyHeroProgression(save, hero);
           const strengths = new Set(hero.abilities.flatMap(a => a.effects.flatMap(e => e.type === 'damage' ? [e.damageType] : [])));
           const matches = [...new Set(foes.map(foe => foe.familyTrait!.weakness))].filter(type => strengths.has(type));
           const advantage = matches.map(type => KEYWORDS[type].label).join(', ');
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}${advantage ? `, hits weakness with ${advantage}` : ''}" >
-            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}${advantage ? ` / ${advantage}` : ''}</small></button>`;
-        }).join('')}</div></div>
+            <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}${advantage ? `, ${advantage}` : ''}</small></button>`;
+        }).join('')}</div><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'sanctum')}</div></div>
         <section class="roads-plan">
           <div class="roads-rule">${formatLines(current.rule)}</div>
           <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) => {
@@ -79,7 +79,7 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
               ? `${won(progress.medals[stage])}${best ?? 1} ${best === 1 ? 'round' : 'rounds'}`
               : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('tomes', 30)}<strong>+${current.tomes}</strong> Tomes</span>`
           }</p>
-          ${progress.medals[stage] === 'gold' ? '' : `<details><summary>Medals / ${progress.medals[stage] === 'silver' ? GOLD_ROUNDS : SILVER_ROUNDS} rounds</summary><p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : medal('silver', SILVER_ROUNDS)}${medal('gold', GOLD_ROUNDS)}</p></details>`}
+          ${progress.medals[stage] === 'gold' ? '' : `<details><summary>Medals (${progress.medals[stage] === 'silver' ? GOLD_ROUNDS : SILVER_ROUNDS} rounds)</summary><p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : medal('silver', SILVER_ROUNDS)}${medal('gold', GOLD_ROUNDS)}</p></details>`}
           ${progress.fresh.includes(stage) ? '' : `<p class="roads-fresh">${repeats.length
             ? `${names} won another stage this week<br>Swap for +${FRESH_TOMES} Tomes`
             : `No repeated heroes ${resourceIcon('tomes')}+${FRESH_TOMES}`}</p>`}

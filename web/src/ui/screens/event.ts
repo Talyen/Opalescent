@@ -101,11 +101,13 @@ function leaderOffer(engine: CombatEngine, id: HeroId, save: SaveState): EventOf
   const hero = makeHero(id, 1);
   engine.heroModifier?.(hero);
   const { leaderTrait: trait } = hero;
+  const traitLines = trait
+    ? trait.description.split('\n').map((line) => `<div class="tip-line">${highlightKeywords(line)}</div>`).join('')
+    : '';
   return {
     ...heroOffer(engine, id, 'Start Run'),
-    page: `<strong class="offer-name">${hero.name}</strong><div class="leader-stats">${`${effectLine(`${hero.maxHP} Health`)}<span class="fx">${iconSvg('zap', { size: ICON_SM, color: 'var(--gold-light)' })}<b>${hero.speed}</b> Speed</span>`}</div>
-      ${trait ? `<div class="leader-trait"><strong>${iconSvg('crown', { size: ICON_SM })}${trait.name}</strong>${formatLines(trait.description)}</div>` : ''}
-      <p class="leader-role">${highlightKeywords(HERO_ROLES[id])}</p>
+    page: `<strong class="offer-name">${hero.name}</strong><p class="leader-title">${hero.title}</p><div class="leader-stats">${`${effectLine(`${hero.maxHP} Health`)}<span class="fx">${iconSvg('zap', { size: ICON_SM, color: 'var(--gold-light)' })}<b>${hero.speed}</b> Speed</span>`}</div>
+      ${trait ? `<div class="leader-trait"><strong>${iconSvg('crown', { size: ICON_SM })}${trait.name}</strong>${traitLines}</div>` : ''}
       ${bestWin(save, id)}`
   };
 }
@@ -619,11 +621,12 @@ function mindText(h: Combatant) {
 }
 
 /** Health and Sanity in numbers, for whoever is short of either, and where the shown choice would leave them. */
-function vitals(h: Combatant, after: { health: number; sanity: number } = { health: h.currentHP, sanity: h.sanity }) {
+function vitals(h: Combatant, after: { health: number; sanity: number } = { health: h.currentHP, sanity: h.sanity }, quietUniformSanity = false) {
   const line = (kind: string, now: number, max: number, next: number, icon = '') =>
     now === next && (now >= max || h.currentHP <= 0) ? ''
       : `<i class="${kind}${now === next ? '' : ' changed'}${next < now ? ' loss' : ''}">${icon}${now}/${max}${now === next ? '' : ` → ${next}`}</i>`;
-  return line('health', Math.max(0, h.currentHP), h.maxHP, after.health) + line('sanity', h.sanity, SANITY_MAX, after.sanity, iconSvg('brain', { size: 15 }));
+  const skipSanity = quietUniformSanity && h.sanity >= SANITY_MAX && after.sanity > 5;
+  return line('health', Math.max(0, h.currentHP), h.maxHP, after.health) + (skipSanity ? '' : line('sanity', h.sanity, SANITY_MAX, after.sanity, iconSvg('brain', { size: 15 })));
 }
 
 /** Where an offer would leave a hero. */
@@ -834,7 +837,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       const after = afterOffer(engine, h, offer);
       const { health } = after;
       portrait.classList.toggle('changing-hp', health !== h.currentHP);
-      portrait.querySelector('.after')!.innerHTML = vitals(h, after);
+      portrait.querySelector('.after')!.innerHTML = vitals(h, after, event.scene === 'road');
       bar.style.width = `${100 * Math.max(0, health - h.currentHP) / h.maxHP}%`;
     });
   }

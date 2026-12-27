@@ -33,7 +33,7 @@ Let interface objects behave consistently too. A raised card invites attention. 
 
 Leave room for the illustration. Keep names and effects outside the art. Use spacing, contrast and staging to establish priority before adding frames, badges, labels or another panel. Preserve readable type and generous targets as the screen gets smaller.
 
-**One plated action per screen.** Give the pillowed cabochon opal plate to the step most players want next. Set secondary actions beside it as quiet ink controls with opposing cut corners (`btn-quiet`, `hub-chip`) with hairline gold rims and soft hover glow so every clickable control reads clearly without competing with the opal plate. On Heroes, Summon and Missions, Play is the plate, so Level Up, Upgrade, Summon and Claim are ink with an opal rim. Mark tabs with an underline as wide as the word. Where a list or a row of tabs runs past its edge, show a thin scrollbar or fade that edge. State a fact once.
+**One plated action per screen.** Give the pillowed cabochon opal plate to the primary action of the screen in view. Set secondary actions beside it as quiet inked controls (`btn-quiet`, `hub-chip`) with hairline gold borders so every clickable control reads clearly without competing with the opal plate. On Heroes, Summon and Missions, Level Up, Upgrade, Summon and Claim All hold the plate, while Play/Continue in the top bar stays quiet ink and individual row claims use an opal rim. Mark tabs with an underline as wide as the word. Where a list or a row of tabs runs past its edge, show a thin scrollbar or fade that edge. State a fact once.
 
 ## Ink and opal
 

@@ -674,11 +674,11 @@ export function createHubScreen(
     return `<div class="hub-banner">
       <div class="hub-banner-info">
         <div class="hub-banner-switch">
-          <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited" aria-pressed="${isLimited}">Featured</button>
-          <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
+          <button type="button" class="hub-tab${isLimited ? ' on' : ''}" data-banner="limited" aria-pressed="${isLimited}">Featured</button>
+          <button type="button" class="hub-tab${!isLimited ? ' on' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
         <h3>${isLimited ? featured.name : missing().length ? 'New heroes first' : 'Every Hero'}</h3>
-        ${isLimited ? `<p class="hub-leaves">${roleMarks(HERO_ROLES[featured.id as HeroId])} <span>Changes in ${resetsIn('weekly', new Date())}. Progress carries over.</span></p>` : ''}
+        ${isLimited ? `<p class="hub-leaves"><span class="hub-banner-role">${highlightKeywords(HERO_ROLES[featured.id as HeroId])}</span><span class="hub-banner-timing">Changes in ${resetsIn('weekly', new Date())}. Progress carries over.</span></p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
           return `<button type="button" data-view="${id}" aria-label="View ${name}"><img src="${portraitPath}" alt="" draggable="false"/></button>`;
@@ -689,20 +689,21 @@ export function createHubScreen(
             <p>${isLimited
               ? save.limitedGuaranteed ? 'Next hero is whoever is featured' : `Next pull: ${featuredRate}% ${featured.name}`
               : missing().length ? 'Next hero joins your roster' : 'Every hero is equally likely'}</p></div>
-          ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}" title="View ${featured.name}">${save.limitedGuaranteed ? `<img src="${featured.portraitPath}" alt="" draggable="false"/>` : iconSvg('user', { size: 44 })}</button>` : ''}
+          ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}" title="View ${featured.name}">${save.limitedGuaranteed ? `<img src="${featured.portraitPath}" alt="" draggable="false"/>` : iconSvg('user', { size: 36 })}</button>` : ''}
         </div>
         <div class="hub-banner-actions">
-          ${(save.opals >= PULL_COST * 10 ? [1, 10] : [1]).map((count) => {
+          ${(save.opals >= PULL_COST * 10 ? [1, 10] : [1]).map((count, _, all) => {
             const short = save.opals < PULL_COST * count;
-            return `<div><button type="button" class="btn" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
+            const primary = count === all[all.length - 1];
+            return `<div><button type="button" class="btn${primary ? '' : ' btn-quiet'}" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
               ${costLine('opals', PULL_COST * count)}</div>`;
           }).join('')}
           ${isLimited ? `<div><button type="button" class="hub-chip" id="h-trial">Try ${featured.name}</button>
             ${trialWon(save) ? '' : `<span class="hub-cost">First win ${resourceIcon('opals')}${TRIAL_OPALS}</span>`}</div>` : ''}
         </div>
         <nav class="hub-links" aria-label="About summoning">
-          <button type="button" class="hub-chip" id="h-odds">Odds &amp; History</button>
-          <button type="button" class="hub-chip" id="h-earn">Earn Opals</button>
+          <button type="button" class="hub-text-link" id="h-odds">Odds &amp; History</button>
+          <button type="button" class="hub-text-link" id="h-earn">Earn Opals</button>
         </nav>
         <div class="hub-outcome">${outcomeHtml}</div>
       </div>
@@ -732,7 +733,7 @@ export function createHubScreen(
           <button type="button" class="hub-tab hub-back" id="h-title">‹ Menu</button>
           <div class="hub-nav">${nav()}</div>
           <div class="hub-wallet">${wallet()}</div>
-          <button type="button" class="btn" id="h-play">${waitingRun(save) ? 'Continue' : 'Play'}</button>
+          <button type="button" class="btn btn-quiet" id="h-play">${waitingRun(save) ? 'Continue' : 'Play'}</button>
         </header>
         <div class="hub-body">
           ${tab === 'roster' ? renderRoster() : tab === 'banner' ? renderBanner() : renderGoals(save, goalTab)}

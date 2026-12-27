@@ -41,11 +41,11 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
           return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
             ${items.map((item) => resourceIcon(item, 30)).join('')}<span>${place}</span></button>`;
         }).join('')}</nav>
-        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'roads')}</div><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
+        <div class="roads-squad"><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
-        }).join('')}</div></div>
+        }).join('')}</div><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'roads')}</div></div>
         <section class="roads-plan">
           <details class="roads-group tier-options">
             <summary>Tier ${NUMERALS[plan.tier - 1]}</summary>
@@ -57,8 +57,8 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
             }).join('')}</div>
           </details>
           <div class="roads-group">
-            <div class="one-win">One battle / Multiply loot</div>
-            <div class="roads-choice times"  role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
+            <div class="one-win">Rewards per battle</div>
+            <div class="roads-choice times" role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
               `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
           </div>
           <p class="roads-pay" aria-live="polite">${roadPay(plan).map(([item, n]) => `<span>${resourceIcon(item, 34)}<strong>+${n}</strong> ${RESOURCES[item].name}</span>`).join('')}</p>
