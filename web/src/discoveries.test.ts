@@ -102,3 +102,15 @@ describe('Collections', () => {
     }
   });
 });
+
+it('only archives chapters the player has earned', () => {
+  const save = defaultSave();
+  const chapters = () => catalog(save.journal, save).get('hero_flora')!.details
+    .filter(([, text]) => /beeswax|wake hymn|kettle/.test(text));
+  for (const [level, count] of [[1, 0], [3, 1], [5, 2], [7, 3]]) {
+    save.heroLevels.hero_flora = level;
+    expect(chapters()).toHaveLength(count);
+  }
+  save.ownedHeroes = save.ownedHeroes.filter(id => id !== 'hero_flora');
+  expect(chapters()).toHaveLength(0);
+});

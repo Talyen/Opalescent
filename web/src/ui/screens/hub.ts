@@ -14,7 +14,8 @@ import type { CombatEngine } from '../../engine';
 import type { RoadItem } from '../../emberRoads';
 import { iconSvg } from '../../icons';
 import { BOND_STEPS, bondKey, bondLines, bondsOf } from '../../bonds';
-import { CHRONICLES } from '../../chronicles';
+import { QA } from '../../qa/mode';
+import { earnedChapters } from '../../chronicles';
 import { extractKeywordIds, highlightKeywords, KEYWORDS } from '../../keywords';
 import {
   applyHeroProgression, type BannerKind, canHoldTitle, canLevel, canUpgradeWeapon, CHARM_LEVEL, charmArt, CHARMS, type CharmId, dailyOpen, equipCharm, type Growth,
@@ -37,7 +38,7 @@ import { formatLines } from '../dom';
 import { changeHtml, effectLine, roleMarks } from '../effects';
 import { GLYPHS } from '../glyphs';
 import { amount, type Resource, RESOURCES, resourceIcon } from '../resources';
-import { openHistory, openOdds, openResults, reveal, tell } from '../summonSheets';
+import { openOdds, openResults, reveal, tell } from '../summonSheets';
 
 export type HubTab = 'roster' | 'banner' | 'goals';
 const SECTIONS: readonly { id: Section; name: string }[] = [
@@ -62,7 +63,7 @@ export function createHubScreen(
   openRoad: (item: RoadItem) => void
 ) {
   let tab: HubTab = 'roster';
-  let bannerKind: BannerKind = 'limited';
+  let bannerKind: BannerKind = QA && new URLSearchParams(location.search).get('recruit') === 'standard' ? 'standard' : 'limited';
   /** Who Featured last showed. */
   let shownHero: HeroId | null = null;
   let selectedHero: HeroId = save.ownedHeroes[0] ?? 'hero_duelist';
@@ -110,7 +111,7 @@ export function createHubScreen(
     // The keyword it gives, rather than the one that sets it off.
     const id = extractKeywordIds(detail.split(': ').pop()!).find((word) => GLYPHS[word]);
     if (id) return iconSvg(GLYPHS[id]!, { size: 28, color: KEYWORDS[id].color });
-    return picture(section === 'level' && at === CHARM_LEVEL ? charmArt(CHARMS[0]) : weaponArt(selectedHero));
+    return picture(section === 'level' && at === CHARM_LEVEL ? charmArt(availableCharm() ?? CHARMS[0]) : weaponArt(selectedHero));
   }
 
   /** Every step a hero can climb, as a row of pictures with those already taken lit. Only the next one, or the one pressed, has words. */
@@ -165,16 +166,23 @@ export function createHubScreen(
     </footer>`;
   }
 
+  function availableCharm() {
+    const owned = CHARMS.filter(c => save.ownedCharms.includes(c.id));
+    return owned.find(c => !Object.values(save.equippedCharms).includes(c.id)) ?? owned[0];
+  }
+
   function levelPanel(): string {
     const lv = heroLevel(save, selectedHero);
     const maxed = lv >= MAX_HERO_LEVEL;
+    const charm = availableCharm();
+    const growth = levelGrowth(selectedHero).map(step => step.at === CHARM_LEVEL && charm && lv < CHARM_LEVEL
+      ? { ...step, name: charm.name, detail: charm.detail } : step);
     const now = preview(selectedHero);
     const start = now.battleStartBonus;
     const gains = start ? (['block', 'armor', 'forge', 'thorns', 'sanity'] as const).filter((k) => start[k]).map((k) => `${start[k]} ${KEYWORDS[k].label}`) : [];
     if (start?.othersSanity) gains.push(`Other heroes restore ${start.othersSanity} Sanity`);
     if (start?.heal) gains.push(`Restore ${start.heal} Health`);
-    const chronicles = CHRONICLES[selectedHero]
-      .filter((c) => owns(selectedHero) && lv >= c.at)
+    const chronicles = earnedChapters(selectedHero, save)
       .map((c) => `<li><strong>Lv ${c.at}: ${c.title}</strong><span>${c.text}</span></li>`)
       .join('');
     const bonds = !owns(selectedHero) ? '' : bondsOf(selectedHero).map((bond) => {
@@ -194,7 +202,7 @@ export function createHubScreen(
         ${gains.length ? `<div><dt>Battle Start</dt><dd>${gains.map(effectLine).join('')}</dd></div>` : ''}
       </dl>
       ${lv >= 10 && !maxed ? '<p class="hub-note">Remaining levels are cosmetic</p>' : ''}
-      ${track(levelGrowth(selectedHero).filter(({ at }) => (lv < HALFWAY ? at <= HALFWAY : at > HALFWAY)), lv, 'Level')}
+      ${track(growth.filter(({ at }) => (lv < HALFWAY ? at <= HALFWAY : at > HALFWAY)), lv, 'Level')}
       ${TECHNIQUES[selectedHero].filter(t => t.gate === `Lv ${lv}` && !usesTechnique(save, selectedHero, t)).map(t =>
         `<button type="button" class="hub-chip" id="h-new-form">Try ${t.name} in Skills</button>`).join('')}
       ${chronicles ? `<details class="hub-story"><summary>${iconSvg('book', { size: 24 })}Story</summary><ul class="hub-chronicles">${chronicles}</ul></details>` : ''}
@@ -221,7 +229,9 @@ export function createHubScreen(
   function charmPanel(): string {
     const ready = owns(selectedHero) && heroLevel(save, selectedHero) >= CHARM_LEVEL;
     const worn = ready ? save.equippedCharms[selectedHero] : undefined;
-    const sorted = [...CHARMS].sort((a, b) => Number(save.ownedCharms.includes(b.id)) - Number(save.ownedCharms.includes(a.id)));
+    const priority = (id: CharmId) => id === worn ? 3 : !save.ownedCharms.includes(id) ? 0
+      : Object.values(save.equippedCharms).includes(id) ? 1 : 2;
+    const sorted = [...CHARMS].sort((a, b) => priority(b.id) - priority(a.id));
     const rows = sorted.map((charm) => {
       const { id, name, detail } = charm;
       const owned = save.ownedCharms.includes(id);
@@ -250,7 +260,7 @@ export function createHubScreen(
           <img src="${small(a.cardArt)}" alt="" draggable="false"/>
           <div><header><strong>${a.name}</strong>${open ? `<span class="hub-forms" role="group" aria-label="${a.name}">${choice(false, 'Original')}${choice(true, form.name)}</span>` : ''}</header>
             ${formatLines(a.description)}
-            ${open ? `<div class="hub-later"><b>${second ? 'Original' : form.name}</b>${changeHtml(second ? form.gained : form.lost, second ? form.lost : form.gained)}</div>` : `<div class="hub-later"><b>${form.gate}</b>${changeHtml(a.description, form.description)}</div>`}</div>
+            ${open ? `<div class="hub-later"><b>${second ? 'Original' : form.name}</b>${changeHtml(second ? form.gained : form.lost, second ? form.lost : form.gained)}</div>` : `<details class="future-form"><summary>${form.gate} / ${form.name}</summary><div class="hub-later">${changeHtml(form.lost, form.gained)}</div></details>`}</div>
         </article>`;
       }).join('')}</div>
       ${hero.leaderTrait ? `<div class="hub-trait"><strong>${iconSvg('crown', { size: 24 })}${hero.leaderTrait.name}</strong>${formatLines(hero.leaderTrait.description)}</div>` : ''}`;
@@ -407,6 +417,10 @@ export function createHubScreen(
       const closed = closedOffers(save);
       grow(levelUpHero(save, selectedHero));
       const lv = heroLevel(save, selectedHero);
+      if (lv === CHARM_LEVEL && save.ownedCharms.length) {
+        chooseSection('charm');
+        host.querySelector<HTMLButtonElement>('[data-charm]:not(:disabled)')?.focus({ preventScroll: true });
+      }
       celebrate(`Level ${lv}`, levelGrowth(selectedHero).find((step) => step.at === lv), closed);
     });
     host.querySelector('#h-weapon')?.addEventListener('click', () => {
@@ -580,7 +594,7 @@ export function createHubScreen(
           <button type="button" class="hub-chip${isLimited ? ' sel' : ''}" data-banner="limited" aria-pressed="${isLimited}">Featured</button>
           <button type="button" class="hub-chip${!isLimited ? ' sel' : ''}" data-banner="standard" aria-pressed="${!isLimited}">Standard</button>
         </div>
-        <h3>${isLimited ? featured.name : 'Every Hero'}</h3>
+        <h3>${isLimited ? featured.name : missing().length ? 'New heroes first' : 'Every Hero'}</h3>
         ${isLimited ? `<p class="hub-leaves">${roleMarks(HERO_ROLES[featured.id as HeroId])} <span>Changes in ${resetsIn('weekly', new Date())}. Progress carries over.</span></p>` : ''}
         ${isLimited ? '' : `<div class="hub-missing">${missing().slice(0, MISSING_SHOWN).map((id) => {
           const { name, portraitPath } = makeHero(id, 0);
@@ -590,12 +604,12 @@ export function createHubScreen(
           <div><p title="${activePity} of ${PITY_LIMIT} toward a hero"><strong>${within === 1 ? 'A hero next summon' : `A hero within ${within} summons`}</strong><span>${rate}% hero</span></p>
             <i style="--done:${100 * activePity / PITY_LIMIT}%"></i>
             <p>${isLimited
-              ? `Next pull: ${featuredRate}% ${featured.name}${save.limitedGuaranteed ? ' (next hero guaranteed)' : ''}`
-              : missing().length ? 'Heroes you do not have come first' : 'Every hero is equally likely'}</p></div>
-          ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}"><img src="${featured.portraitPath}" alt="" draggable="false"/></button>` : ''}
+              ? save.limitedGuaranteed ? 'Next hero is whoever is featured' : `Next pull: ${featuredRate}% ${featured.name}`
+              : missing().length ? 'Next hero joins your roster' : 'Every hero is equally likely'}</p></div>
+          ${isLimited ? `<button type="button" data-view="${featured.id}" aria-label="View ${featured.name}" title="View ${featured.name}">${save.limitedGuaranteed ? `<img src="${featured.portraitPath}" alt="" draggable="false"/>` : iconSvg('user', { size: 44 })}</button>` : ''}
         </div>
         <div class="hub-banner-actions">
-          ${[1, 10].map((count) => {
+          ${(save.opals >= PULL_COST * 10 ? [1, 10] : [1]).map((count) => {
             const short = save.opals < PULL_COST * count;
             return `<div><button type="button" class="btn" id="h-pull${count === 1 ? '' : count}" ${short ? 'disabled' : ''}>Summon${count === 1 ? '' : ` ×${count}`}</button>
               ${costLine('opals', PULL_COST * count)}</div>`;
@@ -604,8 +618,7 @@ export function createHubScreen(
             ${trialWon(save) ? '' : `<span class="hub-cost">First win ${resourceIcon('opals')}${TRIAL_OPALS}</span>`}</div>` : ''}
         </div>
         <nav class="hub-links" aria-label="About summoning">
-          <button type="button" class="hub-chip" id="h-odds">Details</button>
-          <button type="button" class="hub-chip" id="h-history">History</button>
+          <button type="button" class="hub-chip" id="h-odds">Odds &amp; History</button>
           <button type="button" class="hub-chip" id="h-earn">Earn Opals</button>
         </nav>
         <div class="hub-outcome">${outcomeHtml}</div>
@@ -684,7 +697,6 @@ export function createHubScreen(
     const link = (id: string, act: () => void) => host.querySelector(id)?.addEventListener('click', act);
     link('#h-trial', () => { sound.playDepart(); engine.startTrial(trialPlan()); });
     link('#h-odds', () => { sound.playModal(); openOdds(save, bannerKind); });
-    link('#h-history', () => { sound.playModal(); openHistory(save); });
     link('#h-earn', () => { sound.playTab(); arrive('goals'); openTab('goals'); });
   }
 
@@ -727,6 +739,7 @@ export function createHubScreen(
   function viewHero(id: HeroId) {
     selectedHero = id;
     order = [];
+    stepShown = null;
     section = owns(id) ? 'level' : 'skills';
     openTab('roster');
   }
@@ -740,12 +753,22 @@ export function createHubScreen(
     // Where the player returns to once the reveal closes: the same button, or whatever can still be pressed.
     const back = [several ? '#h-pull10' : '#h-pull', '#h-pull', '#h-earn'].map((id) => host.querySelector<HTMLButtonElement>(`${id}:not(:disabled)`));
     back.find(Boolean)?.focus({ preventScroll: true });
-    reveal(save, results, () => {
+    reveal(save, results, inspect => {
+      if (inspect?.weapon) {
+        selectedHero = inspect.weapon;
+        order = [];
+        section = 'weapon';
+        stepShown = inspect.tier ?? MAX_WEAPON_TIER;
+        openTab('roster');
+        return;
+      }
       if (several) openResults(results, { view: viewHero, again: save.opals >= PULL_COST * results.length ? () => pull(results.length) : undefined });
     });
   }
 
   function showHero(id: HeroId) {
+    stepShown = null;
+    section = 'level';
     selectedHero = id;
     order = [];
     tab = 'roster';

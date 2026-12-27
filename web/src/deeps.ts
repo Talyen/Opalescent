@@ -16,7 +16,7 @@ export interface Deep {
 export const DEEPS: Record<DeepId, Deep> = {
   drowned_kings: {
     act: 2, name: 'The Drowned Kings', pool: 'drowned', art: 'assets/bg/bg_drowned_kings.webp',
-    rule: 'The first enemy to fall each battle rises again',
+    rule: 'The first enemy to fall each battle rises again at half Health',
     known: { name: 'Gallows Wood', art: 'assets/bg/bg_last_orchard.webp' }
   },
   hollow_choir: {
@@ -52,7 +52,7 @@ export const SWORD_TURNS = 1;
 /** What act bosses leave behind. One hero bears it to the next act boss. */
 export const BURDENS: Record<BurdenId, Burden> = {
   sword: {
-    name: 'The Champion’s Sword', short: 'Sword', art: 'assets/cards/offer_whetstone.webp',
+    name: 'The Champion’s Sword', short: 'Sword', art: 'assets/sprites/portrait_enemy_champion.webp',
     act: 1, opens: 'drowned_kings',
     shared: `Every Ultimate charges ${SWORD_TURNS} turn slower`,
     weight: `Ultimate charges ${SWORD_TURNS} turn slower`,

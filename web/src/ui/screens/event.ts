@@ -12,7 +12,7 @@ import {
 } from '../../engine';
 import { HERO_ROLES, makeHero, type HeroId, painting, ROSTER, small } from '../../content';
 import { iconSvg, type IconName } from '../../icons';
-import { dialogOpen } from '../dialogs';
+import { CLOSE, dialogOpen, openDialog } from '../dialogs';
 import { flyInto, JOIN_MS } from '../flight';
 import { changeHtml, effectLine } from '../effects';
 import { openRoadMap, roadArt, STOP_MARKS } from '../roadMap';
@@ -46,8 +46,6 @@ interface EventOffer {
   note?: string;
   /** The ability a form replaces or a join adds to, shown above what it becomes. */
   change?: { hero: Combatant; ability: Ability; added: boolean };
-  /** Everything a recruit can do, on their card once they are chosen. The others show only what they are for. */
-  kit?: string;
   /** A recruit's Health, beside their level. */
   health?: number;
   /** More about the one chosen than its card has room for, in place of `detail`. */
@@ -72,9 +70,9 @@ interface EventDefinition {
   joins?: boolean;
 }
 
-/** A hero's three abilities, each with its painting and effect. On a card the painting stands for the name. */
-const kitList = (hero: Combatant, bare = false) => `<ul class="leader-kit">${hero.abilities.map((ability) =>
-  `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong${bare ? ' class="spoken"' : ''}>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>`;
+/** Full rules for the selected hero, opened without recruiting them. */
+const kitList = (hero: Combatant) => `<ul class="leader-kit">${hero.abilities.map((ability) =>
+  `<li><img src="${small(ability.cardArt)}" alt="" draggable="false"/><div><strong>${ability.name}</strong>${formatLines(ability.description)}</div></li>`).join('')}</ul>`;
 
 /** Name the partner and show the trigger on selection. */
 const pairNote = ({ name, portraitPath }: Combatant, how: string) =>
@@ -93,12 +91,12 @@ function heroOffer(engine: CombatEngine, id: HeroId, cta: string): EventOffer {
   const synergy = synergyWith(hero, engine.heroes);
   return {
     id, title: hero.name, cta, art: hero.spritePath, detail: `${HERO_ROLES[id]}\n${hero.maxHP} Health`,
-    kit: kitList(hero, true), health: hero.maxHP,
+    health: hero.maxHP,
     ...(synergy && { note: synergyNote(synergy) })
   };
 }
 
-/** A leader is the largest choice of a run, so the page beside them holds all they bring to it. */
+/** Keep the leader trait and party fit visible. Skills opens the selected hero's complete rules. */
 function leaderOffer(engine: CombatEngine, id: HeroId, save: SaveState): EventOffer {
   const hero = makeHero(id, 1);
   engine.heroModifier?.(hero);
@@ -107,7 +105,7 @@ function leaderOffer(engine: CombatEngine, id: HeroId, save: SaveState): EventOf
     ...heroOffer(engine, id, 'Start Run'),
     page: `<strong class="offer-name">${hero.name}</strong><div class="leader-stats">${`${effectLine(`${hero.maxHP} Health`)}<span class="fx">${iconSvg('zap', { size: ICON_SM, color: 'var(--gold-light)' })}<b>${hero.speed}</b> Speed</span>`}</div>
       ${trait ? `<div class="leader-trait"><strong>${iconSvg('crown', { size: ICON_SM })}${trait.name}</strong>${formatLines(trait.description)}</div>` : ''}
-      ${kitList(hero)}
+      <p class="leader-role">${highlightKeywords(HERO_ROLES[id])}</p>
       ${bestWin(save, id)}`
   };
 }
@@ -163,8 +161,8 @@ export async function prepareChoiceArt() {
 const ROADS: Record<RouteKind, { title: string; detail: string }> = {
   battle: { title: 'Battle', detail: 'Spoils' },
   elite: { title: 'Elite', detail: 'Curio\nHeroes lose 1 Sanity' },
-  event: { title: 'Event', detail: '' },
-  camp: { title: 'Camp', detail: '' }
+  event: { title: 'Event', detail: 'A choice on the road' },
+  camp: { title: 'Camp', detail: 'Recover or retreat' }
 };
 
 const ROUTE: EventDefinition = {
@@ -183,7 +181,7 @@ const ROUTE: EventDefinition = {
 /** Both burdens wait at the gate once their roads are open. The party can leave with either, or both. */
 const gateOffers = (): EventOffer[] => {
   const { sword, lantern } = BURDENS;
-  const art = sword.art;
+  const art = PLACES.gate;
   return [
     { id: 'refuse', art, title: 'Travel Light', cta: 'Set Out', detail: '' },
     { id: 'sword', art, title: `Carry the ${sword.short}`, cta: 'Carry', detail: sword.shared },
@@ -212,7 +210,7 @@ const BURDENED: EventDefinition = {
     return [
       ...engine.heroes.filter((h) => h.currentHP > 0).map((h): EventOffer => ({
         id: `carry:${h.id as HeroId}`, art: burden.art, title: h.name, cta: 'Carry',
-        detail: `${burden.weight}\n${h.name} falls: Lost`,
+        detail: `${burden.weight}\n${h.name} falls: Lose the ${burden.short}`,
         note: `<span class="place"><img src="${small(road.art)}" alt=""/>Beat the ${road.act === FINAL_ACT ? 'final' : 'next act'} boss: Opens ${road.name}</span>`
       })),
       { id: 'refuse', art: burden.art, title: 'Leave It', cta: 'Leave', detail: '' }
@@ -333,7 +331,8 @@ type Encounter = { heading: string; offer: Way; other: Way };
 function storyEncounter(id: StoryId): Encounter {
   const story = storyFor(id);
   const way = (other: boolean): Way => (engine) => {
-    const { title, cta, rule } = other ? story.other : story;
+    const version = engine ? storyFor(id, engine.revisiting, engine.lesson) : story;
+    const { title, cta, rule } = other ? version.other : version;
     const changes = engine && planStory(id, engine.heroes, SANITY_MAX, other);
     return {
       id: other ? otherWay(id) : id, title, cta, changes, unavailable: changes?.length === 0,
@@ -376,7 +375,7 @@ export const EVENTS: Record<EventId, Encounter> = {
   hearth: {
     heading: 'The Ash Hearth',
     offer: (engine) => ({
-      id: 'warm', title: 'Burn a Keepsake for Warmth', cta: 'Burn',
+      id: 'warm', title: 'Burn a Letter from Home', cta: 'Burn',
       detail: `Heroes restore ${HEARTH_HEAL} Health\nHeroes lose 2 Sanity`,
       outcome: engine ? tradeOutcome(engine, 'warm') : undefined
     }),
@@ -508,13 +507,28 @@ function rewardOffers(engine: CombatEngine): EventOffer[] {
   });
 }
 
+const FIRST_PAIR = new Map([
+  ['echo_bell', 'Tithe sets up Prism'],
+  ['thurible', 'Mend Vespera to shield both'],
+  ['valor_medal', 'At zero Sanity'],
+  ['bloodletters_hook', 'Siphon can set up Prism'],
+  ['mourning_veil', 'Protects the survivor’s Sanity'],
+  ['saints_knucklebone', 'A second chance each battle']
+]);
+
 /** A curio's family, lit when another of it is held. The curio that completes a pair says what its Resonance does. */
 function familyNote(engine: CombatEngine, curioId: string) {
   const family = familyOf(curioId);
   if (!family) return '';
+  if (engine.act === 1 && engine.leaderId === 'hero_morrow' && engine.heroes.length === 2
+      && !engine.curios.length && engine.heroes.some(h => h.id === 'hero_crimson')) {
+    const pairing = FIRST_PAIR.get(curioId);
+    const names = engine.heroes.flatMap(h => h.abilities.map(a => a.name));
+    if (pairing && ['Tithe', 'Prism', 'Siphon', 'Mend'].every(name => !pairing.includes(name) || names.includes(name))) return `<span class="family" aria-label="${family.name}: ${pairing}">${iconSvg(family.icon, { size: ICON_SM })}${pairing}</span>`;
+  }
   const lit = engine.curios.find(c => c.id !== curioId && family.curios.includes(c.id));
   const wakes = resonanceCompletedBy(engine.curios, curioId);
-  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${lit ? lit.name : family.name}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
+  return `<span class="family${lit ? ' lit' : ''}">${iconSvg(family.icon, { size: ICON_SM })}${lit ? lit.name : `Pair 2 / ${family.name}`}${wakes ? `: ${highlightKeywords(wakes.description)}` : ''}</span>`;
 }
 
 const SPOILS: EventDefinition = {
@@ -574,9 +588,10 @@ export function pathMarks(engine: CombatEngine, end?: 'fell' | 'won' | 'left', a
       marks.push(`<i class="unknown fork" style="--i:${i}">${fork.map((kind) => `<span class="${kind}">${iconSvg(STOP_MARKS[kind].icon, { size: ICON_SM })}</span>`).join('')}<b class="mark-tip" aria-hidden="true">${fork.map((kind) => STOP_MARKS[kind].name).join(' or ')}</b></i>`);
       continue;
     }
+    const selecting = engine.screen === 'route' && i === reached.length && !known;
     const mark = known ? STOP_MARKS[known] : { icon: 'dot' as IconName, name: 'Unknown' };
     // Each mark names its stop on hover, in the game's own tooltip rather than the browser's.
-    marks.push(`<i class="${state} ${known ?? 'unknown'}" style="--i:${i}">${iconSvg(mark.icon, { size: known === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b></i>`);
+    marks.push(`<i class="${state} ${selecting ? 'next-fork' : known ?? 'unknown'}" style="--i:${i}">${iconSvg(mark.icon, { size: known === 'boss' ? ICON_MD : ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b></i>`);
   }
   const later = ahead.length ? `. After this fork: ${ahead.map((fork) => fork.map((kind) => STOP_MARKS[kind].name).join(' or ')).join(', then ')}, then the boss` : '';
   const label = end === 'won' ? `Act ${act}, every stop passed` : `Act ${act}, stop ${Math.max(1, reached.length)} of ${total}${later}`;
@@ -676,13 +691,10 @@ function sharedLines(offers: readonly EventOffer[]): string[] {
 const changeWords = ({ change, detail }: EventOffer) => change
   && `<span class="offer-change"><img class="note-face" src="${change.hero.portraitPath}" alt="${change.hero.name}"/>${changeHtml(change.added ? '' : change.ability.description, detail)}</span>`;
 
-/** A recruit's card keeps room for the whole kit, so choosing another moves nothing. */
-const kitWords = ({ id, kit }: EventOffer) => kit && `<span class="offer-kit"><span class="offer-role">${highlightKeywords(HERO_ROLES[id as HeroId])}</span>${kit}</span>`;
-
 /** Every choice says what it is and what it does where it stands: marks and amounts, with keywords named on the one in hand. A hero adds their level. */
 function offerWords(offer: EventOffer, save: SaveState, told = 0) {
   const hero = ROSTER.find((id) => id === offer.id);
-  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${offer.change ? ` <small>${offer.change.hero.name} / This run</small>` : ''}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${changeWords(offer) || kitWords(offer) || formatLines(offer.detail.split('\n').slice(told).join('\n'))}</span>${noteLine(offer)}</span>`;
+  return `<span class="offer-text" aria-hidden="true"><span class="offer-tag">${offer.icon ? iconSvg(offer.icon, { size: 28 }) : ''}${offer.title}${offer.change ? ` <small>${offer.change.hero.name} / This run</small>` : ''}${hero ? ` <small>Lv ${heroLevel(save, hero)}${offer.health ? `, ${highlightKeywords(`${offer.health} Health`)}` : ''}</small>` : ''}</span><span class="offer-effect">${changeWords(offer) || (hero ? highlightKeywords(HERO_ROLES[hero]) : formatLines(offer.detail.split('\n').slice(told).join('\n')))}</span>${noteLine(offer)}</span>`;
 }
 
 function offerDetail(offer: EventOffer, outcome = false) {
@@ -779,7 +791,17 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     // The words, the light and, on a fork, the action all follow the choice.
     host.querySelector<HTMLElement>('.shrine')!.dataset.at = String(index);
     host.querySelector<HTMLElement>('.shrine-cap')!.style.setProperty('--slot', String(slotOf(index, offers.length)));
-    detail.innerHTML = offerDetail(offer);
+    if (event === ROUTE) {
+      const next = host.querySelector<HTMLElement>('.path-marks .next-fork');
+      if (next && (offer.id === 'battle' || offer.id === 'elite' || offer.id === 'event' || offer.id === 'camp')) {
+        const mark = STOP_MARKS[offer.id];
+        next.innerHTML = `${iconSvg(mark.icon, { size: ICON_SM })}<b class="mark-tip" aria-hidden="true">${mark.name}</b>`;
+        next.closest('.path-marks')?.setAttribute('aria-description', `Selected road: ${mark.name}`);
+      }
+    }
+    detail.innerHTML = engine.atGate
+      ? `<div class="detail-inner">${offer.detail.split('\n').map(line => `<div>${highlightKeywords(line)}</div>`).join('')}</div>`
+      : offerDetail(offer);
     if (gathered) {
       const friend = engine.swornCompanionId && engine.swornCompanionId !== offer.id ? makeHero(engine.swornCompanionId, 0) : null;
       const leader = makeHero(offer.id as HeroId, 0);
@@ -924,11 +946,10 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     }
 
     const revisitedStory = engine.screen === 'event' && isStory(engine.eventId) && engine.revisiting
-      ? storyFor(engine.eventId, true)
+      ? storyFor(engine.eventId, true, engine.lesson)
       : null;
-    if (revisitedStory && offers[0]) offers[0] = { ...offers[0], title: revisitedStory.title };
-    // Three heroes and a refusal each say too much to show at once. The gate's four answers are short.
-    const crammed = event.scene === 'event' && offers.length > 3 && !engine.atGate;
+    // Four answers share one stable cost area, including combined gate burdens.
+    const crammed = event.scene === 'event' && offers.length > 3;
     const showCompanion = engine.screen === 'leader' && engine.ownedRoster.length > 1;
     const headingText = revisitedStory ? revisitedStory.heading : event.heading(engine);
 
@@ -941,7 +962,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       renderModes();
       return;
     }
-    host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
+    host.innerHTML = `<div class="screen shrine${result ? ' resolved' : ''}" data-scene="${event.scene}" data-at-gate="${engine.atGate}" data-at="${Math.max(0, chosen ? offers.indexOf(chosen) : selected)}">
       ${painting(scene, 'key')}
       <div class="dark"></div>
       ${event.scene === 'event' ? painting(offers[0].art, `event-art${offers[0].art.includes('/bg/') ? ' wide' : ''}`) : ''}
@@ -958,7 +979,7 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
           ? `${summary}
              <div class="run-actions"><button type="button" class="btn" id="s-go">${event.continueLabel}</button></div>`
           : `<div class="detail detail-in" id="offer-detail" role="tooltip" aria-live="polite"></div>
-             <div class="run-actions">${showCompanion ? `<button type="button" class="hub-chip" id="s-companion">${companion()}</button>` : ''}${engine.canRerollCurio ? `<button type="button" class="btn btn-quiet" id="s-reroll">Reroll all (${engine.remainingRerolls})</button>` : ''}<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button></div>`}
+             <div class="run-actions">${gathered || event === RECRUIT ? '<button type="button" class="hub-chip" id="s-skills" aria-haspopup="dialog">Skills</button>' : ''}${showCompanion ? `<button type="button" class="hub-chip" id="s-companion">${companion()}</button>` : ''}${engine.canRerollCurio ? `<button type="button" class="btn btn-quiet" id="s-reroll">Reroll all (${engine.remainingRerolls})</button>` : ''}<button type="button" class="btn" id="s-confirm" aria-describedby="offer-detail"></button></div>`}
       </div>
     </div>`;
 
@@ -979,6 +1000,14 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
     host.querySelector('#s-reroll')?.addEventListener('click', () => {
       sound.playChoice('reroll');
       engine.rerollCurios();
+    });
+    host.querySelector('#s-skills')?.addEventListener('click', () => {
+      const hero = makeHero(offers[selected].id as HeroId, 1);
+      engine.heroModifier?.(hero);
+      sound.playModal();
+      openDialog({ label: `${hero.name} Skills`, html: `<section class="sheet solo z"><div class="sheet-body skill-book" data-scroll tabindex="0" data-autofocus>
+        <h2>${hero.name}</h2>${kitList(hero)}
+      </div>${CLOSE}</section>` });
     });
     host.querySelector('#s-companion')?.addEventListener('click', (ev) => {
       const btn = ev.currentTarget as HTMLButtonElement;
@@ -1106,12 +1135,17 @@ export function createEventScreen(engine: CombatEngine, host: HTMLElement, battl
       if (e.repeat || (e.target instanceof Element && e.target.closest('.shrine-party'))) return;
       // The menu, the Embers purse and the filters answer for themselves.
       if (e.target instanceof HTMLButtonElement && e.target.matches('#s-menu, #s-embers, .pick-filter button')) { e.target.click(); return; }
-      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-companion, #s-reroll, #s-road')) { e.target.click(); return; }
+      if (e.target instanceof HTMLButtonElement && e.target.matches('#s-companion, #s-reroll, #s-road, #s-skills')) { e.target.click(); return; }
       host.querySelector<HTMLButtonElement>(event === MODES && !(e.target instanceof Element && e.target.closest('#s-confirm')) ? '.offer.sel' : '#s-confirm, #s-go')?.click();
       return;
     }
     if (engine.choiceResult) return;
     const action = actionFor(e.key);
+    if (action === 'profile' && (event === LEADER || event === RECRUIT) && !e.repeat) {
+      e.preventDefault();
+      host.querySelector<HTMLButtonElement>('#s-skills')?.click();
+      return;
+    }
     // At a fork, looking closer opens the road.
     if (action === 'profile' && event.scene === 'road' && !e.repeat) {
       e.preventDefault();

@@ -1,4 +1,4 @@
-import { isStory, otherWay, planStory, type StoryChoice, storyFor, type StoryId, storyIds } from './stories';
+import { type Lesson, isStory, otherWay, planStory, type StoryChoice, storyFor, type StoryId, storyIds } from './stories';
 import { sound } from './audio';
 import {
   emptyStatus, fieldEnemies, type HeroId, MAIN_HERO, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER, strengthen
@@ -320,6 +320,7 @@ interface Resolution {
   bossPhaseShift: boolean;
   blocked?: boolean;
   detonated?: boolean;
+  bursts?: Map<string, number>;
   assisted?: boolean;
   healed?: boolean;
   /** The hero whose doing this is, for the account at the end of a run. */
@@ -485,6 +486,10 @@ export class CombatEngine {
   sanctum: SanctumPlan | null = null;
   /** True during a new player's first descent until their first partner joins through the rift. */
   firstRun = false;
+  private pairedGift = false;
+  lastGround?: string;
+  priorLesson?: () => Lesson;
+  lesson: Lesson = 'unknown';
   /** Where the dice stood before a daily run borrowed them. */
   private ownDice: [number, number] | null = null;
   /** The Drowned Kings: whether an enemy has risen this battle. */
@@ -895,6 +900,7 @@ export class CombatEngine {
     const sandbox: Resolution = {
       heroes: this.heroes.map(sandboxed),
       enemies: this.enemies.map(sandboxed),
+      bursts: new Map(),
       floats: [],
       damageDealt: 0,
       bossPhaseShift: false
@@ -912,6 +918,8 @@ export class CombatEngine {
       if (!u.isHero) {
         p.blockSpent = Math.max(0, -blockDelta);
         p.predictedDamage = Math.max(0, -hpDelta) + p.blockSpent;
+        const burst = sandbox.bursts?.get(u.id);
+        if (burst) p.burstDamage = burst;
         p.delays = after.currentHP > 0 && !!sandbox.delayed?.has(u.id);
         if (after.currentHP > 0) {
           p.skips = after.status.skipTurns > u.status.skipTurns ? after.skipCause ?? null : null;
@@ -1110,11 +1118,13 @@ export class CombatEngine {
   }
 
   /** Begins a new player's first descent directly with Morrow on the road, skipping Choose a Leader. */
-  startFirstRun() {
+  startFirstRun(pairedGift = false) {
     this.resetRun();
     if (this.ownDice) [(this.rng as SeededRng).position, (this.packRng as SeededRng).position] = this.ownDice;
     this.ownDice = null;
     this.firstRun = true;
+    this.pairedGift = pairedGift;
+    this.lastGround = FIRST_GROUND;
     this.leaderId = MAIN_HERO;
     this.reach = this.leaderReach?.(MAIN_HERO) ?? NO_REACH;
     this.closed = this.closedOffers?.() ?? [];
@@ -1311,6 +1321,7 @@ export class CombatEngine {
 
   /** The stage has chosen where this battle is fought. */
   setGround(path: string) {
+    this.lastGround = path;
     this.ground = path;
     if (this.checkpoint?.battle) this.checkpoint.battle.ground = path;
   }
@@ -1339,6 +1350,9 @@ export class CombatEngine {
       rerolls: this.rerolls,
       swornCompanionId: this.swornCompanionId,
       ...(this.firstRun && { firstRun: true }),
+      ...(this.pairedGift && { pairedGift: true }),
+      ...(this.lastGround && { lastGround: this.lastGround }),
+      lesson: this.lesson,
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -1356,7 +1370,7 @@ export class CombatEngine {
     else if (resume === 'route') this.showRoute();
     else if (resume === 'gate') this.showBurden();
     else if (resume === 'battle') this.resumeBattle(saved.battle!);
-    else this.enterStop(resume.stop, saved.revisiting);
+    else this.enterStop(resume.stop, saved.revisiting, saved.lesson);
   }
 
   /** Ends the current run, or a saved one, where it stands. It keeps what it has earned, as a Retreat does, unless it walks out of a battle. */
@@ -1373,6 +1387,9 @@ export class CombatEngine {
     const saved = structuredClone(run);
     this.resetRun();
     this.act = saved.act;
+    this.lastGround = saved.battle?.ground ?? saved.lastGround;
+    this.pairedGift = !!saved.pairedGift;
+    this.lesson = saved.lesson ?? 'unknown';
     this.leaderId = saved.leaderId;
     this.path = saved.path;
     this.forksTaken = saved.forksTaken;
@@ -1390,7 +1407,7 @@ export class CombatEngine {
     this.rerolledAct = saved.rerolledAct ?? 0;
     this.rerolls = saved.rerolls ?? 0;
     this.swornCompanionId = saved.swornCompanionId ?? null;
-    this.firstRun = !!saved.firstRun;
+    this.firstRun = !!saved.firstRun && saved.heroes.length === 1;
     this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
     // A daily run resumed after a reload still borrows the dice, and a run of the player's own brings its own back.
@@ -1403,6 +1420,9 @@ export class CombatEngine {
   }
 
   private resetRun() {
+    this.lastGround = undefined;
+    this.pairedGift = false;
+    this.lesson = 'unknown';
     this.checkpoint = null;
     this.voices.reset();
     this.lastSpeaker = '';
@@ -1492,14 +1512,18 @@ export class CombatEngine {
   }
 
   /** Arrives at a stop of the current act. */
-  private enterStop(kind: StopKind, revisiting?: boolean) {
+  private enterStop(kind: StopKind, revisiting?: boolean, lesson?: Lesson) {
     this.clearScreen();
     this.mark({ stop: kind });
     this.path.push({ kind, act: this.act });
     if (kind === 'event') {
       this.eventId = this.fixed.event ?? this.drawEvent();
       this.revisiting = revisiting ?? this.hasSeenStory?.(this.eventId) ?? false;
-      if (this.checkpoint) this.checkpoint.revisiting = this.revisiting;
+      if (this.eventId === 'challenge') this.lesson = lesson ?? this.priorLesson?.() ?? 'unknown';
+      if (this.checkpoint) {
+        this.checkpoint.revisiting = this.revisiting;
+        this.checkpoint.lesson = this.lesson;
+      }
       this.visited.add(this.eventId);
       if (isStory(this.eventId)) {
         const lead = storyFor(this.eventId).hero;
@@ -1511,6 +1535,12 @@ export class CombatEngine {
     }
     if (kind === 'camp') {
       this.speech = this.voices.speakPair(this.heroes, this.bonds?.());
+      if (this.visited.has('challenge') && this.lesson !== 'unknown' && this.lesson !== 'pass'
+          && ['hero_bodyguard', 'hero_duelist'].every(id => this.heroes.some(h => h.id === id && h.currentHP > 0))) {
+        this.speech = { hero: 'hero_bodyguard', name: 'Rook', cue: 'camp', text: this.lesson === 'teach'
+          ? 'You taught her where you drop your shoulder, Oriel. She remembered.'
+          : 'She held that salute till you were out of sight.' };
+      }
       this.screen = 'camp';
       this.emit();
       return;
@@ -1628,8 +1658,10 @@ export class CombatEngine {
   private proceed() {
     this.mark('proceed');
     const stop = this.currentStop;
-    // The first curio comes before the first fork, so a build has the whole of Act I to grow. A daily run keeps its two.
-    if (stop.kind === 'skirmish' && !this.daily && !stop.gift) {
+    // In the paired opening study the gift follows the first fight together, after its normal loot.
+    const giftDue = this.pairedGift ? ['battle', 'elite', 'boss'].includes(stop.kind) : stop.kind === 'skirmish';
+    if (giftDue && !this.daily && !stop.gift) {
+      this.pairedGift = false;
       stop.gift = true;
       this.showReward('curio');
       return;
@@ -1828,6 +1860,7 @@ export class CombatEngine {
     this.takenOffer = id;
     this.choiceResult = this.screen === 'leader' ? `${hero.name} Leads` : `${hero.name} Joins`;
     if (this.screen === 'recruit') this.recordChoice(this.choiceResult);
+    if (this.screen === 'recruit') this.firstRun = false;
     // A choice made is kept: resuming moves on instead of offering it again.
     this.mark(this.screen === 'recruit' ? 'proceed' : this.gateOpen ? 'gate' : { stop: 'skirmish' });
     this.emit();
@@ -1839,7 +1872,6 @@ export class CombatEngine {
       if (this.gateOpen) this.showBurden();
       else this.enterStop('skirmish');
     } else {
-      this.firstRun = false;
       this.proceed();
     }
   }
@@ -2093,7 +2125,7 @@ export class CombatEngine {
         if (clear) this.recover(hero);
         this.settle(hero);
       }
-      const story = storyFor(eventId, this.revisiting);
+      const story = storyFor(eventId, this.revisiting, this.lesson);
       this.choiceResult = other ? story.other.result : story.result;
     } else {
       const { ways, result } = EVENT_WAYS[eventId];
@@ -2156,6 +2188,7 @@ export class CombatEngine {
       }
       this.choiceResult = revived ? 'Fallen Heroes Revived' : 'Rations Shared';
     }
+    this.lesson = 'unknown'; // The first camp after the duel has had its say.
     this.recordChoice(this.choiceResult);
     this.mark('proceed');
     this.emit();
@@ -3000,7 +3033,8 @@ export class CombatEngine {
             ctx.detonated = true;
             firstStruck ??= e;
             e.status[eff.status] = 0;
-            this.dealDirect(ctx, e, remainingDotDamage(stacks) + bonus);
+            const dealt = this.dealDirect(ctx, e, remainingDotDamage(stacks) + bonus);
+            ctx.bursts?.set(e.id, (ctx.bursts.get(e.id) ?? 0) + dealt);
           }
           if (detonated && this.hasCurio('echo_bell') && firstStruck && firstStruck.currentHP > 0) {
             if (ctx.heroes === this.heroes) this.spring('echo_bell');

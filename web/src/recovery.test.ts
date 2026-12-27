@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { defaultSave, loadSave, persistSave, watchStorage } from './progression';
 import { CombatEngine } from './engine';
+import { trackDiscoveries } from './discoveries';
+import { storyFor } from './stories';
 import { seededRng } from './rng';
 
 it('protects unreadable and incompatible progress from ordinary writes', () => {
@@ -51,4 +53,26 @@ it('does not change a first visit into a sequel after reload', () => {
   expect(resumed.revisiting).toBe(false);
   resumed.chooseEvent('leave');
   expect(resumed.choiceResult).toBe('Passed By');
+});
+
+it('remembers the first lesson even after reloading or declining the return duel', () => {
+  for (const [choice, lesson] of [['challenge', 'yield'], ['challenge:other', 'teach'], ['leave', 'pass']] as const) {
+    const save = defaultSave();
+    const engine = new CombatEngine();
+    const track = trackDiscoveries(save, () => {});
+    const open = () => engine.startTest({ stop: 'event', act: 1, event: 'challenge', party: ['hero_duelist', 'hero_bodyguard'], health: 60, sanity: 5 });
+    open();
+    engine.chooseEvent(choice);
+    track(engine, null);
+    const loaded = loadSave({ getItem: () => JSON.stringify(save) });
+    expect(loaded.journal.apprentice).toBe(lesson);
+    engine.hasSeenStory = id => loaded.journal.found.includes(id);
+    engine.priorLesson = () => loaded.journal.apprentice ?? 'unknown';
+    open();
+    expect(engine.checkpoint?.lesson).toBe(lesson);
+    engine.chooseEvent('challenge');
+    expect(engine.choiceResult).toBe(storyFor('challenge', true, lesson).result);
+    track(engine, null);
+    expect(save.journal.apprentice).toBe(lesson);
+  }
 });

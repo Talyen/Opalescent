@@ -6,7 +6,7 @@ import { iconSvg } from '../icons';
 import type { Combatant } from '../types';
 import { highlightKeywords, KEYWORDS, type KeywordId } from '../keywords';
 import { GLYPHS } from './glyphs';
-import { habitOf, statuses, statusLabel } from './combatantInfo';
+import { habitOf, packMark, statuses, statusLabel } from './combatantInfo';
 import { skipMeter } from '../keywordRules';
 import type { UiContext } from './context';
 import { el, ICON_MD, ICON_SM, pct } from './dom';
@@ -181,6 +181,8 @@ export function createWorldBars({ engine, stage, root }: UiContext, layer: HTMLE
 
       ref.bar.classList.toggle('ally', u.isHero);
       ref.bar.classList.toggle('tgt', target);
+      const mark = packMark(engine.enemies, u);
+      if (ref.bar.dataset.pack !== mark) ref.bar.dataset.pack = mark;
       ref.bar.classList.toggle('casting-now', player && id === engine.caster?.id);
 
       // Update status/chip row only when its markup changes so hover/focus stays intact.

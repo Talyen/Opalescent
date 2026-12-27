@@ -2,7 +2,10 @@ import type { CombatEngine } from './engine';
 import type { SaveState } from './progression';
 import type { AppScreen, Combatant } from './types';
 
+import { type Lesson, readLesson } from './stories';
+
 export interface Journal {
+  apprentice?: Lesson;
   found: string[];
   fresh: string[];
   encounters: Record<string, number>;
@@ -28,6 +31,7 @@ export function readJournal(raw?: Partial<Journal>): Journal {
   const counts = (map?: Record<string, number>) =>
     Object.fromEntries(Object.entries(map ?? {}).filter(([, n]) => Number.isSafeInteger(n) && n > 0));
   return {
+    ...(raw?.apprentice && { apprentice: readLesson(raw.apprentice) }),
     found: strings(raw?.found), fresh: strings(raw?.fresh),
     encounters: counts(raw?.encounters), defeats: counts(raw?.defeats),
     sightings: Object.fromEntries(Object.entries(raw?.sightings ?? {}).map(([id, paths]) => [id, strings(paths)]))
@@ -55,7 +59,14 @@ export function trackDiscoveries(save: SaveState, persist: () => void) {
     const place = PLACE_OF[engine.screen];
     if (place) discover(place);
     // Known only once answered, so a first meeting never tells its sequel.
-    if (engine.screen === 'event' && engine.choiceResult) discover(engine.eventId);
+    if (engine.screen === 'event' && engine.choiceResult) {
+      if (engine.eventId === 'challenge' && !journal.apprentice) {
+        journal.apprentice = engine.revisiting ? 'unknown' : engine.takenOffer === 'challenge' ? 'yield'
+          : engine.takenOffer === 'challenge:other' ? 'teach' : 'pass';
+        dirty = true;
+      }
+      discover(engine.eventId);
+    }
     for (const item of engine.curios) discover(item.id);
     if (engine.screen === 'battle') {
       if (engine.activeResolveEvent) discover(`resolve_${engine.activeResolveEvent.outcomeId}`);

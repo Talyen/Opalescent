@@ -2663,7 +2663,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .result-rule { width: 1px; background: var(--gold-mid); }
 /* The more a run brought home, the lower the words start, so the outcome never leaves the screen. */
 /* For testers, so it stands apart from the ways on. */
-#r-report { position: absolute; z-index: 3; top: 16px; right: max(24px, env(safe-area-inset-right) / var(--menu)); zoom: var(--menu); }
 .result-center:has(.result-opened) { bottom: 56px; }
 .result-center:has(.result-opened) > b { font-size: 96px; }
 .result-center:has(.result-opened) :is(.result-spoils, .result-opened) { margin-bottom: 20px; }
@@ -3831,8 +3830,7 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .save-warning { position:fixed; z-index:10000; inset:0 auto auto 50%; transform:translateX(-50%); display:flex; align-items:center; gap:12px; width:max-content; max-width:95vw; padding:8px 14px; background:var(--ink-surface); color:var(--gold-light); border:1px solid var(--gold-dim); font-size:var(--fs-xs); }
 .save-warning button { color:inherit; padding:8px; text-decoration:underline; }
 
-/* A repaired blade across the initial and the three pieces of the same stone below it. */
-.title-lockup .seam { position:absolute; inset:9% auto auto 7%; width:.045em; height:.72em; rotate:27deg; background:var(--opal-rim); box-shadow:0 0 .08em var(--opal-glint); clip-path:polygon(45% 0,100% 46%,46% 48%,75% 100%,0 40%,50% 39%); }
+/* The party carried over from a waiting or completed journey. */
 .road-company { display:flex; position:absolute; inset:6% 3% 8% 52%; pointer-events:none; align-items:flex-end; justify-content:center; }
 .road-company .hero-frame { overflow:visible; min-width:0; flex:1; background:radial-gradient(48% 4% at 50% 94%, var(--ink-deep), transparent); }
 .road-company .hero-frame img { --body:min(86cqh,152cqw); top:calc(94% + var(--body)*var(--dy)); }
@@ -3888,7 +3886,6 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 
 /* A cut across opposing corners picks out actions from the rounded medallions. */
 :is(.hub-chip,.btn-quiet,.hub-back,.screen-back) { border-radius:var(--cut-md) 5px; }
-.rail .coin.linked::before { content:''; position:absolute; inset:auto 28% 0; height:5px; background:var(--gold-light); z-index:1; }
 .rail.elite-pack .coin.foe { border-radius:2px 15px; border-color:var(--gold-light); }
 .rail .coin { cursor:help; }
 .cast-invite.combo { color:var(--gold-light); }
@@ -3905,3 +3902,90 @@ full-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; o
 .rule-example { display:block; color:var(--gold-light); font-size:var(--fs-xs); margin-top:4px; }
 
 .waiting-owner { vertical-align:middle; width:48px; height:56px; margin-right:12px; border-radius:var(--cut-sm); object-fit:cover; }
+
+/* A split letter above three empty settings. The repaired seam carries their light. */
+.title-lockup .seam {
+  position: absolute;
+  background: var(--opal-rim);
+  inset: 14% auto auto 6%;
+  width: .115em;
+  height: .67em;
+  rotate: 18deg;
+  clip-path: polygon(42% 0, 100% 0, 44% 47%, 91% 42%, 12% 100%, 33% 58%, 0 63%);
+  filter: drop-shadow(0 0 .035em var(--opal-glint));
+}
+.title-lockup h1:has(+ .whole) .seam { background: var(--opal-glint); }
+.opal-vessel .opal-shard:not(.lit) {
+  background: var(--gold-light);
+  position: relative;
+  opacity: 1;
+}
+.opal-vessel .opal-shard:not(.lit)::before {
+  content: ''; position: absolute; inset: 0; clip-path: inherit;
+  scale: .78; background: var(--ink-deep);
+}
+.title.mended .veil { background: radial-gradient(ellipse at 74% 38%, transparent 22%, var(--ink-deep) 105%); }
+.result.home .road-company { inset: 13% 5% 10% 62%; flex-direction: row-reverse; }
+.result.home .road-company img { scale: -1 1; }
+.rail .rd ~ .coin:not(:hover,:focus-visible) img { filter: saturate(.35); }
+.rail .rd ~ .coin.linked:not(:hover,:focus-visible) { opacity: .72; }
+.rail .coin.linked img { border-bottom: 4px solid var(--gold-light); }
+.action-bar .card.sel { outline: 2px solid var(--opal-glint); outline-offset: 3px; }
+.hub-pity button:has(svg) { color: var(--gold-light); display: grid; place-items: center; min-width: 56px; min-height: 56px; }
+@media (max-height: 520px) {
+  .cast-invite.combo { font-size: 22px; }
+  .hub-banner .hub-banner-info { gap: 3px; }
+  .hub-banner .hub-banner-info h3 { font-size: 54px; }
+  .hub-banner .hub-banner-actions { padding-top: 0; }
+  .hub-banner .hub-banner-actions > div { gap: 3px; }
+  .hub-banner .hub-links { padding-top: 5px; }
+  .hub-banner .hub-leaves { display: flex; flex-wrap: wrap; align-items: center; }
+  .hub-banner .hub-leaves span + span { margin-top: 0; }
+}
+
+.path-marks .next-fork { color: var(--opal-glint); filter: drop-shadow(0 0 5px var(--gold-base)); }
+:is(.wbar, .coin)[data-pack]:not([data-pack=""])::after {
+  content: attr(data-pack);
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  padding: 0 4px;
+  color: var(--text-bright);
+  background: var(--ink-page);
+  font: 600 18px/1.1 var(--serif);
+  border-radius: var(--cut-bar);
+  pointer-events: none;
+}
+.wbar[data-pack]:not([data-pack=""])::after { right: 8%; bottom: auto; top: 100%; }
+.card.cooling .art { filter: grayscale(.7) brightness(.48); }
+.card.cooling { border-style: dashed; }
+.result-spoils #r-claim { color: var(--gold-light); }
+.goal-page[data-page="daily"] { border: 0; background: none; box-shadow: none; }
+.goal-page[data-page="daily"] .goal-rows > li { background: color-mix(in srgb, var(--ink-page) 85%, transparent); }
+
+.result-center .result-path.brief { display: flex; align-items: center; gap: 22px; margin: 12px 0 22px; }
+.result-center .brief > span { margin: 0; max-width: 440px; }
+.result-center:has(#r-details) .result-rule { flex-basis: 100%; height: 0; }
+.result-center:has(#r-details) .result-spoils { row-gap: 6px; }
+.result-center:has(#r-details) .result-opened { max-width: 56vw; }
+@media (max-height: 520px) {
+  .result .result-center:has(#r-details) { bottom: 30px; }
+  .result .result-center:has(#r-details) > b { font-size: 68px; }
+  .result .result-center .result-path.brief { margin: 10px 0 16px; }
+  .result .result-center:has(#r-details) .result-spoils { gap: 3px 12px; }
+  .result .result-center:has(#r-details) .result-opened { max-width: calc(58vw / var(--ui)); }
+  .result .result-center:has(#r-details) .result-opened li { flex: 0 1 auto; }
+}
+.run-record .result-opened { flex-wrap: wrap; max-width: 100%; overflow: visible; mask-image: none; }
+.run-record .result-party { flex-wrap: wrap; }
+.run-record .result-path > span { display: block; }
+.run-record .result-opened li { flex: 0 1 auto; }
+
+.future-form summary, .pause-curios summary {
+  cursor: pointer;
+  padding-block: 10px;
+  font: 600 var(--fs-body)/1.25 var(--serif);
+  color: var(--gold-light);
+}
+.pause-curios li:has(details:not([open])) img { width: 50px; height: 56px; }

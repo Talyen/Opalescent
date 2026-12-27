@@ -36,7 +36,7 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await expect(page.locator('.hub-detail-title h3')).toHaveText('Flora');
   await page.locator('#h-level').click();
   await expect(page.locator('.hub-gain')).toContainText('Level 2');
-  await page.locator('[data-section="charm"]').click();
+  await expect(page.locator('[data-charm="glass_bead"]')).toBeFocused();
   await page.locator('[data-charm="glass_bead"]').click();
   await expect(page.locator('[data-charm="glass_bead"]')).toHaveAttribute('aria-pressed', 'true');
 
@@ -55,6 +55,10 @@ test('hub lets the player inspect roster, level up, equip charms, pick second fo
   await page.locator('#h-play').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('Choose a Leader');
   await page.locator('.offer[data-id="hero_duelist"]').click();
+  await page.locator('#s-skills').press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Oriel Skills' })).toContainText('Riposte');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#s-skills')).toBeFocused();
   await page.locator('#s-confirm').click();
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes[0].abilities[0].description)).toBe('Deal 1 Bleed damage');
   await waitForPlayerTurn(page, 'hero_duelist');
@@ -69,12 +73,12 @@ test('single summon records history, shows odds and unlocks a summoned hero', as
   await passSummon(page);
   await expect(page.locator('.hub-pull-result')).toContainText('Low Moon ScytheTier 1');
   await expect(page.locator('#h-pull')).toBeFocused();
-  await expect(page.locator('#h-pull10')).toBeDisabled();
+  await expect(page.locator('#h-pull10')).toHaveCount(0);
 
+  await page.locator('#h-odds').click();
   await page.locator('#h-history').click();
   await expect(page.locator('.history li')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await page.locator('#h-odds').click();
   await expect(page.locator('.odds-table').first()).toContainText('The 50th summon without a heroAlways a hero');
   await expect(page.locator('.odds-heroes li')).toHaveCount(SUMMONABLE.length);
   await page.keyboard.press('Escape');
@@ -176,4 +180,46 @@ test('the featured hero can be tried first, and the first win leaves Opals to cl
   await page.locator('[data-goals="weekly"]').click();
   await page.locator('.goal-rows li', { hasText: 'Win Ondine’s Trial' }).locator('.goal-claim').click();
   await expect(page.locator('.hub-wallet [data-held="opals"]')).toHaveText('200');
+});
+
+test('claiming a run at home leaves earlier rewards in Missions', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('opalescent_save_v1', JSON.stringify({
+    runsCompleted: 1, opals: 160, claims: { taken: [], ready: [{ id: 'trial', on: '2026-01-05', pay: { opals: 40 } }] }
+  })));
+  await open(page, '/?battle=1');
+  await waitForPlayerTurn(page);
+  await page.evaluate(() => {
+    const engine = window.__OPALESCENT_ENGINE__;
+    engine.stats.battlesWon = 3;
+    engine.stats.bossesDefeated = [1];
+    engine.screen = 'camp';
+    engine.abandonRun();
+  });
+  await page.locator('#r-claim').click();
+  await expect(page.locator('.result-spoils')).toContainText('Claimed');
+  await expect(page.locator('#r-claim')).toHaveCount(0);
+  await expect(page.locator('.result-party')).toHaveCount(0);
+  await page.locator('#r-details').click();
+  await expect(page.getByRole('dialog', { name: 'Run Details' }).locator('.result-party')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#r-details')).toBeFocused();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.opalescent_save_v1));
+  expect(saved.opals).toBeGreaterThan(160);
+  expect(saved.claims.ready).toEqual([{ id: 'trial', on: '2026-01-05', pay: { opals: 40, tomes: 0, ingots: 0 } }]);
+  await expect(page.locator('#r-goals .hub-dot')).toBeVisible();
+});
+
+test('a weapon reveal opens the saved tier before its hero joins', async ({ page }) => {
+  await ondineWeek(page);
+  await open(page);
+  await page.locator('#t-summon').click();
+  await rollSummons(page, 0.99);
+  await page.locator('#h-pull').click();
+  if (await page.locator('#summon-skip').isVisible()) await page.locator('#summon-skip').click();
+  await expect(page.locator('#summon-weapon')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.locator('#summon-weapon').click();
+  await expect(page.locator('.hub-weapon')).toContainText('Low Moon Scythe');
+  await expect(page.locator('.hub-step')).toContainText('Tier 1');
+  await expect(page.locator('#h-recruit')).toBeVisible();
 });

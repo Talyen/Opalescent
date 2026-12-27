@@ -55,17 +55,18 @@ export function openOdds(save: SaveState, banner: BannerKind) {
   ] as const;
   const rules = [
     banner === 'limited'
-      ? save.limitedGuaranteed ? `The last hero was someone else, so the next is always ${featured}.` : `If the next hero is not ${featured}, the one after always is.`
+      ? save.limitedGuaranteed ? `Your next hero is guaranteed to be the hero featured when you summon. This week it is ${featured}.` : `If you miss ${featured}, your next hero is whoever is featured when you summon.`
       : 'Heroes you do not have come first. Once you have them all, each is equally likely.',
-    'Ten summons cost the same as ten single ones and have the same odds.',
+    `Summon ×10 appears at ${10 * PULL_COST} Opals. It has the same odds as ten single summons.`,
     'The featured hero changes every Monday. What you have built toward the next hero stays.',
     'Featured and Standard count toward their own guarantee. Neither count is ever lost.'
   ];
-  openDialog({
+  const details = openDialog({
     label: `${NAMES[banner]} Details`,
     html: `<section class="sheet solo z">
       <div class="sheet-body" data-scroll tabindex="0" data-autofocus>
         <h2>${NAMES[banner]} Details</h2>
+        <button type="button" class="hub-chip" id="h-history">Summon History</button>
         <h3 class="sheet-group">Chances</h3>
         ${table(chances)}
         <h3 class="sheet-group">What you receive</h3>
@@ -80,6 +81,7 @@ export function openOdds(save: SaveState, banner: BannerKind) {
       </div>${CLOSE}
     </section>`
   });
+  details.wrap.querySelector('#h-history')!.addEventListener('click', () => { sound.playModal(); openHistory(save); });
 }
 
 export function openHistory(save: SaveState) {
@@ -138,7 +140,7 @@ const WEAPON_MS = 1500;
 const SETTLE_MS = 350;
 
 /** The player cuts a rift that opens onto the first result. Heroes come first, each cut out of the one before, then weapons. */
-export function reveal(save: SaveState, results: readonly PullResult[], done: () => void) {
+export function reveal(save: SaveState, results: readonly PullResult[], done: (inspect?: PullResult) => void) {
   const order = inOrder(tell(results));
   const many = order.length > 1;
   const paintings = new Map<string, HTMLImageElement>();
@@ -165,12 +167,12 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
   let cutting = true;
   let rift: Rift | undefined;
 
-  const finish = () => {
+  const finish = (inspect?: PullResult) => {
     if (finished) return;
     finished = true;
     if (!many) sound.playModalClose();
     dialog.close();
-    done();
+    done(inspect);
   };
   const dialog = openDialog({
     label: 'Summoning',
@@ -179,7 +181,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     html: `<section class="summoning gathering waiting">
       <div class="reveal" aria-live="polite"></div>
       <canvas aria-hidden="true"></canvas>
-      <footer class="z"><button type="button" class="btn" id="summon-next">Continue</button><button type="button" class="btn btn-quiet" id="summon-skip" data-autofocus>Skip</button></footer>
+      <footer class="z"><button type="button" class="btn" id="summon-next">Continue</button><button type="button" class="btn btn-quiet" id="summon-weapon" hidden>View Weapon</button><button type="button" class="btn btn-quiet" id="summon-skip" data-autofocus>Skip</button></footer>
     </section>`
   });
   const { wrap } = dialog;
@@ -228,6 +230,7 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
       if (many && !reducedMotion()) timer = window.setTimeout(() => show(at + 1), WEAPON_MS);
     }
     skipKey.hidden = at === order.length - 1;
+    wrap.querySelector<HTMLButtonElement>('#summon-weapon')!.hidden = many || !now.result.weapon;
     nextKey.focus({ preventScroll: true });
   }
 
@@ -273,7 +276,8 @@ export function reveal(save: SaveState, results: readonly PullResult[], done: ()
     }
     // Aiming at Skip is always meant. A key held since Summon is not.
     if (skips ? !(e.detail || settled()) : !settled()) return;
-    if (skips) skip();
+    if ((e.target as Element).closest('#summon-weapon')) finish(order[at].result);
+    else if (skips) skip();
     else if (cutting) show(at);
     else next();
   });

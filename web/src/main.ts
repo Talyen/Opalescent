@@ -37,7 +37,7 @@ import { applyHeroProgression, bankRunRewards, hasBattled, leaderReach, loadSave
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
-import { bankTrial } from './trial';
+import { recruitTrialHero, bankTrial } from './trial';
 import { bankRoad } from './emberRoads';
 import { createRoadsScreen } from './ui/screens/roads';
 import { bankSanctum } from './sanctum';
@@ -108,6 +108,7 @@ async function bootstrap() {
     };
     document.body.append(warning);
   });
+  engine.priorLesson = () => save.journal.apprentice ?? 'unknown';
   engine.hasSeenStory = (id) => save.journal.found.includes(id);
   setLook(QA && params.has('look') ? readLook(params.get('look')) : save.look);
   const track = trackDiscoveries(save, () => persistSave(save));
@@ -198,7 +199,7 @@ async function bootstrap() {
     if (!engine.trial) track(engine, path);
   };
   let lastSpoils: RunSpoilsSummary | null = null;
-  const eventScreen = createEventScreen(engine, screens, () => wonBackdrop, () => modals!.openMenu(), save, roadsScreen.open, sanctumScreen.open);
+  const eventScreen = createEventScreen(engine, screens, () => engine.lastGround ?? wonBackdrop, () => modals!.openMenu(), save, roadsScreen.open, sanctumScreen.open);
 
   // Default to Play or Continue unless another button has focus. Captured first and
   // stopped there, so the battle that starts cannot read the same key as a cast.
@@ -315,11 +316,19 @@ async function bootstrap() {
         const paid = bankRoad(save, engine);
         if (paid) syncSaveToEngine();
         if (paid) persistSave(save);
-        renderRoad(engine, screens, wonBackdrop, save, paid, hubScreen);
+        renderRoad(engine, screens, wonBackdrop, save, paid, hubScreen, roadsScreen.fromHero);
       } else if (engine.trial) {
         const paid = bankTrial(save, engine);
         if (paid) persistSave(save);
-        renderTrial(engine, screens, wonBackdrop, paid, hubScreen);
+        const invite = QA && params.get('recruit') === 'trial' && !save.trialRecruit && !save.ownedHeroes.includes(engine.trial.hero)
+          ? () => {
+              if (!recruitTrialHero(save, engine)) return;
+              syncSaveToEngine();
+              persistSave(save);
+              hubScreen.showHero(engine.trial!.hero);
+            }
+          : undefined;
+        renderTrial(engine, screens, wonBackdrop, paid, hubScreen, invite);
       } else {
         if (lastSpoils === null) {
           lastSpoils = bankRunRewards(save, engine);

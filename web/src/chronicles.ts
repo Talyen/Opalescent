@@ -55,3 +55,9 @@ export const CHRONICLES: Record<HeroId, readonly [Chronicle, Chronicle, Chronicl
     { at: 7, title: 'New Moon', text: 'Even the darkest water still answers the moon, she says. You only have to wait for the turn.' }
   ]
 };
+
+/** A chapter is earned only by raising a companion who has joined. */
+export function earnedChapters(id: HeroId, save?: Pick<import('./progression').SaveState, 'ownedHeroes' | 'heroLevels'>) {
+  if (!save?.ownedHeroes.includes(id)) return [];
+  return CHRONICLES[id].filter(c => c.at <= (save.heroLevels[id] ?? 1));
+}

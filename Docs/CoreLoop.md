@@ -220,11 +220,11 @@ Opalescent is free to play with optional purchases. The system follows mainstrea
 There are no weapon banners or other banner types.
 
 - **A hero is guaranteed within 50 pulls.**
-- **The limited banner is a 50/50.** The guaranteed hero is either the featured limited hero or a random standard hero. After a loss, the next guaranteed hero is the featured one. A limited hero therefore costs at most 100 pulls.
+- **The limited banner is a 50/50.** The guaranteed hero is either the featured limited hero or a random standard hero. After a loss, the next hero is whoever is featured at the time of that pull. The guarantee follows the banner across Mondays. Getting a particular hero within 100 pulls requires that they remain featured.
 - Pity and the guarantee carry between limited banners.
 - **The featured hero changes every Monday, for now.** Every hero a player does not start with has a week in a shuffled order, then the order is shuffled again, and nobody is featured twice running. It is worked out from the date in `banners.ts`. A starter never leads the banner, because everyone already has them. They can still be the hero a lost 50/50 brings. This stands in for a real schedule, which comes with launch.
 - **The featured hero can be tried.** Try on Featured starts one battle with them leading two companions, at base strength, whether or not they have joined. A trial is not a run: it saves nothing, pays no Tomes and counts toward no goal or achievement. The first win each week leaves 40 Opals to claim on Missions. Only Featured has one.
-- **Ten at once costs ten.** Summon ×10 has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
+- **Ten at once costs ten.** Summon ×10 appears when affordable, has no discount and the same odds as ten single summons. Details shows who the next hero can be and each one’s share, then the exact odds, the average rate, what a repeat gives and every rule. History keeps the last 200 summons, says how many remain until each banner’s guarantee and how many summons each hero took. Change Details with the odds.
 - Show the rate and how many summons remain until a guaranteed hero on Summon at all times. Say it in those words, never as pity. The two banners appear as **Featured** and **Standard**. One sentence says who the next hero can be, and any hero shown can be viewed before summoning.
 - **Every summon brings a hero or a weapon.** Without a hero it is one of the eight signature weapons that belong to summoned heroes, each equally likely. It rises a tier for nothing, even before its hero has joined, and waits for them. A weapon at its last tier gives 10 Tomes instead. All forty tiers together are worth 800 Ingots, once.
 - **The player cuts the summon open.** A dark skin covers the first result. A swipe, tap or key makes the first cut, and it cuts itself after a few seconds. One more cut follows for each result, and the dark slides apart in clean pieces. **Weapons cut silver, in a flurry. Heroes cut last, in opal, one beat at a time, so the final strokes count the heroes.** This holds from one hero to ten. The rift never uses a hero's art or name on its skin.
@@ -253,7 +253,7 @@ Act boss chests also hold 10, 20 and 30 Ingots by act and twice as many Tomes, o
 
 A full week is worth 1,160 Opals once Weekly Trials is open, or 1,040 before then. The six-week planning window would allow 87 or 78 pulls respectively. In the current prototype the featured hero rotates weekly, so that window spans six different offers. The next-pull percentage beside the featured hero includes both the current hero rate and the featured guarantee. The daily goals fit one act of play and the weekly leader goal asks for variety instead of more hours. Days turn over at local midnight and weeks on Monday. A run counts when it ends.
 
-**Opals are claimed, not banked.** Equipment and act boss spoils arrive as a run ends, and a Resource Stage pays as it is won. Finished missions, act chests and the prize for the Daily Challenge wait on Missions until the player claims them, and never expire: yesterday’s finished mission can still be claimed today. The rules live in `claims.ts`.
+**Opals are claimed, not banked.** Equipment and act boss spoils arrive as a run ends, and a Resource Stage pays as it is won. Finished missions, act chests and the prize for the Daily Challenge wait on Missions until the player claims them, and never expire: yesterday’s finished mission can still be claimed today. The run result also offers one action to collect just the claims earned by that run. The rules live in `claims.ts`.
 
 Missions holds three lists:
 
@@ -302,6 +302,10 @@ A weekly endgame gauntlet that opens after clearing Act III (`sanctum.ts`). Each
 - **The medals are named before the first try,** each with its rounds and pay, and leave once won. A target met by surprise is no target.
 - **The enemies are shown before the party is chosen,** each with its weakness, so a loss teaches what to bring. Nothing says what they will do.
 
+### The apprentice
+
+Keep Oriel's first answer in the journal, including walking away. Freeze that memory on entering the returning encounter. Yielding and teaching produce different return dialogue and a response at the next Camp if Rook and Oriel are standing. Walking away leaves the original duel open. A legacy visit without a known answer keeps the neutral sequel. These variations leave the mechanical trade unchanged.
+
 ### Hero Chronicles
 
 Each hero unlocks three short personal chronicles at Levels 3, 5 and 7 (`chronicles.ts`), readable on the Level tab in Heroes and in Collections, giving players a character reward alongside honor levels.
@@ -340,11 +344,11 @@ It follows the character screen players know from other hero collectors.
 
 ## Collections
 
-Open **Collections** from the title. It has five tabs, and the sections of a tab share the row with its count and filters. Put a new kind of entry in one of these before adding a tab:
+Open **Collections** from the title. It has five tabs, and Filter & Sort temporarily replaces the section list. Put a new kind of entry in one of these before adding a tab:
 
 | Tab | Sections |
 | --- | --- |
-| Heroes | Heroes, Abilities, Equipment, Resolve |
+| Company | Heroes, Abilities, Equipment, Resolve |
 | World | Enemies, Events, Locations, Keywords |
 | Curios | |
 | Artwork | |

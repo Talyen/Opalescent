@@ -254,6 +254,7 @@ export interface SaveState {
   opening: boolean;
   /** The week whose featured hero's trial has been won. */
   trialWeek: string;
+  trialRecruit?: HeroId;
   /** Deeper roads open to every later run, and those cleared at least once. */
   deepsOpen: DeepId[];
   deepsCleared: DeepId[];
@@ -556,6 +557,7 @@ function restoreSave(parsed: Partial<SaveState> & RankedSave & { materials?: num
     look: readLook(parsed.look),
     // A save from before the opening belongs to someone who has already set out.
     opening: parsed.opening !== false,
+    trialRecruit: SUMMONABLE.find(id => id === parsed.trialRecruit && ownedHeroes.includes(id)),
     trialWeek: typeof parsed.trialWeek === 'string' ? parsed.trialWeek : '',
     deepsOpen: readDeeps(parsed.deepsOpen),
     deepsCleared: readDeeps(parsed.deepsCleared),

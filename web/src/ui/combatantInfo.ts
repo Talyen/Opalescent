@@ -114,3 +114,10 @@ export function abilityText(unit: Combatant, ability: Ability): string {
   }
   return text;
 }
+
+// Keep the marks of identical creatures stable even when one falls or rises.
+export function packMark(enemies: readonly Combatant[], unit: Combatant) {
+  if (unit.isHero) return '';
+  const siblings = enemies.filter(e => e.portraitPath === unit.portraitPath);
+  return siblings.length > 1 ? ['I', 'II', 'III'][siblings.indexOf(unit)] ?? '' : '';
+}

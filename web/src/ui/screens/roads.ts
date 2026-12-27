@@ -12,7 +12,7 @@ import { NUMERALS } from '../../numerals';
 import { heroLevel, type SaveState } from '../../progression';
 import { embersIcon, embersPurse, openEmbers } from '../embers';
 import { heroFigure } from '../heroFigure';
-import { crowded, inOrder, openRoster, teamChips } from '../heroPicker';
+import { crowded, inOrder, openRoster, teamPicker } from '../heroPicker';
 import { keepTeam, teamFor } from '../../teams';
 import { amount, RESOURCES, resourceIcon } from '../resources';
 
@@ -41,22 +41,23 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
           return `<button type="button" class="${id === plan.id ? 'on' : ''}" data-road="${id}" aria-pressed="${id === plan.id}">
             ${items.map((item) => resourceIcon(item, 30)).join('')}<span>${place}</span></button>`;
         }).join('')}</nav>
-        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'roads')}</div><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
+        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'roads')}</div><div class="roads-party" role="group" aria-label="Party">${plan.party.map((id, i) => {
           const hero = makeHero(id, 0);
           return `<button type="button" data-seat="${i}" aria-label="Change ${hero.name}, Level ${heroLevel(save, id)}">
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}</small></button>`;
         }).join('')}</div></div>
         <section class="roads-plan">
-          <div class="roads-group">
+          <details class="roads-group tier-options">
+            <summary>Tier ${NUMERALS[plan.tier - 1]}</summary>
             <div class="roads-choice" role="group" aria-label="Tier">${NUMERALS.map((numeral, i) => {
               const open = tierOpen(save, i + 1);
               const active = open && plan.tier === i + 1;
               return `<button type="button" class="hub-chip${active ? ' sel' : ''}" data-tier="${i + 1}" aria-pressed="${active}"${open ? '' : ` disabled aria-label="Tier ${numeral}, opens after Act ${numeral}"`}>
                 Tier ${numeral}<small>${open ? pays({ ...plan, tier: i + 1, times: 1 }, 20) : `${iconSvg('lock', { size: 14 })}Act ${numeral}`}</small></button>`;
             }).join('')}</div>
-          </div>
+          </details>
           <div class="roads-group">
-            <div class="one-win">One battle / Rewards per win</div>
+            <div class="one-win">One battle / Multiply loot</div>
             <div class="roads-choice times"  role="group" aria-label="Rewards from one win">${Array.from({ length: MAX_TIMES }, (_, i) =>
               `<button type="button" class="hub-chip${plan.times === i + 1 ? ' sel' : ''}" data-times="${i + 1}" aria-pressed="${plan.times === i + 1}">×${i + 1}</button>`).join('')}</div>
           </div>
@@ -76,12 +77,13 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
     press('#s-menu', back);
     press('#s-embers', () => { sound.playModal(); openEmbers(save); });
     press('[data-road]', ({ dataset }) => { sound.playTab(); change({ id: dataset.road as RoadId }, `[data-road="${dataset.road}"]`); });
-    press('[data-tier]', ({ dataset }) => { sound.playToggle(); change({ tier: Number(dataset.tier) }, `[data-tier="${dataset.tier}"]`); });
+    press('[data-tier]', ({ dataset }) => { sound.playToggle(); change({ tier: Number(dataset.tier) }, '.tier-options summary'); });
     press('[data-times]', ({ dataset }) => { sound.playToggle(); change({ times: Number(dataset.times) }, `[data-times="${dataset.times}"]`); });
-    press('[data-team]', ({ dataset }) => {
+    const team = host.querySelector<HTMLSelectElement>('.roads-teams select')!;
+    team.addEventListener('change', () => {
       sound.playTab();
-      save.teams.roads = Number(dataset.team);
-      change({ party: roadParty(save, teamFor(save, 'roads', [])) }, `[data-team="${dataset.team}"]`);
+      save.teams.roads = Number(team.value);
+      change({ party: roadParty(save, teamFor(save, 'roads', [])) }, '.roads-teams select');
     });
     press('[data-seat]', ({ dataset }) => {
       const seat = Number(dataset.seat);
@@ -133,6 +135,7 @@ export function createRoadsScreen(engine: CombatEngine, host: HTMLElement, save:
       render();
     },
     back,
+    get fromHero() { return from === 'hub'; },
     /** Opens the way to one item, from the hero who needs it. */
     openFor(item: RoadItem) {
       save.road = roadPlan(save, roadFor(item));

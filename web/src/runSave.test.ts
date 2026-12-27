@@ -15,15 +15,13 @@ const start = (seed = 5) => {
 };
 
 describe('saved runs', () => {
-  it('plays out identically when reloaded at every checkpoint', async () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      const options = { campChoice: 'brazier', leader: ROSTER[seed % ROSTER.length] } as const;
-      const straight = await simulateRun(seed, options);
-      const reloaded = await simulateRun(seed, { ...options, reload: true });
-      // Reloading skips outcome screens and replays battle openings, so only the clock differs.
-      const run = ({ minutes: _, firstBattleRounds: __, bossRounds: ___, ...rest }: typeof straight) => rest;
-      expect(run(reloaded), `seed ${seed}`).toEqual(run(straight));
-    }
+  it.each(Array.from({ length: 12 }, (_, i) => i + 1))('plays out identically when reloaded at every checkpoint for seed %i', async (seed) => {
+    const options = { campChoice: 'brazier', leader: ROSTER[seed % ROSTER.length] } as const;
+    const straight = await simulateRun(seed, options);
+    const reloaded = await simulateRun(seed, { ...options, reload: true });
+    // Reloading skips outcome screens and replays battle openings, so only the clock differs.
+    const run = ({ minutes: _, firstBattleRounds: __, bossRounds: ___, ...rest }: typeof straight) => rest;
+    expect(run(reloaded), `seed ${seed}`).toEqual(run(straight));
   });
 
   it('resumes a battle at the turn it was left, with nothing about what an enemy will do', async () => {

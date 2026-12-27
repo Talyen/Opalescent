@@ -61,13 +61,13 @@ export function modeOffers(save: SaveState): ModeOffer[] {
   const best = save.daily.day === plan.day ? save.daily.rounds : null;
   const party = `${names[0]}, ${names[1]} and ${names[2]}`;
   const won = best ? `Won in ${best} ${best === 1 ? 'round' : 'rounds'} today` : '';
-  const run = save.run ? runLine(save.run) : 'Three acts / Your roster';
+  const run = save.run ? runLine(save.run) : 'Three acts / 30 to 45 min';
   const cards: ModeOffer[] = [
     { id: 'descent', title: 'Descent', art: 'assets/bg/bg_dawn_gate.webp', cta: save.run ? 'Continue' : 'Start Run', detail: run, line: run },
     {
       id: 'daily', title: DAILY_NAME, art: plan.art, cta: savedDaily(save) ? 'Continue' : 'Start Run',
       detail: `${party}\n${won || `First win today: ${DAILY_PRIZE.tomes} Tomes`}`,
-      line: savedDaily(save) ? 'Continue until midnight' : won || 'One act / Loaned party',
+      line: savedDaily(save) ? 'Continue until midnight' : won || 'Loaned party / About 12 min',
       ...(!best && { pays: pay([['tomes', DAILY_PRIZE.tomes]]) })
     },
     {

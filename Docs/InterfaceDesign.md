@@ -34,7 +34,7 @@ The interface borrows two things from the paintings. **Ink** makes every surface
 
 **A dot leads, then leaves.** One small opal diamond means “there is something here for you now”. It leads from the main menu to the page, the hero and the tab, and fades once the player has looked. A dot over a reward stays until the reward is claimed. Dots follow only the last party led out and any hero who has just joined, so a roster of fifty never lights up at once, and nothing points anywhere until the first battle is won. The rules live in `attention.ts`. Never add a dot for something the player cannot act on.
 
-**Rewards are taken, not announced.** What a run finishes waits on Missions as a Claim button. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done. Each goal leads with a picture of what it asks for, such as the boss, the hero or the charm (`goalArt` in `goals.ts`).
+**Rewards are taken, not announced.** The result can claim the rewards just earned. Unclaimed rewards wait on Missions. Pressing it sends the reward flying to the total at the top, which counts up. Nothing waiting ever expires, and Claim All appears once two or more wait. An unfinished goal offers Go, which opens the place where it is done. Each goal leads with a picture of what it asks for, such as the boss, the hero or the charm (`goalArt` in `goals.ts`).
 
 **Teach by play, never by tutorials.** No screen is ever covered to explain another, and no tutorial text banner sits over battle. In the first battle a quiet opal diamond on the selected ability shows what to press until the first move is cast. After the first run, the opal dot guides the player naturally to Heroes and Summon.
 
@@ -44,7 +44,7 @@ Set everything in EB Garamond. Screen titles, hero names on Heroes and the wordm
 
 **Let the paintings do the work.** The game's identity is in its art, so a hero's key painting fills the title, Summon, a summoned hero's reveal and Victory. Set words directly on its dark side, without a panel. Never cover a face, and never show a hero the player does not have on the title. In narrow windows the words move below the figure and the painting stands on the hero's face (`paintingStyle` in `content.ts`). On Summon a painting whose face sits under the words slides right until they clear it. Give every new painting its place there.
 
-**Show odds as a track.** Summon draws the count toward a promised hero as a bar that ends at the featured hero's portrait, which opens their page. The full rules wait in Details.
+**Show odds as a track.** Use a silhouette until the next hero is guaranteed featured. Then show the current portrait. Both open the featured page. Keep the changeover and the promise beside the count. A single weapon reveal can open its saved tier even before the owner joins.
 
 ## Reveal information progressively
 
@@ -57,6 +57,13 @@ Give the player more precision as their interest becomes more specific. These ar
 | Inspecting | How much, and why? | A Frayed hero’s status shows remaining Sanity and explains when Resolve is tested. |
 | Committing | What am I agreeing to? | A clear action and any material cost or consequence before commitment. Use a short verb such as **Shatter** or **Loot**. |
 | Resolving | What changed? | Show the result on the affected character, object or resource. Let temporary feedback recede once the new state is clear. |
+
+Before adding permanent content, finish the sentence “I need this now to decide whether to ...”. Put the answer at the point of choice. Keep comparable facts in the same position across alternatives. Put a rule that changes only the selected item next to it. Use a named control for a longer comparison or a record. Remove repeated information entirely.
+
+- Open Skills for the selected leader or recruit. In Heroes, expand locked forms to compare the changed rule. Keep an available switch and its trade together.
+- Put History inside Odds & History. Offer ten at once when affordable. Explain its cost and availability in the odds sheet. Never hide the price of a live action.
+- In Collections let Filter & Sort temporarily use the section row. Keep the active restriction discoverable when that row closes. Restore the originating portrait after inspecting a past party.
+- In Pause keep active burdens and road rules expanded. Let the player open curio descriptions individually. In Profile put potential Resolve outcomes behind At zero Sanity and keep actual conditions visible.
 
 **Minimalism must preserve informed choice.** Show the Sanity cost of the Reliquary alongside its benefits. Tell players what the Elite road costs before they take it.
 
@@ -144,8 +151,10 @@ Menus follow what players know from other games. Save invention for the battle.
 - **The game installs.** The web manifest opens it fullscreen in landscape with its own icon.
 - **An upgrade path is one row of pictures.** Level and Weapon on Heroes show each step as the ability, item or mark it gives, lit once reached. Words stand under the row for the next step alone. Pressing another step reads that one instead, and a weapon’s Equip stands beside its words.
 - **Achievements are a wall of pictures,** each with its reward and progress. The one pressed says its name, how it is earned and what it opens.
-- **Resource Stages is one page:** where to go, the party, the tier and the number of rewards, with what it pays and costs beside Start Battle. Keep the multiplier under a reminder that it changes rewards from one battle. Explain shared teams when swapping. Pressing a hero changes them. Three teams stand above the party, on Weekly Trials too, and keep every change by themselves.
-- **Weekly Trials shows who waits:** each enemy’s face with its weakness as a mark on it, above the stage’s rule, what it pays and each medal still to win with the rounds it allows. The featured hero on Summon has one line on what they do.
-- **A result shows who fought,** the damage, healing and Block each hero gave, the Tomes they share toward the next level and a diamond on anyone ready to upgrade. Choosing a portrait opens that hero. Stage survivors on the last landscape or at Camp. Name what was kept, what defeat cost and what remains to claim. A gold diamond distinguishes claims from upgrade dots.
+- **Resource Stages is one page:** where to go, the party, the tier and the number of rewards, with what it pays and costs beside Start Battle. Keep the multiplier under a reminder that it changes rewards from one battle. Explain shared teams when swapping. Pressing a hero changes them. One team selector shows the current team in either mode. Open the current tier to compare alternatives. Team changes save immediately.
+- **Weekly Trials shows who waits:** each enemy’s face with its weakness as a mark on it, below the stage’s rule. Show the selected payout once and the next medal target. Expand the target to compare the remaining medals. The featured hero on Summon has one line on what they do.
+- **A run ends with the outcome.** Show survivors, what the party kept or lost, rewards ready to take and one discovery. Run Details holds the route, all discoveries, party contributions, progress, sharing and the playtest report. Open a hero from their portrait. A claim takes the amounts beside it and updates progress. Older rewards stay on Missions.
+
+- **At the Gate** keep the four choices still while the selected terms change in one reserved space. Name everyone affected, the duration and both costs before confirmation. Use the gate itself as the backdrop. Elsewhere the two bearers' relics use their respective bosses as temporary identifiers until individual prop paintings are ready.
 
 Leave out a currency bar that lists everything on every page, red notification badges, login pop-ups and locked modes marked “coming soon”.

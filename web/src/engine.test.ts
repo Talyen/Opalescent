@@ -604,6 +604,8 @@ describe('hero abilities', () => {
     engine.selectAbility('ultimate', false);
     const foreseen = engine.targetPreviews.get(marked.id)!.predictedDamage!;
     expect(engine.targetPreviews.get(plain.id)?.predictedDamage).toBe(3);
+    expect(engine.targetPreviews.get(plain.id)?.burstDamage).toBeUndefined();
+    expect(engine.targetPreviews.get(marked.id)?.burstDamage).toBe(foreseen - 3);
     expect(foreseen).toBeGreaterThan(3 + 6);
     await castThen(engine, 'hero_crimson');
     expect(engine.latestAnimationEvent?.accent).toBe('burst');

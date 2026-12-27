@@ -8,7 +8,7 @@ import { KEYWORDS, type KeywordId } from '../../keywords';
 import { iconSvg } from '../../icons';
 import { GLYPHS } from '../glyphs';
 import { heroFigure } from '../heroFigure';
-import { crowded, inOrder, openRoster, teamChips } from '../heroPicker';
+import { crowded, inOrder, openRoster, teamPicker } from '../heroPicker';
 import { roadParty } from '../../emberRoads';
 import { keepTeam, teamFor } from '../../teams';
 import { resourceIcon } from '../resources';
@@ -57,9 +57,9 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
           const m = progress.medals[s.stage];
           const label = s.name;
           return `<button type="button" class="${s.stage === stage ? 'on' : ''}" data-stage="${s.stage}" aria-pressed="${s.stage === stage}">
-            ${resourceIcon('opals', 30)}<span>${label}<small>${done ? `${won(m, 22)}${b ?? 1} ${b === 1 ? 'round' : 'rounds'}` : `${s.opals}${resourceIcon('tomes', 22)}<span class="spoken">Tomes</span>${s.tomes}`}</small></span></button>`;
+            <span>${label}${done ? `<small>${won(m, 22)}${b ?? 1} ${b === 1 ? 'round' : 'rounds'}</small>` : ''}</span></button>`;
         }).join('')}</nav>
-        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamChips(save, 'sanctum')}</div><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
+        <div class="roads-squad"><div class="roads-teams" role="group" aria-label="Teams">${teamPicker(save, 'sanctum')}</div><div class="roads-party" role="group" aria-label="Party">${party.map((id, i) => {
           const hero = makeHero(id, 0);
           applyHeroProgression(save, hero);
           const strengths = new Set(hero.abilities.flatMap(a => a.effects.flatMap(e => e.type === 'damage' ? [e.damageType] : [])));
@@ -69,17 +69,17 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
             <span class="roads-figure">${heroFigure(hero.spritePath)}</span><b>${hero.name}</b><small>Lv ${heroLevel(save, id)}${advantage ? ` / ${advantage}` : ''}</small></button>`;
         }).join('')}</div></div>
         <section class="roads-plan">
+          <div class="roads-rule">${formatLines(current.rule)}</div>
           <ul class="roads-foes" aria-label="Enemies">${foes.map((foe) => {
             const weak = foe.familyTrait!.weakness as KeywordId;
             return `<li><img src="${foe.portraitPath}" alt="${foe.name}" draggable="false"/><i class="fx" data-kw="${weak}" role="img" aria-label="Weak to ${KEYWORDS[weak].label}">${iconSvg(GLYPHS[weak] ?? 'crosshair', { size: 26, color: KEYWORDS[weak].color })}</i></li>`;
           }).join('')}</ul>
-          <div class="roads-rule">${formatLines(current.rule)}</div>
           <p class="roads-pay" aria-live="polite">${
             cleared
               ? `${won(progress.medals[stage])}${best ?? 1} ${best === 1 ? 'round' : 'rounds'}`
               : `<span>${resourceIcon('opals', 30)}<strong>+${current.opals}</strong> Opals</span><span>${resourceIcon('tomes', 30)}<strong>+${current.tomes}</strong> Tomes</span>`
           }</p>
-          ${progress.medals[stage] === 'gold' ? '' : `<p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : medal('silver', SILVER_ROUNDS)}${medal('gold', GOLD_ROUNDS)}</p>`}
+          ${progress.medals[stage] === 'gold' ? '' : `<details><summary>Medals / ${progress.medals[stage] === 'silver' ? GOLD_ROUNDS : SILVER_ROUNDS} rounds</summary><p class="roads-medals">${progress.medals[stage] === 'silver' ? '' : medal('silver', SILVER_ROUNDS)}${medal('gold', GOLD_ROUNDS)}</p></details>`}
           ${progress.fresh.includes(stage) ? '' : `<p class="roads-fresh">${repeats.length
             ? `${names} won another stage this week<br>Swap for +${FRESH_TOMES} Tomes`
             : `No repeated heroes ${resourceIcon('tomes')}+${FRESH_TOMES}`}</p>`}
@@ -100,13 +100,14 @@ export function createSanctumScreen(engine: CombatEngine, host: HTMLElement, sav
       render();
       host.querySelector<HTMLButtonElement>(`[data-stage="${stage}"]`)?.focus({ preventScroll: true });
     });
-    press('[data-team]', ({ dataset }) => {
+    const team = host.querySelector<HTMLSelectElement>('.roads-teams select')!;
+    team.addEventListener('change', () => {
       sound.playTab();
-      save.teams.sanctum = Number(dataset.team);
+      save.teams.sanctum = Number(team.value);
       party = roadParty(save, teamFor(save, 'sanctum', []));
       keep();
       render();
-      host.querySelector<HTMLButtonElement>(`[data-team="${dataset.team}"]`)?.focus({ preventScroll: true });
+      host.querySelector<HTMLSelectElement>('.roads-teams select')?.focus({ preventScroll: true });
     });
     press('[data-seat]', ({ dataset }) => {
       const seat = Number(dataset.seat);

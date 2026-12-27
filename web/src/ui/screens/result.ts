@@ -1,5 +1,7 @@
 // Victory / Defeat / Retreat screen: the word, the path and the rewards banked for later.
+import { CLOSE, openDialog } from '../dialogs';
 import { heroFigure } from '../heroFigure';
+import { takeClaims } from '../../claims';
 import { sound } from '../../audio';
 import { embersIcon } from '../embers';
 import { PLACES } from '../../discoveries';
@@ -15,7 +17,7 @@ import { dailyResult, defeatLine, playedMinutes } from '../../runReport';
 import { NUMERALS } from '../../numerals';
 import { type Resource, RESOURCES, resourceIcon } from '../resources';
 import {
-  charmArt, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
+  persistSave, charmArt, charmById, heroLevel, LEVEL_COSTS, MAX_HERO_LEVEL, type RunSpoilsSummary, type SaveState
 } from '../../progression';
 import { begin } from '../modes';
 import { DAILY_NAME, dailyPlan, today } from '../../daily';
@@ -36,7 +38,7 @@ const KEYS = ['tomes', 'ingots', 'opals'] as const;
 /** An amount beside its mark. The wallet has already taught which mark is which, so the name is only for a screen reader. */
 const earned = (key: Resource, amount: number) => `<span>${resourceIcon(key, 26)}<strong>+${amount}</strong><span class="spoken"> ${RESOURCES[key].name}</span></span>`;
 /** What waits on Missions wears the same dot as the way there. */
-const waiting = (key: Resource, amount: number) => `<span class="waits">${resourceIcon(key, 26)}<strong>+${amount}</strong><i class="hub-dot" aria-hidden="true"></i><span class="spoken"> ${RESOURCES[key].name} to claim on Missions</span></span>`;
+const waiting = (key: Resource, amount: number) => `<span class="waits">${resourceIcon(key, 26)}<strong>+${amount}</strong><span class="spoken"> ${RESOURCES[key].name} to claim on Missions</span></span>`;
 /** A few words cut down to a mark, with the whole of them for a screen reader. */
 const sign = (icon: string, words: string, note = '') => `<span class="spent">${icon}${note ? `<span aria-hidden="true">${note}</span>` : ''}<span class="spoken">${words}</span></span>`;
 
@@ -89,9 +91,10 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   const win = engine.screen === 'victory';
   const left = engine.screen === 'retreat';
   const art = left ? PLACES.camp : battleBackdrop;
-  // Everything a run pays waits on Goals, so it shows what there is to claim.
+  // Only these claims belong to this result. Older claims remain on Missions.
+  const waitingHere = spoils?.claims.filter(c => save.claims.ready.includes(c)) ?? [];
   const pay = { tomes: 0, ingots: 0, opals: 0 };
-  for (const claim of spoils?.claims ?? []) for (const key of KEYS) pay[key] += claim.pay[key] ?? 0;
+  for (const claim of waitingHere) for (const key of KEYS) pay[key] += claim.pay[key] ?? 0;
   const parts = KEYS.filter((key) => pay[key]).map((key) => waiting(key, pay[key]));
   // What this run opened for the ones after it, or the nearest thing still to open.
   const found = (note: string, name: string, picture: string, ahead = false) =>
@@ -115,9 +118,9 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
   // What the bosses left came home with the party, or half of it did.
   const kept = spoils?.spoils;
   const home = kept?.tomes ? (['tomes', 'ingots'] as const).map((key) => earned(key, kept[key])) : [];
-  // One row: what is already held, what a defeat broke in half, then what waits on Missions.
+  // Separate what came home from the rewards still waiting to be taken.
   if (home.length && !win && !left) home.push(sign(iconSvg('cracked', { size: 26, color: 'var(--foe-bright)' }), 'Half was lost in defeat', 'Lost ½'));
-  const spoilsHtml = home.length || parts.length ? `<div class="result-spoils">${home.length ? '<b>Kept</b>' : ''}${home.join('')}${home.length && parts.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}${parts.length ? '<b>Claim in Missions</b>' : ''}${parts.join('')}</div>` : '';
+  const spoilsHtml = home.length || parts.length ? `<div class="result-spoils" aria-live="polite">${home.length ? '<b>Kept</b>' : ''}${home.join('')}${home.length && parts.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}${parts.length ? '<button type="button" class="hub-chip" id="r-claim" aria-label="Claim rewards from this run">Claim</button>' : ''}${parts.join('')}</div>` : '';
 
   const { battlesWon } = engine.stats;
   const minutes = playedMinutes(engine.stats);
@@ -131,34 +134,34 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
 
   // What the run finished waits on Goals, and its dot is the way there.
   const dots = menuDots(save);
-  host.innerHTML = `<div class="screen result${win ? ' win' : ''}">
+  host.innerHTML = `<div class="screen result${win ? ' win' : left ? ' home' : ''}">
     ${painting(art, 'key')}
     ${win || left ? `<div class="road-company" aria-hidden="true">${engine.heroes.filter(h => h.currentHP > 0).map(h => heroFigure(h.spritePath)).join('')}</div>` : ''}
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
       ${!engine.daily && (spoils?.newActs.length || win) ? shardsHtml(save.clearedActs, spoils?.newActs) : ''}
-      <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}${fell ? `<span class="result-fell">${highlightKeywords(fell)}</span>` : ''}<span>${summary}</span></div>
-      ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
-      <div class="result-held">${partyHtml(engine, save, kept?.tomes)}${carried}</div>
+      <div class="result-path brief"><span class="result-fell">${fell ? highlightKeywords(fell) : left ? 'Returned with all carried spoils' : summary}</span><button type="button" class="hub-chip" id="r-details" aria-haspopup="dialog">Run Details</button></div>
       ${spoilsHtml}
-      ${openedHtml}
+      ${opened.length ? `<ul class="result-opened">${opened[0]}${opened.length > 1 ? `<li><small>+${opened.length - 1} more in Run Details</small></li>` : ''}</ul>` : ''}
       <div class="actions">
         <button type="button" class="btn" id="r-go">Play Again</button>
-        ${engine.daily ? '<button type="button" class="btn btn-quiet" id="r-share">Copy Result</button>' : ''}
         <button type="button" class="btn btn-quiet" id="r-goals">Missions${dots.goals ? DOT : ''}</button>
-        <button type="button" class="btn btn-quiet" id="r-heroes">Heroes${dots.roster ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-title">Main Menu</button>
       </div>
     </div>
-    ${PLAYTEST ? '<button type="button" class="hub-chip" id="r-report">Copy Report</button>' : ''}
   </div>`;
+  host.querySelector('#r-claim')?.addEventListener('click', () => {
+    const received = takeClaims(save, waitingHere);
+    persistSave(save);
+    sound.playChoice('claim');
+    const row = host.querySelector<HTMLElement>('.result-spoils')!;
+    row.innerHTML = `${home.length ? '<b>Kept</b>' : ''}${home.join('')}${home.length ? '<i class="result-rule" aria-hidden="true"></i>' : ''}<b>Claimed</b>${KEYS.filter(key => received[key]).map(key => earned(key, received[key])).join('')}`;
+    if (!menuDots(save).goals) host.querySelector('#r-goals .hub-dot')?.remove();
+    host.querySelector<HTMLButtonElement>('#r-details')!.focus({ preventScroll: true });
+  }, { once: true });
   host.querySelector('#r-go')!.addEventListener('click', () => {
     sound.playDepart();
     begin(engine, save, engine.daily ? 'daily' : 'descent');
-  });
-  host.querySelector('#r-heroes')?.addEventListener('click', () => {
-    sound.playTab();
-    open('roster');
   });
   host.querySelector('#r-goals')!.addEventListener('click', () => {
     sound.playTab();
@@ -168,21 +171,34 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     sound.playTab();
     engine.returnToTitle();
   });
-  const share = engine.daily ? dailyResult(engine) : '';
-  host.querySelector<HTMLButtonElement>('#r-share')?.addEventListener('click', async ({ currentTarget }) => {
-    sound.playToggle();
-    (currentTarget as HTMLElement).textContent = (await copyText(share)) ? 'Copied' : 'Copy Failed';
+  host.querySelector('#r-details')!.addEventListener('click', () => {
+    sound.playModal();
+    const { wrap, close } = openDialog({
+      label: 'Run Details',
+      html: `<section class="sheet solo z"><div class="sheet-body run-record" data-scroll tabindex="0" data-autofocus>
+        <h2>Run Details</h2>
+        <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}<span>${summary}</span></div>
+        ${win && engine.speech ? `<p><strong>${engine.speech.name}</strong> “${engine.speech.text}”</p>` : ''}
+        <h3 class="sheet-group">Party</h3>
+        ${partyHtml(engine, save)}${carried}
+        ${openedHtml}
+        ${engine.daily ? '<button type="button" class="hub-chip" id="r-share">Copy Result</button>' : ''}
+        ${PLAYTEST ? '<button type="button" class="hub-chip" id="r-report">Copy Report</button>' : ''}
+      </div>${CLOSE}</section>`
+    });
+    bindParty(wrap, id => { close(); showHero(id); });
+    for (const button of wrap.querySelectorAll<HTMLButtonElement>('#r-share, #r-report')) {
+      button.addEventListener('click', async () => {
+        sound.playToggle();
+        button.textContent = await copyText(button.id === 'r-share' ? dailyResult(engine) : save.lastReport) ? 'Copied' : 'Copy Failed';
+      });
+    }
   });
-  host.querySelector<HTMLButtonElement>('#r-report')?.addEventListener('click', async ({ currentTarget }) => {
-    sound.playToggle();
-    (currentTarget as HTMLElement).textContent = (await copyText(save.lastReport)) ? 'Copied' : 'Copy Failed';
-  });
-  bindParty(host, showHero);
 }
 
 /** How an Ember Road ended: what it paid, or that a loss cost nothing, and the way straight back in. */
 export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, save: SaveState, paid: ReturnType<typeof bankRoad>,
-  go: { open: (page: HubTab) => void; showHero: (id: HeroId) => void }) {
+  go: { open: (page: HubTab) => void; showHero: (id: HeroId) => void }, fromHero: boolean) {
   const road = engine.road!;
   const { name, art } = EMBER_ROADS[road.id];
   // With too few Embers for the same again, take as many rewards as they still cover.
@@ -209,7 +225,7 @@ export function renderRoad(engine: CombatEngine, host: HTMLElement, battleBackdr
   const ways: Record<string, () => void> = {
     again: () => { sound.playDepart(); engine.startRoad(next); },
     roads: () => { sound.playTab(); engine.openRoads(); },
-    heroes: () => { sound.playTab(); go.open('roster'); },
+    heroes: () => { sound.playTab(); if (fromHero) engine.openHub(); else go.open('roster'); },
     title: () => { sound.playTab(); engine.returnToTitle(); }
   };
   for (const button of host.querySelectorAll<HTMLButtonElement>('[data-go]')) button.addEventListener('click', () => ways[button.dataset.go!]());
@@ -254,7 +270,7 @@ export function renderSanctum(engine: CombatEngine, host: HTMLElement, battleBac
 }
 
 /** How a trial ended. It was no run, so it shows only the hero, how long it took and the way back to their banner. */
-export function renderTrial(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, paid: boolean, go: { open: (page: HubTab) => void; openFeatured: () => void }) {
+export function renderTrial(engine: CombatEngine, host: HTMLElement, battleBackdrop: string, paid: boolean, go: { open: (page: HubTab) => void; openFeatured: () => void }, invite?: () => void) {
   const trial = engine.trial!;
   const win = engine.screen === 'victory';
   const rounds = engine.stats.totalRounds;
@@ -268,13 +284,14 @@ export function renderTrial(engine: CombatEngine, host: HTMLElement, battleBackd
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       ${paid ? `<div class="result-spoils">${waiting('opals', TRIAL_OPALS)}</div>` : ''}
       <div class="actions">
-        ${win ? summon('r-go', 'btn') + again('r-again', 'btn btn-quiet') : again('r-go', 'btn') + summon('r-summon', 'btn btn-quiet')}
+        ${win && invite ? `<button type="button" class="btn" id="r-go" data-go="invite">Recruit ${engine.heroes.find(h => h.id === trial.hero)!.name} free</button>${summon('r-summon', 'btn btn-quiet')}` : win ? summon('r-go', 'btn') + again('r-again', 'btn btn-quiet') : again('r-go', 'btn') + summon('r-summon', 'btn btn-quiet')}
         <button type="button" class="btn btn-quiet" id="r-goals" data-go="goals">Missions${paid ? DOT : ''}</button>
         <button type="button" class="btn btn-quiet" id="r-title" data-go="title">Main Menu</button>
       </div>
     </div>
   </div>`;
   const ways: Record<string, () => void> = {
+    invite: () => { sound.playChoice('grow'); invite?.(); },
     again: () => { sound.playDepart(); engine.startTrial(trial); },
     summon: () => { sound.playTab(); go.openFeatured(); },
     goals: () => { sound.playTab(); go.open('goals'); },

@@ -235,6 +235,8 @@ export interface Curio {
 export interface TargetPreview {
   targetId: string;
   predictedDamage: number;
+  /** Already included in predictedDamage, capped at the remaining Health after the initial hit. */
+  burstDamage?: number;
   /** Portion of predicted damage absorbed by existing Block. */
   blockSpent: number;
   predictedHeal: number;

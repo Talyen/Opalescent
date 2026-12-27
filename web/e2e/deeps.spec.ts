@@ -21,7 +21,7 @@ test('a hero carries the sword through Act II and opens the Drowned Kings, whose
 
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('descent'));
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#offer-detail')).toContainText('The first enemy to fall each battle rises again');
+  await expect(page.locator('#offer-detail')).toContainText('The first enemy to fall each battle rises again at half Health');
   await page.keyboard.press('Enter');
   await page.evaluate(() => window.__OPALESCENT_ENGINE__.jumpTo('battle'));
   await waitForPlayerTurn(page);
@@ -45,7 +45,12 @@ test('once both roads are open, a run may leave the gate carrying both burdens',
   await expect(page.locator('.leader-best')).toContainText('Best win');
   await page.locator('#s-confirm').click();
   await expect(page.locator('.shrine-cap h2')).toHaveText('At the Gate');
+  await page.setViewportSize({ width: 667, height: 375 });
   await page.locator('.offer[data-id="both"]').click();
+  const cost = page.locator('#offer-detail');
+  await expect(cost).toContainText('Every Ultimate charges 1 turn slower');
+  await expect(cost).toContainText('Nobody restores Sanity at Camp');
+  expect(await cost.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
   await page.locator('#s-confirm').click();
   await waitForPlayerTurn(page);
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.weights)).toEqual(['sword', 'lantern']);

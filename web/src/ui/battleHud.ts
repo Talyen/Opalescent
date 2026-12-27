@@ -10,6 +10,7 @@ import { createActionBar } from './actionBar';
 import type { UiContext } from './context';
 import { el, holdable, ICON_MD } from './dom';
 import type { Modals } from './modals';
+import { packMark } from './combatantInfo';
 import { createWorldBars } from './worldBars';
 
 export type BattleHud = ReturnType<typeof createBattleHud>;
@@ -227,7 +228,8 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
       .map((id, i) => {
         const u = engine.unitById(id)!;
         const tick = i === thisRound && i > 0 ? '<i class="rd" aria-hidden="true"></i>' : '';
-        return `${tick}<button type="button" class="coin ${u.isHero ? (u.gilded ? 'gilded' : '') : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" aria-label="${u.name}"><img class="p" src="${u.portraitPath}" alt=""/></button>`;
+        const mark = packMark(engine.enemies, u);
+        return `${tick}<button type="button" class="coin ${u.isHero ? (u.gilded ? 'gilded' : '') : 'foe'} ${i === 0 ? 'now' : ''}" data-id="${id}" data-pack="${mark}" aria-label="${u.name}${mark ? `, ${mark}` : ''}"><img class="p" src="${u.portraitPath}" alt=""/></button>`;
       })
       .join('');
 
@@ -301,9 +303,18 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     const primed = duo && engine.enemies.some(e => e.currentHP > 0 && e.status.bleed > 0)
       && engine.heroes.some(h => h.id === 'hero_morrow' && h.currentHP > 0 && !h.ultimateCooldown
         && h.abilities.some(a => a.kind === 'ultimate' && a.name === 'Prism'));
+    const actor = engine.activeHero;
+    const skill = actor?.abilities.find(a => a.kind === 'skill');
+    const setup = choosing && duo && actor?.id === 'hero_crimson' && skill?.name === 'Tithe' && !actor.skillCooldown
+      && actor.currentHP > 2 && engine.roundNumber === 1 && engine.heroes.some(h => h.id === 'hero_morrow'
+        && h.currentHP > 0 && h.abilities.some(a => a.name === 'Prism'));
+    const mend = choosing && engine.firstRun && actor?.id === 'hero_morrow' && actor.currentHP < actor.maxHP
+      && skill?.name === 'Mend' && !actor.skillCooldown && engine.roundNumber === 2;
     const text = intro ? `Use ${engine.selectedAbility?.name ?? 'ability'}`
       : hold ? `${engine.activeHero?.name} keeps this turn`
-      : primed ? 'Prism can detonate Bleed' : '';
+      : primed && actor?.id === 'hero_morrow' ? 'Prism can detonate Bleed'
+      : setup ? 'Tithe costs 2 Health and sets up Prism'
+      : mend ? 'Mend restores Health and grants Forge' : '';
     if (text && cue.textContent !== text) cue.textContent = text;
     if (text && !cue.isConnected) actionBar.el.append(cue);
     cue.classList.toggle('combo', !intro);

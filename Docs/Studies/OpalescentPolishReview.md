@@ -120,3 +120,49 @@ I used local Chrome via Playwright at 1280×720 and touch emulation at 667×375.
 I sampled QA title, opening, partner, leader, recruit, modes, featured trial, Resource Stages, Weekly Trials, Missions, Collections, Summon, battle, Elite, Act III boss, fork, spoils, curios, burdens, deeper road, events, Camp and all three endings. To repeat the crowded scenarios use seed 42, 14% Health and 3 Sanity for battle, boss, route, event and Camp. For the apprentice use `?qa&clean&stop=event&event=challenge&party=oriel,rook&health=65&sanity=5`. QA can bypass locks and fabricate results. The staged endings and team pages establish layout only.
 
 The judgments about quality and predicted player reactions are mine. Daily play, deeper mechanics, automation, replay, sound, recovery, long-term economy and late progression include source or design review. I did not play a continuous full campaign, inspect every individual asset or seed, listen to the mix, benchmark performance, run new balance simulations, test physical devices or conduct user research. No retention or difficulty change is established here.
+
+## Illustration batch log
+
+26 December 2026, [Flow project](https://flow.google.com/project/f5246bd2-5d43-4f49-902c-4736409869b3), Nano Banana 3, one 2K image per prompt. Usage limit at the first submission. No completed item and no charge. Generation paused. Resume with the [object and character templates](../ArtStylePromptGuide.md) when available.
+
+- Witness’s Lantern. Heavy processional iron loop and brass ribs like cathedral tracery around a violet flame in amethyst glass.
+- Champion’s Sword. Chipped cold silver blade, ash grip, fractured crown crossguard with a deep ruby. Point down to the left.
+- Camp. Vespera tending a cut with her cup beside her, both looks of Morrow seated inspecting the mended sword, Rook listening with one boot laced. Retain the original costumes and check against the standing cast before expanding.
+- Road home. Packed satchel, singed apprentice ribbon, empty loop, then the repaired blade catching the windmill light. Review alongside the original first road and both Morrow appearances.
+
+## Implementation and remaining evaluation
+
+The observations above describe the reviewed revision. Use the [QA comparisons](../Development.md#qa-mode) before choosing a live rule. The normal opening order, draw economy, encounter balance and rewards are unchanged.
+
+| Phase | Implemented | Still to verify or produce |
+| --- | --- | --- |
+| Trust | Gate cost area, shared chapter eligibility, rotating guarantee language and neutral mark, revival terms | Check comprehension across a real weekly rollover and with assistive technology. |
+| Opening | Two gift timings, curio examples, contextual skill cues, stronger rift cut | Run the moderated comparison. Separate unavailable actions from ignored ones. |
+| Journey | Title seam and shard states, remembered landscape, apprentice choices and Camp response, distinct burden portraits | Finish the illustration batch above. Review the wounded, resting and returning cast in motion before expanding. |
+| Combat and roads | Repeated portrait numbers, next-round contrast, cooldown treatment, burst preview, Resolve copy, fork and Camp cues | Observe crowded fights through phase changes at each speed. Review sound, controller focus and reduced motion on devices. |
+| Return | Two recruitment comparisons, charm preview and equip path, weapon inspection, run-specific claim, links from past parties, mode and reward copy | Measure comprehension, spending errors, time to a usable reward and voluntary replay. Test team editing and resource return paths. |
+| Scale | Regression cases for saves, story memory, recruitment, opening and claims | Player sessions, device performance, broader art and encounter work and matched balance checks before adopting experimental rules. |
+
+For each participant use an anonymous row. Record input, variant, first non-default action, first Tithe, first legal Prism, actual Detonate, chosen object and explanation, first fork reached, expected guarantee, first usable reward and voluntary replay. Write down the exact point of confusion before changing a cue. Collect no account details.
+
+## What earns a place on the screen
+
+At 667×375, the old result put three heroes, three progress bars, up to nine combat statistics, route marks, two kinds of pay, a strip of discoveries and four exits on the landscape. The first redesign moved the numbers into a sheet but still printed rewards across a survivor’s face. Giving kept and pending rewards separate lines let the cast occupy their own side of the frame. The test is whether a player can say what changed and what to do next without hunting through the picture.
+
+Use the [interface guide](../InterfaceDesign.md#reveal-information-progressively) for current behavior. This is the review order for a second pass. Each last column is an observation to make with a player, not a result from the browser checks.
+
+| Screen | First question | What can wait | Failure to watch for |
+| --- | --- | --- | --- |
+| Result and Daily finish | Did I win, what did I keep, can I play again? | Route, statistics, other discoveries and sharing in Run Details | Mistaking a waiting claim for banked pay, overlooking a new mode or missing the Daily best |
+| Summon and reveal | What could I get for this price? | Full distribution, history and duplicate conversions. Inspect a weapon after it lands. | Assuming a guaranteed hero means the named hero, or missing the ten option once affordable |
+| Leader and recruit | What changes about this party or route? | Full skill rules for one hero at a time | Reopening the same two heroes repeatedly. If observed, keep one difference visible side by side |
+| Heroes | What can I improve with what I have? | Locked forms, chronicles, bonds and later honors | Switching a form without understanding which line it replaces or when it takes effect |
+| Resource Stages and Weekly Trials | Is this the right party and return for one battle? | Other teams, tier comparison and later medal thresholds | Confusing the multiplier with repeats, missing a lost team bonus or editing another mode by surprise |
+| Pause, Profile and battle | What applies right now? | Future verdicts, item rules, passive explanations and recorded turns | Missing an active restriction, casting during inspection or confusing two identical creatures |
+| Gate, Camp, event and road | Who pays, how much, for how long? | Lore and the longer map. Keep the loss, alternative and affected heroes visible together. | Opening a sheet just to discover the price, or committing to see a preview |
+| Curios and spoils | Which one improves my current build? | Full family lists and unrelated triggers | Missing that a pair would activate or giving up a stronger existing form |
+| Collections and Runs | What have I found and who was there? | Filter tools and linked records | Losing the last filter, position or focused portrait on return |
+| Title, modes and missions | Where can I continue or collect? | Other modes, task lists, achievement criteria and reset rules outside the active choice | Accidentally replacing a waiting run or confusing an expiring challenge with a saved reward |
+| Settings, controls and recovery | How do I change one preference or protect my progress? | Advanced controls and diagnostics | Hiding an unsaved state or making a player risk overwriting progress to inspect it |
+
+**Next tests, in order.** Ask a fresh player to claim a run, explain a summon and pick a recruit. Ask a returning player to change teams, compare a weapon and resume their run. Watch a veteran inspect a crowded fight and return to the same target. Count mistaken commitments, reopened sheets and backtracks. If players repeatedly open the same sheet to compare choices, promote only the missing difference. If a fact never changes a choice, remove it from that surface. Never require hover, faster reading or smaller type to recover a missing consequence.

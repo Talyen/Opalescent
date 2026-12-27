@@ -6,7 +6,7 @@ import { ACT_BOSSES, ENEMIES, type EnemyKey, PACKS } from '../enemies';
 import { ACTS } from '../engine';
 import type { IconName } from '../icons';
 import { actName } from '../numerals';
-import { CHRONICLES } from '../chronicles';
+import { earnedChapters } from '../chronicles';
 import { charmArt, CHARMS, SIGNATURE_WEAPONS, weaponGrowth } from '../progression';
 import { EVENT_CURIOS, REWARDS, familyOf } from '../rewards';
 import { TECHNIQUES } from '../techniques';
@@ -41,7 +41,7 @@ function locationName(path: string) {
   return path.split('bg_')[1].split('.')[0].split('_').map(cap).join(' ').replace('Widows', 'Widow’s');
 }
 
-export function catalog(journal: Journal) {
+export function catalog(journal: Journal, save?: import('../progression').SaveState) {
   const entries = new Map<string, Entry>();
   function add(id: string, category: Category, name: string, subtitle: string, source: string, unlock = id) {
     const entry: Entry = { id, unlock, category, name, subtitle, source, links: [], details: [], art: [] };
@@ -56,7 +56,7 @@ export function catalog(journal: Journal) {
       { path: unit.portraitPath, name: `${name}, Portrait`, owner: id });
     entry.details.push(['Base attributes', `${unit.maxHP} Health, ${unit.speed} Speed`]);
     if (leaderTrait) entry.details.push([`Leader: ${leaderTrait.name}`, leaderTrait.description]);
-    if (hero) for (const c of CHRONICLES[id as HeroId]) entry.details.push([`Lv ${c.at}: ${c.title}`, c.text]);
+    if (hero) for (const c of earnedChapters(hero, save)) entry.details.push([`Lv ${c.at}: ${c.title}`, c.text]);
     if (!hero) {
       entry.details.push(['Record', `Encountered ${journal.encounters[id] ?? 0}, defeated ${journal.defeats[id] ?? 0}`]);
       if (unit.targeting && HABIT[unit.targeting]) entry.details.push(['Habit', HABIT[unit.targeting]]);

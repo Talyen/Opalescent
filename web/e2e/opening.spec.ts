@@ -20,6 +20,8 @@ test('a fresh road keeps the chosen appearance and hands the first victory to Ve
   await page.waitForTimeout(400);
   await page.locator('#story-next').click();
   await expect(page.locator('.partner-rift')).toHaveCount(0);
+  await expect(page.locator('.shrine-cap h2')).toHaveText('Claim a Curio');
+  await expect(page.locator('.offer')).toHaveCount(3);
   expect(await page.evaluate(() => window.__OPALESCENT_ENGINE__.heroes.map(h => h.name))).toEqual(['Vespera', 'Morrow']);
 });
 

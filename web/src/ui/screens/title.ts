@@ -1,4 +1,5 @@
 // Title screen: rotating illustrations, Opal Shard vessel, and progressive main menu.
+import { PLACES } from '../../discoveries';
 import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import { heroFigure } from '../heroFigure';
@@ -12,7 +13,7 @@ import { play, runLine, waitingRun } from '../modes';
 import { chooseMorrowLook } from '../opening';
 import { openSettings } from '../settingsSheet';
 
-/** Vespera opens a new game. Every other hero follows once they belong to the player. */
+/** Vespera opens the rotating gallery after the first fight. */
 const FIRST: HeroId = 'hero_crimson';
 
 export interface MenuPages {
@@ -43,12 +44,14 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
     const run = waitingRun(save);
     const settled = hasBattled(save);
     // A waiting party stands where the run left off when the ground is known.
-    const keys = run || !settled ? [run?.battle?.ground ?? FIRST_GROUND]
+    const waitingPlace = typeof run?.resume === 'object' && run.resume.stop === 'camp'
+      ? PLACES.camp : run?.battle?.ground ?? run?.lastGround ?? FIRST_GROUND;
+    const keys = run || !settled ? [waitingPlace]
       : (save.titleHero ? [save.titleHero] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
     const party = run ? run.heroes.filter(h => h.currentHP > 0) : !settled ? [makeHero('hero_morrow', 0)] : [];
     keyIdx %= keys.length;
     const dots = pages.dots();
-    host.innerHTML = `<div class="screen title">
+    host.innerHTML = `<div class="screen title${save.clearedActs.length === 3 ? ' mended' : ''}">
       ${painting(keys[keyIdx], 'key on')}
       ${party.length ? `<div class="road-company" aria-hidden="true">${party.map(h => heroFigure(h.spritePath)).join('')}</div>` : ''}
       <div class="veil"></div>
@@ -65,7 +68,7 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
             <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
           ` : ''}
         </div>
-        ${run ? `<p class="title-run" id="t-run">${run.daily ? 'Daily Challenge / ' : ''}${runLine(run)}</p>` : ''}
+        ${run ? `<p class="title-run" id="t-run">${run.daily ? 'Daily Challenge until midnight / ' : ''}${runLine(run)}</p>` : ''}
       </div>
       <button type="button" class="ubtn screen-menu" id="t-settings" aria-label="Settings">${iconSvg('gear', { size: ICON_MD })}</button>
     </div>`;

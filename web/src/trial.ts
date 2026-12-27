@@ -1,7 +1,7 @@
 // The featured hero's trial: one battle with them, whether or not they have joined. It uses nothing bought between runs
 // and counts as no run. The first win on each banner leaves Opals to claim.
 import { featuredHero } from './banners';
-import { type HeroId, makeHero } from './content';
+import { type HeroId, makeHero, ROSTER } from './content';
 import { weekKey } from './goals';
 import type { CombatEngine } from './engine';
 import type { SaveState } from './progression';
@@ -50,5 +50,14 @@ export function bankTrial(save: SaveState, engine: CombatEngine): boolean {
   if (!trial || engine.screen !== 'victory' || save.trialWeek === trial.week) return false;
   save.trialWeek = trial.week;
   save.claims.ready.push({ id: 'trial', on: trial.week, pay: { opals: TRIAL_OPALS } });
+  return true;
+}
+
+/** Optional trial recruitment study. A gift never consumes a draw or resets either guarantee. */
+export function recruitTrialHero(save: SaveState, engine: CombatEngine): boolean {
+  const id = engine.trial?.hero;
+  if (!id || engine.screen !== 'victory' || save.trialRecruit || save.ownedHeroes.includes(id)) return false;
+  save.trialRecruit = id;
+  save.ownedHeroes = ROSTER.filter(hero => hero === id || save.ownedHeroes.includes(hero));
   return true;
 }

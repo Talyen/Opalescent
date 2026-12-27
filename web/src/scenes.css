@@ -498,3 +498,10 @@
 .leader-figure:has(.hero-frame + .hero-frame) .hero-frame:first-child { width:66%; left:-6%; z-index:1; }
 .leader-figure .hero-frame + .hero-frame { width:60%; height:82%; left:44%; top:9%; filter:brightness(.86); }
 .shrine-cap .leader-trait + .synergy { margin-top:10px; }
+
+.skill-book .leader-kit { display: grid; }
+.leader-role { margin: 16px 0; font-size: var(--fs-md); }
+.roads-teams select.hub-chip { appearance: auto; padding: 0 16px; font-family: var(--serif); }
+.roads-teams option { background: var(--ink-page); }
+.roads-plan .tier-options { display: block; }
+.roads-plan summary { cursor: pointer; padding: 12px 0; color: var(--gold-light); font-size: var(--fs-md); }

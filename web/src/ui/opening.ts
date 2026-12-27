@@ -100,7 +100,7 @@ export function playPartnerRift(heroId: HeroId, done: () => void) {
         ${painting(heroArt(heroId), 'reveal-art')}
         <div class="reveal-words z"><h2>${hero.name}</h2><p>${hero.title}</p><small>Joins You</small>
           <div class="partner-words">“Three shards, Morrow. Let’s get the first one back.”</div>
-          <div class="partner-link">Vespera inflicts Bleed. Morrow’s Prism detonates it.</div></div>
+          <div class="partner-link">Tithe draws blood. Prism detonates Bleed.</div></div>
       </div>
       <canvas aria-hidden="true"></canvas>
       <div class="rift-invite z">Cut the seam</div>

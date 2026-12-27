@@ -99,10 +99,25 @@ export const isStory = (id: string): id is StoryId => Object.hasOwn(STORIES, id)
 /** The second way through a story, as a choice of its own. */
 export type StoryChoice = StoryId | `${StoryId}:other`;
 export const otherWay = (id: StoryId) => `${id}:other` as const;
-export const storyFor = (id: StoryId, revisited = false): Story => {
+export type Lesson = 'yield' | 'teach' | 'pass' | 'unknown';
+export function readLesson(value: unknown): Lesson {
+  return value === 'yield' || value === 'teach' || value === 'pass' ? value : 'unknown';
+}
+
+export const storyFor = (id: StoryId, revisited = false, lesson: Lesson = 'unknown'): Story => {
   const s = STORIES[id];
   if (revisited && 'sequel' in s && s.sequel) {
-    return { ...s, heading: s.sequel.heading, title: s.sequel.title, result: s.sequel.result };
+    const next = { ...s, ...s.sequel };
+    if (id !== 'challenge' || lesson === 'unknown') return next;
+    if (lesson === 'pass') return { ...STORIES.challenge, heading: 'She Waited at the Gate' };
+    const taught = lesson === 'teach';
+    return {
+      ...next, heading: taught ? 'She Catches the Feint' : 'She Returns Your Salute',
+      title: taught ? 'Give Her Your Sword Arm to Test' : 'Let Her Take a Point in Earnest',
+      cta: 'Duel', result: taught ? 'Her Point Finds the Gap' : 'A Clean Hit This Time',
+      other: { ...s.other, title: taught ? 'Learn Her Counter' : 'Practice Her New Salute',
+        cta: 'Practice', result: taught ? 'Oriel Learns a New Guard' : 'Two Blades Rise Together' }
+    };
   }
   return s;
 };

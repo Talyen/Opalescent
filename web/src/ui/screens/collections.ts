@@ -53,9 +53,9 @@ function runHistory(runs: readonly RunRecord[], sections: string, report: boolea
   // A daily run is one act, so it would always be the fastest.
   const full = wins.filter((r) => !r.daily);
   const best = full.length ? `, fastest in ${count(Math.min(...full.map((r) => r.minutes)), 'minute')}` : '';
-  const rows = runs.map((r) => `<li class="${r.outcome}">
+  const rows = runs.map((r, index) => `<li class="${r.outcome}">
     <div><b>${OUTCOMES[r.outcome]}</b><small>${r.daily ? DAILY_NAME : actName(r.act)}${r.weights ? `, with ${r.weights.map((id) => BURDENS[id].short).join(' and ')}` : ''}</small></div>
-    <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`; }).join('')}</div>
+    <div class="run-party">${r.party.map((id) => { const h = makeHero(id, 0); return button(`member:${id}:${index}`, `<img src="${h.portraitPath}" alt="${h.name}" loading="lazy">`); }).join('')}</div>
     <div class="run-curios">${r.curios.map((id) => `<img src="${small(curioArt(id))}" alt="${currentCurio({ id, name: '', description: '' }).name}" loading="lazy">`).join('')}</div>
     <div class="run-when"><span>${count(r.battles, 'battle')} won in ${count(r.minutes, 'minute')}</span><small>${date.format(r.at)}</small></div>
     ${r.route?.length ? `<div class="run-trail">${r.route.map(({ kind, rounds }) => {
@@ -73,6 +73,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   let entries: Map<string, Entry>;
   const { journal } = save;
   let tab: Tab = 'Heroes';
+  let filtering = false;
   let filter = 'All';
   let sort = 'Recently discovered';
   let override = '';
@@ -142,7 +143,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
   function grid() {
     const list = visible();
     const all = rows();
-    const tabs = Object.entries(groups).map(([name, held]) => button(`group:${name}`, name, `aria-pressed="${held.includes(tab)}"`)).join('');
+    const tabs = Object.entries(groups).map(([name, held]) => button(`group:${name}`, name === 'Heroes' ? 'Company' : name, `aria-pressed="${held.includes(tab)}"`)).join('');
     const held = Object.values(groups).find(g => g.includes(tab))!;
     const sections = held.length < 2 ? '' :
       `<div class="sections">${held.map(t => button(`tab:${t}`, t, `aria-pressed="${t === tab}"`)).join('')}</div>`;
@@ -157,10 +158,12 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     if (tab === past) return top + runHistory(save.runs, sections, !!save.lastReport);
     if (tab === glossary) return `${top}<div class="filters">${sections}</div><div class="glossary" data-scroll tabindex="0">${glossaryHtml()}</div>`;
     return `${top}
-      <div class="filters">${sections}${missing ? '<strong>Missing artwork</strong>' : ''}
-        <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>
+      <div class="filters">${filtering ? `
         ${select('Filter', filter, ['All', 'Unlocked', 'Locked'])}
-        ${select('Sort', sort, ['Recently discovered', 'Default order', 'Name', 'Unlocked first'])}</div>
+        ${select('Sort', sort, ['Recently discovered', 'Default order', 'Name', 'Unlocked first'])}`
+        : `${sections}${missing ? '<strong>Missing artwork</strong>' : ''}
+          <span>${all.filter(row => unlocked(row.entry)).length} / ${all.length} unlocked</span>`}
+        ${button('filters', filtering ? 'Done' : filter !== 'All' ? filter : sort === 'Recently discovered' ? 'Filter &amp; Sort' : 'Sorted', `aria-expanded="${filtering}"`)}</div>
       <div class="shelves" data-tab="${tab}">${cards || '<p>No matching entries</p>'}</div>`;
   }
   function related(entry: Entry) {
@@ -223,7 +226,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     const entry = current();
     const art = viewer ? viewer.list[viewer.index] : entry && illustrated(entry);
     root.innerHTML = painting(PLACES.archive, 'key') + (viewer ? fullScreen(viewer.list, viewer.index) : entry ? detail(entry) : grid());
-    const shelves = root.querySelector('.shelves');
+    const shelves = root.querySelector('.shelves, .runs');
     if (shelves) shelves.scrollTop = scroll;
     root.querySelector('nav [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const article = root.querySelector('article');
@@ -268,7 +271,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       const next = list[wrap(list.indexOf(entry), list.length)];
       history[history.length - 1] = { entry: next, scroll: 0 };
       seen(next);
-      if (history.length === 1) focus = `[data-action="tile:${list.indexOf(next)}"]`;
+      if (history.length === 1 && tab !== past) focus = `[data-action="tile:${list.indexOf(next)}"]`;
     } else return;
     const bare = root.querySelector('.bare');
     render(delta > 0 ? '[data-action=next]' : '[data-action=prev]');
@@ -278,7 +281,10 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     if (dev) dev = false;
     else if (viewer) viewer = undefined;
     else if (history.length) history.pop();
-    else {
+    else if (filtering) {
+      filtering = false;
+      return render('[data-action=filters]');
+    } else {
       engine.returnToTitle();
       host.querySelector<HTMLButtonElement>('#t-collections')?.focus();
       return;
@@ -296,12 +302,22 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     const entry = current();
     const article = root.querySelector('article');
     if (article) history.at(-1)!.scroll = article.scrollTop;
-    const shelves = root.querySelector('.shelves');
+    const shelves = root.querySelector('.shelves, .runs');
     if (shelves) scroll = shelves.scrollTop;
+    if (key === 'filters') {
+      filtering = !filtering;
+      return render('[data-action=filters]');
+    }
     if (key === 'back') return back();
     if (key === 'next' || key === 'prev') return step(key === 'next' ? 1 : -1);
     if (key === 'in' || key === 'out') return zoom?.(key === 'in' ? 0.5 : -0.5);
     if (key === 'hide') return root.querySelector('.art-view')!.classList.add('bare');
+    if (key === 'member') {
+      const member = entries.get(value);
+      if (!member) return;
+      focus = `[data-action="${action}"]`;
+      return inspect(member);
+    }
     if (key === 'entry') {
       const linked = entries.get(value)!;
       if (viewer && linked === current()) return back();
@@ -347,6 +363,7 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
       viewer = { list, index: key === 'cut' ? list.findIndex(a => a.cutIn) : 0 };
     }
     if (key === 'tab' || key === 'group') {
+      filtering = false;
       tab = key === 'tab' ? value as Tab : groups[value][0];
       scroll = 0;
       focus = '';
@@ -408,10 +425,11 @@ export function createCollections(engine: CombatEngine, host: HTMLElement, save:
     open() {
       earnAchievements(save);
       persistSave(save);
-      entries = catalog(journal);
+      entries = catalog(journal, save);
       history = [];
       viewer = undefined;
       tab = 'Heroes';
+      filtering = false;
       filter = 'All';
       sort = 'Recently discovered';
       override = focus = '';

@@ -1,6 +1,7 @@
 // The saved form of a run in progress. `engine.ts` writes one before each stop and after each choice.
+import { readLesson, type Lesson } from './stories';
 import type { RouteKind } from './engine';
-import { type HeroId, ROSTER } from './content';
+import { type HeroId, LANDSCAPES, ROSTER } from './content';
 import { NO_WAYS, readBurden, readDeeps, readWeights } from './deeps';
 import type { BurdenId, Combatant, Curio, DeepId, EventId, Reach, RewardId, RunStats, RunStop, StopKind, Ways } from './types';
 
@@ -34,6 +35,9 @@ export interface BattleSnapshot {
 }
 
 export interface RunSnapshot {
+  lesson?: Lesson;
+  pairedGift?: boolean;
+  lastGround?: string;
   version: number;
   resume: Resume;
   act: number;
@@ -99,7 +103,11 @@ export function readRun(raw: unknown): RunSnapshot | null {
   const wider = (n: unknown) => (n === 1 ? 1 : 0);
   // Runs from before a field existed go on without it.
   return {
-    ...run, packsMet: Array.isArray(run.packsMet) ? run.packsMet : [],
+    ...run,
+    lesson: readLesson(run.lesson),
+    pairedGift: run.pairedGift === true || undefined,
+    lastGround: typeof run.lastGround === 'string' && LANDSCAPES.includes(run.lastGround) ? run.lastGround : undefined,
+    packsMet: Array.isArray(run.packsMet) ? run.packsMet : [],
     closed: Array.isArray(run.closed) ? run.closed.filter((id) => typeof id === 'string') : [],
     ways: { ...NO_WAYS, burden: run.ways?.burden === true, deeps: readDeeps(run.ways?.deeps) },
     weights: readWeights(run.weights),

@@ -103,11 +103,8 @@ export function createActionBar({ engine, gate }: UiContext) {
       if (p?.delays) links.push('Delay 1 step');
       if (previews.get(hero.id)?.charges) links.push('Ultimate ready 1 turn sooner');
       if (p?.skips) links.push('Skip 1 turn');
-      for (const effect of a.effects) {
-        if (effect.type !== 'detonate') continue;
-        const stacks = targets.reduce((sum, target) => sum + (engine.unitById(target)?.status[effect.status] ?? 0), 0);
-        if (stacks) links.push(`Consumes ${stacks} ${effect.status[0].toUpperCase() + effect.status.slice(1)}`);
-      }
+      const burst = targets.reduce((total, id) => total + (previews.get(id)?.burstDamage ?? 0), 0);
+      if (burst) links.push(`Detonate deals ${burst} extra damage in total`);
     }
     cardTip.innerHTML = `<div class="tip-hd"><h4>${other ? `${other.name}: ` : ''}${a.name}</h4>${cdHtml}</div><div class="tip-body">${formatLines(abilityText(hero, a))}</div>${links.length ? `<div class="cue-links">${links.join(' / ')}</div>` : ''}`;
     if (!wasOn) {
@@ -221,6 +218,8 @@ export function createActionBar({ engine, gate }: UiContext) {
           if (swappedHero) c.charge.classList.add('snap');
           c.charge.style.height = `${cd > 0 ? (1 - cd / max) * 100 : 100}%`;
           c.el.classList.toggle('cooling', cd > 0);
+          if (cd > 0) c.el.setAttribute('aria-description', `Ready in ${cd} ${cd === 1 ? 'turn' : 'turns'}`);
+          else c.el.removeAttribute('aria-description');
           // The selected Basic would find a weakness, so the next turn of charge glows where it will land.
           const gains = c.kind === 'ultimate' && cd > 0 && player && !!engine.targetPreviews.get(hero.id)?.charges;
           c.el.classList.toggle('gaining', gains);

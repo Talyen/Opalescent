@@ -4,7 +4,7 @@ import { STARTER_ROSTER } from './content';
 import { CombatEngine, FIRST_GROUND, FIRST_PARTNER } from './engine';
 import { bankRunRewards, defaultSave, loadSave } from './progression';
 import { runRng } from './rng';
-import { bankTrial, TRIAL_OPALS, trialPlan, trialWon } from './trial';
+import { bankTrial, recruitTrialHero, TRIAL_OPALS, trialPlan, trialWon } from './trial';
 
 const monday = (week: number) => new Date(2026, 0, 5 + week * 7);
 const weeks = (from: number, count: number) => Array.from({ length: count }, (_, i) => featuredHero(monday(from + i)));
@@ -40,6 +40,21 @@ describe('Trial', () => {
     await tick();
     return engine;
   };
+
+  it('keeps a trial recruit separate from pulls, repeats and losses', async () => {
+    const save = defaultSave();
+    save.pity = 10;
+    save.limitedPity = 24;
+    save.limitedGuaranteed = true;
+    expect(recruitTrialHero(save, await fight(false, monday(1)))).toBe(false);
+    const win = await fight(true, monday(1));
+    expect(recruitTrialHero(save, win)).toBe(true);
+    const loaded = loadSave({ getItem: () => JSON.stringify(save) });
+    expect(loaded.trialRecruit).toBe(win.trial?.hero);
+    expect(loaded.ownedHeroes).toContain(loaded.trialRecruit);
+    expect([loaded.pity, loaded.limitedPity, loaded.limitedGuaranteed, loaded.summons, loaded.opals]).toEqual([10, 24, true, [], 160]);
+    expect(recruitTrialHero(loaded, await fight(true, monday(2)))).toBe(false);
+  });
 
   it('is led by the featured hero, with three different heroes every week', () => {
     for (let i = 0; i < FEATURABLE.length; i++) {
@@ -96,4 +111,32 @@ it('opens a new player directly with Morrow on the road and offers the curated p
   engine.continueFromHero();
   expect(engine.firstRun).toBe(false);
   expect(engine.heroes.map((h) => h.id)).toContain(FIRST_PARTNER);
+});
+
+it('can place the first curio after the first paired fight without duplicating it on resume', async () => {
+  const create = () => new CombatEngine({ ...runRng(42), delay: () => Promise.resolve() });
+  const engine = create();
+  engine.startFirstRun(true);
+  engine.endBattle(true);
+  await new Promise(done => setTimeout(done, 0));
+  engine.chooseHero(FIRST_PARTNER);
+  const pair = create();
+  pair.resumeRun(engine.checkpoint!);
+  expect(pair.screen).toBe('route');
+  expect(pair.firstRun).toBe(false);
+  const fight = pair.routeOffers.find(k => k === 'battle' || k === 'elite')!;
+  pair.chooseRoute(fight);
+  pair.endBattle(true);
+  await new Promise(done => setTimeout(done, 0));
+  expect(pair.screen).toBe(fight === 'elite' ? 'curio' : 'reward');
+  pair.continueFromReward();
+  expect(pair.screen).toBe('curio');
+  const later = create();
+  later.resumeRun(pair.checkpoint!);
+  expect(later.rewardOffers).toEqual(pair.rewardOffers);
+  later.chooseReward(later.rewardOffers[0]);
+  const after = create();
+  after.resumeRun(later.checkpoint!);
+  expect(after.screen).toBe('route');
+  expect(after.curios).toHaveLength(1);
 });

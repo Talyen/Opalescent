@@ -9,7 +9,7 @@ import { sound } from '../audio';
 import { iconSvg } from '../icons';
 import { curioArt, familyOf, type Resonance } from '../rewards';
 import { FINAL_ACT, SANITY_MAX } from '../engine';
-import { abilityText, cooldownOf, fullCooldown, habitOf, natureHtml, natureOf, statuses, statusLabel } from './combatantInfo';
+import { abilityText, cooldownOf, fullCooldown, habitOf, natureHtml, natureOf, packMark, statuses, statusLabel } from './combatantInfo';
 import type { UiContext } from './context';
 import { el, formatLines, ICON_SM, pct } from './dom';
 import { actName } from '../numerals';
@@ -53,6 +53,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     const u = engine.unitById(id);
     if (!u) return;
     profileId = id;
+    const mark = packMark(engine.enemies, u);
     const st = statuses(u);
     const habit = habitOf(engine.heroes, u);
     const nature = u.isHero ? natureOf(u) : null;
@@ -93,7 +94,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       </div>
       <div class="profile-right">
         <header>
-          <h3>${u.name}</h3>
+          <h3>${u.name}${mark ? ` ${mark}` : ''}</h3>
           <div class="sub">${u.title}</div>
           <div class="profile-health">
             <div class="profile-hp ${u.isHero ? '' : 'foe'}"><i style="width:${pct(u)}%"></i></div>
@@ -114,7 +115,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
                 .join('')}</div>`
             : ''
         }
-        ${nature ? natureHtml(nature) : ''}
+        ${nature && !u.affliction && !u.virtue ? `<details class="future-form"><summary>At zero Sanity</summary>${natureHtml(nature)}</details>` : ''}
         ${past.length ? `<div class="sec-title">Past Turns</div><ul class="past-turns">${past.map(({ round, name, on }) =>
           `<li><small>Round ${round}</small>${name}${on.length ? ` on ${on.length > 2 ? 'every hero' : on.join(' and ')}` : ''}</li>`).join('')}</ul>` : ''}
         ${abilitiesHtml}
@@ -140,7 +141,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
       profileWrap.appendChild(el('section', 'profile z'));
       layer.appendChild(profileWrap);
     }
-    profileWrap.setAttribute('aria-label', u.name);
+    profileWrap.setAttribute('aria-label', mark ? `${u.name}, ${mark}` : u.name);
     const section = profileWrap.querySelector<HTMLElement>('.profile')!;
     section.classList.remove('step-next', 'step-prev');
     section.innerHTML = innerHtml;
@@ -195,7 +196,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
     // The rule of the place and the burden come first: they change how the curios below are used.
     const carried: { name: string; description: string; art: string; family?: Resonance }[] = [
       ...(sanctumStage ? [{ name: sanctumStage.name, description: sanctumStage.rule, art: sanctumStage.art }] : []),
-      ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}\n${DEEP_REWARD}` }] : []),
+      ...(deep ? [{ ...DEEPS[deep], description: `${DEEPS[deep].rule}${deep === 'drowned_kings' ? '\nRound Health up, clear Block and statuses' : ''}\n${DEEP_REWARD}` }] : []),
       ...engine.weights.map((id) => ({ ...BURDENS[id], description: BURDENS[id].shared })),
       ...(bearer?.burden ? [{ ...BURDENS[bearer.burden], description: `${bearer.name}: ${BURDENS[bearer.burden].weight}` }] : []),
       ...engine.activeResonances.map((r) => ({ name: r.name, description: r.description, art: curioArt(r.curios.find((id) => engine.hasCurio(id)) ?? r.curios[0]) })),
@@ -223,7 +224,7 @@ export function createModals({ engine }: UiContext, layer: HTMLElement, save: Sa
           <ul class="pause-party" aria-label="Party">${engine.heroes.map((h) =>
             `<li${h.currentHP <= 0 ? ' class="fallen"' : ''}><img src="${h.portraitPath}" alt="" draggable="false"/><b>${h.name}</b><span>${h.currentHP <= 0 ? 'Fallen' : `${vital(h.currentHP, h.maxHP, 'Health')}${vital(h.sanity, SANITY_MAX, 'Sanity')}`}</span></li>`).join('')}</ul>
           ${carried.length ? `<ul class="pause-curios" aria-label="${engine.curios.length ? 'Curios' : 'This run'}" data-scroll tabindex="0">${carried.map((c) =>
-          `<li><img src="${small(c.art)}" alt="" draggable="false"/><div><b>${c.name}${c.family ? `<i class="family${engine.hasResonance(c.family.id) ? ' lit' : ''}" role="img" aria-label="${c.family.name}">${iconSvg(c.family.icon, { size: ICON_SM })}</i>` : ''}</b>${formatLines(c.description)}</div></li>`).join('')}</ul>` : ''}
+          `<li><img src="${small(c.art)}" alt="" draggable="false"/><details${c.family ? '' : ' open'}><summary>${c.name}${c.family ? `<i class="family${engine.hasResonance(c.family.id) ? ' lit' : ''}" role="img" aria-label="${c.family.name}">${iconSvg(c.family.icon, { size: ICON_SM })}</i>` : ''}</summary>${formatLines(c.description)}</details></li>`).join('')}</ul>` : ''}
         </div>
       </section>`
     });

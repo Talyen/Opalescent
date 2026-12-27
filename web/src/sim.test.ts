@@ -39,15 +39,13 @@ describe('balance sim', () => {
     }
   });
 
-  it('finishes every seeded run for each camp choice and leader without stalling', async () => {
-    for (const campChoice of ['brazier', 'rations'] as const) {
-      for (const leader of ROSTER) {
-        for (let seed = 1; seed <= 6; seed++) {
-          const r = await simulateRun(seed, { campChoice, leader });
-          expect(r.virtues + r.afflictions).toBe(r.resolveChecks);
-          expect(r.outcome, `${campChoice} ${leader} seed ${seed}`).not.toBe('stalled');
-        }
+  describe.each(['brazier', 'rations'] as const)('camp with %s', (campChoice) => {
+    it.each(ROSTER)('finishes every seeded run for %s without stalling', async (leader) => {
+      for (let seed = 1; seed <= 6; seed++) {
+        const r = await simulateRun(seed, { campChoice, leader });
+        expect(r.virtues + r.afflictions).toBe(r.resolveChecks);
+        expect(r.outcome, `${campChoice} ${leader} seed ${seed}`).not.toBe('stalled');
       }
-    }
+    });
   });
 });

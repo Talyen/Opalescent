@@ -80,7 +80,7 @@ function go(screen: Screen) {
   else if (screen === 'sanctum') engine.openSanctum();
   else if (screen === 'leader') engine.startNewRun();
   else if (screen === 'trial') engine.startTrial(trialPlan());
-  else if (screen === 'opening') { engine.returnToTitle(); chooseMorrowLook(game.save, () => { persistSave(game.save); engine.startFirstRun(); }); }
+  else if (screen === 'opening') { engine.returnToTitle(); chooseMorrowLook(game.save, () => { persistSave(game.save); engine.startFirstRun(new URLSearchParams(location.search).get('gift') === 'paired'); }); }
   else if (screen === 'partner') { engine.returnToTitle(); playPartnerRift(FIRST_PARTNER, () => {}); }
   else hub.open(({ heroes: 'roster', summon: 'banner', goals: 'goals' } as const)[screen]);
 }

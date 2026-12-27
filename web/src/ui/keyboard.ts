@@ -39,7 +39,7 @@ export function bindKeyboard(engine: CombatEngine, hud: BattleHud, modals: Modal
   window.addEventListener('keydown', (e) => {
     // Leave browser and system shortcuts (Cmd+1, Ctrl+P, Alt+Tab…) alone.
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target instanceof HTMLSelectElement) return;
+    if (e.target instanceof HTMLSelectElement && !(e.key === 'Escape' && e.target.closest('.roads-teams'))) return;
     const action = actionFor(e.key);
     const ability = action === 'basic' || action === 'skill' || action === 'ultimate' ? action : null;
     if (e.repeat && (ability || ['Enter', ' ', 'Escape'].includes(e.key))) {

@@ -17,7 +17,9 @@ test('an Ember Road takes a chosen party, pays a win and charges nothing for a l
   await withSave(page, { ownedHeroes: ['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora'] });
   await page.locator('#t-go').click();
   await page.locator('.offer[data-id="roads"]').click();
+  await page.locator('.tier-options summary').click();
   await expect(page.locator('[data-tier="2"]')).toBeDisabled();
+  await page.locator('.tier-options summary').click();
   await page.locator('[data-times="2"]').click();
   await expect(page.locator('.roads-pay')).toContainText('+20');
 
@@ -43,19 +45,33 @@ test('saved teams persist across Resource Stages and Weekly Trials', async ({ pa
   await page.locator('.offer[data-id="roads"]').click();
   const seat = page.locator('[data-seat="0"]');
   const first = await seat.locator('b').textContent();
-  await page.locator('[data-team="1"]').click();
+  await page.getByLabel('Saved team').selectOption('1');
   await seat.click();
   await page.getByRole('dialog').getByRole('button', { name: /Flora/ }).click();
   await expect(seat).toContainText('Flora');
-  await page.locator('[data-team="0"]').click();
+  await page.getByLabel('Saved team').selectOption('0');
   await expect(seat).toContainText(first!);
-  await page.locator('[data-team="1"]').click();
+  await page.getByLabel('Saved team').selectOption('1');
   await expect(seat).toContainText('Flora');
   expect((await kept(page)).teams).toMatchObject({ roads: 1 });
 
   await page.keyboard.press('Escape');
   await page.locator('.offer[data-id="sanctum"]').click();
+  await page.locator('.roads-plan summary').click();
+  await expect(page.locator('.roads-medals')).toBeVisible();
   await expect(page.locator('.roads-medals')).toContainText(/Gold\s+5 rounds/);
-  await page.locator('[data-team="1"]').click();
+  await page.getByLabel('Saved team').selectOption('1');
   await expect(seat).toContainText('Flora');
+});
+
+test('earning Tomes from a hero returns to that hero’s upgrade', async ({ page }) => {
+  await withSave(page, { ownedHeroes: ['hero_duelist', 'hero_crimson', 'hero_bodyguard', 'hero_flora'] });
+  await page.locator('#t-heroes').click();
+  await page.locator('.hub-hero[data-hero="hero_flora"]').click();
+  await page.locator('[data-get="tomes"]').click();
+  await page.locator('#r-out').click();
+  await end(page, true);
+  await page.locator('#r-heroes').click();
+  await expect(page.locator('.hub-detail-title h3')).toHaveText('Flora');
+  await expect(page.locator('#h-level')).toBeEnabled();
 });

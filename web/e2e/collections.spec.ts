@@ -14,6 +14,8 @@ test('Collections respects locks, cross-links, animation, replay and gallery zoo
   await expect(page.locator('.filters')).toContainText('5 / 9');
   await expect(page.locator('[data-action=dev], .qa-open, .qa-panel')).toHaveCount(0);
 
+  await expect(page.getByLabel('Sort')).toHaveCount(0);
+  await page.locator('[data-action=filters]').click();
   await page.getByLabel('Filter').selectOption('Locked');
   await expect(tiles).toHaveCount(4);
   await page.getByLabel('Sort').selectOption('Name');
@@ -56,6 +58,7 @@ test('discoveries, Keywords and finished runs appear in Collections', async ({ p
   await expect(page.locator('.glossary')).toContainText('Resolve brings their Virtue or their Affliction');
 
   await section(page, 'World', 'Enemies');
+  await page.locator('[data-action=filters]').click();
   await page.getByLabel('Filter').selectOption('Unlocked');
   await page.locator('.tile').filter({ hasText: foe }).first().click();
   await expect(page.locator('article')).toContainText('Encountered');
@@ -64,4 +67,10 @@ test('discoveries, Keywords and finished runs appear in Collections', async ({ p
   await section(page, 'Runs');
   await expect(page.locator('.runs li')).toHaveCount(1);
   await expect(page.locator('.runs li')).toContainText('2 battles won');
+  const member = page.locator('.run-party button').first();
+  const name = await member.locator('img').getAttribute('alt');
+  await member.click();
+  await expect(page.locator('article')).toContainText(name!);
+  await page.keyboard.press('Escape');
+  await expect(member).toBeFocused();
 });

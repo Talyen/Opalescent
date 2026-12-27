@@ -331,3 +331,10 @@
 .run-trail { grid-column:1/-1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:-6px 0 10px; font-size:var(--fs-xs); color:var(--gold-light); }
 .run-trail span { display:flex; align-items:center; gap:3px; }
 .runs li:has(.run-trail) { padding-block:10px; row-gap:12px; }
+
+.run-party button { display: grid; min-width: 44px; min-height: 44px; place-items: center; cursor: pointer; border-radius: var(--cut-sm); }
+.run-party button:is(:focus-visible, :hover) { outline: 2px solid var(--opal-glint); }
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .collections .tile.figure .piece { aspect-ratio: 1; }
+}

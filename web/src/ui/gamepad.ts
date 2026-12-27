@@ -55,7 +55,7 @@ export function bindGamepad(engine: CombatEngine, hud: BattleHud, modals: Modals
     if (at instanceof HTMLSelectElement) {
       at.selectedIndex = (at.selectedIndex + 1) % at.options.length;
       at.dispatchEvent(new Event('change', { bubbles: true }));
-    } else if (at instanceof HTMLElement && scope().contains(at) && at.matches('button, a, input')) at.click();
+    } else if (at instanceof HTMLElement && scope().contains(at) && at.matches('button, a, input, summary')) at.click();
     else {
       const first = scope().querySelector<HTMLElement>('.btn:not(.btn-quiet, :disabled)');
       if (first && !dialogOpen()) first.click();

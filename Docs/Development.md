@@ -112,6 +112,14 @@ Run `npm run qa`. It opens `127.0.0.1:5174/?qa` with the QA menu. In `npm run de
 
 QA mode has its own progress and settings, so nothing done there changes the real ones. Production builds leave it out.
 
+For the [polish study](Studies/OpalescentPolishReview.md#delivery-plan), use a fresh browser context per variant. The clean flag resets QA progress. Remove it and the screen shortcut before testing a resume.
+
+| Start at | Compare with the same URL without the last parameter |
+| --- | --- |
+| `/?qa&clean&seed=42&screen=opening&gift=paired` | The first curio follows the first paired battle and its ordinary loot. The pending gift travels with the saved run. |
+| `/?qa&clean&seed=42&screen=summon&recruit=standard` | Start on Standard. Either tab remains available. |
+| `/?qa&clean&seed=42&screen=trial&recruit=trial` | Win with an unowned featured hero to offer one optional free recruitment per QA save. Check the roster and both counters after reload. The normal weekly prize remains separate. |
+
 - **Screens** opens any menu.
 - **Run** starts at any stop in any act with a chosen party, enemies, place, event, curios, roads, Health and Sanity. **Drawn** keeps the game's own draw.
 - **Party and Enemies** changes Health, Sanity, statuses and cooldowns, or tests a hero's Resolve for their Virtue or their Affliction. In battle it waits for a hero's turn. Win Battle and Lose Battle work at any time.

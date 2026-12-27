@@ -32,8 +32,9 @@ export function inOrder(save: SaveState, ids: readonly HeroId[], recent = false)
 const words = (id: HeroId) => [...new Set([...highlightKeywords(HERO_ROLES[id]).matchAll(/kw-([a-z]+)/g)].map((m) => m[1] as KeywordId))];
 
 /** The three teams a mode can lead, with the one in use marked. */
-export const teamChips = (save: SaveState, mode: TeamMode) => save.teams.parties.map((_, i) =>
-  `<button type="button" class="hub-chip${save.teams[mode] === i ? ' sel' : ''}" data-team="${i}" aria-pressed="${save.teams[mode] === i}">Team ${NUMERALS[i]}</button>`).join('');
+export const teamPicker = (save: SaveState, mode: TeamMode) =>
+  `<select class="hub-chip" aria-label="Saved team">${save.teams.parties.map((_, i) =>
+    `<option value="${i}"${save.teams[mode] === i ? ' selected' : ''}>Team ${NUMERALS[i]}</option>`).join('')}</select>`;
 
 /** The face, name and level of a hero, for any grid of them. */
 export function heroTile(save: SaveState, id: HeroId, dot = false) {

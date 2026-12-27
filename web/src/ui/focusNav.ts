@@ -2,7 +2,7 @@
 export type Direction = 'left' | 'right' | 'up' | 'down';
 export const ARROWS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 
-const CONTROLS = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]';
+const CONTROLS = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), summary, a[href], [tabindex="0"]';
 
 const visible = (el: HTMLElement) => {
   if (el.closest('[inert]')) return false;

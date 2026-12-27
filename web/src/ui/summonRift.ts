@@ -95,8 +95,8 @@ void main() {
   vec2 p = uv * (1. - .08 * C * (1. - W));
   if (S < 0.) {
     // A glint runs where a blade would.
-    vec2 q = p * rot(Q[0].z); float run = fract(T * .55) * 5. - 2.5;
-    vec3 c = SILVER * exp(-abs(q.y) * 240.) * (.10 + .9 * exp(-pow((q.x - run) * 2.2, 2.))) * smoothstep(1.6, .4, abs(q.x));
+    vec2 q = p * rot(Q[0].z); float run = (fract(T * .55) * 5. - 2.5) * (1. - W);
+    vec3 c = SILVER * exp(-abs(q.y) * 165.) * (.38 + .9 * exp(-pow((q.x - run) * 2.2, 2.))) * smoothstep(1.6, .4, abs(q.x));
     c += SILVER * .0022 / (length(q - vec2(run, 0)) + .012) * smoothstep(1.6, .6, abs(run));
     color = vec4(skin(p) + 1. - exp(-c), 1); return;
   }
