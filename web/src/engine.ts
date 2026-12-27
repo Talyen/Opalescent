@@ -1,7 +1,7 @@
 import { isStory, otherWay, planStory, type StoryChoice, storyFor, type StoryId, storyIds } from './stories';
 import { sound } from './audio';
 import {
-  emptyStatus, fieldEnemies, type HeroId, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER, strengthen
+  emptyStatus, fieldEnemies, type HeroId, MAIN_HERO, makeActBoss, makeEncounter, makeFoes, makeHero, PARTY_SLOTS, PROTOTYPE_PARTY, ROSTER, STARTER_ROSTER, strengthen
 } from './content';
 import { type EnemyKey, PACKS } from './enemies';
 import { activeResonances, currentCurio, EVENT_CURIOS, familyOf, REWARDS, rewardById, type Resonance } from './rewards';
@@ -246,6 +246,10 @@ const LEADER_ROADS: Partial<Record<HeroId, readonly [RouteKind, RouteKind]>> = {
 export const BOSS_ARRIVAL_MS = 1550;
 /** Health taken from the opening skirmish's lone minion, so the leader is not mauled before the first recruit. */
 export const SKIRMISH_HEALTH = -3;
+/** Curated partner pulled from the rift after a new player's first skirmish (Bleed feeds Morrow's Detonate). */
+export const FIRST_PARTNER: HeroId = 'hero_crimson';
+/** The road where Morrow wakes and fights the first skirmish, keeping one seamless landscape. */
+export const FIRST_GROUND = 'assets/bg/bg_saffron_downs.webp';
 
 /** Cards after a battle: one recovery, a form and a join, or more recovery when there is less left to learn. */
 const SPOILS_OFFERS = 3;
@@ -473,6 +477,8 @@ export class CombatEngine {
   /** The Ember Road being fought. One battle, outside any run. */
   road: RoadPlan | null = null;
   sanctum: SanctumPlan | null = null;
+  /** True during a new player's first descent until their first partner joins through the rift. */
+  firstRun = false;
   /** Where the dice stood before a daily run borrowed them. */
   private ownDice: [number, number] | null = null;
   /** The Drowned Kings: whether an enemy has risen this battle. */
@@ -1088,6 +1094,23 @@ export class CombatEngine {
     this.emit();
   }
 
+  /** Begins a new player's first descent directly with Morrow on the road, skipping Choose a Leader. */
+  startFirstRun() {
+    this.resetRun();
+    if (this.ownDice) [(this.rng as SeededRng).position, (this.packRng as SeededRng).position] = this.ownDice;
+    this.ownDice = null;
+    this.firstRun = true;
+    this.leaderId = MAIN_HERO;
+    this.reach = this.leaderReach?.(MAIN_HERO) ?? NO_REACH;
+    this.closed = this.closedOffers?.() ?? [];
+    this.ways = this.openWays?.() ?? NO_WAYS;
+    const hero = makeHero(MAIN_HERO, PARTY_SLOTS[0]);
+    this.heroModifier?.(hero);
+    this.heroes = [hero];
+    this.mark({ stop: 'skirmish' });
+    this.enterStop('skirmish');
+  }
+
   /**
    * Debug and test entry: the full prototype party at a stop of the given act, skipping the leader and recruits.
    * `spoils` and `route` open those screens as if the party had just won a battle.
@@ -1300,6 +1323,7 @@ export class CombatEngine {
       rerolledAct: this.rerolledAct,
       rerolls: this.rerolls,
       swornCompanionId: this.swornCompanionId,
+      ...(this.firstRun && { firstRun: true }),
       heroes: this.heroes,
       stats: this.stats,
       rng: position(this.rng),
@@ -1351,6 +1375,7 @@ export class CombatEngine {
     this.rerolledAct = saved.rerolledAct ?? 0;
     this.rerolls = saved.rerolls ?? 0;
     this.swornCompanionId = saved.swornCompanionId ?? null;
+    this.firstRun = !!saved.firstRun;
     this.heroes = saved.heroes.map(dress);
     this.stats = saved.stats;
     // A daily run resumed after a reload still borrows the dice, and a run of the player's own brings its own back.
@@ -1383,6 +1408,7 @@ export class CombatEngine {
     this.rerolledAct = 0;
     this.rerolls = 0;
     this.swornCompanionId = null;
+    this.firstRun = false;
     this.trial = null;
     this.road = null;
     this.sanctum = null;
@@ -1475,10 +1501,12 @@ export class CombatEngine {
     const pool = this.deep ? DEEPS[this.deep].pool : ACTS[this.act - 1].pool;
     const health = kind === 'skirmish' ? SKIRMISH_HEALTH : this.daily ? (kind === 'boss' ? 0 : DAILY_HEALTH[this.act - 1]) : ACTS[this.act - 1].health[kind];
     const { foes } = this.fixed;
+    if (this.firstRun && kind === 'skirmish') this.ground = FIRST_GROUND;
     const enemies =
       this.sanctum ? this.sanctumFoes(this.sanctum)
       : this.road ? this.roadFoes(this.road)
       : foes ? makeFoes(foes, health)
+      : this.firstRun && kind === 'skirmish' ? makeFoes(['coalhorn'], health)
       : kind === 'boss' ? strengthen(makeActBoss(this.act, this.heroes.length, this.packRng(), this.deep), health)
       : makeEncounter(pool, this.nextPackRoll(pool), kind === 'elite', this.heroes.length, health);
     // Never outnumbered: no more enemies than living heroes, and never more than three.
@@ -1729,6 +1757,13 @@ export class CombatEngine {
 
   private showRecruit() {
     const pool = this.ownedRoster.filter((id) => !this.heroes.some((h) => h.id === id));
+    if (this.firstRun && this.heroes.length === 1 && pool.includes(FIRST_PARTNER)) {
+      this.clearScreen();
+      this.heroOffers = [FIRST_PARTNER];
+      this.screen = 'recruit';
+      this.emit();
+      return;
+    }
     const offers: HeroId[] = [];
     // Guarantee the player's chosen Sworn Companion in the first recruit offer.
     if (this.swornCompanionId && pool.includes(this.swornCompanionId)) {
@@ -1786,7 +1821,10 @@ export class CombatEngine {
     if (this.screen === 'leader') {
       if (this.gateOpen) this.showBurden();
       else this.enterStop('skirmish');
-    } else this.proceed();
+    } else {
+      this.firstRun = false;
+      this.proceed();
+    }
   }
 
   // ---------- Forks ----------

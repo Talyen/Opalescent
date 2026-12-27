@@ -3,12 +3,11 @@ import { redraw } from './choreography';
 import { sound } from '../audio';
 import { dateKey } from '../goals';
 import { QA } from '../qa/mode';
-import { encodeSave, type SaveState, defaultSave, persistSave, readSave, replaceSave } from '../progression';
+import { encodeSave, type SaveState, defaultSave, readSave, replaceSave } from '../progression';
 import {
   actionFor, bindKey, canBind, changeSettings, defaultKeys, KEY_ACTIONS, type KeyAction, reducedMotion, settings, type Settings, SPEEDS
 } from '../settings';
 import { captureKey, openDialog } from './dialogs';
-import { playEnding, playOpening } from './opening';
 
 const TABS = [
   { id: 'game', name: 'Game' },
@@ -93,8 +92,6 @@ export function openSettings(save: SaveState) {
       <p class="sheet-status" role="status">${message}</p>
       <input type="file" accept=".json,application/json" hidden/>`,
     credits: () => `
-      ${row('Opening', '<button type="button" class="sheet-btn" data-do="opening">Watch</button>', 'How the story begins')}
-      ${save.ending ? row('Ending', '<button type="button" class="sheet-btn" data-do="ending">Watch</button>', 'What the first full win brought') : ''}
       <div class="credits">
         <h3>Opalescent</h3>
         <p>Version ${__VERSION__}, build ${__BUILD__}</p>
@@ -199,11 +196,6 @@ export function openSettings(save: SaveState) {
       if (incoming) { replace(incoming); return; }
       body.querySelector<HTMLInputElement>('input[type=file]')!.click();
     },
-    opening: () => playOpening(save, () => {
-      persistSave(save);
-      body.querySelector<HTMLElement>('[data-do="opening"]')?.focus({ preventScroll: true });
-    }),
-    ending: () => playEnding(save, () => body.querySelector<HTMLElement>('[data-do="ending"]')?.focus({ preventScroll: true })),
     reset: (button) => {
       if (button.classList.contains('danger')) { replace(defaultSave()); return; }
       sound.playDeny();

@@ -3,9 +3,8 @@
 // roster of fifty never lights up at once.
 import type { HeroId } from './content';
 import {
-  canLevel, canUpgradeWeapon, CHARM_LEVEL, heroLevel, PULL_COST, type SaveState, techniqueOpen, weaponChoiceOpen, weaponTier
+  canLevel, canUpgradeWeapon, CHARM_LEVEL, hasBattled, heroLevel, PULL_COST, type SaveState, techniqueOpen, weaponChoiceOpen, weaponTier
 } from './progression';
-import { STEPS, reached } from './claims';
 import { TECHNIQUES } from './techniques';
 
 export type HeroSection = 'level' | 'weapon' | 'charm' | 'skills';
@@ -19,7 +18,7 @@ export function company(save: SaveState): HeroId[] {
 }
 
 /** Before the first battle, playing is the only thing worth pointing at. */
-const settled = (save: SaveState) => reached(save, `step:${STEPS[0].id}`);
+const settled = (save: SaveState) => hasBattled(save);
 
 /** What stands behind each dot of a hero's page. A new step has a new name, so a dot seen once can return for the next. */
 function sectionNews(save: SaveState, id: HeroId): Record<HeroSection, string[]> {

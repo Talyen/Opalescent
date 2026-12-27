@@ -28,7 +28,7 @@ import { TECHNIQUES } from '../../techniques';
 import { TRIAL_OPALS, trialPlan, trialWon } from '../../trial';
 import { playIdle } from '../artwork';
 import { begin, play } from '../modes';
-import { playOpening } from '../opening';
+import { chooseMorrowLook } from '../opening';
 import { land as landClaims, lift } from '../flight';
 import { crowded, inOrder, openRoster } from '../heroPicker';
 import { featTold, firstTab, type GoalTab, goalTabs, renderGoals, type Way } from './goals';
@@ -475,35 +475,23 @@ export function createHubScreen(
     tab = 'roster';
   });
 
-  /** Play, wherever it is pressed. A new game opens with its story. */
+  /** Play, wherever it is pressed. A new game opens on the road with Morrow. */
   function setOut() {
     sound.playDepart();
-    if (save.opening) { play(engine, save); return; }
-    playOpening(save, () => {
+    if (save.run || save.opening) { play(engine, save); return; }
+    chooseMorrowLook(save, () => {
       save.opening = true;
       onSaveChanged();
-      play(engine, save);
+      engine.startFirstRun();
     });
   }
 
-  /** Where an unfinished goal leads: the page, the hero and the tab where it can be done. */
+  /** Where an unfinished goal leads: the page or mode where it can be done. */
   function follow(way: Way) {
-    // Today's Road opens with the first act boss, so until then the way to it is a run.
     if (way === 'road' && dailyOpen(save)) { sound.playDepart(); begin(engine, save, 'daily'); return; }
-    if (way === 'road' || way === 'play' || way === 'battle' || way === 'boss') { setOut(); return; }
+    if (way === 'road' || way === 'play') { setOut(); return; }
     sound.playTab();
     if (way === 'trial') { bannerKind = 'limited'; openTab('banner'); return; }
-    if (way === 'summon') { openTab('banner'); return; }
-    const best = inOrder(save, save.ownedHeroes, true);
-    const can: Record<'level' | 'weapon' | 'charm' | 'form', (id: HeroId) => boolean> = {
-      level: (id) => canLevel(save, id), weapon: (id) => canUpgradeWeapon(save, id), charm: (id) => heroLevel(save, id) >= CHARM_LEVEL,
-      form: (id) => TECHNIQUES[id].some((t) => techniqueOpen(save, id, t))
-    };
-    const able = best.find(can[way]);
-    selectedHero = able ?? best[0];
-    // A charm and a second form both wait on a level.
-    section = way === 'weapon' ? 'weapon' : !able || way === 'level' ? 'level' : way === 'charm' ? 'charm' : 'skills';
-    openTab('roster');
   }
 
   function bindGoals() {

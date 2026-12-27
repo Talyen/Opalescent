@@ -1,7 +1,7 @@
 // Goals: everything that can be earned and claimed, one list at a time. A finished goal is a button, so the way to be
 // paid is to press it. An unfinished one offers the way there.
 import { ACHIEVEMENTS } from '../../achievements';
-import { type Claim, claimed, featPay, type Pay, STEPS, type StepId } from '../../claims';
+import { type Claim, claimed, featPay, type Pay } from '../../claims';
 import { heroArt, type HeroId, makeEnemy, makeHero, small, weaponArt } from '../../content';
 import { DEEPS } from '../../deeps';
 import type { DeepId } from '../../types';
@@ -18,19 +18,16 @@ import { inOrder } from '../heroPicker';
 import { openingFace } from '../openings';
 import { amount, RESOURCES, type Resource, resourceIcon } from '../resources';
 
-export type GoalTab = 'steps' | 'daily' | 'weekly' | 'feats';
+export type GoalTab = 'daily' | 'weekly' | 'feats';
 /** Where an unfinished goal sends the player. */
-export type Way = StepId | 'play' | 'trial';
+export type Way = 'play' | 'road' | 'trial';
 
-const TABS: Record<GoalTab, string> = { steps: 'Beginner', daily: 'Daily', weekly: 'Weekly', feats: 'Achievements' };
-/** First Steps shows what can be claimed and only the next few to do. */
-const STEPS_AHEAD = 3;
+const TABS: Record<GoalTab, string> = { daily: 'Daily', weekly: 'Weekly', feats: 'Achievements' };
 
 const tabOf = ({ id }: Claim): GoalTab =>
-  id.startsWith('step:') ? 'steps' : id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id.startsWith('deep:') || id === 'goal:leaders' || id === 'trial' ? 'weekly' : 'daily';
+  id.startsWith('feat:') ? 'feats' : id.startsWith('chest:') || id.startsWith('deep:') || id === 'goal:leaders' || id === 'trial' ? 'weekly' : 'daily';
 
-export const goalTabs = (save: SaveState): GoalTab[] =>
-  (Object.keys(TABS) as GoalTab[]).filter((tab) => tab !== 'steps' || STEPS.some(({ id }) => !claimed(save, `step:${id}`)));
+export const goalTabs = (_save?: SaveState): GoalTab[] => Object.keys(TABS) as GoalTab[];
 
 /** Where Goals opens: on something to claim, or the first list there is. */
 export function firstTab(save: SaveState): GoalTab {
@@ -108,17 +105,6 @@ export function renderGoals(save: SaveState, tab: GoalTab, now = new Date(), fea
   }));
 
   const pages: Record<GoalTab, () => string> = {
-    steps: () => {
-      const rows = STEPS.filter(({ id }) => !claimed(save, `step:${id}`)).map(({ id, title, pay }): Row => {
-        const claim = ready.find((c) => c.id === `step:${id}`);
-        return { title, art: goalArt(save, id, now), pay, claim, way: id };
-      });
-      const due = rows.filter((row) => row.claim);
-      const shown = [...due, ...rows.filter((row) => !row.claim).slice(0, STEPS_AHEAD)];
-      const doneCount = STEPS.filter(({ id }) => claimed(save, `step:${id}`)).length;
-      const more = rows.length - shown.length;
-      return head(`${doneCount} of ${STEPS.length} claimed${more > 0 ? `, ${more} more ahead` : ''}`) + list(shown);
-    },
     daily: () => {
       const won = save.daily.day === today(now) && save.daily.rounds !== null;
       const road: Row[] = dailyOpen(save) ? [{ title: `Win ${DAILY_NAME}`, art: goalArt(save, 'road', now), pay: DAILY_PRIZE, claim: owed('road', current.day), done: won, way: 'road' }] : [];

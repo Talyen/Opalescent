@@ -12,11 +12,9 @@ import { el, holdable, ICON_MD } from './dom';
 import type { Modals } from './modals';
 import { createWorldBars } from './worldBars';
 
-type Part = { el: HTMLElement; render: (blocked: boolean, enemyProfile: boolean) => void; reset: () => void };
-
 export type BattleHud = ReturnType<typeof createBattleHud>;
 
-export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals, lesson?: Part, autoReady: () => boolean = () => true) {
+export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; world: HTMLElement }, getModals: () => Modals, firstCast: () => boolean = () => false, autoReady: () => boolean = () => true) {
   const { engine, stage, gate } = ctx;
   const modals = () => getModals();
 
@@ -54,7 +52,6 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
   const actionBar = createActionBar(ctx);
   const worldBars = createWorldBars(ctx, layers.world, () => modals().anyOpen);
   layers.hud.append(rail, util, actionBar.el);
-  if (lesson) layers.hud.append(lesson.el);
 
   const survey = (on: boolean) => {
     if (!worldBars.survey(on)) return;
@@ -282,10 +279,10 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     layers.hud.classList.toggle('hud-behind', modals().anyOpen);
     renderRail();
     actionBar.render(engine.activeHero, player, !player || modals().anyOpen);
+    actionBar.el.classList.toggle('first-cast', player && !modals().anyOpen && firstCast());
     actionBar.arm(armed());
     autoBtn.hidden = speedBtn.hidden = !autoReady();
     playAuto();
-    lesson?.render(modals().anyOpen, modals().profiled?.isHero === false);
     worldBars.trackAnimationEvent();
     worldBars.render();
   }
@@ -301,7 +298,7 @@ export function createBattleHud(ctx: UiContext, layers: { hud: HTMLElement; worl
     pulseSelected: actionBar.pulseSelected,
     hideTip: actionBar.hideTip,
     /** Called when the battle screen is entered again. */
-    reset: () => { actionBar.reset(); lesson?.reset(); delete rail.dataset.key; autoTurn = ''; autoStep += 1; },
+    reset: () => { actionBar.reset(); delete rail.dataset.key; autoTurn = ''; autoStep += 1; },
     /** Called when leaving battle. */
     clear: () => {
       survey(false);

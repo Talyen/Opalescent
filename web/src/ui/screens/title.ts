@@ -1,14 +1,14 @@
-// Title screen: rotating illustrations and main menu.
+// Title screen: rotating illustrations, Opal Shard vessel, and progressive main menu.
 import { enterLandscape } from '../orientation';
 import { sound } from '../../audio';
 import type { CombatEngine } from '../../engine';
 import type { HubTab } from './hub';
-import { dailyOpen, type SaveState } from '../../progression';
+import { dailyOpen, hasBattled, type SaveState } from '../../progression';
 import { heroArt, type HeroId, painting } from '../../content';
 import { iconSvg } from '../../icons';
 import { ICON_MD } from '../dom';
 import { play, runLine } from '../modes';
-import { playOpening } from '../opening';
+import { chooseMorrowLook } from '../opening';
 import { openSettings } from '../settingsSheet';
 
 /** Vespera opens a new game. Every other hero follows once they belong to the player. */
@@ -22,12 +22,25 @@ export interface MenuPages {
 
 const READY = '<i class="hub-dot" role="img" aria-label="Something new"></i>';
 
+/** Three fractured opal shards corresponding to the three act bosses. Lights as each act falls. */
+export function shardsHtml(clearedActs: readonly number[], fresh: readonly number[] = []) {
+  const lit = [1, 2, 3].filter((act) => clearedActs.includes(act)).length;
+  return `<div class="opal-vessel${lit === 3 ? ' whole' : ''}" role="img" aria-label="${lit} of 3 Opal Shards mended">
+    ${[1, 2, 3].map((act) => {
+      const on = clearedActs.includes(act);
+      const just = fresh.includes(act);
+      return `<i class="opal-shard${on ? ' lit' : ''}${just ? ' fresh' : ''}" aria-hidden="true"></i>`;
+    }).join('')}
+  </div>`;
+}
+
 export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save: SaveState, pages: MenuPages, persist: () => void) {
   let keyIdx = 0;
   let keyTimer = 0;
 
   function render() {
     const { run } = save;
+    const settled = hasBattled(save);
     // A saved run is shown by the hero who leads it.
     const keys = (run?.leaderId ? [run.leaderId] : save.titleHero ? [save.titleHero] : [FIRST, ...save.ownedHeroes.filter((id) => id !== FIRST)]).map(heroArt);
     keyIdx %= keys.length;
@@ -37,13 +50,16 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       <div class="veil"></div>
       <div class="title-lockup z">
         <h1>Opalescent</h1>
+        ${shardsHtml(save.clearedActs)}
         <div class="actions">
           <button type="button" class="btn" id="t-go"${run ? ' aria-describedby="t-run"' : ''}>${run ? 'Continue' : 'Play'}</button>
-          ${run && dailyOpen(save) ? '<button type="button" class="btn btn-quiet" id="t-modes">Modes</button>' : ''}
-          <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${dots.roster ? READY : ''}</button>
-          <button type="button" class="btn btn-quiet" id="t-summon">Summon${dots.banner ? READY : ''}</button>
-          <button type="button" class="btn btn-quiet" id="t-goals">Missions${dots.goals ? READY : ''}</button>
-          <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
+          ${settled ? `
+            ${run && dailyOpen(save) ? '<button type="button" class="btn btn-quiet" id="t-modes">Modes</button>' : ''}
+            <button type="button" class="btn btn-quiet" id="t-heroes">Heroes${dots.roster ? READY : ''}</button>
+            <button type="button" class="btn btn-quiet" id="t-summon">Summon${dots.banner ? READY : ''}</button>
+            <button type="button" class="btn btn-quiet" id="t-goals">Missions${dots.goals ? READY : ''}</button>
+            <button type="button" class="btn btn-quiet" id="t-collections">Collections</button>
+          ` : ''}
         </div>
         ${run ? `<p class="title-run" id="t-run">${runLine(run)}</p>` : ''}
       </div>
@@ -65,11 +81,11 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       enterLandscape();
       sound.unlock();
       sound.playDepart();
-      if (save.opening) { play(engine, save); return; }
-      playOpening(save, () => {
+      if (run || save.opening) { play(engine, save); return; }
+      chooseMorrowLook(save, () => {
         save.opening = true;
         persist();
-        play(engine, save);
+        engine.startFirstRun();
       });
     });
     host.querySelector('#t-modes')?.addEventListener('click', () => {
@@ -83,14 +99,14 @@ export function createTitleScreen(engine: CombatEngine, host: HTMLElement, save:
       sound.playModal();
       openSettings(save);
     });
-    host.querySelector('#t-collections')!.addEventListener('click', () => {
+    host.querySelector('#t-collections')?.addEventListener('click', () => {
       enterLandscape();
       sound.unlock();
       sound.playTab();
       engine.openCollections();
     });
     for (const [id, page] of [['#t-heroes', 'roster'], ['#t-summon', 'banner'], ['#t-goals', 'goals']] as const) {
-      host.querySelector(id)!.addEventListener('click', () => {
+      host.querySelector(id)?.addEventListener('click', () => {
         enterLandscape();
         sound.unlock();
         sound.playTab();

@@ -124,7 +124,7 @@ No hero is ever lost permanently. A new account starts with five heroes, enough 
 
 ### The main character
 
-**Morrow is the player's own hero.** They woke on the road with no name, broken and mended with opal like their sword. The player chooses which of two people Morrow is during the [story opening](#the-story-opening), and can change it at any time with Change Look on their page in Heroes.
+**Morrow is the player's own hero.** They woke on the road with no name, broken and mended with opal like their sword. The player chooses which of two people Morrow is when [waking up on the road](#visual-story-and-first-descent), and can change it at any time with Change Look on their page in Heroes.
 
 - **One hero, two looks.** Name, abilities, levels, weapon and lines are the same. Only the art differs. `look.ts` holds the choice, and the save keeps it. Write about Morrow by name or as "they".
 - **Free, first and never summoned.** Every player has Morrow, including saves from before they existed. They are never featured and never a duplicate, and their sword never comes from a summon. Use `SUMMONABLE` for anything about banners and `ROSTER` for everything else.
@@ -204,7 +204,7 @@ Two places to go for one resource at a time and one for half of each, every one 
 - **A hero who is short of something leads straight there.** The button on their page names what is missing.
 - With no upgrades the scripted players win about 98%, 96% and 86% by tier. Check with `npm run sim -- --roads` before changing a pack or its Health.
 - A day’s Embers spent at Tier I finish all nine heroes, without Levels 6 and 7, in about 12 weeks, or 6 at Tier III.
-- **They wait for the first act boss,** so First Steps must carry a new player that far.
+- **They wait for the first act boss,** so the first descent carries a new player that far.
 
 ## Gacha
 
@@ -255,13 +255,12 @@ A full week is worth 1,160 Opals, or 87 pulls over a six-week banner, once Weekl
 
 **Opals are claimed, not banked.** Equipment and act boss spoils arrive as a run ends, and a Resource Stage pays as it is won. Finished missions, act chests and the prize for the Daily Challenge wait on Missions until the player claims them, and never expire: yesterday’s finished mission can still be claimed today. The rules live in `claims.ts`.
 
-Missions holds four lists:
+Missions holds three lists:
 
-- **Beginner** holds the First Steps, a new player’s path through the game: win a battle, level a hero, upgrade a weapon, summon, wear a charm, choose a second form, defeat an act boss and win a Daily Challenge. It shows only the next three, and leaves for good once every step is claimed. It pays 480 Opals in all, plus Tomes and Ingots that pay for the step after.
 - **Daily** and **Weekly** say when they start over. Weekly has the three act bosses. Each shows what its next win pays, with the first-clear bonus already added.
 - **Achievements** pay 20 Opals each, once. Finishing a deeper road pays 40.
 
-First Steps and Achievements come to 920 Opals over a player’s whole time with the game, beside the 1,160 a full week pays. A save from before them receives what it has already earned.
+Achievements come to 440 Opals over a player’s whole time with the game, beside the 1,160 a full week pays. A save from before them receives what it has already earned.
 
 A free player should be able to recruit most new heroes but not every one. Hold to about 75 earned pulls for each six-week limited banner. The expected cost of a limited hero is below that, and the worst case is 100.
 
@@ -275,26 +274,18 @@ A free player should be able to recruit most new heroes but not every one. Hold 
 
 Every hero can be earned without paying.
 
-## The story opening
+## Visual story and first descent
 
-A new player's first Play tells the story before the leader choice. Four paintings, one or two short sentences each: one opal lit the world, it broke, its keepers forgot what they kept, and you woke with a splinter of it in your hand. Then the splinter cuts the dark with the [same cut as a summon](#banners), and Vespera steps out to take you to the others.
+Opalescent tells its story visually and through play, with no text slideshows, cutscenes or tutorial banners.
 
-- **It teaches the cut.** The player's first swipe is part of the story, so a first summon is already familiar.
-- **It plays once.** Skip and `Esc` end it at any point. Settings can play it again under Credits. A save from before it existed never sees it unasked.
-- **The player says who woke.** In the fourth painting both looks of [Morrow](#the-main-character) stand on the road. Choosing one is what moves the story on, so there is no form and no confirmation. Skipping keeps the look already set.
-- It uses paintings the game already has. Keep each scene to what can be read in a few seconds.
-
-## The ending
-
-The first full win ends the story before its result. It walks back through the opening's paintings: the Seraph falls where its battle stood, a shard of the opal lies beneath the gold, and the player's splinter fits it. The last cut shows Morrow, where the opening's showed Vespera.
-
-- **It points to the next run.** Its last line names the Champion’s Sword, which that win has just left on the road. Once the Drowned Kings are open, it says only that other shards remain.
-- **It plays once,** after a win on the full road and never after a Daily Challenge. Skip and `Esc` end it. Settings offers it again under Credits once it has been seen. A save that won before it existed sees it with its next win.
-- The opening and ending are two tales in `ui/opening.ts`. A deeper road that adds a line should add it here.
+- **Waking up on the road:** A new player sees only the painting, the wordmark, three unlit Opal Shards and **Play** on the title screen. Pressing **Play** opens straight onto the road where both looks of [Morrow](#the-main-character) stand silently holding the mended opal blade. Picking one walks straight into a 1v1 opening skirmish on the same road, skipping Choose a Leader for the first run.
+- **The first companion via the Rift Cut:** Winning the opening skirmish closes the dark over the battlefield and opens the [same opal rift as a summon](#banners). Swiping through the dark reveals **Vespera** (`FIRST_PARTNER`), whose Bleed pairs directly with Morrow’s Detonate Ultimate, teaching both the rift gesture and party synergy by play before the first Curio and Fork.
+- **Three Opal Shards:** The three act bosses hold the fractured shards of the Great Opal. Each act cleared for the first time permanently lights one of the three Opal Shards beneath the wordmark on the title screen and on the run’s result, warming the vessel until all three shards stand whole.
+- **Progressive menu reveal:** After the player has won a battle and returned from their first run, **Heroes**, **Summon**, **Missions** and **Collections** appear on the title screen, with the quiet opal dot guiding them to their first Level Up and Summon using the Tomes and Opals already in hand. Choose a Leader opens from the second run on.
 
 ## Main menu and modes
 
-The title is the home screen. **Play**, **Heroes**, **Summon**, **Missions** and **Collections** sit on it, one step away, with nothing between them. A small gear in the corner opens Settings. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Oriel. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
+The title is the home screen. On a fresh save it shows only **Play** and the Settings gear; once the player has fought a battle, **Heroes**, **Summon**, **Missions** and **Collections** stand beside **Play**, one step away, with nothing between them. While a run is saved, Play becomes Continue with a line saying where it stands, such as Act II with Oriel. Each page has `‹ Menu` at the top left. During a run, Main Menu and Abandon Run live in the [pause menu](InterfaceDesign.md#menus-and-settings).
 
 **Play** always means the next thing to do. It becomes Continue while a full run is saved. Until a second way to play opens, it goes straight to that run or to the leader choice. After that:
 

@@ -60,6 +60,8 @@ export interface RunSnapshot {
   rerolls?: number;
   /** Optional companion guaranteed in the first recruit offer. */
   swornCompanionId?: HeroId | null;
+  /** True during a new player's guided first descent until the first partner joins. */
+  firstRun?: boolean;
   heroes: Combatant[];
   stats: RunStats;
   /** Stream positions, so a resumed stop rolls exactly what it would have. */

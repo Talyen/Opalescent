@@ -4,7 +4,6 @@ import { ACHIEVEMENTS } from '../achievements';
 import { featuredHero } from '../banners';
 import { type HeroId, ROSTER, SUMMONABLE } from '../content';
 import { FINAL_ACT } from '../engine';
-import { LESSONS } from '../lessons';
 import {
   type BannerKind, CHARMS, defaultSave, grantPulledHero, grantPulledWeapon, MAX_HERO_LEVEL, MAX_WEAPON_TIER, type PullResult, type RunRecord,
   type SaveState, SUMMON_HISTORY
@@ -29,8 +28,6 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
     run(2, 'defeat', 2, ['hero_flora', 'hero_melanthe', 'hero_duelist'], 3, at),
     run(4, 'retreat', 1, ['hero_duelist', 'hero_crimson', 'hero_flora'], 0, at)
   ];
-  // Someone who has played has met the lessons already.
-  save.lessons = [...LESSONS];
   save.seen = ROSTER.map((id) => `hero:${id}`);
   if (preset === 'mid') {
     return {
@@ -41,7 +38,7 @@ export function presetSave(preset: Preset, unlocks: readonly string[], at = Date
     };
   }
   return {
-    ...save, ending: true, tomes: 999, ingots: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
+    ...save, tomes: 999, ingots: 999, opals: 99_999, ownedHeroes: [...ROSTER], heroLevels: every(MAX_HERO_LEVEL),
     weaponTiers: every(MAX_WEAPON_TIER), ownedCharms: CHARMS.map((c) => c.id), clearedActs: [1, 2, 3],
     bonds: Object.fromEntries(BONDS.map(({ pair }, i) => [bondKey(...pair), 1 + i % 6])),
     runs, runsCompleted: runs.length, achievements: ACHIEVEMENTS.map((a) => a.id), journal: { ...save.journal, found: [...unlocks] }

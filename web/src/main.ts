@@ -21,7 +21,6 @@ import { prepareCloseups } from './ui/closeup';
 import { bindDialogs, dialogOpen } from './ui/dialogs';
 import { bindDisplay } from './ui/display';
 import { bindGamepad } from './ui/gamepad';
-import { createLessonLine } from './ui/lessonLine';
 import type { UiContext } from './ui/context';
 import { el } from './ui/dom';
 import { battleDelay, bindOrientation } from './ui/orientation';
@@ -30,11 +29,11 @@ import { bindLight } from './ui/light';
 import './ui/painting';
 import { isPaused, onPause } from './ui/pause';
 import { createModals, type Modals } from './ui/modals';
-import { playEnding } from './ui/opening';
+import { playPartnerRift } from './ui/opening';
 import { actionFor } from './settings';
 import { createLookup } from './ui/lookup';
 import { createOverlays } from './ui/overlays';
-import { applyHeroProgression, bankRunRewards, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
+import { applyHeroProgression, bankRunRewards, hasBattled, leaderReach, loadSave, openWays, persistSave, type RunSpoilsSummary } from './progression';
 import { createEventScreen, isPickScreen, prepareChoiceArt } from './ui/screens/event';
 import { createHubScreen } from './ui/screens/hub';
 import { addPlayTime, runReport } from './runReport';
@@ -146,12 +145,11 @@ async function bootstrap() {
 
   const ctx: UiContext = { engine, stage, root, gate: { suppressUntil: 0 } };
   let modals: Modals | null = null;
-  // Debug entry points below play a throwaway party. They must not replace a real run or teach its first lessons.
+  // Debug entry points below play a throwaway party. They must not replace a real run.
   const debugEntry = ['battle', 'boss', 'spoils', 'route', 'event', 'camp', 'shrine'].some((key) => params.get(key) === '1');
-  const lesson = debugEntry ? undefined : createLessonLine(ctx, save, () => persistSave(save));
-  const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!, lesson,
-    // Playing the first turn by hand comes first.
-    () => debugEntry || save.lessons.includes('cast'));
+  let castOnce = debugEntry || hasBattled(save);
+  const firstCast = () => !castOnce && engine.roundNumber === 1 && engine.stats.totalDamageDealt === 0;
+  const battleHud = createBattleHud(ctx, { hud, world: worldL }, () => modals!, firstCast, () => castOnce);
   const onLayoutChange = () => { if (engine.screen === 'battle') battleHud.render(); };
   bindDialogs(modalL, [screens], onLayoutChange);
   modals = createModals(ctx, modalL, save, { onLayoutChange, leaveOuting: () => (engine.road ? engine.openRoads() : engine.sanctum ? engine.openSanctum() : hubScreen.openFeatured()) });
@@ -236,6 +234,7 @@ async function bootstrap() {
     lastScreen = engine.screen;
     if (battle) {
       wonBackdrop = stage.currentBackdrop;
+      if (!castOnce && (engine.isBusy || engine.roundNumber > 1 || engine.stats.totalDamageDealt > 0)) castOnce = true;
       if (current !== 'battle') {
         titleScreen.stop();
         screens.innerHTML = '';
@@ -268,7 +267,15 @@ async function bootstrap() {
       } else if (atEvent) {
         // Any choice belongs to a run in progress, so the last result is over.
         lastSpoils = null;
-        eventScreen.enter();
+        if (engine.screen === 'recruit' && engine.firstRun && engine.heroOffers.length === 1 && engine.choiceResult === null) {
+          const partner = engine.heroOffers[0];
+          playPartnerRift(partner, () => {
+            engine.chooseHero(partner);
+            engine.continueFromHero();
+          });
+        } else {
+          eventScreen.enter();
+        }
       } else if (engine.sanctum) {
         const paid = bankSanctum(save, engine);
         if (paid) { syncSaveToEngine(); persistSave(save); }
@@ -288,14 +295,7 @@ async function bootstrap() {
           save.lastReport = runReport(engine, __BUILD__);
           syncSaveToEngine();
         }
-        const result = () => renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero, hubScreen.open);
-        result();
-        // The first full win ends the story, then shows its result from the start.
-        if (engine.screen === 'victory' && !engine.daily && !save.ending) playEnding(save, () => {
-          save.ending = true;
-          persistSave(save);
-          result();
-        });
+        renderResult(engine, screens, wonBackdrop, save, lastSpoils, hubScreen.showHero, hubScreen.open);
       }
     }
     // After banking, so a finished run and its rewards are stored together.

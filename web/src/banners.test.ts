@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURABLE, featuredHero } from './banners';
 import { STARTER_ROSTER } from './content';
-import { CombatEngine } from './engine';
+import { CombatEngine, FIRST_GROUND, FIRST_PARTNER } from './engine';
 import { bankRunRewards, defaultSave, loadSave } from './progression';
 import { runRng } from './rng';
 import { bankTrial, TRIAL_OPALS, trialPlan, trialWon } from './trial';
@@ -74,14 +74,26 @@ describe('Trial', () => {
   });
 });
 
-it('plays the opening for a new player only', () => {
+it('opens a new player directly with Morrow on the road and offers the curated partner after the first skirmish', async () => {
   expect(defaultSave().opening).toBe(false);
   expect(loadSave({ getItem: () => '{}' }).opening).toBe(true);
   expect(loadSave({ getItem: () => JSON.stringify(defaultSave()) }).opening).toBe(false);
-});
 
-it('owes the ending to every save that has not seen it, wins before it included', () => {
-  expect(defaultSave().ending).toBe(false);
-  expect(loadSave({ getItem: () => JSON.stringify({ clearedActs: [1, 2, 3] }) }).ending).toBe(false);
-  expect(loadSave({ getItem: () => JSON.stringify({ ...defaultSave(), ending: true }) }).ending).toBe(true);
+  const engine = new CombatEngine({ delay: () => Promise.resolve() });
+  engine.startFirstRun();
+  expect(engine.firstRun).toBe(true);
+  expect(engine.screen).toBe('battle');
+  expect(engine.heroes.map((h) => h.id)).toEqual(['hero_morrow']);
+  expect(engine.enemies.map((e) => e.name)).toEqual(['Coalhorn']);
+  expect(engine.ground).toBe(FIRST_GROUND);
+
+  for (let i = 0; i < 8 && !engine.isPlayerTurn; i++) await Promise.resolve();
+  engine.tinker((e) => { for (const foe of e.enemies) foe.currentHP = 0; });
+  for (let i = 0; i < 8 && engine.screen === 'battle'; i++) await Promise.resolve();
+  expect(engine.screen).toBe('recruit');
+  expect(engine.heroOffers).toEqual([FIRST_PARTNER]);
+  engine.chooseHero(FIRST_PARTNER);
+  engine.continueFromHero();
+  expect(engine.firstRun).toBe(false);
+  expect(engine.heroes.map((h) => h.id)).toContain(FIRST_PARTNER);
 });

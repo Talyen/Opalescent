@@ -513,7 +513,7 @@ describe('architecture invariants', () => {
   const DETERMINISTIC_MODULES = [
     ...HEADLESS_MODULES, './banners.ts', './content.ts', './voices.ts', './synergies.ts',
     './bonds.ts', './goals.ts', './claims.ts', './achievements.ts', './embers.ts',
-    './emberRoads.ts', './trial.ts', './runSave.ts', './lessons.ts'
+    './emberRoads.ts', './trial.ts', './runSave.ts'
   ];
 
   it('draws the loading screen before the stylesheet arrives, in palette colors', () => {

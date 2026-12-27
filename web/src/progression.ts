@@ -5,7 +5,6 @@ import { type Claim, type Claims, emptyClaims, readClaims, syncClaims } from './
 import { readSeen } from './attention';
 import { type BondRecord, readBonds } from './bonds';
 import { closedOffers, earnAchievements, openedSince, readAchievements } from './achievements';
-import { type LessonId, readLessons } from './lessons';
 import { emptyJournal, type Journal, readJournal } from './discoveries';
 import { featuredHero } from './banners';
 import { type HeroId, MAIN_HERO, ROSTER, STARTER_ROSTER, SUMMONABLE } from './content';
@@ -251,10 +250,8 @@ export interface SaveState {
   /** How the player's own hero looks. */
   look: Look;
   clearedActs: number[];
-  /** The story opening has been seen or skipped. */
+  /** The player has chosen how Morrow looks and set out on the first descent. */
   opening: boolean;
-  /** The ending has been seen or skipped. */
-  ending: boolean;
   /** The week whose featured hero's trial has been won. */
   trialWeek: string;
   /** Deeper roads open to every later run, and those cleared at least once. */
@@ -275,8 +272,6 @@ export interface SaveState {
   daily: { day: string; rounds: number | null };
   lastMode: 'descent' | 'daily' | 'roads' | 'sanctum';
   journal: Journal;
-  /** First-run lessons already shown. */
-  lessons: LessonId[];
   /** The latest summons, newest first. */
   summons: SummonRecord[];
   /** A written account of the last finished run. */
@@ -341,6 +336,8 @@ export interface RunSpoilsSummary {
   /** Rewards this run left to claim on Goals. */
   claims: Claim[];
   chests: number[];
+  /** Acts cleared for the first time on this run, lighting their Opal Shards. */
+  newActs: number[];
   /** A won daily run: its rounds, the day's best, and whether it was the first win today. */
   daily?: { rounds: number; best: number; first: boolean };
   /** Whether this run opened Today's Road. */
@@ -374,13 +371,11 @@ export function defaultSave(): SaveState {
     look: 'woman',
     clearedActs: [],
     opening: false,
-    ending: false,
     trialWeek: '',
     deepsOpen: [],
     deepsCleared: [],
     best: {},
     journal: emptyJournal(),
-    lessons: [],
     summons: [],
     lastReport: '',
     runs: [],
@@ -537,7 +532,6 @@ function restoreSave(parsed: Partial<SaveState> & RankedSave & { materials?: num
     bonds: readBonds(parsed.bonds),
     achievements: readAchievements(parsed.achievements),
     journal: readJournal(parsed.journal),
-    lessons: readLessons(parsed.lessons, Object.keys(parsed.journal?.encounters ?? {}).length > 0 || !!parsed.runsCompleted),
     run: readRun(parsed.run),
     dailyRun: readRun(parsed.dailyRun),
     daily: { day: typeof parsed.daily?.day === 'string' ? parsed.daily.day : '', rounds: amount(parsed.daily?.rounds, 0) || null },
@@ -551,8 +545,6 @@ function restoreSave(parsed: Partial<SaveState> & RankedSave & { materials?: num
     look: readLook(parsed.look),
     // A save from before the opening belongs to someone who has already set out.
     opening: parsed.opening !== false,
-    // Whoever won before there was an ending sees it with their next win.
-    ending: parsed.ending === true,
     trialWeek: typeof parsed.trialWeek === 'string' ? parsed.trialWeek : '',
     deepsOpen: readDeeps(parsed.deepsOpen),
     deepsCleared: readDeeps(parsed.deepsCleared),
@@ -840,6 +832,10 @@ export function bossSpoils({ daily, stats }: Pick<CombatEngine, 'daily' | 'stats
   return { held: bossItems(ingots), ifLost: bossItems(ingots / 2) };
 }
 
+/** Whether the player has won a battle or finished a run, revealing the menu beyond Play. */
+export const hasBattled = (save: SaveState) =>
+  save.runs.some((r) => r.battles > 0) || save.clearedActs.length > 0 || save.runsCompleted > 0;
+
 /** Today's Road and the Ember Roads open with the first act boss, when a player knows how an act goes. */
 export const dailyOpen = (save: SaveState) => save.clearedActs.length > 0;
 /** Paid once a day, for the first win. */
@@ -868,9 +864,13 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   const claim = (id: string, pay: Claim['pay'], on?: string) => save.claims.ready.push({ id, pay, ...(on && { on }) });
   for (const { id, period, opals } of earned.completed) claim(`goal:${id}`, { opals }, period === 'daily' ? earned.record.day : earned.record.week);
 
+  const newActs: number[] = [];
   for (const act of chests) {
     const first = !save.clearedActs.includes(act);
-    if (first) save.clearedActs.push(act);
+    if (first) {
+      save.clearedActs.push(act);
+      newActs.push(act);
+    }
     const pays = earned.chests.includes(act);
     const opals = (pays ? CHEST_OPALS[act - 1] : 0) + (first ? FIRST_CLEAR_OPALS : 0);
     if (opals) claim(`chest:${act}`, { opals, ...(pays && chestItems(act)) }, earned.record.week);
@@ -926,5 +926,5 @@ export function bankRunRewards(save: SaveState, engine: CombatEngine, rng: Rng =
   }
   syncClaims(save);
   const claims = save.claims.ready.filter((c) => !waiting.includes(c));
-  return { outcome, spoils, claims, chests, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
+  return { outcome, spoils, claims, chests, newActs, daily, dailyOpened: !wasOpen && dailyOpen(save), charmFound, achievements, opened: openedSince(save, closed).map((a) => a.id) };
 }

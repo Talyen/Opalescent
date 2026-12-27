@@ -26,6 +26,7 @@ import { openingFace } from '../openings';
 import { curioArt } from '../../rewards';
 import { pathMarks } from './event';
 import type { HubTab } from './hub';
+import { shardsHtml } from './title';
 
 /** Until 1.0 every player is a playtester, so each run offers its account to send. */
 const PLAYTEST = __VERSION__.startsWith('0.');
@@ -134,6 +135,7 @@ export function renderResult(engine: CombatEngine, host: HTMLElement, battleBack
     ${painting(art, 'key')}
     <div class="result-center z">
       <b>${win ? 'Victory' : left ? 'Retreat' : 'Defeat'}</b>
+      ${!engine.daily && (spoils?.newActs.length || win) ? shardsHtml(save.clearedActs, spoils?.newActs) : ''}
       <div class="result-path">${pathMarks(engine, win ? 'won' : left ? 'left' : 'fell')}${fell ? `<span class="result-fell">${highlightKeywords(fell)}</span>` : ''}<span>${summary}</span></div>
       ${win && engine.speech ? `<div class="party-quote"><strong>${engine.speech.name}</strong> “${engine.speech.text}”</div>` : ''}
       <div class="result-held">${partyHtml(engine, save, kept?.tomes)}${carried}</div>

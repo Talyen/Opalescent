@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { heroDot, lookAtHero, lookAtSummon, menuDots } from './attention';
-import { claimed, featPay, readClaims, STEPS, syncClaims, takeClaims } from './claims';
+import { claimed, featPay, readClaims, syncClaims, takeClaims } from './claims';
 import { featuredHero } from './banners';
 import { makeHero, ROSTER } from './content';
 import { defaultSave, type SaveState } from './progression';
@@ -16,27 +16,28 @@ const battled = (save: SaveState) => {
 describe('Claims', () => {
   it('pays every claim once, and everything waiting at once', () => {
     const save = battled(defaultSave());
-    const { tomes, opals } = save;
-    expect(save.claims.ready.map((c) => c.id)).toContain('step:battle');
+    const { opals } = save;
+    save.achievements = ['first_run'];
+    syncClaims(save);
+    expect(save.claims.ready.map((c) => c.id)).toContain('feat:first_run');
     save.claims.ready.push({ id: 'goal:battles', on: '2020-01-01', pay: { opals: 40 } });
     const waiting = [...save.claims.ready];
     const sum = takeClaims(save);
-    expect(save.tomes).toBe(tomes + sum.tomes);
     expect(save.opals).toBe(opals + sum.opals);
-    expect(sum.opals).toBeGreaterThanOrEqual(40);
+    expect(sum.opals).toBeGreaterThanOrEqual(60);
     // Neither pressing again nor another sync pays twice.
     takeClaims(save, waiting);
     syncClaims(save);
     expect(save.claims.ready).toEqual([]);
     expect(save.opals).toBe(opals + sum.opals);
-    expect(claimed(save, 'step:battle')).toBe(true);
+    expect(claimed(save, 'feat:first_run')).toBe(true);
   });
 
   it('keeps a reward from an earlier day through a reload', () => {
-    const old = { ready: [{ id: 'goal:boss', on: '2020-01-01', pay: { opals: 40 } }, { id: 'nonsense', pay: { opals: 9999 } }], taken: ['step:battle', 7] };
+    const old = { ready: [{ id: 'goal:boss', on: '2020-01-01', pay: { opals: 40 } }, { id: 'nonsense', pay: { opals: 9999 } }], taken: ['feat:first_run', 7] };
     const read = readClaims(old, []);
     expect(read.ready.map((c) => [c.id, c.on, c.pay.opals])).toEqual([['goal:boss', '2020-01-01', 40]]);
-    expect(read.taken).toEqual(['step:battle']);
+    expect(read.taken).toEqual(['feat:first_run']);
   });
 
   it('still offers a Monday’s daily reward on Tuesday, though the week began that day too', () => {
@@ -61,10 +62,6 @@ describe('Claims', () => {
     syncClaims(save);
     expect(save.claims.ready.some((c) => c.id === 'feat:drowned_kings')).toBe(false);
     expect(featPay('drowned_kings').opals).toBe(40);
-  });
-
-  it('adds 480 Opals across First Steps', () => {
-    expect(STEPS.reduce((sum, { pay }) => sum + (pay.opals ?? 0), 0)).toBe(480);
   });
 });
 
